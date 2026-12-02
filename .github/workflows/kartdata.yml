@@ -51,7 +51,15 @@ jobs:
       - name: Last ned Norge-kartet (Geofabrik)
         if: steps.valg.outputs.lag == 'ja'
         run: |
-          curl -fsSL -o norge.osm.pbf https://download.geofabrik.de/europe/norway-latest.osm.pbf
+          # Geofabrik først, OpenStreetMap Frankrike som reserve (samme Norge-fil); nye forsøk ved nettfeil
+          ok=nei
+          for url in https://download.geofabrik.de/europe/norway-latest.osm.pbf \
+                     https://download.openstreetmap.fr/extracts/europe/norway-latest.osm.pbf; do
+            for ip in -4 -6 ""; do
+              if curl -fsSL $ip --retry 3 --retry-all-errors --retry-delay 10 --connect-timeout 30 -o norge.osm.pbf "$url"; then ok=ja; echo "hentet fra $url"; break 2; fi
+            done
+          done
+          [ "$ok" = ja ] || { echo "fikk ikke lastet ned Norge-kartet"; exit 1; }
           ls -lh norge.osm.pbf
           if [ "${{ steps.valg.outputs.omrade }}" = "bergen" ]; then
             osmium extract -b 5.0,60.2,5.7,60.6 norge.osm.pbf -o kilde.osm.pbf --overwrite
