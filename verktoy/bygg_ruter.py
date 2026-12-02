@@ -2,8 +2,13 @@
 """
 Lager kartruter for Rundt meg fra en OpenStreetMap-fil (.osm.pbf).
 
-Hver rute er en liten OSM-XML-fil (samme format som OpenStreetMap-API-et sender), gzippet:
-  ruter/<nøkkel>.xml.gz
+Hver rute er en liten, kompakt JSON-fil (gzippet):
+  ruter/<nøkkel>.json.gz
+  {"v":2, "n":[[id, lat, lon, {tagger}, "dato"?]],          lat/lon i milliontedels grader (heltall)
+          "w":[[id, {tagger}, "dato"|0, [lat0, lon0, dlat1, dlon1, ...]]],   koordinater som differanser
+          "r":[[id, lat, lon, {tagger}, "dato"?]]}           relasjoner som ett midtpunkt
+Veipunktene har ingen id: appen kjenner dem igjen på koordinatene (felles punkt = samme koordinater),
+slik at veier som møtes, fortsatt henger sammen i veinettet.
 Rutene er et kvadtre over lat 56–72, lon 0–32: en rute deles i fire så lenge den er større enn GRENSE byte,
 ned til nivå MAKS_NIVA (ca. 220 × 220 m). Oversikten over alle ruter ligger i ruter/indeks.json.
 
@@ -13,7 +18,6 @@ og relasjoner (multipolygon/site) med steds-nøkler – relasjonene som ett midt
 Bruk: python3 bygg_ruter.py inn.osm.pbf ut-mappe
 """
 import gzip, json, os, sys, time, subprocess, tempfile
-from xml.sax.saxutils import quoteattr
 import osmium
 
 ROT = (56.0, 0.0, 72.0, 32.0)      # sør, vest, nord, øst
@@ -55,8 +59,20 @@ def quadkey(lat, lon, niva=MAKS_NIVA):
     return "".join(k)
 
 
-def tagxml(tags):
-    return "".join("<tag k=%s v=%s/>" % (quoteattr(k), quoteattr(v)) for k, v in tags.items())
+# tagger appen aldri bruker (samme som appen selv ser bort fra), tas ikke med
+UNYTTIG = ("source", "check_date", "survey", "fixme", "FIXME", "note", "created_by", "addr:country", "import", "nvdb:")
+
+
+def jtags(tags):
+    return json.dumps({k: v for k, v in tags.items() if not k.startswith(UNYTTIG)}, ensure_ascii=False, separators=(",", ":"))
+
+
+E6 = 1_000_000
+
+
+def steds_tagger(t):
+    """Har objektet noe mer enn bygning/vei/adresse? (da tas endringsdatoen med)"""
+    return any(k in STED_NOKLER for k in t)
 
 
 def ts(o):
@@ -114,9 +130,9 @@ class Ruter(osmium.SimpleHandler):
         qk = quadkey(lat, lon)
         if qk is None:
             return
-        tid = ts(n)
-        self.skriv(qk, '<node id="%d" lat="%.7f" lon="%.7f"%s>%s</node>' % (
-            n.id, lat, lon, ' timestamp="%s"' % tid if tid else "", tagxml(t)))
+        tid = ts(n) if steds_tagger(t) else None
+        self.skriv(qk, "n[%d,%d,%d,%s%s]" % (n.id, round(lat * E6), round(lon * E6), jtags(t),
+                                             ',"%s"' % tid[:10] if tid else ""))
         self.antall["n"] += 1
 
     def way(self, w):
@@ -139,12 +155,14 @@ class Ruter(osmium.SimpleHandler):
         celler = {q for q in (quadkey(la, lo) for _, la, lo in pkt) if q}
         if not celler:
             return
-        tid = ts(w)
-        noder = "".join('<node id="%d" lat="%.7f" lon="%.7f"/>' % p for p in pkt)
-        vei = '<way id="%d"%s>%s%s</way>' % (w.id, ' timestamp="%s"' % tid if tid else "",
-                                              "".join('<nd ref="%d"/>' % p[0] for p in pkt), tagxml(t))
+        tid = ts(w) if steds_tagger(t) else None
+        k, fy, fx = [], 0, 0
+        for _, la, lo in pkt:
+            y, x = round(la * E6), round(lo * E6)
+            k.append(y - fy); k.append(x - fx); fy, fx = y, x
+        vei = 'w[%d,%s,%s,[%s]]' % (w.id, jtags(t), '"%s"' % tid[:10] if tid else "0", ",".join(map(str, k)))
         for q in celler:
-            self.skriv(q, noder + vei)
+            self.skriv(q, vei)
         self.antall["w"] += 1
 
     def ferdig_relasjoner(self):
@@ -156,8 +174,8 @@ class Ruter(osmium.SimpleHandler):
             qk = quadkey(lat, lon)
             if qk is None:
                 continue
-            self.skriv(qk, '<relation id="%d" lat="%.7f" lon="%.7f"%s>%s</relation>' % (
-                rid, lat, lon, ' timestamp="%s"' % d["ts"] if d["ts"] else "", tagxml(d["tags"])))
+            self.skriv(qk, "r[%d,%d,%d,%s%s]" % (rid, round(lat * E6), round(lon * E6), jtags(d["tags"]),
+                                                 ',"%s"' % d["ts"][:10] if d["ts"] else ""))
             self.antall["r"] += 1
 
 
@@ -224,29 +242,28 @@ def main(inn, utmappe):
             if q[:i] in bladsett:
                 return q[:i]
         return None
-    hode = '<?xml version="1.0" encoding="UTF-8"?><osm version="0.6" generator="rundt-meg">'
-    naa, ut, sett = None, None, None
+    def skriv_rute(b, deler):
+        with gzip.open(os.path.join(rutemappe, (b or "rot") + ".json.gz"), "wt", encoding="utf-8", compresslevel=9) as ut:
+            ut.write('{"v":2,"n":[' + ",".join(deler["n"]) + '],"w":[' + ",".join(deler["w"]) + '],"r":[' + ",".join(deler["r"]) + ']}')
+    naa, deler, sett = None, None, None
     with open(sortert, encoding="utf-8") as f:
         for l in f:
-            q, xml = l.rstrip("\n").split("\t", 1)
+            q, x = l.rstrip("\n").split("\t", 1)
             b = blad_for(q)
             if b != naa:
-                if ut:
-                    ut.write("</osm>"); ut.close()
-                naa = b
-                ut = gzip.open(os.path.join(rutemappe, (b or "rot") + ".xml.gz"), "wt", encoding="utf-8", compresslevel=9)
-                ut.write(hode)
-                sett = set()
-            if xml in sett:        # samme vei skrevet fra flere celler i samme rute
+                if deler is not None:
+                    skriv_rute(naa, deler)
+                naa, deler, sett = b, {"n": [], "w": [], "r": []}, set()
+            if x in sett:        # samme vei skrevet fra flere celler i samme rute
                 continue
-            sett.add(xml)
-            ut.write(xml)
-    if ut:
-        ut.write("</osm>"); ut.close()
+            sett.add(x)
+            deler[x[0]].append(x[1:])
+    if deler is not None:
+        skriv_rute(naa, deler)
     os.remove(sortert)
 
     with open(os.path.join(rutemappe, "indeks.json"), "w") as f:
-        json.dump({"versjon": 1, "laget": time.strftime("%Y-%m-%d"), "rot": ROT, "maksNiva": MAKS_NIVA,
+        json.dump({"versjon": 2, "format": "json", "laget": time.strftime("%Y-%m-%d"), "rot": ROT, "maksNiva": MAKS_NIVA,
                    "blader": blader}, f, separators=(",", ":"))
     print("ferdig", f"({time.time()-t0:.0f} s)")
 

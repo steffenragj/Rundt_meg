@@ -11,7 +11,7 @@ Kartapp som viser steder, adresser, stier og Wikipedia rundt deg.
   2. hver gang appen endres, legger appen + siste ruter på grenen **publisert**.
 - Cloudflare legger ut grenen **publisert** på https://rundt-meg.st-gjengaar.workers.dev
 
-Rutene er små OSM-XML-filer (gzippet) i et kvadtre; tette områder har små ruter, glisne områder store.
+Rutene er små, kompakte JSON-filer (gzippet) i et kvadtre; tette områder har små ruter, glisne områder store.
 Appen henter rutene rundt deg i stedet for å spørre OpenStreetMap-API-et. Finnes ikke rutene, brukes API-et som reserve.
 
 Kartdata: © OpenStreetMap-bidragsytere, lisens ODbL.
