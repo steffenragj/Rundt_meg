@@ -5303,7 +5303,7 @@
   };
   var ipPaa = false;
   // MIDLERTIDIG AV (2. des. 2026): Interessepunkter er slått av – ingen knapp, ingen bakgrunnsskann mot Overpass. Sett til false for å slå på igjen.
-  const IP_AV = true;
+  const IP_AV = false;
   let ekkoTur = 0, ipRes = { steder: [], adresser: [], transport: [], stier: [], lokalhistorie: [], historie: [] }, ipStatus = "";
   // kartet viser bare kategorien for fanen som er valgt
   const ipAlle = () => (IP_KAT[fane] ? [fane] : ["steder"]).flatMap(f => (ipVist()[f] || []).map(v => Object.assign({ f }, v)));
