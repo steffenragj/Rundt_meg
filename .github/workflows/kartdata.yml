@@ -64,14 +64,15 @@ jobs:
 
       - name: Last ned Norge-kartet
         if: steps.valg.outputs.lag == 'ja' && steps.lager.outputs.cache-hit != 'true'
-        timeout-minutes: 45
+        timeout-minutes: 85
         run: |
-          # hver kilde får høyst 20 minutter; framdriften vises i loggen for hver 50 MB
-          for url in https://download.geofabrik.de/europe/norway-latest.osm.pbf \
-                     https://download.openstreetmap.fr/extracts/europe/norway-latest.osm.pbf; do
+          # hver kilde får høyst 40 minutter; framdriften vises i loggen for hver 50 MB
+          # OpenStreetMap Frankrike først (32 MB/s i prøven), Geofabrik som reserve (ga bare ~1 MB/s fra GitHub)
+          for url in https://download.openstreetmap.fr/extracts/europe/norway-latest.osm.pbf \
+                     https://download.geofabrik.de/europe/norway-latest.osm.pbf; do
             echo "== prøver $url"
             rm -f norge.osm.pbf
-            if timeout 1200 wget -4 --progress=dot:giga --timeout=60 --tries=3 --waitretry=15 -O norge.osm.pbf "$url"; then
+            if timeout 2400 wget -4 --progress=dot:giga --timeout=60 --tries=3 --waitretry=15 -O norge.osm.pbf "$url"; then
               echo "== hentet fra $url"; break
             fi
             echo "== feilet: $url"
