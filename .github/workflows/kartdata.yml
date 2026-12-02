@@ -48,24 +48,46 @@ jobs:
           sudo apt-get update -q && sudo apt-get install -y -q osmium-tool
           pip install osmium
 
-      - name: Last ned Norge-kartet (Geofabrik)
+      - name: Ukenummer (for mellomlager)
         if: steps.valg.outputs.lag == 'ja'
+        id: uke
+        run: echo "uke=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+
+      # Norge-filen lagres i en uke, så nye kjøringer samme uke slipper å laste den ned på nytt
+      - name: Mellomlager for Norge-kartet
+        if: steps.valg.outputs.lag == 'ja'
+        id: lager
+        uses: actions/cache@v4
+        with:
+          path: norge.osm.pbf
+          key: norge-${{ steps.uke.outputs.uke }}
+
+      - name: Last ned Norge-kartet
+        if: steps.valg.outputs.lag == 'ja' && steps.lager.outputs.cache-hit != 'true'
+        timeout-minutes: 45
         run: |
-          # Geofabrik først, OpenStreetMap Frankrike som reserve (samme Norge-fil); nye forsøk ved nettfeil
-          ok=nei
+          # hver kilde får høyst 20 minutter; framdriften vises i loggen for hver 50 MB
           for url in https://download.geofabrik.de/europe/norway-latest.osm.pbf \
                      https://download.openstreetmap.fr/extracts/europe/norway-latest.osm.pbf; do
-            for ip in -4 -6 ""; do
-              if curl -fsSL $ip --retry 3 --retry-all-errors --retry-delay 10 --connect-timeout 30 -o norge.osm.pbf "$url"; then ok=ja; echo "hentet fra $url"; break 2; fi
-            done
+            echo "== prøver $url"
+            rm -f norge.osm.pbf
+            if timeout 1200 wget -4 --progress=dot:giga --timeout=60 --tries=3 --waitretry=15 -O norge.osm.pbf "$url"; then
+              echo "== hentet fra $url"; break
+            fi
+            echo "== feilet: $url"
           done
-          [ "$ok" = ja ] || { echo "fikk ikke lastet ned Norge-kartet"; exit 1; }
+          [ -s norge.osm.pbf ] || { echo "Fikk ikke lastet ned Norge-kartet fra noen kilde"; exit 1; }
           ls -lh norge.osm.pbf
+
+      - name: Velg område
+        if: steps.valg.outputs.lag == 'ja'
+        run: |
           if [ "${{ steps.valg.outputs.omrade }}" = "bergen" ]; then
             osmium extract -b 5.0,60.2,5.7,60.6 norge.osm.pbf -o kilde.osm.pbf --overwrite
           else
-            mv norge.osm.pbf kilde.osm.pbf
+            cp norge.osm.pbf kilde.osm.pbf
           fi
+          ls -lh kilde.osm.pbf
 
       - name: Plukk ut det appen bruker
         if: steps.valg.outputs.lag == 'ja'
