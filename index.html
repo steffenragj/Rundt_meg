@@ -1304,7 +1304,8 @@
   let SKALA = 1;
   const TETT_MIN = 100, MAKS_DOBLINGER = 12;
   // søkeradius: minst 250 m, høyst 10 km; kartrammen er alltid 1/5 (50 m – 2 km)
-  const SOK_MIN = 250, SOK_MAKS = 2000;   // maks 2 km: det OpenStreetMap-kartet klarer godt
+  const SOK_MIN = 250, SOK_MAKS = 10000;  // maks 10 km der kartrutene finnes; 2 km med OpenStreetMap-API-et (OSM_MAKS)
+  const OSM_MAKS = 2000;
   function avstTekst(m) { if (m >= 100000) return Math.round(m / 1000).toLocaleString(EN ? "en" : "nb").replace(/\u00a0/g, " ") + " km"; return m >= 1000 ? String(+(m / 1000).toFixed(1)).replace(".", EN ? "." : ",") + " km" : Math.round(m) + " m"; }
   const FALLBACK = { lat: 60.392, lon: 5.325 };
   let sist = null;
@@ -4762,6 +4763,7 @@
     for (let i = k.length; i >= 0; i--) if (idx.sett.has(k.slice(0, i))) return k.slice(0, i);
     return null;   // ingen data her (hav, utlandet)
   }
+  async function harKartRuter(lat, lon) { const idx = await lesRuteIndeks(); return !!idx && kartRuteNokkel(idx, lat, lon) !== null; }
   // rutene som dekker firkanten rundt punktet (samme firkant som OpenStreetMap-API-et ville fått)
   function kartRuterFor(idx, lat, lon, meter) {
     const { dLat, dLon } = meterTilGrader(lat, meter);
@@ -4794,7 +4796,7 @@
   // slå sammen rutene til ett OSM-dokument (hver node/vei/relasjon én gang), så resten av appen leser det som før
   async function hentRuteDoc(lat, lon, meter) {
     const idx = await lesRuteIndeks();
-    if (!idx) return null;
+    if (!idx || kartRuteNokkel(idx, lat, lon) === null) return null;   // utenfor rutene: OpenStreetMap-API-et
     try {
       const docs = await Promise.all(kartRuterFor(idx, lat, lon, meter).map(hentKartRute));
       const ut = document.implementation.createDocument(null, "osm", null), rot = ut.documentElement, sett = new Set();
@@ -4809,6 +4811,8 @@
   async function hentOsmApi(lat, lon, meter, lokal) {
     let doc = await hentRuteDoc(lat, lon, meter);
     if (!doc) {
+      // OpenStreetMap-API-et tåler ikke mer enn ca. 2 km (grensen på 50 000 punkter)
+      if (meter > OSM_MAKS) throw new Error("for stort for OpenStreetMap-API-et");
       const { dLat, dLon } = meterTilGrader(lat, meter);
       const url = "https://www.openstreetmap.org/api/0.6/map?bbox=" + (lon - dLon) + "," + (lat - dLat) + "," + (lon + dLon) + "," + (lat + dLat);
       const svar = await hentMedTid(url, {}, 20000);
@@ -5033,7 +5037,7 @@
   // ===== RADIUS: appen henter UTOVER fra OpenStreetMap-kartet – 500 m, 1 km, 2 km – og stopper når neste trinn gir over 500 steder,
   // eller ved 2 km. Den velger største trinn med høyst 500 steder (målet er 100–500). Ingen gjetning: appen teller de ekte stedene.
   // Adresser og stier telles ikke. Kartrammen er en femtedel av søkeradiusen.
-  const RAD_TRINN = [250, 500, 1000, 2000], RAD_MAL = 500, RAD_MIN_ANT = 100;
+  const RAD_TRINN = [250, 500, 1000, 2000, 4000, 8000, 10000], RAD_MAL = 500, RAD_MIN_ANT = 100;
   try { localStorage.removeItem("rundt-meg-radius-laering"); localStorage.removeItem("rundt-meg-trening"); } catch (e) {}   // gammel læring/trening
   let radSist = null;
   function radVis() {
@@ -5070,7 +5074,9 @@
       best = await hentOsmApi(lat, lon, rm); rH = valgt = rm;
     } else {
       // UTOVER: 500 m (dekker også 250 m), 1 km, 2 km. Stopp når et trinn har over 500 steder, eller ved maks.
-      for (const R of RAD_TRINN.filter(x => x >= 500 && x <= SOK_MAKS)) {
+      // med kartruter her: inntil 10 km; ellers (OpenStreetMap-API-et som reserve) inntil 2 km
+      const maks = (await harKartRuter(lat, lon)) ? SOK_MAKS : OSM_MAKS;
+      for (const R of RAD_TRINN.filter(x => x >= 500 && x <= maks)) {
         if (best) lastStatus("Få steder her – utvider til " + avstTekst(R) + " …");
         let st;
         try { st = await hentOsmApi(lat, lon, R); }
