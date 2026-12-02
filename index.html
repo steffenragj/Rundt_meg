@@ -4733,14 +4733,90 @@
     }
     velgFraKart(s.id);
   });
-  async function hentOsmApi(lat, lon, meter, lokal) {
+  // ===== KARTRUTER: ferdige ruter (OSM-XML, gzippet) som lages hver uke på GitHub og ligger ved siden av appen på Cloudflare.
+  // Kvadtre over lat 56–72 / lon 0–32 (se verktoy/bygg_ruter.py). Finnes ikke rutene (f.eks. appen åpnet som fil),
+  // brukes OpenStreetMap-API-et som før.
+  const RUTE_BASE = location.protocol === "file:" ? null : new URL("ruter/", location.href).href;
+  let ruteIndeksP = null;
+  const kartRuteCache = new Map();
+  function lesRuteIndeks() {
+    if (!ruteIndeksP) ruteIndeksP = (async () => {
+      if (!RUTE_BASE) return null;
+      try {
+        const r = await fetch(RUTE_BASE + "indeks.json", { cache: "no-cache" });
+        if (!r.ok) return null;
+        const d = await r.json();
+        if (!d || !Array.isArray(d.blader)) return null;
+        d.sett = new Set(d.blader);
+        return d;
+      } catch (e) { return null; }
+    })();
+    return ruteIndeksP;
+  }
+  function kartRuteNokkel(idx, lat, lon) {
+    const [s, w, n, e] = idx.rot, L = idx.maksNiva;
+    if (!(lat >= s && lat < n && lon >= w && lon < e)) return null;
+    const y = Math.floor((n - lat) / (n - s) * 2 ** L), x = Math.floor((lon - w) / (e - w) * 2 ** L);
+    let k = "";
+    for (let i = L - 1; i >= 0; i--) k += ((y >> i) & 1) * 2 + ((x >> i) & 1);
+    for (let i = k.length; i >= 0; i--) if (idx.sett.has(k.slice(0, i))) return k.slice(0, i);
+    return null;   // ingen data her (hav, utlandet)
+  }
+  // rutene som dekker firkanten rundt punktet (samme firkant som OpenStreetMap-API-et ville fått)
+  function kartRuterFor(idx, lat, lon, meter) {
     const { dLat, dLon } = meterTilGrader(lat, meter);
-    const url = "https://www.openstreetmap.org/api/0.6/map?bbox=" + (lon - dLon) + "," + (lat - dLat) + "," + (lon + dLon) + "," + (lat + dLat);
-    const svar = await hentMedTid(url, {}, 20000);
-    // for stort område («too many nodes») gir feilsvar, ikke tomt kart
-    if (!svar.ok) throw new Error("HTTP " + svar.status);
+    const [s, w, n, e] = idx.rot, L = idx.maksNiva, dy = (n - s) / 2 ** L, dx = (e - w) / 2 ** L;
+    const ut = new Set();
+    for (let la = lat - dLat; la < lat + dLat + dy; la += dy)
+      for (let lo = lon - dLon; lo < lon + dLon + dx; lo += dx) {
+        const k = kartRuteNokkel(idx, Math.min(la, lat + dLat), Math.min(lo, lon + dLon));
+        if (k !== null) ut.add(k);
+      }
+    return [...ut];
+  }
+  function hentKartRute(k) {
+    if (kartRuteCache.has(k)) { const p = kartRuteCache.get(k); kartRuteCache.delete(k); kartRuteCache.set(k, p); return p; }
+    const p = (async () => {
+      const r = await fetch(RUTE_BASE + (k || "rot") + ".xml.gz");
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const buf = await r.arrayBuffer(), b = new Uint8Array(buf);
+      // gzippet fil (vanlig), eller allerede pakket ut av nettleseren
+      const tekst = b[0] === 0x1f && b[1] === 0x8b
+        ? await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream("gzip"))).text()
+        : new TextDecoder().decode(buf);
+      return new DOMParser().parseFromString(tekst, "text/xml");
+    })();
+    p.catch(() => kartRuteCache.delete(k));
+    kartRuteCache.set(k, p);
+    while (kartRuteCache.size > 400) kartRuteCache.delete(kartRuteCache.keys().next().value);
+    return p;
+  }
+  // slå sammen rutene til ett OSM-dokument (hver node/vei/relasjon én gang), så resten av appen leser det som før
+  async function hentRuteDoc(lat, lon, meter) {
+    const idx = await lesRuteIndeks();
+    if (!idx) return null;
+    try {
+      const docs = await Promise.all(kartRuterFor(idx, lat, lon, meter).map(hentKartRute));
+      const ut = document.implementation.createDocument(null, "osm", null), rot = ut.documentElement, sett = new Set();
+      for (const d of docs) for (const el of d.documentElement.children) {
+        const k = el.tagName[0] + el.getAttribute("id");
+        if (sett.has(k)) continue;
+        sett.add(k); rot.appendChild(ut.importNode(el, true));
+      }
+      return ut;
+    } catch (e) { return null; }   // ruter utilgjengelige: OpenStreetMap-API-et som reserve
+  }
+  async function hentOsmApi(lat, lon, meter, lokal) {
+    let doc = await hentRuteDoc(lat, lon, meter);
+    if (!doc) {
+      const { dLat, dLon } = meterTilGrader(lat, meter);
+      const url = "https://www.openstreetmap.org/api/0.6/map?bbox=" + (lon - dLon) + "," + (lat - dLat) + "," + (lon + dLon) + "," + (lat + dLat);
+      const svar = await hentMedTid(url, {}, 20000);
+      // for stort område («too many nodes») gir feilsvar, ikke tomt kart
+      if (!svar.ok) throw new Error("HTTP " + svar.status);
+      doc = new DOMParser().parseFromString(await svar.text(), "text/xml");
+    }
     if (!lokal) { stederTid = Date.now(); oppdaterFersk(); }
-    const doc = new DOMParser().parseFromString(await svar.text(), "text/xml");
     const noder = new Map();
     for (const el of doc.getElementsByTagName("node")) noder.set(el.getAttribute("id"), { lat: +el.getAttribute("lat"), lon: +el.getAttribute("lon"), tags: lesTags(el) });
     const steder = [];
@@ -4777,6 +4853,8 @@
     for (const el of doc.getElementsByTagName("relation")) {
       const tags = lesTags(el);
       if (tags.type !== "multipolygon" && tags.type !== "site") continue;
+      // fra kartrutene: midtpunktet er regnet ut på forhånd
+      if (el.hasAttribute("lat")) { tolk(tags, +el.getAttribute("lat"), +el.getAttribute("lon"), steder, null, null, "r" + el.getAttribute("id")); continue; }
       let slat = 0, slon = 0, c = 0;
       for (const m of el.children) {
         if (m.tagName !== "member") continue;

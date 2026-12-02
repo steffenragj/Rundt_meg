@@ -1,0 +1,110 @@
+# Lager kartrutene for Rundt meg og publiserer appen + rutene til grenen «publisert»,
+# som Cloudflare legger ut. Kjører hver mandag natt, når appen endres (push til main), og når du trykker «Run workflow».
+name: Kartdata og publisering
+
+on:
+  schedule:
+    - cron: "23 2 * * 1"        # mandag kl. 03.23 norsk vintertid
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      omrade:
+        description: "Område: norge (hele landet) eller bergen (rask prøve)"
+        default: norge
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: kartdata
+  cancel-in-progress: false
+
+jobs:
+  bygg:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Skal nye ruter lages?
+        id: valg
+        run: |
+          if [ "${{ github.event_name }}" = "push" ]; then echo "lag=nei" >> "$GITHUB_OUTPUT"; else echo "lag=ja" >> "$GITHUB_OUTPUT"; fi
+          echo "omrade=${{ github.event.inputs.omrade || 'norge' }}" >> "$GITHUB_OUTPUT"
+
+      - name: Frigjør diskplass
+        if: steps.valg.outputs.lag == 'ja'
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true
+          df -h /
+
+      - name: Installer verktøy
+        if: steps.valg.outputs.lag == 'ja'
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q osmium-tool
+          pip install osmium
+
+      - name: Last ned Norge-kartet (Geofabrik)
+        if: steps.valg.outputs.lag == 'ja'
+        run: |
+          curl -fsSL -o norge.osm.pbf https://download.geofabrik.de/europe/norway-latest.osm.pbf
+          ls -lh norge.osm.pbf
+          if [ "${{ steps.valg.outputs.omrade }}" = "bergen" ]; then
+            osmium extract -b 5.0,60.2,5.7,60.6 norge.osm.pbf -o kilde.osm.pbf --overwrite
+          else
+            mv norge.osm.pbf kilde.osm.pbf
+          fi
+
+      - name: Plukk ut det appen bruker
+        if: steps.valg.outputs.lag == 'ja'
+        run: |
+          osmium tags-filter kilde.osm.pbf \
+            nwr/addr:* nwr/building w/highway n/highway \
+            nwr/amenity nwr/shop nwr/tourism nwr/leisure nwr/historic nwr/office nwr/craft nwr/healthcare \
+            nwr/natural=peak,hill,spring,waterfall,cave_entrance,rock,stone,beach,cape,saddle,arch,scree \
+            nwr/man_made nwr/place=square nwr/landuse=allotments,cemetery nwr/railway nwr/public_transport \
+            nwr/emergency nwr/aeroway nwr/aerialway n/barrier=toll_booth n/mountain_pass nwr/piste:type \
+            -o filtrert.osm.pbf --overwrite
+          ls -lh filtrert.osm.pbf
+          rm -f kilde.osm.pbf
+
+      - name: Lag rutene
+        if: steps.valg.outputs.lag == 'ja'
+        run: |
+          python3 verktoy/bygg_ruter.py filtrert.osm.pbf ut
+          echo "Antall filer: $(ls ut/ruter | wc -l)"; du -sh ut/ruter
+          tar -cf ruter.tar -C ut ruter
+
+      - name: Lagre rutene som utgivelse (gjenbrukes når appen endres)
+        if: steps.valg.outputs.lag == 'ja'
+        run: |
+          gh release view kartdata >/dev/null 2>&1 || gh release create kartdata --title "Kartdata" --notes "Ferdige kartruter for Rundt meg. Oppdateres automatisk. © OpenStreetMap-bidragsytere, ODbL."
+          gh release upload kartdata ruter.tar --clobber
+
+      - name: Hent siste ruter (når bare appen er endret)
+        if: steps.valg.outputs.lag == 'nei'
+        run: |
+          if gh release download kartdata -p ruter.tar; then echo "hentet ruter"; else echo "ingen ruter ennå – publiserer bare appen"; fi
+
+      - name: Publiser til grenen «publisert»
+        run: |
+          rm -rf pub && mkdir -p pub/public
+          cp index.html pub/public/
+          [ -f ruter.tar ] && tar -xf ruter.tar -C pub/public
+          cat > pub/wrangler.jsonc <<'JSON'
+          {
+            "name": "rundt-meg",
+            "compatibility_date": "2026-12-01",
+            "assets": { "directory": "./public" }
+          }
+          JSON
+          cd pub
+          git init -q -b publisert
+          git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Publisert $(date -u +%Y-%m-%dT%H:%MZ) fra ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" publisert
