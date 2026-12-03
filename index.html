@@ -371,7 +371,7 @@
   #radiusMerke .radR { white-space: nowrap; line-height: 1; padding-bottom: 3px; }
   #radiusMerke .radTekst { display: block; margin-bottom: 3px; white-space: nowrap; }
   #radiusMerke .skala { position: relative; display: block; height: 16px; margin-top: 0; margin-right: auto; border: 1.5px solid #202124; border-top: 0; box-shadow: 0 1px 0 #fff, 1px 0 0 #fff, -1px 0 0 #fff; }
-  body.mork #radiusMerke { color: #fff; text-shadow: 1px 0 0 #000, -1px 0 0 #000, 0 1px 0 #000, 0 -1px 0 #000, 1px 1px 1px #000, -1px -1px 1px #000, 0 0 3px #000; } body.mork #radiusMerke .skala { border-color: #e8eaed; box-shadow: none; }
+  /* mørk modus snur alle farger (filter: invert): mørk tekst her blir lys tekst på skjermen, uten kant */ body.mork #radiusMerke { color: #202124; text-shadow: none; } body.mork #radiusMerke .skala { border-color: #e8eaed; box-shadow: none; }
   /* filteret ligger på html, ikke body: filter på body gjør at det faste kartet (position: fixed) ruller med siden */
   html:has(body.mork) { filter: invert(1); background: #fff; }
   body.mork { background: #fff; }
