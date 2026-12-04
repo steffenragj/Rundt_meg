@@ -1377,7 +1377,8 @@
     const g = c.getContext("2d");
     const FARGE = "#00FF05";
     // slank kloss: huset med litt dybde – front (full grønn), smal sidevegg og takflate i mørkere grønt, lys kant langs gavlen, skygge under
-    const F = [[28, 13], [41, 36], [41, 47], [15, 47], [15, 36]], B = F.map(([x, y]) => [x + 5, y - 2]);
+    // fronten står midt i lerretet (x = 32), så nummeret i veibeskrivelsen havner midt på huset; sideveggen stikker ut til høyre
+    const F = [[32, 13], [45, 36], [45, 47], [19, 47], [19, 36]], B = F.map(([x, y]) => [x + 5, y - 2]);
     const flate = (pts, farge) => { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (const q of pts.slice(1)) g.lineTo(q[0], q[1]); g.closePath(); g.fillStyle = farge; g.fill(); };
     const omr = [F[3], F[4], F[0], B[0], B[1], B[2], F[2]];
     g.save(); g.shadowColor = "rgba(0,0,0,.4)"; g.shadowBlur = 5; g.shadowOffsetX = 2; g.shadowOffsetY = 3;
