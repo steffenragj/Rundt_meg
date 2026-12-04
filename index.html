@@ -543,6 +543,10 @@
   @keyframes ipPrikk { 0%, 60%, 100% { opacity: .25; } 30% { opacity: 1; } }
   #kartPrikker { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 5; padding: 6px 14px; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.25); pointer-events: none; }
   #kartPrikker[hidden] { display: none; }
+  #ekkoRad > li.ipLasterRad { cursor: default; padding: 6px 10px; }
+  /* oppstart: prikkene midt på skjermen til appen vises samlet */
+  body:not(.klar)::after { content: ""; position: fixed; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: #1a73e8; box-shadow: -16px 0 0 #1a73e8, 16px 0 0 #1a73e8; animation: oppstartPrikk 1.2s infinite; }
+  @keyframes oppstartPrikk { 0%, 100% { opacity: .3; } 50% { opacity: 1; } }
   body.mork #kartPrikker { background: #303134; }
   /* statusteksten (f.eks. feilmeldinger) står i et kort som «På kartet», ikke løst under menyen */
   #kort > #status { margin: 4px 10px 0; padding: 10px 8px !important; border: 1px solid #dadce0; background: #fff; color: #3c4043; font-size: 13px; }
@@ -5385,6 +5389,7 @@
     ipR = HALF;
     // husk hvor skannen ble gjort: ny skann først når brukeren har flyttet seg en maksradius bort
     ipSkann = { lat: fra.lat, lon: fra.lon }; ipFra = { S, YTTERST }; ipKjorer = true;
+    ipTegnListe(); // fanene viser at det lastes fra første stund
     // ny skann: vis det nye skanneområdet rundt deg (ikke det forrige)
     if (ipPaa && fane !== "huske" && !ipValgt && !ipDet) ipVisOmrade();
     const CELLER = [];
@@ -5584,6 +5589,11 @@
       li.innerHTML = '<span class="nr" style="color:' + (k.farge === "#fbbc04" ? "#b06000" : k.farge) + '">' + v.nr + '</span><span class="ipTekst"><span><b>' + (fane === "stier" && v.s ? stiTrippel(v.s) : ipAntTekst(fane, v.n)) + "</b>" + huskStjerne({ id: "ip:" + fane + ":" + leseNokkel(v), art: "ip", navn: (v.ved ? "ved " + v.ved : "Interessepunkt"), info: ipAntTekst(fane, v.n) + " · " + avstTekst(v.m) + " " + v.ret, lat: v.lat, lon: v.lon, ipd: { f: fane, n: v.n, ved: v.ved, ord: ipAntTekst(fane, v.n), soner: v.soner, nr: v.nr } }) + '<span class="yrY" style="align-self:center;display:inline-block;vertical-align:-2px" title="' + (EN ? 'Forecast from Yr' : 'Værvarsel fra Yr') + '">' + YR_IKON + '</span></span><span class="ipPos" data-adr="' + ipAdrNokkel(v) + '">' + ipPosTekst(v, null) + "</span></span>";
       rad.appendChild(li);
     }
+    // skannen pågår og fanen har ingen punkter ennå: vis at det lastes (i lista og midt på kartet)
+    const laster = ipKjorer && !liste.length;
+    if (laster) { const li = document.createElement("li"); li.className = "ipLasterRad"; li.innerHTML = PRIKKER; rad.appendChild(li); }
+    kartPrikker(laster);
+    document.body.classList.toggle("ipLaster", ipKjorer);
     plasserLeseliste();
     if (!ipKjorer) setTimeout(ipForhandslast, 300);
   }
@@ -5597,7 +5607,7 @@
   }
   function settInteressepunkter(paa) {
     if (IP_AV && paa) return;
-    if (!paa) kartPrikker(false);
+    if (!paa) { kartPrikker(false); document.body.classList.remove("ipLaster"); }
     if (paa) slaaAvAndre("ip");
     setTimeout(() => { oppdaterMegKnapp(); oppdaterSteder(); }, 0);
     ipPaa = paa;
@@ -8311,7 +8321,8 @@
       h += '<li class="mSek" role="presentation">Faner</li>';
       for (const b of document.querySelectorAll("#faner button[data-fane]")) {
         const f = b.dataset.fane, t = b.querySelector(".tall");
-        if (t && t.textContent.trim() === "0" && !b.classList.contains("paa")) continue; // tomme faner vises ikke
+        // tomme faner vises ikke – unntatt mens interessepunktene skannes (fanen kan åpnes og viser at den laster)
+        if (t && t.textContent.trim() === "0" && !b.classList.contains("paa") && !document.body.classList.contains("ipLaster")) continue;
         h += rad(firkant(FF[f][0], FF[f][1], svgIk(FANE_IK[f])), (FN[f] || f), b.classList.contains("paa") ? "Valgt" : "", 'data-fane="' + f + '"', t ? t.textContent : null, FF[f]);
       }
       h += '<li class="mSek" role="presentation">Verktøy</li>'; // Punkter og Lagret først, så dobbeltradene
