@@ -755,9 +755,12 @@
   /* uten kort (menylinjen øverst): samme rekkefølge og størrelse */
   #topp#topp > #byttKnapp, #topp#topp > #skuffKnapp { order: 2 !important; }
   /* skuffer (bare mobil): skuffen ligger helt til venstre, én kolonne ikoner; håndtaket er en strek i fanefargen midt på kanten */
-  .skuff { position: fixed; z-index: 60; left: 0; top: 0; bottom: 0; width: calc(56px + env(safe-area-inset-left)); padding-left: env(safe-area-inset-left); box-sizing: border-box; background: #fff; border-right: 1px solid #dadce0; touch-action: none; }
+  .skuff { position: fixed; z-index: 60; left: 0; top: 50%; height: 148px; margin-top: -74px; width: calc(56px + env(safe-area-inset-left)); padding: 10px 0 10px env(safe-area-inset-left); box-sizing: border-box; background: #fff; border: 1px solid #dadce0; border-left: 0; touch-action: none; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  /* midlertidige ikoner (mock-up) til skuffen får ekte funksjoner */
+  .skuffIk { width: 36px; height: 36px; flex: none; background: #e8eaed; display: grid; place-items: center; color: #5f6368; font: 700 13px Manrope, Arial, sans-serif; }
+  body.mork .skuffIk { background: #3c4043; color: #bdc1c6; }
   .skuff[hidden], .skuffHand[hidden] { display: none; }
-  body.mork .skuff { background: #202124; border-right-color: #3c4043; }
+  body.mork .skuff { background: #202124; border-color: #3c4043; }
   .skuffHand { position: fixed; z-index: 60; left: env(safe-area-inset-left); top: 50%; width: 24px; height: 64px; margin-top: -32px; touch-action: none; cursor: grab; }
   .skuffHand::before { content: ""; position: absolute; left: 0; top: 8px; width: 6px; height: 48px; background: var(--faneFyll, #f4511e); }
   #topp#topp > .pilKnapp { width: 30px !important; min-width: 30px !important; height: 30px !important; background: none; margin: 3px 0; }
@@ -6815,7 +6818,7 @@
   })();
   // ===== MOBIL: skuffer. Knappen til høyre for «bytt fane» slår skuffene av/på (grå = av, fanefarge = på).
   // På: et håndtak vises der det finnes en skuff; sveip det inn for å dra skuffen fram. Lukkes ved å sveipe tilbake eller trykke utenfor.
-  // Skuff 1: venstre kant, én kolonne ikoner (tom foreløpig). Bare på berøringsskjerm. =====
+  // Skuff 1: venstre kant, én kolonne med tre ikoner (mock-up foreløpig), ikke høyere enn ikonene trenger. Bare på berøringsskjerm. =====
   (function () {
     const mobil = (navigator.maxTouchPoints > 0 && matchMedia("(pointer: coarse)").matches) || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
     // testsiden (github.io) viser skuffene også på PC, så de kan prøves med mus
@@ -6827,6 +6830,7 @@
     const knapp = document.createElement("button"); knapp.type = "button"; knapp.id = "skuffKnapp"; knapp.className = "pilKnapp"; knapp.title = "Skuffer"; knapp.setAttribute("aria-label", "Skuffer");
     window.skuffEl = knapp; // plasseres ved siden av «bytt fane» av koden som flytter knappene inn i kortet
     const skuff = document.createElement("div"); skuff.id = "skuff1"; skuff.className = "skuff"; skuff.hidden = true;
+    skuff.innerHTML = '<span class="skuffIk">1</span><span class="skuffIk">2</span><span class="skuffIk">3</span>'; // mock-up
     const hand = document.createElement("div"); hand.id = "skuffHand1"; hand.className = "skuffHand"; hand.setAttribute("aria-label", "Dra fram skuffen");
     document.body.append(skuff, hand);
     const BREDDE = 56;
