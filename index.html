@@ -929,7 +929,8 @@
   #liste h2.sek > .sekTekst { flex: 0 0 100% !important; margin-left: 0 !important; }
   /* «Utenfor kartet» (ingen knapper i overskriften): overskriften til høyre for ikonet */
   #liste h2.sek:not(:has(> #menyKnapp)) { flex-wrap: nowrap !important; align-items: center !important; }
-  #liste h2.sek:not(:has(> #menyKnapp)) > .sekTekst { flex: 1 1 auto !important; min-width: 0; margin-left: -5px !important; /* 10px gap - 5px = 5px synlig avstand */ }
+  #liste h2.sek:not(:has(> #menyKnapp)) > .sekTekst { flex: 1 1 auto !important; min-width: 0; }
+  #liste h2.sek:not(:has(> #menyKnapp)):has(> .sekIkon) > .sekTekst { margin-left: -5px !important; /* 10px gap - 5px = 5px synlig avstand (bare ved ikon, ellers klippes første bokstav) */ }
   /* Hotspots: overskriften under knappene; skann-knappen på første linje ved fullskjerm */
   #hotFlate #hotStatus { flex-wrap: wrap !important; row-gap: 6px; column-gap: 4px !important; align-items: center !important; }
   #hotFlate #hotStatus > .hTekst { flex: 0 0 100% !important; margin-left: 0 !important; order: 5; }
@@ -6334,8 +6335,10 @@
       pk.push({ p, x, y, v: 1 });
     }
     // bare biter av stier som står i lista (småbiter lista hopper over, telles ikke – ellers stemmer ikke tallene)
+    // stiene i lista (samme som den åpne hotspoten viser): gruppenøkkel → stien i lista
+    const listeSti = new Map((listeData || []).filter(s => s.type === "sti" && s.tags && s.tags["@gruppe"]).map(s => [s.tags["@gruppe"], s]));
     if (hotModus === "stier") for (const b of stiBiter) {
-      if (stiVist.size && !stiVist.has(b.gruppe)) continue;
+      if (!listeSti.has(b.gruppe)) continue;
       const x = (b.lon - fra.lon) * 111320 * cos, y = (b.lat - fra.lat) * 111320;
       if (Math.abs(x) > SOK_RADIUS || Math.abs(y) > SOK_RADIUS) continue;
       // stibiter: hver bit kan vises som egen rad når hotspoten åpnes (navn eller stitype, egen lengde og linje)
@@ -6348,7 +6351,8 @@
       const h = await Promise.all(biter.map(b => linjeHoyde(b.linje, "w" + b.wid)));
       if (tur !== hotTur) return false;
       stiInfo = new Map();
-      biter.forEach((b, i) => { const x = stiInfo.get(b.gruppe) || { l: 0, opp: 0, ned: 0 }; x.l += b.lengde; x.opp += h[i].opp; x.ned += h[i].ned; stiInfo.set(b.gruppe, x); });
+      // lengden er den samme som lista viser for stien; stigningen summeres over alle bitene i stien
+      biter.forEach((b, i) => { const x = stiInfo.get(b.gruppe) || { l: +listeSti.get(b.gruppe).tags["@lengde"] || 0, opp: 0, ned: 0 }; x.opp += h[i].opp; x.ned += h[i].ned; stiInfo.set(b.gruppe, x); });
       for (const x of stiInfo.values()) x.k = stiKcal(x.l, x.opp, x.ned);
     }
     const kand = [];
