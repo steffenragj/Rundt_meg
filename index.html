@@ -4975,12 +4975,12 @@
     return best;
   }
   let berikerNa = 0;
-  // oppstart: appen vises samlet når lista er tegnet, kartet har lastet og første berikelse er ferdig (høyst 8 s etter lista)
+  // oppstart: appen vises samlet når lista er tegnet, kartet har lastet og første berikelse er ferdig (høyst 4 s etter lista)
   let oppstartBerik = null, appVist = false;
   function appKlar() {
     if (appVist) return; appVist = true;
     const kartFerdig = new Promise(ok => { try { if (kart.loaded() && kart.areTilesLoaded()) ok(); else kart.once("idle", ok); } catch (e) { ok(); } });
-    Promise.race([Promise.all([oppstartBerik || null, kartFerdig]), new Promise(ok => setTimeout(ok, 8000))])
+    Promise.race([Promise.all([oppstartBerik || null, kartFerdig]), new Promise(ok => setTimeout(ok, 4000))])
       .then(() => document.body.classList.add("klar"));
   }
   async function berik(h) {
