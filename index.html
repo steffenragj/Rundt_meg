@@ -11,6 +11,8 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
 <style>
   html, body { margin: 0; font: 15px/1.4 Manrope, system-ui, sans-serif; }
+  /* venstre panel vises først når menyen er ferdig bygd, så den gamle grunnoppbygningen aldri blinker fram under lasting */
+  body:not(.klar) #kort { visibility: hidden; }
   button, input, select, textarea { font-family: inherit; }
   html { scrollbar-width: none; -ms-overflow-style: none; overscroll-behavior-y: none; }
   html::-webkit-scrollbar { display: none; width: 0; height: 0; }
@@ -984,6 +986,7 @@
 </style>
 </head>
 <body>
+<script>setTimeout(() => document.body.classList.add("klar"), 10000); /* reserve hvis noe feiler under oppstart */</script>
 <div id="snu">Snu telefonen sideveis, som en spillkontroller.</div>
 <aside id="kort">
   <div id="topp">
@@ -8667,5 +8670,6 @@
     document.querySelectorAll("#liste details.hoved[open]").forEach(x => { if (x !== d && !x.contains(d)) x.open = false; });
   }, true);
 </script>
+<script>document.body.classList.add("klar");</script>
 </body>
 </html>
