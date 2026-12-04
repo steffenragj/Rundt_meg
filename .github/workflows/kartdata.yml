@@ -1,17 +1,20 @@
 # Lager kartrutene for Rundt meg og publiserer appen + rutene til grenen «publisert»,
-# som Cloudflare legger ut. Kjører hver mandag natt, når appen endres (push til main), og når du trykker «Run workflow».
+# som Cloudflare legger ut. Kjører hver mandag natt og når du trykker «Run workflow».
+# Endringer i main publiseres IKKE automatisk: de samles opp og legges ut ved neste manuelle kjøring (eller mandag natt).
 name: Kartdata og publisering
 
 on:
   schedule:
     - cron: "23 2 * * 1"        # mandag kl. 03.23 norsk vintertid
-  push:
-    branches: [main]
   workflow_dispatch:
     inputs:
       omrade:
         description: "Område: norge (hele landet) eller bergen (rask prøve)"
         default: norge
+        required: true
+      kartdata:
+        description: "Lag nye kartruter også? nei = bare publiser appen (raskt, ca. 1 min), ja = nye kartdata (tar lang tid)"
+        default: nei
         required: true
 
 permissions:
@@ -33,7 +36,8 @@ jobs:
       - name: Skal nye ruter lages?
         id: valg
         run: |
-          if [ "${{ github.event_name }}" = "push" ]; then echo "lag=nei" >> "$GITHUB_OUTPUT"; else echo "lag=ja" >> "$GITHUB_OUTPUT"; fi
+          # mandag natt: alltid nye kartruter. Manuelt: bare når du velger det (ellers publiseres bare appen).
+          if [ "${{ github.event_name }}" = "schedule" ] || [ "${{ github.event.inputs.kartdata }}" = "ja" ]; then echo "lag=ja" >> "$GITHUB_OUTPUT"; else echo "lag=nei" >> "$GITHUB_OUTPUT"; fi
           echo "omrade=${{ github.event.inputs.omrade || 'norge' }}" >> "$GITHUB_OUTPUT"
 
       - name: Frigjør diskplass
