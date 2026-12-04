@@ -4983,14 +4983,36 @@
       const kat = String(v("Categories") || ""), forhold = ii.width && ii.height ? ii.width / ii.height : 0;
       if ((forhold > 1.95 && forhold < 2.05) || /360°|360 degree|equirectangular|spherical panoram/i.test(kat)) continue;
       if (/portrait|selfie|headshot|mugshot|\bpeople\b|\bpersons?\b|\bmen\b|\bwomen\b|\bfaces?\b|\bgroup photographs?\b/i.test(kat)) continue;
+      // høyt bilde med et filnavn som ser ut som et personnavn («Kenneth J. Hugdahl.jpg»), men ikke gate-/stedsnavn
+      const filnavn = String(p.title || "").replace(/^File:/, "").replace(/\.[a-z0-9]+$/i, "").replace(/_/g, " ").trim();
+      if (forhold && forhold < 1 && /^[A-ZÆØÅ][a-zæøåéü]+(?:-[A-ZÆØÅ][a-zæøåéü]+)?(?: [A-ZÆØÅ]\.)*(?: (?:von |van |de |af )?[A-ZÆØÅ][a-zæøåéü]+(?:-[A-ZÆØÅ][a-zæøåéü]+)?){1,2}$/.test(filnavn) &&
+        !/vei|veg|gate|gata|plass|torg|kirke|kyrkje|fjell|park|bru|brygge|kai|skole|senter|hus|stasjon|tunnel|vann|vatn|elv|berg|haug|dal|vik|nes|øy|holm|sjø|fjord|bane|marked|museum|hotell|kafé|street|road|church|square|station|bridge|lake|river|mountain/i.test(filnavn)) continue;
       const b = { id: "b:" + p.pageid, lat: k.lat, lon: k.lon, liten: ii.thumburl, stor: (ii.width || 0) > 1280 ? ii.thumburl.replace(/\/\d+px-/, "/1280px-") : /^image\/(jpeg|png|gif|webp)$/.test(ii.mime) && ii.url ? ii.url : ii.thumburl, side: ii.descriptionurl,
         tittel: bildeTekst(v("ObjectName")) || String(p.title || "").replace(/^File:/, "").replace(/\.[a-z0-9]+$/i, "").replace(/_/g, " "), fotograf: bildeTekst(v("Artist")), lisens: bildeTekst(v("LicenseShortName")) };
+      b.pageid = p.pageid;
       b.dag = String(bildeTekst(v("DateTimeOriginal")) || "").replace(/[^0-9]/g, "").slice(0, 8);
       b.meter = avstand(fra, b);
       if (b.meter > SOK_RADIUS) continue;
       b.outside = tilKant(fra, b, halv).outside;
       ut.push(b);
     }
+    // bilder som «viser» et menneske (strukturerte data på Commons: P180 → Wikidata-element som er et menneske, Q5) tas bort
+    try {
+      const viser = new Map(); // pageid → Q-id-er
+      for (let i = 0; i < ut.length; i += 50) {
+        const ids = ut.slice(i, i + 50).map(b => "M" + b.pageid).join("%7C");
+        const d = await (await hentMedTid("https://commons.wikimedia.org/w/api.php?action=wbgetentities&format=json&origin=*&props=claims&ids=" + ids, {}, 12000)).json();
+        if (tur !== bilderTur) return;
+        for (const [id, e] of Object.entries(d.entities || {})) { const st = (e.statements || e.claims || {}).P180 || []; const q = st.map(x => x.mainsnak && x.mainsnak.datavalue && x.mainsnak.datavalue.value && x.mainsnak.datavalue.value.id).filter(Boolean); if (q.length) viser.set(+id.slice(1), q); }
+      }
+      const alleQ = [...new Set([...viser.values()].flat())], menneske = new Set(["Q5"]);
+      for (let i = 0; i < alleQ.length; i += 50) {
+        const d = await (await hentMedTid("https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&origin=*&props=claims&ids=" + alleQ.slice(i, i + 50).join("%7C"), {}, 12000)).json();
+        if (tur !== bilderTur) return;
+        for (const [q, e] of Object.entries(d.entities || {})) if (((e.claims || {}).P31 || []).some(x => x.mainsnak && x.mainsnak.datavalue && x.mainsnak.datavalue.value && x.mainsnak.datavalue.value.id === "Q5")) menneske.add(q);
+      }
+      for (let i = ut.length - 1; i >= 0; i--) if ((viser.get(ut[i].pageid) || []).some(q => menneske.has(q))) ut.splice(i, 1);
+    } catch (e) { if (tur !== bilderTur) return; }
     ut.sort((a, b) => a.meter - b.meter);
     // nesten like bilder: samme fotograf, samme dag og under 30 m fra hverandre (uten dato: under 5 m) – bare det nærmeste beholdes
     const beholdt = [];
