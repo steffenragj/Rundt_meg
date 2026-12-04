@@ -1044,7 +1044,6 @@
   #ekstra#ekstra h2.sek.medTopp > .sekTekst { flex: 1 1 0 !important; min-width: 0; }
   #ekstra .exTopp { flex: 0 0 100%; order: -10; display: flex; align-items: center; gap: 4px; height: 30px; margin-bottom: 3px; }
   #ekstra .exTopp > button { flex: none; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 0; cursor: pointer; display: grid; place-items: center; line-height: 0; }
-  #ekstra .exFs { color: #fff; }
   #ekstra .exTopp > .exKryss { background: #f1f3f4; color: #3c4043; }
   #ekstra .exFelt { flex: 1 1 0; min-width: 0; height: 30px; box-sizing: border-box; border: 1px solid #ccc; background: #fff; display: flex; align-items: center; padding: 0 0 0 2px; font: 400 14px/19.6px Manrope, system-ui, sans-serif; cursor: text; white-space: nowrap; overflow: hidden; }
   #ekstra .exLys { flex: none; width: 12px; height: 12px; border-radius: 50%; background: #34a853; margin-left: 8px; }
@@ -8547,13 +8546,10 @@
     const flate = lag("div"); flate.id = "ekstra"; flate.hidden = true;
     const spalter = lag("div", "exSpalter");
     const X_IK = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>';
-    // hver halvdel har samme menylinje som venstre-menyen: fullskjerm, bytt fane og søkefeltet som åpner menyen
+    // hver halvdel har samme menylinje som venstre-menyen (uten fullskjerm): bytt fane og søkefeltet som åpner menyen
     const sider = [0, 1].map(i => {
       const side = { apen: false };
       side.s = lag("section"); side.innhold = lag("div", "exKopi"); side.topp = lag("div", "exTopp");
-      side.fs = knapp("exFs", "", () => document.getElementById("fullskjerm")?.click());
-      side.fs.title = "Fullskjerm"; side.fs.setAttribute("aria-label", "Fullskjerm");
-      side.fs.innerHTML = document.getElementById("fullskjerm")?.innerHTML || "";
       side.bytt = knapp("exBytt", "", () => { const r = rekke(), k = r.indexOf(valg[i]); valg[i] = r[(k + 1) % r.length]; side.innhold.scrollTop = 0; tegn(); });
       side.bytt.title = "Neste fane"; side.bytt.setAttribute("aria-label", "Neste fane");
       side.felt = lag("div", "exFelt"); side.felt.setAttribute("role", "button"); side.felt.tabIndex = 0;
@@ -8562,7 +8558,7 @@
       side.x = knapp("exX", ""); side.x.innerHTML = X_IK; side.x.title = "Lukk menyen"; side.x.setAttribute("aria-label", "Lukk menyen");
       side.x.addEventListener("click", e => { e.stopPropagation(); side.apen = false; tegn(); });
       side.felt.append(side.x);
-      side.topp.append(side.fs, side.bytt, side.felt);
+      side.topp.append(side.bytt, side.felt);
       side.s.append(side.innhold); spalter.append(side.s);
       return side;
     });
@@ -8664,7 +8660,6 @@
       sider.forEach((side, i) => {
         const f = valg[i], rull = side.innhold.scrollTop;
         side.bytt.innerHTML = PIL.replace("FARGE", farge(f)[0]);
-        side.fs.style.background = farge(f)[0];
         side.felt.querySelector(".exLys").classList.toggle("feil", !!document.getElementById("statusKnapp")?.classList.contains("feil"));
         side.felt.classList.toggle("apen", side.apen);
         side.s.style.setProperty("--faneFarge", farge(f)[0]);
