@@ -7984,7 +7984,7 @@
 
   // ---- TEST: stier og turveier ----
   const STI_TYPE = { path: "Sti", track: "Traktorvei", footway: "Turvei" };
-  let stiPunkter = [], stiBiter = [], stiVist = new Set(); // stiVist: stiene (gruppenøkler) som faktisk står i lista
+  let stiPunkter = [], stiBiter = [];
   function erSti(t) {
     if (!t.highway || !STI_TYPE[t.highway]) return false;
     if (t.access === "private" || t.access === "no" || t.foot === "no" || t.foot === "private") return false;
@@ -8070,10 +8070,8 @@
       let lang = fra; for (const [k, d] of dist) if (d > dist.get(lang)) lang = k;
       return { lang, d: dist.get(lang), forrige };
     };
-    stiVist = new Set();
     for (const g of grupper.values()) {
       if (!g.best || g.inneLengde < (g.navn ? 1 : 40)) continue;
-      stiVist.add(g.nokkel);
       const hw = [...g.hw].sort((a, b) => b[1] - a[1])[0][0];
       const a = lengst(g.nab, g.nab.keys().next().value);
       const b = lengst(g.nab, a.lang);
