@@ -1279,6 +1279,11 @@
   let posTid = null, stederTid = null;
   let osmGater = new Map(), gateWiki = new Map(), adrWiki = new Map(), wikiStat = null;
   let testPos = null;
+  // UTFORSK er en egen posisjonskilde: når den er satt, står appen på det stedet i stedet for GPS-posisjonen.
+  // GPS følges fortsatt i bakgrunnen (sisteFix), så «Ferdig» går rett tilbake til der du faktisk er.
+  let utforsk = null;
+  // fast posisjon (utforsk eller test-flytting): GPS styrer ikke kartet, og fart/kjøring regnes ikke
+  const fastPos = () => utforsk || testPos;
   try { localStorage.removeItem("rundt-meg-mapillary"); } catch (e) {}
   let hotVis = -1;
   let retning = 0;
@@ -4237,7 +4242,7 @@
       if (t < naa - 60000) li.remove();
     });
     const pf = document.getElementById("posFersk"), sf = document.getElementById("stedFersk");
-    if (pf && testPos && typeof utforsk !== "undefined" && utforsk) { pf.textContent = (EN ? "exploring " : "utforsker ") + utforsk.navn; pf.classList.remove("gammel"); }
+    if (pf && utforsk) { pf.textContent = (EN ? "exploring " : "utforsker ") + utforsk.navn; pf.classList.remove("gammel"); }
     else if (pf && testPos) { pf.textContent = posNavn() + " (flyttet)"; pf.classList.remove("gammel"); }
     else if (pf && posTid) { pf.textContent = posNavn() + " (kl. " + klokke(posTid) + ")"; pf.classList.toggle("gammel", naa - posTid > 120000); }
     if (sf && stederTid) sf.textContent = "Steder " + klokke(stederTid);
@@ -4440,7 +4445,7 @@
     // kartet vises når det har et sted å stå, og stedet huskes til neste oppstart
     document.body.classList.remove("utenPos");
     // bare ekte posisjoner huskes (ikke steder du utforsker), så «Ferdig» og neste oppstart kan gå tilbake dit
-    if (!testPos) try { localStorage.setItem("rundt-meg-sist-pos-2", JSON.stringify({ lat: +pos.lat.toFixed(5), lon: +pos.lon.toFixed(5) })); } catch (e) {}
+    if (!fastPos()) try { localStorage.setItem("rundt-meg-sist-pos-2", JSON.stringify({ lat: +pos.lat.toFixed(5), lon: +pos.lon.toFixed(5) })); } catch (e) {}
     if (typeof linjalNullstill === "function") linjalNullstill();
     minPos = pos;
     const { dLat, dLon } = meterTilGrader(pos.lat, radius || HALF);
@@ -4927,8 +4932,8 @@
   let hentPagar = null, hentNr = 0;
   function hentOmrade(lat, lon, delVis) {
     const h = hentPagar;
-    if (h && avstand(h.pos, { lat, lon }) <= 30 && h.ramme === rammeTrinn && h.fart === !!(testPos ? 0 : fartSkala())) { if (delVis) h.lyttere.push(delVis); return h.p; }
-    const ny = { pos: { lat, lon }, ramme: rammeTrinn, fart: !!(testPos ? 0 : fartSkala()), lyttere: delVis ? [delVis] : [] };
+    if (h && avstand(h.pos, { lat, lon }) <= 30 && h.ramme === rammeTrinn && h.fart === !!(fastPos() ? 0 : fartSkala())) { if (delVis) h.lyttere.push(delVis); return h.p; }
+    const ny = { pos: { lat, lon }, ramme: rammeTrinn, fart: !!(fastPos() ? 0 : fartSkala()), lyttere: delVis ? [delVis] : [] };
     const nr = ++hentNr;
     ny.p = hentOmradeEn(lat, lon, del => { for (const f of ny.lyttere) f(del); }, () => nr === hentNr);
     hentPagar = ny;
@@ -4937,7 +4942,7 @@
   }
   // aktuell(): false når en nyere henting er startet – da får denne ikke endre radiusen eller radius-brikken
   async function hentOmradeEn(lat, lon, delVis, aktuell = () => true) {
-    const kSk = testPos ? 0 : fartSkala();
+    const kSk = fastPos() ? 0 : fartSkala();
     if (kSk) return await hentFremover(lat, lon, kSk);
     kjoreFilter = null;
     if (hurtig && !hurtig.kjor && avstand(hurtig.pos, { lat, lon }) <= 30 && 500 * hurtig.skala >= RAMME_M[rammeTrinn]) { settSkala(hurtig.skala); return hurtig.steder; }
@@ -6740,7 +6745,7 @@
   function naaFart() { return iFart() ? Math.max(fart, KJORE_FART) : 0; }
   // ramme ≈ 2 min kjøring, minst 1 km, maks 8 km, i doblingstrinn
   function fartSkala() {
-    const v = testPos ? 0 : naaFart();
+    const v = fastPos() ? 0 : naaFart();
     if (!v) return 0;
     const r = Math.max(1000, Math.min(8000, v * 120));
     return 2 ** Math.ceil(Math.log2(r / 500));
@@ -6751,6 +6756,8 @@
   let sisteFix = null;
   function fraPosisjon(p) {
     if (testPos) return;
+    // utforsk: bare husk hvor du faktisk er, ikke flytt appen
+    if (utforsk) { sisteFix = { lat: p.coords.latitude, lon: p.coords.longitude, t: Date.now() }; return; }
     if (sjekkSperre(p)) return;
     const fartByttet = maalFart(p);
     oppdaterFartKnapper();
@@ -6830,57 +6837,44 @@
     const n = utNorm(q); if (n.length < 2) return [];
     return UTFORSK_STEDER.filter(s => s.alias.some(a => a.startsWith(n))).slice(0, 4);
   }
-  let utforsk = null, utforskHjem = null;
+  // en gammel utforsk-økt i nettleseren gjenopptas ikke (ny lasting starter alltid ved posisjonen din)
+  try { sessionStorage.removeItem("rundt-meg-utforsk"); } catch (e) {}
   // språket på Wikipedia ved utforsk utenfor Norge: engelsk først, så landets eget språk (lokal Wikipedia) om det finnes
   const LAND_SPRAK = { Norge: "no", Svalbard: "no", "Færøyene": "fo", Spania: "es", Frankrike: "fr", Tyskland: "de", Italia: "it", Storbritannia: "en", Irland: "en", Nederland: "nl", Belgia: "nl", "Østerrike": "de", Sveits: "de", Sverige: "sv", Danmark: "da", Finland: "fi", Island: "is", Portugal: "pt", Tsjekkia: "cs", Polen: "pl", Ungarn: "hu", Hellas: "el", Estland: "et", Latvia: "lv", Litauen: "lt", Slovakia: "sk", Slovenia: "sl", Kroatia: "hr", Serbia: "sr", "Bosnia-Hercegovina": "bs", Bulgaria: "bg", Romania: "ro", Ukraina: "uk", Tyrkia: "tr", Malta: "mt", Kypros: "el", Luxembourg: "fr", Monaco: "fr", Russland: "ru", Belarus: "be" };
   const KODE_SPRAK = { no: "no", sj: "no", fo: "fo", es: "es", fr: "fr", de: "de", it: "it", gb: "en", ie: "en", us: "en", ca: "en", au: "en", nz: "en", nl: "nl", be: "nl", at: "de", ch: "de", se: "sv", dk: "da", fi: "fi", is: "is", pt: "pt", br: "pt", cz: "cs", pl: "pl", hu: "hu", gr: "el", ee: "et", lv: "lv", lt: "lt", sk: "sk", si: "sl", hr: "hr", rs: "sr", ba: "bs", bg: "bg", ro: "ro", ua: "uk", tr: "tr", mt: "mt", cy: "el", lu: "fr", mc: "fr", ru: "ru", by: "be", mx: "es", ar: "es", jp: "ja", cn: "zh", kr: "ko", eg: "ar" };
   // Wikipedia-språket følger appens språk (NO: norsk, EN: engelsk), også ved utforsk – byttes med Språk-knappen
   function settWikiSprak() { WIKI_SPRAK = WIKI_STD.slice(); }
-  // utforsk huskes når appen lastes på nytt i samme fane (f.eks. ved språkbytte), ikke til neste gang appen åpnes
-  const UTF_LAGER = "rundt-meg-utforsk";
-  setTimeout(() => {
-    let u = null; try { u = JSON.parse(sessionStorage.getItem(UTF_LAGER) || "null"); } catch (e) {}
-    if (!u || !Number.isFinite(u.lat) || !Number.isFinite(u.lon)) return;
-    let ferdig = false; const start = () => { if (ferdig) return; ferdig = true; startUtforsk(u); };
-    if (kartLastet) start(); else { kart.once("load", start); setTimeout(start, 4000); }
-  }, 0);
   function startUtforsk(u) {
     if (!u || !Number.isFinite(u.lat) || !Number.isFinite(u.lon)) return;
-    if (!utforsk) utforskHjem = sisteFix ? { lat: sisteFix.lat, lon: sisteFix.lon } : (hjemPos || minPos) ? { lat: (hjemPos || minPos).lat, lon: (hjemPos || minPos).lon } : null;
-    // ingen posisjon ennå: siste ekte posisjon fra nettleseren
-    if (!utforsk && !utforskHjem) { try { const p = JSON.parse(localStorage.getItem("rundt-meg-sist-pos-2") || "null"); if (p && Number.isFinite(p.lat) && Number.isFinite(p.lon)) utforskHjem = p; } catch (e) {} }
     utforsk = { navn: u.navn, lat: u.lat, lon: u.lon };
     settWikiSprak();
-    try { sessionStorage.setItem(UTF_LAGER, JSON.stringify(utforsk)); } catch (e) {}
     try { skjulForslag(); } catch (e) {}
     sokInput.value = ""; sokInput.blur(); document.body.classList.add("tomtSok");
     if (sokAktiv) { sokAktiv = false; document.getElementById("sokFlate").classList.add("skjult"); oppdaterMegKnapp(); }
     try { if (ipPaa) settInteressepunkter(false); } catch (e) {}
     try { if (!document.getElementById("hotFlate").classList.contains("skjult")) settHotspots(false); } catch (e) {}
-    testPos = { lat: u.lat, lon: u.lon }; hjemPos = null; forsteFix = false;
     nyttStedNullstill();
     utforskVis();
     visRundt(u.lat, u.lon, true);
     oppdaterFersk();
   }
+  // «Ferdig»: tilbake til der GPS sier du er; uten GPS-posisjon ennå: siste ekte posisjon, ellers vent på GPS
   function stoppUtforsk() {
     if (!utforsk) return;
-    utforsk = null; testPos = null;
+    utforsk = null;
     settWikiSprak();
-    try { sessionStorage.removeItem(UTF_LAGER); } catch (e) {}
     nyttStedNullstill();
     try { if (ipPaa) settInteressepunkter(false); } catch (e) {}
     try { if (!document.getElementById("hotFlate").classList.contains("skjult")) settHotspots(false); } catch (e) {}
     if (sokAktiv) { sokAktiv = false; document.getElementById("sokFlate").classList.add("skjult"); oppdaterMegKnapp(); }
     sokInput.value = "";
     utforskVis();
-    if (sisteFix) finnMeg();
-    else if (utforskHjem) { hjemPos = null; visRundt(utforskHjem.lat, utforskHjem.lon, true); }
-    // ingen posisjon å gå tilbake til: vent på GPS (ikke bli stående på stedet du utforsket)
-    else { minPos = null; hjemPos = null; finnMeg(); }
-    utforskHjem = null;
+    hjemPos = null;
+    let hjem = sisteFix;
+    if (!hjem) try { const p = JSON.parse(localStorage.getItem("rundt-meg-sist-pos-2") || "null"); if (p && Number.isFinite(p.lat) && Number.isFinite(p.lon)) hjem = p; } catch (e) {}
+    if (hjem) visRundt(hjem.lat, hjem.lon, true);
+    else { minPos = null; finnMeg(); }
     oppdaterFersk();
-    { const pf = document.getElementById("posFersk"); if (pf && !posTid) { pf.textContent = EN ? "no GPS position" : "ingen GPS-posisjon"; pf.classList.add("gammel"); } }
   }
   // nytt sted (utforsk / ferdig): alt lukket, ingenting valgt, alle ikoner tonet ut på kartet
   function nyttStedNullstill() {
