@@ -2783,7 +2783,7 @@
       if (!Number.isFinite(x.lat) || !Number.isFinite(x.lon)) continue;
       const valgtX = x.id === huskApen;
       if (huskVis === "en" && !valgtX) continue;
-      const soner = (x.hot && x.hot.sone && x.hot.sone.length > 3 ? [x.hot.sone] : []).concat((x.ipd && x.ipd.soner) || []);
+      const soner = (x.hot && x.hot.sone && x.hot.sone.length > 3 ? [x.hot.sone] : []).concat(x.ipd ? soneVedIkon(x.ipd.soner, x.lat, x.lon) : []);
       for (const z of soner) feats.push({ type: "Feature", properties: { farge: huskSoneFarge(x), valgt: valgtX ? 1 : 0 }, geometry: { type: "Polygon", coordinates: [z] } });
       let el = utsnittIkon(x);
       if (el) { el.className = ""; el.style.cursor = "pointer"; el.style.lineHeight = "0"; }
@@ -3106,7 +3106,7 @@
     if (!k.isStyleLoaded()) { k.once("styledata", tegnUtsnitt); return; }
     const hm = x.hot && x.hot.modus;
     const farge = hm ? ((hm === "transport" ? "#00897b" : hm === "adresser" ? "#fbbc04" : hm === "stier" ? "#2e7d32" : hm === "lokalhistorie" ? "#8d5a2b" : hm === "historie" ? "#7b1fa2" : "#f4511e")) : x.ipd && IP_KAT[x.ipd.f] ? IP_KAT[x.ipd.f].farge : (HUSK_ART[x.art] || [])[1] || "#1a73e8";
-    const soner = (x.hot && x.hot.sone && x.hot.sone.length > 3 ? [x.hot.sone] : []).concat((x.ipd && x.ipd.soner) || []);
+    const soner = (x.hot && x.hot.sone && x.hot.sone.length > 3 ? [x.hot.sone] : []).concat(x.ipd ? soneVedIkon(x.ipd.soner, x.lat, x.lon) : []);
     const data = { type: "FeatureCollection", features: soner.map(z => ({ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [z] } }))
       .concat([{ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: [x.lon, x.lat] } }]) };
     if (!k.getSource("utsnitt")) {
@@ -5328,33 +5328,16 @@
     }
     return best;
   }
-  // Interessepunkter som deler de fleste Wikipedia-artiklene (innen 300 m) slås sammen til én rad.
-  // Artiklene er allerede hentet i skannen, så dette gir ingen nye kall. Leselisten blir unionen av punktene.
-  function ipSlaaSammen(ut, wikiPk) {
-    const art = v => new Set(wikiPk.filter(q => Math.hypot(q.x - v.gx, q.y - v.gy) <= 300).map(q => q.name));
-    const beholdt = [];
-    for (const v of ut) {
-      v.artikler = art(v);
-      // bare par: et punkt slås sammen med høyst ett annet, og bare mot dets egne artikler (ingen kjede)
-      const u = beholdt.find(u => {
-        if (u.medlemmer.length > 1 || Math.hypot(u.gx - v.gx, u.gy - v.gy) > 600) return false;
-        const a = u.egne, b = v.artikler, min = Math.min(a.size, b.size);
-        if (min < 2) return false;
-        let felles = 0; for (const t of b) if (a.has(t)) felles++;
-        return felles / min >= 0.6;
-      });
-      if (!u) { v.egne = new Set(v.artikler); v.medlemmer = [{ lat: v.lat, lon: v.lon, m: v.m, ret: v.ret }]; beholdt.push(v); continue; }
-      u.medlemmer.push({ lat: v.lat, lon: v.lon, m: v.m, ret: v.ret });
-      for (const t of v.artikler) u.artikler.add(t);
-      u.n += v.n;
-      if (u.s && v.s) u.s = { a: u.s.a + v.s.a, l: u.s.l + v.s.l, k: u.s.k + v.s.k };
-      u.soner = (u.soner || []).concat(v.soner || []);
-      if (!u.ved && v.ved) u.ved = v.ved;
-    }
-    for (const v of beholdt) { delete v.artikler; delete v.egne; }
-    beholdt.sort((x, y) => y.n - x.n || x.m - y.m);
-    return beholdt;
+  // REGEL: et interessepunkt har bare én sone – den rundt ikonet (nummeret). Brukes også på lagrede skann og Lagret.
+  function soneVedIkon(soner, lat, lon) {
+    if (!soner || soner.length <= 1) return soner || [];
+    const inne = soner.find(r => ipISone({ lat, lon }, [r]));
+    if (inne) return [inne];
+    let best = soner[0], bd = Infinity;
+    for (const r of soner) for (const [lo, la] of r) { const d = Math.hypot(lo - lon, la - lat); if (d < bd) { bd = d; best = r; } }
+    return [best];
   }
+  function ipEnSone(res) { for (const f in res || {}) for (const v of res[f] || []) v.soner = soneVedIkon(v.soner, v.lat, v.lon); }
   // Punkter som ligger nær hverandre (under 100 m mellom sirklene på 100 m) slås sammen til ett.
   // Felles treff telles bare én gang, og sonen, midtpunktet og avstanden regnes ut på nytt.
   function ipSlaaNaere(ut, tilLL) {
@@ -5409,7 +5392,6 @@
     const oppdater = () => {
       if (tur !== ekkoTur) return;
       const navngitte = ipRuter(pk.filter(q => q.name && (q.art === "sted" || q.art === "transport" || q.art === "diverse")));
-      const wikiPk = pk.filter(q => q.wiki);
       for (const f of Object.keys(IP_KAT)) {
         const ruter = ipRuter(pk.filter(q => q.art === IP_KAT[f].art)), ut = [];
         CELLER.forEach((c, ci) => {
@@ -5433,7 +5415,7 @@
         });
         // rangert: flest først
         ut.sort((x, y) => y.n - x.n || x.m - y.m);
-        ipRes[f] = ipSlaaSammen(ipSlaaNaere(ut, tilLL), wikiPk);
+        ipRes[f] = ipSlaaNaere(ut, tilLL);
         ipRes[f].forEach((v, i) => { v.nr = i + 1; });
       }
       ipTegnListe();
@@ -5491,6 +5473,7 @@
   const IP_ARKIV = "rundt-meg-ip-arkiv-v1" + SFX;
   let ipArkiv = [], ipValgt = null;
   try { ipArkiv = JSON.parse(localStorage.getItem(IP_ARKIV) || "[]") || []; } catch (e) { ipArkiv = []; }
+  for (const h of ipArkiv) if (h) ipEnSone(h.res);
   // eldre lagrede skann: punkter under 300 m fra hverandre slås sammen (tallet rettes når punktet åpnes)
   function ipSlaaGamle(res, fra) {
     if (!res || !fra) return;
@@ -5502,7 +5485,7 @@
         const u = beholdt.find(u => u.k.some(([a, b]) => Math.hypot(a - x, b - y) <= 300));
         if (!u) { beholdt.push({ v, k: [[x, y]], vekt: [[x, y, v.n || 1]] }); continue; }
         u.k.push([x, y]); u.vekt.push([x, y, v.n || 1]);
-        u.v.n += v.n; u.v.soner = (u.v.soner || []).concat(v.soner || []);
+        u.v.n += v.n;
         if (!u.v.ved && v.ved) u.v.ved = v.ved;
         u.slatt = true;
       }
@@ -5535,6 +5518,7 @@
     if (x && x.skann && x.fra && x.res) {
       if (x.ver !== 2) ipSlaaGamle(x.res, x.skann);
       ipSkann = x.res.transport ? x.skann : null; ipFra = x.fra;
+      ipEnSone(x.res);
       for (const f of Object.keys(ipRes)) ipRes[f] = (x.res[f] || []).map(v => Object.assign(v, { ny: false }));
       if (!ipArkiv.length) ipArkivLegg({ ver: 2, lat: ipSkann.lat, lon: ipSkann.lon, t: x.t || Date.now(), fra: ipFra, res: ipRes });
     }
