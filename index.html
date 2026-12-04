@@ -5421,6 +5421,13 @@
       ipTegnListe();
       oppdaterFaner();
       ekkoKart(sektor, ipAlle());
+      // nye punkter utenfor kartet: kartet zoomer ut så alle interessepunktene (med sonene) får plass
+      if (ipPaa && fane !== "huske" && !ipValgt && !ipDet) {
+        try {
+          const b = kart.getBounds(), ute = ([lo, la]) => !b.contains([lo, la]);
+          if (ipAlle().some(v => ute([v.lon, v.lat]) || (v.soner || []).some(z => z.some(ute)))) ipVisOmrade();
+        } catch (e) {}
+      }
     };
     ipOmrang = () => { if (tur === ekkoTur) oppdater(); };
     const legg = liste => {
