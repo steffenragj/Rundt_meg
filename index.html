@@ -815,17 +815,16 @@
   body.mork .bildeGrid button { background: #303134; }
   /* smalt kort (mobil): ett bilde per rad */
   @container kort (max-width: 600px) { .bildeGrid { grid-template-columns: 1fr; gap: 6px; } .bildeGrid button { aspect-ratio: 4 / 3; } }
-  .bildeVis { margin: 0 0 8px; }
+  /* det åpne bildet går litt ut over kortet det står i */
+  .bildeVis { position: relative; z-index: 2; margin: 0 -18px 8px; padding: 0 0 8px; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.25); }
+  .bildeVis > p { padding: 0 12px; }
+  body.mork .bildeVis { background: #202124; }
   .bildeRamme { background: #000; display: grid; place-items: center; cursor: zoom-out; }
   .bildeRamme img { display: block; max-width: 100%; max-height: 60vh; object-fit: contain; }
-  .bildeNav { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
-  .bildeNav button { width: 30px; height: 30px; border: 0; background: #d81b60; color: #fff; font: 700 18px/1 Manrope, Arial, sans-serif; cursor: pointer; padding: 0; }
-  .bildeNav button:disabled { background: #dadce0; cursor: default; }
-  .bildeNr { font-size: 12px; color: #5f6368; }
   .bildeTittel { margin: 6px 0 2px; font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
   .bildeMeta { margin: 0 0 2px; font-size: 12px; color: #5f6368; overflow-wrap: anywhere; }
   .bildeMeta a { color: #d81b60; }
-  body.mork .bildeNr, body.mork .bildeMeta { color: #9aa0a6; }
+  body.mork .bildeMeta { color: #9aa0a6; }
   /* guidemodus (Wikivoyage): bare menylinjen og guiden i venstre kort; fullskjerm = guiden over hele skjermen */
   body.guideModus #kort > :not(#topp):not(#guide) { display: none !important; }
   body.guideModus #sokLukk, body.guideModus #sokBar > #sokLukk { display: grid !important; }
@@ -4957,7 +4956,7 @@
     }
   }
   // ---- Bilder: fotografier fra Wikimedia Commons som er tatt innenfor søkeradien (uten 360°-bilder, portretter og nesten like bilder), som rutenett (tre per rad; ett per rad på mobil). ----
-  // Trykk på et bilde: stort øverst i lista (tittel, fotograf, lisens, bla videre) og markert på kartet; nytt trykk gjør det lite igjen. Kartet viser alle som kamera-ikoner.
+  // Trykk på et bilde: stort øverst i lista, litt bredere enn kortet (tittel, fotograf, lisens) og markert på kartet; nytt trykk gjør det lite igjen. Kartet viser alle som kamera-ikoner.
   const bildeTekst = h => { const d = document.createElement("div"); d.innerHTML = h || ""; return (d.textContent || "").replace(/\s+/g, " ").trim(); };
   async function hentBilder(lat, lon) {
     const tur = ++bilderTur, fra = { lat, lon }, r = Math.max(10, Math.min(10000, Math.round(SOK_RADIUS)));
@@ -5048,7 +5047,6 @@
       if (forste && bildeApen >= 0) {
         const b = bilder[bildeApen], vis = document.createElement("div"); vis.className = "bildeVis";
         vis.innerHTML = '<div class="bildeRamme"><img src="' + esc(b.stor) + '" data-liten="' + esc(b.liten) + '" alt="' + esc(b.tittel) + '"></div>' +
-          '<div class="bildeNav"><button type="button" class="bildeForrige" aria-label="Forrige bilde"' + (bildeApen > 0 ? "" : " disabled") + '>‹</button><span class="bildeNr">' + (bildeApen + 1) + " / " + bilder.length + '</span><button type="button" class="bildeNeste" aria-label="Neste bilde"' + (bildeApen < bilder.length - 1 ? "" : " disabled") + '>›</button></div>' +
           '<p class="bildeTittel">' + esc(b.tittel) + '</p><p class="bildeMeta">' + esc([b.fotograf && "Foto: " + b.fotograf, b.lisens, avstTekst(Math.round(b.meter / 10) * 10)].filter(Boolean).join(" · ")) + "</p>" +
           (b.side ? '<p class="bildeMeta"><a href="' + esc(b.side) + '" target="_blank" rel="noopener">Åpne på Wikimedia Commons ↗</a></p>' : "");
         // stort bilde som ikke lastes: miniatyren brukes i stedet
@@ -5068,8 +5066,7 @@
     const lukk = () => { bildeApen = -1; byggBilder(); tegnBilderKart(); };
     const t = e.target.closest("[data-bilde]"); if (t) { if (+t.dataset.bilde === bildeApen) lukk(); else apneBilde(+t.dataset.bilde); return; }
     if (e.target.closest(".bildeRamme")) lukk();
-    else if (e.target.closest(".bildeForrige")) apneBilde(bildeApen - 1);
-    else if (e.target.closest(".bildeNeste")) apneBilde(bildeApen + 1);
+
   });
   // ---- Guide (Wikivoyage, engelsk): egen modus. Ikonet i skuffen åpner et lite kort med de tre nærmeste guidene;
   // valgt guide leses til venstre, og stedene i den (med koordinater) vises på kartet til høyre. Krysset i menylinjen avslutter.
