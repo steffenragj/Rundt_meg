@@ -7133,7 +7133,7 @@
     skuff.innerHTML = '<button type="button" class="skuffIk skuffGuide" data-skuff="guide" title="Reiseguide (Wikivoyage)" aria-label="Reiseguide (Wikivoyage)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 16l2 -6l6 -2l-2 6l-6 2"/><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/></svg></button><span class="skuffIk">2</span><span class="skuffIk">3</span>';
     skuff.addEventListener("click", e => { if (e.target.closest('[data-skuff="guide"]')) { apen = false; tegn(); if (window.apneGuideValg) window.apneGuideValg(); } });
     const hand = document.createElement("div"); hand.id = "skuffHand1"; hand.className = "skuffHand"; hand.setAttribute("aria-label", "Dra fram skuffen");
-    // når en skuff er ute, tones alt annet på flaten ut (et lyst slør over alt, unntatt skuffen)
+    // når skuffene er slått på, tones alt annet på flaten ut (et lyst slør over alt, unntatt skuffen og håndtaket)
     const slor = document.createElement("div"); slor.className = "skuffSlor"; slor.hidden = true;
     document.body.append(slor, skuff, hand);
     const BREDDE = 56;
@@ -7149,7 +7149,7 @@
       hand.hidden = !paa;
       hand.style.transform = apen ? "translateX(" + BREDDE + "px)" : "";
       skuff.hidden = !apen;
-      slor.hidden = !apen;
+      slor.hidden = !paa; // alt annet tones ut så lenge skuffene er slått på
       skuff.style.transform = "";
     };
     knapp.addEventListener("click", () => { paa = !paa; try { localStorage.setItem("rundt-meg-skuffer", paa ? "1" : "0"); } catch (e) {} tegn(); });
