@@ -6351,9 +6351,9 @@
       const h = await Promise.all(biter.map(b => linjeHoyde(b.linje, "w" + b.wid)));
       if (tur !== hotTur) return false;
       stiInfo = new Map();
-      // lengden er den samme som lista viser for stien; stigningen summeres over alle bitene i stien
-      biter.forEach((b, i) => { const x = stiInfo.get(b.gruppe) || { l: +listeSti.get(b.gruppe).tags["@lengde"] || 0, opp: 0, ned: 0 }; x.opp += h[i].opp; x.ned += h[i].ned; stiInfo.set(b.gruppe, x); });
-      for (const x of stiInfo.values()) x.k = stiKcal(x.l, x.opp, x.ned);
+      // lengden er den lista viser for stien (hovedlinjen); stigningen summeres over alle bitene og skaleres ned til hovedlinjen
+      biter.forEach((b, i) => { const tg = listeSti.get(b.gruppe).tags, x = stiInfo.get(b.gruppe) || { l: +tg["@hoved"] || +tg["@lengde"] || 0, alt: +tg["@lengde"] || 0, opp: 0, ned: 0 }; x.opp += h[i].opp; x.ned += h[i].ned; stiInfo.set(b.gruppe, x); });
+      for (const x of stiInfo.values()) { const f = x.alt > x.l ? x.l / x.alt : 1; x.k = stiKcal(x.l, x.opp * f, x.ned * f); }
     }
     const kand = [];
     for (let gx = -MAKS; gx <= MAKS; gx += STEG) for (let gy = -MAKS; gy <= MAKS; gy += STEG) {
