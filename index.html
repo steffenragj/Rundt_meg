@@ -1306,18 +1306,15 @@
     const g = c.getContext("2d");
     const FARGE = "#00FF05";
     // slank kloss: huset med litt dybde – front (full grønn), smal sidevegg og takflate i mørkere grønt, lys kant langs gavlen, skygge under
-    // fronten står midt i lerretet (x = 32), så nummeret i veibeskrivelsen havner midt på huset; sideveggen stikker ut til høyre
-    const F = [[32, 13], [45, 36], [45, 47], [19, 47], [19, 36]], B = F.map(([x, y]) => [x + 5, y - 2]);
+    // trekantet pyramide som peker framover: lys venstre flate og mørkere høyre flate (lyset kommer fra venstre), skygge under
+    const omr = [[32, 10], [50, 46], [32, 52], [14, 46]];
     const flate = (pts, farge) => { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (const q of pts.slice(1)) g.lineTo(q[0], q[1]); g.closePath(); g.fillStyle = farge; g.fill(); };
-    const omr = [F[3], F[4], F[0], B[0], B[1], B[2], F[2]];
-    g.save(); g.shadowColor = "rgba(0,0,0,.4)"; g.shadowBlur = 5; g.shadowOffsetX = 2; g.shadowOffsetY = 3;
+    g.save(); g.shadowColor = "rgba(0,0,0,.4)"; g.shadowBlur = 5; g.shadowOffsetY = 3;
     if (kant) { g.strokeStyle = "#ffffff"; g.lineWidth = 6; g.lineJoin = "round"; g.beginPath(); g.moveTo(omr[0][0], omr[0][1]); for (const q of omr.slice(1)) g.lineTo(q[0], q[1]); g.closePath(); g.stroke(); }
-    flate(omr, "#00a803");
+    flate(omr, "#00c404");
     g.restore();
-    flate([F[1], B[1], B[2], F[2]], "#00a803");
-    flate([F[0], B[0], B[1], F[1]], "#00d204");
-    flate(F, FARGE);
-    g.strokeStyle = "rgba(255,255,255,.7)"; g.lineWidth = 1.2; g.beginPath(); g.moveTo(F[4][0], F[4][1]); g.lineTo(F[0][0], F[0][1]); g.lineTo(F[1][0], F[1][1]); g.stroke();
+    flate([[32, 10], [14, 46], [32, 52]], "#8cff8e");
+    flate([[32, 10], [32, 52], [50, 46]], "#00c404");
     return c;
   }
   let valgt = null;
