@@ -5408,6 +5408,7 @@
       if (v.slatt) {
         const med = [...v.medSett];
         v.n = ipVerdi(med);
+        if (med.length && med[0].g != null) v.s = ipStiSum(med);
         const ring = hotSone(med, ipR * 0.12), midt = soneMidt(ring) || [v.gx, v.gy];
         const [lon, lat] = tilLL(midt[0], midt[1]);
         v.lat = lat; v.lon = lon; v.gx = midt[0]; v.gy = midt[1];
@@ -5469,6 +5470,8 @@
           const nokkel = f + ci, tekst = v.n + "|" + v.m + "|" + v.ved;
           v.ny = gamle.get(nokkel) !== tekst; gamle.set(nokkel, tekst);
           v.med = best.med;
+          // stier: antall, hele lengden og kcal lagres på punktet (punktlisten fjernes etter sammenslåing)
+          if (best.med.length && best.med[0].g != null) v.s = ipStiSum(best.med);
           ut.push(v);
         });
         // rangert: flest først
@@ -5622,7 +5625,7 @@
     rad.replaceChildren();
     for (const v of liste) {
       const li = document.createElement("li"); li.dataset.i = v.nr - 1; if (v.ny) li.className = "ny";
-      li.innerHTML = '<span class="nr" style="color:' + (k.farge === "#fbbc04" ? "#b06000" : k.farge) + '">' + v.nr + '</span><span class="ipTekst"><span><b>' + (fane === "stier" && v.med && v.med.length && v.med[0].g != null ? stiTrippel(ipStiSum(v.med)) : ipAntTekst(fane, v.n)) + "</b>" + huskStjerne({ id: "ip:" + fane + ":" + leseNokkel(v), art: "ip", navn: (v.ved ? "ved " + v.ved : "Interessepunkt"), info: ipAntTekst(fane, v.n) + " · " + avstTekst(v.m) + " " + v.ret, lat: v.lat, lon: v.lon, ipd: { f: fane, n: v.n, ved: v.ved, ord: ipAntTekst(fane, v.n), soner: v.soner, nr: v.nr } }) + '<span class="yrY" style="align-self:center;display:inline-block;vertical-align:-2px" title="' + (EN ? 'Forecast from Yr' : 'Værvarsel fra Yr') + '">' + YR_IKON + '</span></span><span class="ipPos" data-adr="' + ipAdrNokkel(v) + '">' + ipPosTekst(v, null) + "</span></span>";
+      li.innerHTML = '<span class="nr" style="color:' + (k.farge === "#fbbc04" ? "#b06000" : k.farge) + '">' + v.nr + '</span><span class="ipTekst"><span><b>' + (fane === "stier" && v.s ? stiTrippel(v.s) : ipAntTekst(fane, v.n)) + "</b>" + huskStjerne({ id: "ip:" + fane + ":" + leseNokkel(v), art: "ip", navn: (v.ved ? "ved " + v.ved : "Interessepunkt"), info: ipAntTekst(fane, v.n) + " · " + avstTekst(v.m) + " " + v.ret, lat: v.lat, lon: v.lon, ipd: { f: fane, n: v.n, ved: v.ved, ord: ipAntTekst(fane, v.n), soner: v.soner, nr: v.nr } }) + '<span class="yrY" style="align-self:center;display:inline-block;vertical-align:-2px" title="' + (EN ? 'Forecast from Yr' : 'Værvarsel fra Yr') + '">' + YR_IKON + '</span></span><span class="ipPos" data-adr="' + ipAdrNokkel(v) + '">' + ipPosTekst(v, null) + "</span></span>";
       rad.appendChild(li);
     }
     plasserLeseliste();
