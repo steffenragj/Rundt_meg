@@ -1235,6 +1235,8 @@
   }
   let SOK_RADIUS = 500;
   let SKALA = 1;
+  // start med radiusen fra forrige gang, så kartrammen og lista vanligvis ikke bytter radius når dataene kommer
+  try { const sk = +localStorage.getItem("rundt-meg-skala"); if (sk >= 0.3 && sk <= 20) { SKALA = sk; HALF = Math.max(100 * sk, 50); SOK_RADIUS = Math.max(500 * sk, HALF); const ri = document.getElementById("radInfo"); if (ri) ri.textContent = avstTekst(SOK_RADIUS) + " / " + avstTekst(HALF); } } catch (e) {}
   // søkeradius: minst 150 m, høyst 10 km; kartrammen er alltid 1/5 (50 m – 2 km)
   const SOK_MIN = 150, SOK_MAKS = 10000;  // maks 10 km der kartrutene finnes; 2 km med OpenStreetMap-API-et (OSM_MAKS)
   const OSM_MAKS = 2000;
@@ -4853,6 +4855,7 @@
     if (sk === SKALA && nyHalf === HALF) return;
     const varSok = boksRadius === SOK_RADIUS;
     SKALA = sk; HALF = nyHalf; SOK_RADIUS = Math.max(500 * sk, HALF); halv = { x: HALF, y: HALF };
+    try { localStorage.setItem("rundt-meg-skala", String(sk)); } catch (e) {}
     const ri = document.getElementById("radInfo"); if (ri) ri.textContent = avstTekst(SOK_RADIUS) + " / " + avstTekst(HALF);
     oppdaterRammeInfo();
     if (senter) tegnBoks(senter, true, varSok ? SOK_RADIUS : undefined);
@@ -5110,29 +5113,16 @@
       aktivKat = null;
     aktivIds = null;
       visSok([], "");
-      status.textContent = "Henter steder innen " + avstTekst(SOK_RADIUS) + " …";
+      status.textContent = "Henter steder …";
       visListe([]);
       stederNaa = [];
       oppdaterSteder();
     }
-    // første klikk viser noe med en gang: et lite utsnitt rundt deg hentes samtidig og vises mens hele området lastes
+    // lista tegnes én gang, når radiusen er valgt (ingen foreløpige utgaver som byttes ut etterpå)
     let ferdig = false;
-    const naer = !stille && !(testPos ? 0 : fartSkala()) && !(hurtig && !hurtig.kjor && avstand(hurtig.pos, pos) <= 30);
-    let delAnt = 0;
-    const delVis = (del, tekst) => {
-      if (ferdig || tur !== henter || !del || del.length <= delAnt) return;
-      delAnt = del.length;
-      const st = samleSteder(pos, del, true);
-      stederNaa = st; oppdaterSteder(); visListe(st);
-      if (tekst !== undefined) status.textContent = tekst;
-    };
-    if (naer) hentOsmApi(lat, lon, 150, true).then(del => delVis(del, "")).catch(() => {});
-    if (naer) lastStatus("Henter flere steder innen " + avstTekst(SOK_RADIUS) + " …");
-    // husket område: vises med en gang (fra nettleseren), og oppdateres når nye data kommer
-    if (!stille || !listeData.length) ruteLes(lat, lon, SOK_RADIUS).then(r => { if (r && r.alle.length) { delVis(r.alle, ""); if (!ferdig && tur === henter) lastStatus((r.komplett ? "Viser husket område" : "Viser del av husket område") + " – oppdaterer …"); } }).catch(() => {});
     try {
       let alle;
-      try { alle = await hentOmrade(lat, lon, naer ? del => delVis(del) : null); } finally { if (tur === henter) lastStatus(""); }
+      try { alle = await hentOmrade(lat, lon, null); } finally { if (tur === henter) lastStatus(""); }
       ferdig = true;
       if (sisteFull) { const sf = sisteFull; sisteFull = null; setTimeout(() => ruteLagre(sf), 50); }
       if (tur !== henter) return;
@@ -5146,7 +5136,13 @@
       kmDekning(steder);
       status.textContent = "";
       status.dataset.klar = "1";
-    } catch (err) { if (tur === henter && !stille) status.textContent = "Klarte ikke å hente steder."; }
+    } catch (err) {
+      // ingen nett: husket område fra nettleseren brukes i stedet, hvis det finnes
+      const r = await ruteLes(lat, lon, SOK_RADIUS).catch(() => null);
+      if (tur !== henter) return;
+      if (r && r.alle.length) { const st = samleSteder(pos, r.alle, true); stederNaa = st; oppdaterSteder(); visListe(st); status.textContent = r.komplett ? "Viser husket område (ingen nett)" : "Viser del av husket område (ingen nett)"; }
+      else if (!stille) status.textContent = "Klarte ikke å hente steder.";
+    }
   }
   // ---- Interessepunkter: sveiper utenfor maksradiusen i ringer og retninger. Beste punkt i hver celle havner på en samleliste. ----
   // Steder, adresser, stier (ett punkt per navngitt sti) og diverse (Wikipedia og fredede bygg) telles som enkeltpunkter.
