@@ -1002,8 +1002,13 @@
   .lasteStripe i { position: absolute; top: 0; left: -40%; width: 40%; height: 100%; background: var(--faneFarge, #1a73e8); animation: lasteLop 1.1s ease-in-out infinite; }
   @keyframes lasteLop { 0% { left: -40%; } 100% { left: 100%; } }
   @media (prefers-reduced-motion: reduce) { .lasteStripe i { animation-duration: 2.5s; } }
-  /* innenfor den blå kartrammen, ikke oppå den */
-  #kart > .lasteStripe { position: absolute; z-index: 4; top: var(--kant, 2px); left: var(--kant, 2px); right: var(--kant, 2px); }
+  /* kartet: tre små firkanter som pulserer i hjørnet, innenfor den blå rammen (ingen stripe) */
+  #kart > .lasteStripe { position: absolute; z-index: 4; top: 8px; left: 8px; right: auto; width: auto; height: auto; display: flex; gap: 4px; background: none; }
+  #kart > .lasteStripe i { position: static; width: 8px; height: 8px; animation: lasteRute .9s ease-in-out infinite; }
+  #kart > .lasteStripe i:nth-child(2) { animation-delay: .15s; }
+  #kart > .lasteStripe i:nth-child(3) { animation-delay: .3s; }
+  @keyframes lasteRute { 0%, 100% { opacity: .2; } 40% { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { #kart > .lasteStripe i { animation-duration: 2.5s; } }
   /* vær lukket som standard: én liten linje «Vær (Yr) ▸» som åpnes ved trykk */
   details.yrValg > summary { list-style: none; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--faneFarge, #1a73e8); padding: 4px 0; }
   details.yrValg > summary::-webkit-details-marker { display: none; }
@@ -8395,6 +8400,7 @@
   // ===== MOBIL: én felles lasteanimasjon – tynn løpende stripe i fanens farge øverst i kortet (og øverst i kartet) =====
   function lagStripe() { const d = document.createElement("div"); d.className = "lasteStripe"; d.setAttribute("aria-hidden", "true"); d.innerHTML = "<i></i>"; return d; }
   const listeStripe = lagStripe(), kartStripe = lagStripe();
+  kartStripe.innerHTML = "<i></i><i></i><i></i>";
   let stripeVent = false;
   function stripeSjekk() {
     stripeVent = false;
