@@ -5028,7 +5028,11 @@
   }
   function tegnBilderKart() {
     const src = kart.getSource && kart.getSource("bilder"); if (!src) return;
-    src.setData({ type: "FeatureCollection", features: fane !== "bilder" || guide ? [] : bilder.map((b, i) => ({ type: "Feature", properties: { i, valgt: i === bildeApen }, geometry: { type: "Point", coordinates: [b.lon, b.lat] } })) });
+    src.setData({ type: "FeatureCollection", features: fane !== "bilder" || guide ? [] : bilder.map((b, i) => {
+      // som ellers i appen: et valgt bilde utenfor kartet legges inn ved kartkanten, i retningen der det ble tatt
+      const pk = i === bildeApen ? innenforKant(b, true) : b;
+      return { type: "Feature", properties: { i, valgt: i === bildeApen }, geometry: { type: "Point", coordinates: [pk.lon, pk.lat] } };
+    }) });
   }
   // visning: «mosaikk» (tre spalter, bildene i sin egen form) eller «kolonne» (ett og ett helt bilde med tekst, fra bildet du trykket på).
   // Begge kan vises i fullskjerm (bildene over hele skjermen, kartet skjult). I kolonnen markeres bildet du ser på, på kartet.
