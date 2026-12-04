@@ -8164,7 +8164,8 @@
     // ingen ny utregning når ingenting som betyr noe er endret (samme elementer, samme valgte, bredden endret under 20 px):
     // hindrer at plasseringen og rullefeltet går i ring (bredde ↔ kolonner ↔ høyde ↔ rullefelt), som kan låse appen med lange lister
     const bredde = g.clientWidth;
-    const sig = barn.length + "|" + barn.map(x => (x.classList.contains("valgt") ? "v" : "") + (x.matches(NED_FULL) ? "f" : "")).join("");
+    // plassen til det valgte og til kortet er med i signaturen: ellers ble bytte fra ett valgt element til et annet ikke oppdaget
+    const sig = barn.length + "|" + barn.map((x, i) => (x.classList.contains("valgt") ? i + "v" : "") + (x.matches(NED_FULL) ? i + "f" : "")).join("");
     if (g._ordSig === sig && Math.abs((g._ordB || 0) - bredde) < 20) return;
     g._ordSig = sig; g._ordB = bredde;
     // gamle plasseringer fjernes FØR antall kolonner måles: ellers teller de med som ekstra (implisitte) kolonner,
