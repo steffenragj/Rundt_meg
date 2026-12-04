@@ -1226,27 +1226,75 @@
     settMegMarkor(kart, minPos, minPos ? megPaaSpor() : false);
     tegnMeg3D();
   }
-  // 3D-visning: jeg-ikonet er et ekte 3D-hus (grønn kropp, mørkere saltak) som står på kartet og snur seg etter retningen.
-  // Størrelsen følger kartrammen, så huset er like godt synlig uansett zoom. Det flate ikonet skjules så lenge 3D er på.
+  // 3D-visning: jeg-ikonet er en ekte 3D-modell (hus med glatt saltak) tegnet med egen WebGL-kode i kartet.
+  // Flatene får lys og skygge etter hvilken vei de vender; mønet peker i gåretningen. Det flate ikonet skjules i 3D.
+  let meg3dGeo = null; // Float32Array: x, y, z (meter rundt meg) + r, g, b per hjørne
   function megHus3D() {
-    if (!minPos || !treD) return { type: "FeatureCollection", features: [] };
-    const side = Math.max(4, (typeof boksRadius === "number" ? boksRadius : HALF) * 0.07);
-    const b2 = side / 2, l2 = side * 0.6, kropp = side * 0.75, tak = side * 0.6, N = 8;
-    const cos = Math.cos(minPos.lat * Math.PI / 180), r = (retning || 0) * Math.PI / 180;
-    // (u = sideveis, v = framover i gåretningen) → lon/lat
-    const pkt = (u, v) => { const x = u * Math.cos(r) + v * Math.sin(r), y = -u * Math.sin(r) + v * Math.cos(r); return [minPos.lon + x / (111320 * cos), minPos.lat + y / 111320]; };
-    const rekt = (u0, u1, v0, v1) => [[pkt(u0, v0), pkt(u1, v0), pkt(u1, v1), pkt(u0, v1), pkt(u0, v0)]];
-    const f = [{ type: "Feature", properties: { b: 0, h: kropp, farge: "#00FF05" }, geometry: { type: "Polygon", coordinates: rekt(-b2, b2, -l2, l2) } }];
-    // saltaket bygges av smale skiver som blir smalere oppover, med mønet langs gåretningen
-    for (let i = 0; i < N; i++) { const w = b2 * (1 - (i + 0.5) / N); f.push({ type: "Feature", properties: { b: kropp + tak * i / N, h: kropp + tak * (i + 1) / N, farge: "#00a803" }, geometry: { type: "Polygon", coordinates: rekt(-w, w, -l2, l2) } }); }
-    return { type: "FeatureCollection", features: f };
+    if (!minPos || !treD) return null;
+    const side = Math.max(3, (typeof boksRadius === "number" ? boksRadius : HALF) * 0.035);
+    const b2 = side / 2, l2 = side * 0.6, kropp = side * 0.7, topp = kropp + side * 0.55, over = side * 0.08;
+    const r = (retning || 0) * Math.PI / 180, cr = Math.cos(r), sr = Math.sin(r);
+    // (u = sideveis, v = framover) → (øst, nord)
+    const P = (u, v, z) => [u * cr + v * sr, -u * sr + v * cr, z];
+    const lys = [-0.45, 0.35, 0.82]; const ll = Math.hypot(...lys); lys[0] /= ll; lys[1] /= ll; lys[2] /= ll;
+    const ut = [];
+    const tri = (a, b, c, farge) => {
+      const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+      let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl;
+      const k = 0.55 + 0.45 * Math.abs(nx * lys[0] + ny * lys[1] + nz * lys[2]);
+      for (const q of [a, b, c]) ut.push(q[0], q[1], q[2], farge[0] * k, farge[1] * k, farge[2] * k);
+    };
+    const kv = (a, b, c, d, f) => { tri(a, b, c, f); tri(a, c, d, f); };
+    const VEGG = [0, 1, 0.02], TAK = [0, 0.62, 0.01];
+    const A = P(-b2, -l2, 0), B = P(b2, -l2, 0), C = P(b2, l2, 0), D = P(-b2, l2, 0);
+    const A1 = P(-b2, -l2, kropp), B1 = P(b2, -l2, kropp), C1 = P(b2, l2, kropp), D1 = P(-b2, l2, kropp);
+    kv(A, B, B1, A1, VEGG); kv(B, C, C1, B1, VEGG); kv(C, D, D1, C1, VEGG); kv(D, A, A1, D1, VEGG);
+    // gavlene (trekanter foran og bak)
+    const Mf = P(0, l2, topp), Mb = P(0, -l2, topp);
+    tri(D1, C1, Mf, VEGG); tri(B1, A1, Mb, VEGG);
+    // takflatene med litt utstikk
+    const Ta = P(-b2 - over, -l2 - over, kropp - over * 0.8), Td = P(-b2 - over, l2 + over, kropp - over * 0.8);
+    const Tb = P(b2 + over, -l2 - over, kropp - over * 0.8), Tc = P(b2 + over, l2 + over, kropp - over * 0.8);
+    const Rf = P(0, l2 + over, topp), Rb = P(0, -l2 - over, topp);
+    kv(Ta, Rb, Rf, Td, TAK); kv(Rb, Tb, Tc, Rf, TAK);
+    return new Float32Array(ut);
   }
+  function mul4(a, b) { const o = new Float64Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + r] * b[c * 4 + k]; o[c * 4 + r] = s; } return o; }
+  const megLag3D = {
+    id: "meg-3d", type: "custom", renderingMode: "3d",
+    onAdd(map, gl) {
+      const sh = (t, src) => { const x = gl.createShader(t); gl.shaderSource(x, src); gl.compileShader(x); return x; };
+      const p = gl.createProgram();
+      gl.attachShader(p, sh(gl.VERTEX_SHADER, "attribute vec3 a_pos; attribute vec3 a_farge; uniform mat4 u_matrix; varying vec3 v_farge; void main() { v_farge = a_farge; gl_Position = u_matrix * vec4(a_pos, 1.0); }"));
+      gl.attachShader(p, sh(gl.FRAGMENT_SHADER, "precision mediump float; varying vec3 v_farge; void main() { gl_FragColor = vec4(v_farge, 1.0); }"));
+      gl.linkProgram(p);
+      this.p = p; this.aPos = gl.getAttribLocation(p, "a_pos"); this.aFarge = gl.getAttribLocation(p, "a_farge"); this.uM = gl.getUniformLocation(p, "u_matrix");
+      this.buf = gl.createBuffer(); this.lastet = null;
+    },
+    render(gl, args) {
+      if (!meg3dGeo || !minPos) return;
+      const hoved = args && args.defaultProjectionData ? args.defaultProjectionData.mainMatrix : args;
+      if (!hoved) return;
+      // modellen ligger i meter rundt min posisjon; flyttes og skaleres til kartets enheter i dobbel presisjon (ingen hopping)
+      const mc = maplibregl.MercatorCoordinate.fromLngLat([minPos.lon, minPos.lat], 0), sk = mc.meterInMercatorCoordinateUnits();
+      const T = new Float64Array([sk, 0, 0, 0, 0, -sk, 0, 0, 0, 0, sk, 0, mc.x, mc.y, mc.z, 1]);
+      const m = new Float32Array(mul4(hoved, T));
+      gl.useProgram(this.p);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.buf);
+      if (this.lastet !== meg3dGeo) { gl.bufferData(gl.ARRAY_BUFFER, meg3dGeo, gl.DYNAMIC_DRAW); this.lastet = meg3dGeo; }
+      gl.uniformMatrix4fv(this.uM, false, m);
+      gl.enableVertexAttribArray(this.aPos); gl.vertexAttribPointer(this.aPos, 3, gl.FLOAT, false, 24, 0);
+      gl.enableVertexAttribArray(this.aFarge); gl.vertexAttribPointer(this.aFarge, 3, gl.FLOAT, false, 24, 12);
+      gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.CULL_FACE);
+      gl.drawArrays(gl.TRIANGLES, 0, meg3dGeo.length / 6);
+    }
+  };
   function tegnMeg3D() {
-    const src = kart.getSource && kart.getSource("meg-3d");
-    if (src) src.setData(megHus3D());
-    const hus3d = treD && !!minPos;
+    meg3dGeo = megHus3D();
+    const hus3d = !!meg3dGeo;
     document.body.classList.toggle("meg3D", hus3d);
     try { if (kart.getLayer("meg-prikk")) kart.setLayoutProperty("meg-prikk", "visibility", hus3d ? "none" : "visible"); } catch (e) {}
+    try { kart.triggerRepaint(); } catch (e) {}
   }
   // jeg-ikonet ligger også som HTML-markør over alt annet (andre markører og kartlag ligger under).
   // Den slipper musen gjennom, så dra-funksjonen i kartlaget virker som før.
@@ -6067,9 +6115,8 @@
         paint: { "fill-extrusion-color": k.getPaintProperty("valgt-bygg", "fill-color") || "#fbbc04", "fill-extrusion-vertical-gradient": false, "fill-extrusion-height": ["coalesce", ["get", "h"], 8], "fill-extrusion-base": ["coalesce", ["get", "b"], 0], "fill-extrusion-opacity": 0.95 } },
         (k.getStyle().layers.find(l => l.type === "symbol") || {}).id);
       k.setLayoutProperty("valgt-bygg-3d", "visibility", paa ? "visible" : "none");
-      // jeg-huset i 3D (over byggene)
-      if (!k.getSource("meg-3d")) k.addSource("meg-3d", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-      if (!k.getLayer("meg-3d")) k.addLayer({ id: "meg-3d", type: "fill-extrusion", source: "meg-3d", paint: { "fill-extrusion-color": ["get", "farge"], "fill-extrusion-height": ["get", "h"], "fill-extrusion-base": ["get", "b"], "fill-extrusion-vertical-gradient": true, "fill-extrusion-opacity": 1 } });
+      // jeg-huset i 3D (egen WebGL-modell, over byggene)
+      if (!k.getLayer("meg-3d")) { try { k.addLayer(megLag3D); } catch (e) {} }
       for (const id of ["valgt-bygg", "valgt-bygg-linje"]) if (k.getLayer(id)) k.setLayoutProperty(id, "visibility", paa ? "none" : "visible");
       if (typeof oppdaterSteder === "function") oppdaterSteder();
     }
