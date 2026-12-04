@@ -5024,6 +5024,11 @@
     }
     return sett.size;
   }
+  // steder innenfor kartrammen (kvadratet) ved søkeradius R – samme ramme som settSkala gir
+  function tellPaaKart(lat, lon, steder, R) {
+    const h = Math.max(R / 5, RAMME_M[rammeTrinn]);
+    return tellSteder(lat, lon, steder.filter(s => !tilKant({ lat, lon }, s, h).outside), Math.max(R, h * 1.5));
+  }
   function settSkala(sk) {
     sk = Math.min(Math.max(sk, SOK_MIN / 500), SOK_MAKS / 500);
     const nyHalf = Math.max(100 * sk, RAMME_M[rammeTrinn]);
@@ -5060,19 +5065,19 @@
   document.getElementById("rammeStorre").addEventListener("click", () => endreRamme(1));
   oppdaterRammeInfo();
   let sisteFull = null;
-  // ===== RADIUS: appen henter UTOVER fra OpenStreetMap-kartet – 500 m, 1 km, 2 km – og stopper når neste trinn gir over 500 steder,
-  // eller ved 2 km. Den velger største trinn med høyst 500 steder (målet er 100–500). Ingen gjetning: appen teller de ekte stedene.
-  // Adresser og stier telles ikke. Kartrammen er en femtedel av søkeradiusen.
-  const RAD_TRINN = [250, 500, 1000, 2000, 4000, 8000, 10000], RAD_MAL = 500, RAD_MIN_ANT = 100;
+  // ===== RADIUS: appen henter UTOVER fra OpenStreetMap-kartet – 500 m, 1 km, 2 km osv. – og stopper når et trinn har over
+  // 100 steder totalt eller over 40 på kartet. Den velger største trinn med høyst 100 steder totalt og høyst 40 på kartet
+  // (finnes ingen: minste trinn). Adresser og stier telles ikke. Kartrammen er en femtedel av søkeradiusen.
+  const RAD_TRINN = [250, 500, 1000, 2000, 4000, 8000, 10000], RAD_MAL = 100, RAD_MAL_KART = 40;
   try { localStorage.removeItem("rundt-meg-radius-laering"); localStorage.removeItem("rundt-meg-trening"); } catch (e) {}   // gammel læring/trening
   let radSist = null;
   function radVis() {
     let el = document.getElementById("radGjett");
-    if (!el) { const rad = document.getElementById("ferskRad"); if (!rad) return; el = document.createElement("span"); el.id = "radGjett"; el.className = "sChip"; el.title = "Radius: hvor mange steder appen fant per trinn (mål 100–500)"; rad.appendChild(el); }
+    if (!el) { const rad = document.getElementById("ferskRad"); if (!rad) return; el = document.createElement("span"); el.id = "radGjett"; el.className = "sChip"; el.title = "Radius: hvor mange steder appen fant per trinn (mål: høyst 100, og høyst 40 på kartet)"; rad.appendChild(el); }
     if (!radSist) { el.hidden = true; return; }
     el.hidden = false;
-    const ok = radSist.N >= RAD_MIN_ANT && radSist.N <= RAD_MAL ? " ✓" : "";
-    el.textContent = "Radius " + avstTekst(radSist.r) + ": " + radSist.N + " steder" + ok + " · telt: " + radSist.telling.map(t => avstTekst(t.R) + " " + t.N).join(", ") + (radSist.feil ? " · fikk ikke hentet " + avstTekst(radSist.feil) : "");
+    const ok = radSist.N <= RAD_MAL && radSist.K <= RAD_MAL_KART ? " ✓" : "";
+    el.textContent = "Radius " + avstTekst(radSist.r) + ": " + radSist.N + " steder, " + radSist.K + " på kartet" + ok + " · telt: " + radSist.telling.map(t => avstTekst(t.R) + " " + t.N + "/" + t.K).join(", ") + (radSist.feil ? " · fikk ikke hentet " + avstTekst(radSist.feil) : "");
   }
   let hentPagar = null, hentNr = 0;
   function hentOmrade(lat, lon, delVis) {
@@ -5110,14 +5115,14 @@
         best = st; rH = R;
         // vis det som er hentet så langt mens appen henter videre utover
         if (delVis) { try { delVis(best); } catch (e) {} }
-        if (tellSteder(lat, lon, best, R) > RAD_MAL) break;
+        if (tellSteder(lat, lon, best, R) > RAD_MAL || tellPaaKart(lat, lon, best, R) > RAD_MAL_KART) break;
       }
-      // velg største trinn med høyst 500 steder (alle trinn opp til rH er dekket av dataene)
+      // velg største trinn med høyst 100 steder og høyst 40 på kartet (alle trinn opp til rH er dekket av dataene)
       for (const R of RAD_TRINN) if (R <= rH) {
-        const N = tellSteder(lat, lon, best, R); telling.push({ R, N });
-        if (N <= RAD_MAL) valgt = R;
+        const N = tellSteder(lat, lon, best, R), K = tellPaaKart(lat, lon, best, R); telling.push({ R, N, K });
+        if (N <= RAD_MAL && K <= RAD_MAL_KART) valgt = R;
       }
-      if (aktuell()) { radSist = { r: valgt, N: tellSteder(lat, lon, best, valgt), telling, feil: feilR }; radVis(); }
+      if (aktuell()) { radSist = { r: valgt, N: tellSteder(lat, lon, best, valgt), K: tellPaaKart(lat, lon, best, valgt), telling, feil: feilR }; radVis(); }
     }
     hurtig = { pos: { lat, lon }, steder: best, skala: valgt / 500, fullSkala: rH / 500, beriket: false };
     sisteFull = { lat, lon, meter: rH, alle: best };
