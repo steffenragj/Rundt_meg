@@ -5285,11 +5285,9 @@
       if (!Number.isFinite(la) || !Number.isFinite(lo)) continue;
       const t = e.tags;
       if (!t) ut.push({ art: "adresse", name: "", lat: la, lon: lo });
-      // hver stibit (OSM-vei, med eller uten navn) er ett punkt
-      else if (e.type === "way" && /^(path|footway|track)$/.test(t.highway || "")) {
-        if (!erSti(t)) continue;
-        ut.push({ art: "sti", name: t.name || "", lat: la, lon: lo });
-      } else { const tmp = []; tolk(t, la, lo, tmp); const x = tmp.find(x => x.type !== "adresse" && !mangeKat(x)); if (x) ut.push({ art: faneAv(x) === "transport" ? "transport" : "sted", name: t.name || "", lat: la, lon: lo }); }
+      // stier telles bare fra stigeometrien over (hele stier med lengde); stibiter uten geometri hoppes over
+      else if (e.type === "way" && /^(path|footway|track)$/.test(t.highway || "")) continue;
+      else { const tmp = []; tolk(t, la, lo, tmp); const x = tmp.find(x => x.type !== "adresse" && !mangeKat(x)); if (x) ut.push({ art: faneAv(x) === "transport" ? "transport" : "sted", name: t.name || "", lat: la, lon: lo }); }
     }
     return ut;
   }
@@ -5385,6 +5383,7 @@
       u.medlemmer.push({ lat: v.lat, lon: v.lon, m: v.m, ret: v.ret });
       for (const t of v.artikler) u.artikler.add(t);
       u.n += v.n;
+      if (u.s && v.s) u.s = { a: u.s.a + v.s.a, l: u.s.l + v.s.l, k: u.s.k + v.s.k };
       u.soner = (u.soner || []).concat(v.soner || []);
       if (!u.ved && v.ved) u.ved = v.ved;
     }
