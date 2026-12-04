@@ -5350,7 +5350,9 @@
     for (const r of soner) for (const [lo, la] of r) { const d = Math.hypot(lo - lon, la - lat); if (d < bd) { bd = d; best = r; } }
     return [best];
   }
-  function ipEnSone(res) { for (const f in res || {}) for (const v of res[f] || []) v.soner = soneVedIkon(v.soner, v.lat, v.lon); }
+  // REGEL: høyst fem interessepunkter per fane (de beste), overalt – også i utforsk og i lagrede skann
+  const IP_MAKS = 5;
+  function ipEnSone(res) { for (const f in res || {}) { if (Array.isArray(res[f]) && res[f].length > IP_MAKS) res[f] = res[f].slice(0, IP_MAKS); for (const v of res[f] || []) v.soner = soneVedIkon(v.soner, v.lat, v.lon); } }
   // Punkter som ligger nær hverandre (under 100 m mellom sirklene på 100 m) slås sammen til ett.
   // Felles treff telles bare én gang, og sonen, midtpunktet og avstanden regnes ut på nytt.
   function ipSlaaNaere(ut, tilLL) {
@@ -5429,7 +5431,7 @@
         });
         // rangert: flest først
         ut.sort((x, y) => y.n - x.n || x.m - y.m);
-        ipRes[f] = ipSlaaNaere(ut, tilLL);
+        ipRes[f] = ipSlaaNaere(ut, tilLL).slice(0, IP_MAKS);
         ipRes[f].forEach((v, i) => { v.nr = i + 1; });
       }
       ipTegnListe();
