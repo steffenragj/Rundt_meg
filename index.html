@@ -12,7 +12,8 @@
 <style>
   html, body { margin: 0; font: 15px/1.4 Manrope, system-ui, sans-serif; }
   /* venstre panel vises først når menyen er ferdig bygd, så den gamle grunnoppbygningen aldri blinker fram under lasting */
-  body:not(.klar) #kort { visibility: hidden; }
+  /* hele appen vises samlet først når lista, kartet og Wikipedia/kulturminner er klare (se appKlar) */
+  body:not(.klar) :is(#kort, #hoyre) { visibility: hidden; }
   body.utenPos #kart { visibility: hidden; }
   button, input, select, textarea { font-family: inherit; }
   html { scrollbar-width: none; -ms-overflow-style: none; overscroll-behavior-y: none; }
@@ -961,7 +962,7 @@
 </style>
 </head>
 <body>
-<script>setTimeout(() => document.body.classList.add("klar"), 10000); /* reserve hvis noe feiler under oppstart */</script>
+<script>setTimeout(() => document.body.classList.add("klar"), 12000); /* reserve hvis noe feiler under oppstart */</script>
 <div id="snu">Snu telefonen sideveis, som en spillkontroller.</div>
 <aside id="kort">
   <div id="topp">
@@ -4968,11 +4969,20 @@
     hurtig = { pos: { lat, lon }, steder: best, skala: valgt / 500, fullSkala: rH / 500, beriket: false };
     sisteFull = { lat, lon, meter: rH, alle: best };
     if (aktuell()) settSkala(valgt / 500);
-    berik(hurtig);
+    const bp = berik(hurtig);
+    if (!oppstartBerik) oppstartBerik = bp;
     lastStatus("");
     return best;
   }
   let berikerNa = 0;
+  // oppstart: appen vises samlet når lista er tegnet, kartet har lastet og første berikelse er ferdig (høyst 8 s etter lista)
+  let oppstartBerik = null, appVist = false;
+  function appKlar() {
+    if (appVist) return; appVist = true;
+    const kartFerdig = new Promise(ok => { try { if (kart.loaded() && kart.areTilesLoaded()) ok(); else kart.once("idle", ok); } catch (e) { ok(); } });
+    Promise.race([Promise.all([oppstartBerik || null, kartFerdig]), new Promise(ok => setTimeout(ok, 8000))])
+      .then(() => document.body.classList.add("klar"));
+  }
   async function berik(h) {
     berikerNa++; visBerikStatus();
     wikiStat = null; kmStat = null;
@@ -5146,7 +5156,9 @@
       kmDekning(steder);
       status.textContent = "";
       status.dataset.klar = "1";
+      appKlar();
     } catch (err) {
+      appKlar();
       // ingen nett: husket område fra nettleseren brukes i stedet, hvis det finnes
       const r = await ruteLes(lat, lon, SOK_RADIUS).catch(() => null);
       if (tur !== henter) return;
@@ -8586,6 +8598,5 @@
     document.querySelectorAll("#liste details.hoved[open]").forEach(x => { if (x !== d && !x.contains(d)) x.open = false; });
   }, true);
 </script>
-<script>document.body.classList.add("klar");</script>
 </body>
 </html>
