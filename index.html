@@ -8449,7 +8449,7 @@
   // søkefeltet: firkantene vises mens kartdata (fliser, stil) lastes
   try {
     let kartLaster = false;
-    const kartVis = v => { if (v === kartLaster) return; kartLaster = v; const el = document.getElementById("sokBar"); if (v) el.appendChild(kartStripe); else kartStripe.remove(); };
+    const kartVis = v => { if (v === kartLaster) return; kartLaster = v; const el = document.getElementById("sokBar"); if (v) { if (el) el.appendChild(kartStripe); } else kartStripe.remove(); };
     kart.on("dataloading", () => kartVis(true));
     kart.on("idle", () => kartVis(false));
   } catch (e) {}
@@ -8528,6 +8528,86 @@
   }, true);
   // gruppe åpnes: innholdet dryppes inn
   document.addEventListener("toggle", e => { const d = e.target; if (d.open && d.matches && d.matches("details.hoved")) d.querySelectorAll(DRYP_ELEM).forEach(drypLegg); }, true);
+
+  // ===== EKSTRAMENY: sveip ned (eller trykk) på den svake streken øverst på kartet. Lukkes med kryss, eller sveip opp nederst. =====
+  (() => {
+    const NAVN = { steder: "Steder", adresser: "Adresser", transport: "Transport", stier: "Stier", lokalhistorie: "Kultur", historie: "Historie" };
+    const lag = (tag, klasse, tekst) => { const e = document.createElement(tag); if (klasse) e.className = klasse; if (tekst != null) e.textContent = tekst; return e; };
+    const knapp = (klasse, tekst, klikk) => { const b = lag("button", klasse, tekst); b.type = "button"; if (klikk) b.addEventListener("click", klikk); return b; };
+    let modus = "delt", kort = "steder", timer = 0;
+    const valg = ["steder", "stier"];
+    const flate = lag("div"); flate.id = "ekstra"; flate.hidden = true;
+    const topp = lag("div", "exTopp"), innhold = lag("div", "exInnhold");
+    const bDelt = knapp("", "To flater", () => { modus = "delt"; tegn(); });
+    const bHel = knapp("", "Hele skjermen", () => { modus = "hel"; tegn(); });
+    const kryss = knapp("exKryss", "✕", () => lukk()); kryss.setAttribute("aria-label", "Lukk menyen");
+    topp.append(bDelt, bHel, kryss);
+    // håndtak: dra i riktig retning eller bare trykk
+    const handtak = (id, tekst, retning, gjor) => {
+      const h = knapp("exHandtak", ""); h.id = id; h.setAttribute("aria-label", tekst); h.append(lag("span"));
+      let y = null;
+      h.addEventListener("pointerdown", e => { y = e.clientY; try { h.setPointerCapture(e.pointerId); } catch (err) {} });
+      h.addEventListener("pointerup", e => { if (y !== null && (e.clientY - y) * retning > 30) gjor(); y = null; });
+      h.addEventListener("click", gjor);
+      return h;
+    };
+    flate.append(topp, innhold, handtak("exOpp", "Sveip opp til kartet", -1, () => lukk()));
+    document.body.append(flate);
+    document.getElementById("hoyre").append(handtak("exNed", "Sveip ned for ekstramenyen", 1, () => aapne()));
+    function aapne() { flate.hidden = false; tegn(); clearInterval(timer); timer = setInterval(() => { if (modus === "hel" && kort === "ga") tegn(); }, 1000); }
+    function lukk() { flate.hidden = true; clearInterval(timer); }
+    function gaTil(s, f) { lukk(); byttFane(f); if (valgt !== s.id) velgFraKart(s.id); }
+    function liste(f, filter) {
+      const boks = lag("div", "exListe");
+      const treff = listeData.filter(s => iFane(s, f) && (!filter || filter(s))).sort((a, b) => a.meter - b.meter).slice(0, 60);
+      for (const s of treff) { const r = knapp("exRad", "", () => gaTil(s, f)); r.append(lag("span", "", visningsnavn(s)), lag("b", "", avstTekst(s.meter))); boks.append(r); }
+      if (!treff.length) boks.append(lag("p", "", "Ingen treff her."));
+      return boks;
+    }
+    const velger = (naa, alternativer, bytt) => {
+      const rad = lag("div", "exValg");
+      for (const [n, t] of alternativer) { const b = knapp(n === naa ? "paa" : "", t, () => bytt(n)); b.setAttribute("aria-pressed", String(n === naa)); rad.append(b); }
+      return rad;
+    };
+    const maalet = () => stederNaa.concat(listeData).find(s => s.id === valgt);
+    function tegn() {
+      bDelt.className = modus === "delt" ? "paa" : ""; bHel.className = modus === "hel" ? "paa" : "";
+      const rull = [...innhold.querySelectorAll(".exListe")].map(x => x.scrollTop);
+      innhold.replaceChildren();
+      const spalter = lag("div", "exSpalter");
+      if (modus === "delt") {
+        valg.forEach((f, i) => {
+          const sp = lag("section");
+          sp.append(velger(f, Object.entries(NAVN), n => { valg[i] = n; tegn(); }), liste(f));
+          spalter.append(sp);
+        });
+        innhold.append(spalter);
+      } else {
+        innhold.append(velger(kort, [["steder", "Steder"], ["vei", "Veibeskrivelse"], ["ga", "Gå"]], n => { kort = n; tegn(); }));
+        if (kort === "steder") {
+          for (const [t, ute] of [["På kartet", false], ["Utenfor kartet", true]]) { const sp = lag("section"); sp.append(lag("h2", "", t), liste("steder", s => !!s.outside === ute)); spalter.append(sp); }
+          innhold.append(spalter);
+        } else if (kort === "vei") {
+          const rute = document.querySelector(".ruteBoks .ruteTekst"), boks = lag("div", "exListe exVei");
+          if (rute && rute.closest(".ruteBoks").isConnected) boks.innerHTML = rute.innerHTML;   // appens egen, allerede rensede rutetekst
+          else boks.append(lag("p", "", "Velg et sted og åpne veibeskrivelsen i lista først."));
+          innhold.append(boks);
+        } else {
+          const s = maalet(), boks = lag("div", "exGa");
+          if (s && minPos) {
+            const til = { lat: s.olat != null ? s.olat : s.lat, lon: s.olon != null ? s.olon : s.lon };
+            const grader = Math.atan2((til.lon - minPos.lon) * Math.cos(minPos.lat * Math.PI / 180), til.lat - minPos.lat) * 180 / Math.PI;
+            const pil = lag("div", "exPil", "▲"); pil.style.transform = "rotate(" + Math.round(grader) + "deg)";
+            const tekst = lag("div");
+            tekst.append(lag("strong", "", avstTekst(avstand(minPos, til))), lag("div", "", visningsnavn(s)), lag("small", "", "Luftlinje. Pilen har nord opp."));
+            boks.append(pil, tekst);
+          } else boks.append(lag("p", "", "Velg et sted i lista først."));
+          innhold.append(boks);
+        }
+      }
+      innhold.querySelectorAll(".exListe").forEach((x, i) => { x.scrollTop = rull[i] || 0; });
+    }
+  })();
 }
 
   // ===== MOBIL: menylinje. Fullskjerm fast til venstre, menyknapp som blar (start → 1 faner → 2, 3 … verktøy → start), lupe som åpner søkefeltet, fanene som ikon + tall. =====
@@ -8918,86 +8998,6 @@
     const d = sm.parentElement; if (d.open) return; // lukkes: ingenting å gjøre
     document.querySelectorAll("#liste details.hoved[open]").forEach(x => { if (x !== d && !x.contains(d)) x.open = false; });
   }, true);
-
-  // ===== EKSTRAMENY: sveip ned (eller trykk) på den svake streken øverst på kartet. Lukkes med kryss, eller sveip opp nederst. =====
-  (() => {
-    const NAVN = { steder: "Steder", adresser: "Adresser", transport: "Transport", stier: "Stier", lokalhistorie: "Kultur", historie: "Historie" };
-    const lag = (tag, klasse, tekst) => { const e = document.createElement(tag); if (klasse) e.className = klasse; if (tekst != null) e.textContent = tekst; return e; };
-    const knapp = (klasse, tekst, klikk) => { const b = lag("button", klasse, tekst); b.type = "button"; if (klikk) b.addEventListener("click", klikk); return b; };
-    let modus = "delt", kort = "steder", timer = 0;
-    const valg = ["steder", "stier"];
-    const flate = lag("div"); flate.id = "ekstra"; flate.hidden = true;
-    const topp = lag("div", "exTopp"), innhold = lag("div", "exInnhold");
-    const bDelt = knapp("", "To flater", () => { modus = "delt"; tegn(); });
-    const bHel = knapp("", "Hele skjermen", () => { modus = "hel"; tegn(); });
-    const kryss = knapp("exKryss", "✕", () => lukk()); kryss.setAttribute("aria-label", "Lukk menyen");
-    topp.append(bDelt, bHel, kryss);
-    // håndtak: dra i riktig retning eller bare trykk
-    const handtak = (id, tekst, retning, gjor) => {
-      const h = knapp("exHandtak", ""); h.id = id; h.setAttribute("aria-label", tekst); h.append(lag("span"));
-      let y = null;
-      h.addEventListener("pointerdown", e => { y = e.clientY; try { h.setPointerCapture(e.pointerId); } catch (err) {} });
-      h.addEventListener("pointerup", e => { if (y !== null && (e.clientY - y) * retning > 30) gjor(); y = null; });
-      h.addEventListener("click", gjor);
-      return h;
-    };
-    flate.append(topp, innhold, handtak("exOpp", "Sveip opp til kartet", -1, () => lukk()));
-    document.body.append(flate);
-    document.getElementById("hoyre").append(handtak("exNed", "Sveip ned for ekstramenyen", 1, () => aapne()));
-    function aapne() { flate.hidden = false; tegn(); clearInterval(timer); timer = setInterval(() => { if (modus === "hel" && kort === "ga") tegn(); }, 1000); }
-    function lukk() { flate.hidden = true; clearInterval(timer); }
-    function gaTil(s, f) { lukk(); byttFane(f); if (valgt !== s.id) velgFraKart(s.id); }
-    function liste(f, filter) {
-      const boks = lag("div", "exListe");
-      const treff = listeData.filter(s => iFane(s, f) && (!filter || filter(s))).sort((a, b) => a.meter - b.meter).slice(0, 60);
-      for (const s of treff) { const r = knapp("exRad", "", () => gaTil(s, f)); r.append(lag("span", "", visningsnavn(s)), lag("b", "", avstTekst(s.meter))); boks.append(r); }
-      if (!treff.length) boks.append(lag("p", "", "Ingen treff her."));
-      return boks;
-    }
-    const velger = (naa, alternativer, bytt) => {
-      const rad = lag("div", "exValg");
-      for (const [n, t] of alternativer) { const b = knapp(n === naa ? "paa" : "", t, () => bytt(n)); b.setAttribute("aria-pressed", String(n === naa)); rad.append(b); }
-      return rad;
-    };
-    const maalet = () => stederNaa.concat(listeData).find(s => s.id === valgt);
-    function tegn() {
-      bDelt.className = modus === "delt" ? "paa" : ""; bHel.className = modus === "hel" ? "paa" : "";
-      const rull = [...innhold.querySelectorAll(".exListe")].map(x => x.scrollTop);
-      innhold.replaceChildren();
-      const spalter = lag("div", "exSpalter");
-      if (modus === "delt") {
-        valg.forEach((f, i) => {
-          const sp = lag("section");
-          sp.append(velger(f, Object.entries(NAVN), n => { valg[i] = n; tegn(); }), liste(f));
-          spalter.append(sp);
-        });
-        innhold.append(spalter);
-      } else {
-        innhold.append(velger(kort, [["steder", "Steder"], ["vei", "Veibeskrivelse"], ["ga", "Gå"]], n => { kort = n; tegn(); }));
-        if (kort === "steder") {
-          for (const [t, ute] of [["På kartet", false], ["Utenfor kartet", true]]) { const sp = lag("section"); sp.append(lag("h2", "", t), liste("steder", s => !!s.outside === ute)); spalter.append(sp); }
-          innhold.append(spalter);
-        } else if (kort === "vei") {
-          const rute = document.querySelector(".ruteBoks .ruteTekst"), boks = lag("div", "exListe exVei");
-          if (rute && rute.closest(".ruteBoks").isConnected) boks.innerHTML = rute.innerHTML;   // appens egen, allerede rensede rutetekst
-          else boks.append(lag("p", "", "Velg et sted og åpne veibeskrivelsen i lista først."));
-          innhold.append(boks);
-        } else {
-          const s = maalet(), boks = lag("div", "exGa");
-          if (s && minPos) {
-            const til = { lat: s.olat != null ? s.olat : s.lat, lon: s.olon != null ? s.olon : s.lon };
-            const grader = Math.atan2((til.lon - minPos.lon) * Math.cos(minPos.lat * Math.PI / 180), til.lat - minPos.lat) * 180 / Math.PI;
-            const pil = lag("div", "exPil", "▲"); pil.style.transform = "rotate(" + Math.round(grader) + "deg)";
-            const tekst = lag("div");
-            tekst.append(lag("strong", "", avstTekst(avstand(minPos, til))), lag("div", "", visningsnavn(s)), lag("small", "", "Luftlinje. Pilen har nord opp."));
-            boks.append(pil, tekst);
-          } else boks.append(lag("p", "", "Velg et sted i lista først."));
-          innhold.append(boks);
-        }
-      }
-      innhold.querySelectorAll(".exListe").forEach((x, i) => { x.scrollTop = rull[i] || 0; });
-    }
-  })();
 </script>
 </body>
 </html>
