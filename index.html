@@ -1328,17 +1328,17 @@
     c.width = 64; c.height = 64;
     const g = c.getContext("2d");
     const FARGE = "#00FF05";
-    // huset som en liten 3D-kloss: front (full grønn), side og takflate i mørkere grønt, lys kant langs gavlen, skygge under
-    const omriss = () => { g.beginPath(); g.moveTo(28, 13); g.lineTo(37, 10); g.lineTo(50, 31); g.lineTo(50, 42); g.lineTo(41, 47); g.lineTo(15, 47); g.lineTo(15, 36); g.closePath(); };
-    g.save(); g.shadowColor = "rgba(0,0,0,.4)"; g.shadowBlur = 4; g.shadowOffsetX = 2; g.shadowOffsetY = 3;
-    if (kant) { g.strokeStyle = "#ffffff"; g.lineWidth = 6; g.lineJoin = "round"; omriss(); g.stroke(); }
-    else { g.fillStyle = "#00a803"; omriss(); g.fill(); }
+    // skyggelagt hus: lys venstre side og mørk høyre side (lyset kommer fra venstre), litt mørkere vegger enn tak, slagskygge under
+    const hus = () => { g.beginPath(); g.moveTo(32, 14); g.lineTo(46, 36); g.lineTo(46, 46); g.lineTo(18, 46); g.lineTo(18, 36); g.closePath(); };
+    g.save(); g.shadowColor = "rgba(0,0,0,.45)"; g.shadowBlur = 5; g.shadowOffsetX = 2; g.shadowOffsetY = 3;
+    if (kant) { g.strokeStyle = "#ffffff"; g.lineWidth = 7; g.lineJoin = "round"; hus(); g.stroke(); }
+    else { g.fillStyle = FARGE; hus(); g.fill(); }
     g.restore();
-    const flate = (pts, farge) => { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (const q of pts.slice(1)) g.lineTo(q[0], q[1]); g.closePath(); g.fillStyle = farge; g.fill(); };
-    flate([[37, 10], [50, 31], [50, 42], [41, 47], [41, 36], [28, 13]], "#00a803");
-    flate([[28, 13], [41, 36], [41, 47], [15, 47], [15, 36]], FARGE);
-    flate([[28, 13], [37, 10], [50, 31], [41, 36]], "#00d204");
-    g.strokeStyle = "rgba(255,255,255,.7)"; g.lineWidth = 1.2; g.beginPath(); g.moveTo(15, 36); g.lineTo(28, 13); g.lineTo(41, 36); g.stroke();
+    g.save(); hus(); g.clip();
+    g.fillStyle = "#7dff80"; g.fillRect(0, 0, 32, 64);
+    g.fillStyle = "#00c404"; g.fillRect(32, 0, 32, 64);
+    g.fillStyle = "rgba(0,0,0,.18)"; g.fillRect(0, 36, 64, 10);
+    g.restore();
     return c;
   }
   let valgt = null;
