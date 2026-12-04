@@ -4926,7 +4926,7 @@
       else if (!stille) status.textContent = "Klarte ikke å hente steder.";
     }
   }
-  // ---- Bilder: alle fotografier fra Wikimedia Commons som er tatt innenfor søkeradien, som rutenett (tre per rad; ett per rad på mobil). ----
+  // ---- Bilder: fotografier fra Wikimedia Commons som er tatt innenfor søkeradien (uten 360°-bilder, portretter og nesten like bilder), som rutenett (tre per rad; ett per rad på mobil). ----
   // Trykk på et bilde: stort øverst i lista (tittel, fotograf, lisens, bla videre) og markert på kartet; nytt trykk gjør det lite igjen. Kartet viser alle som kamera-ikoner.
   const bildeTekst = h => { const d = document.createElement("div"); d.innerHTML = h || ""; return (d.textContent || "").replace(/\s+/g, " ").trim(); };
   async function hentBilder(lat, lon) {
@@ -4935,7 +4935,7 @@
     try {
       for (let n = 0; n < 30; n++) {
         const u = "https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&generator=geosearch&ggsnamespace=6&ggslimit=500&ggscoord=" + lat.toFixed(6) + "%7C" + lon.toFixed(6) + "&ggsradius=" + r +
-          "&prop=imageinfo%7Ccoordinates&iiprop=url%7Cmime%7Csize%7Cextmetadata&iiurlwidth=640&iiextmetadatafilter=Artist%7CLicenseShortName%7CObjectName" + (fort ? Object.entries(fort).map(([k, v]) => "&" + k + "=" + encodeURIComponent(v)).join("") : "");
+          "&prop=imageinfo%7Ccoordinates&iiprop=url%7Cmime%7Csize%7Cextmetadata&iiurlwidth=640&iiextmetadatafilter=Artist%7CLicenseShortName%7CObjectName%7CCategories%7CDateTimeOriginal" + (fort ? Object.entries(fort).map(([k, v]) => "&" + k + "=" + encodeURIComponent(v)).join("") : "");
         const d = await (await hentMedTid(u, {}, 15000)).json();
         if (tur !== bilderTur) return;
         for (const p of (d.query && d.query.pages) || []) { const x = sider.get(p.pageid) || {}; sider.set(p.pageid, Object.assign(x, p, { imageinfo: p.imageinfo || x.imageinfo, coordinates: p.coordinates || x.coordinates })); }
@@ -4949,14 +4949,23 @@
       const ii = p.imageinfo && p.imageinfo[0], k = p.coordinates && p.coordinates[0];
       if (!ii || !k || !/^image\//.test(ii.mime || "") || !ii.thumburl) continue;
       const md = ii.extmetadata || {}, v = f => md[f] && md[f].value;
+      // faste filtre: 360°-bilder (dobbelt så brede som høye, eller kategorisert som 360°) og portretter/personbilder bort
+      const kat = String(v("Categories") || ""), forhold = ii.width && ii.height ? ii.width / ii.height : 0;
+      if ((forhold > 1.95 && forhold < 2.05) || /360°|360 degree|equirectangular|spherical panoram/i.test(kat)) continue;
+      if (/portrait|selfie|headshot|mugshot|\bpeople\b|\bpersons?\b|\bmen\b|\bwomen\b|\bfaces?\b|\bgroup photographs?\b/i.test(kat)) continue;
       const b = { id: "b:" + p.pageid, lat: k.lat, lon: k.lon, liten: ii.thumburl, stor: (ii.width || 0) > 1280 ? ii.thumburl.replace(/\/\d+px-/, "/1280px-") : /^image\/(jpeg|png|gif|webp)$/.test(ii.mime) && ii.url ? ii.url : ii.thumburl, side: ii.descriptionurl,
         tittel: bildeTekst(v("ObjectName")) || String(p.title || "").replace(/^File:/, "").replace(/\.[a-z0-9]+$/i, "").replace(/_/g, " "), fotograf: bildeTekst(v("Artist")), lisens: bildeTekst(v("LicenseShortName")) };
+      b.dag = String(bildeTekst(v("DateTimeOriginal")) || "").replace(/[^0-9]/g, "").slice(0, 8);
       b.meter = avstand(fra, b);
       if (b.meter > SOK_RADIUS) continue;
       b.outside = tilKant(fra, b, halv).outside;
       ut.push(b);
     }
     ut.sort((a, b) => a.meter - b.meter);
+    // nesten like bilder: samme fotograf, samme dag og under 30 m fra hverandre (uten dato: under 5 m) – bare det nærmeste beholdes
+    const beholdt = [];
+    for (const b of ut) if (!beholdt.some(x => b.fotograf && x.fotograf === b.fotograf && x.dag === b.dag && avstand(x, b) < (b.dag ? 30 : 5))) beholdt.push(b);
+    ut.length = 0; ut.push(...beholdt);
     bilder = ut; bildeApen = -1; bilderHentet = true;
     oppdaterFaner();
     if (fane === "bilder") { byggBilder(); oppdaterSteder(); }
