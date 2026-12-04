@@ -845,6 +845,7 @@
   .gInnhold figure, .gInnhold .thumb { margin: 8px 0; }
   .gInnhold a { color: #1a73e8; }
   .gInnhold .gTreff { background: #fff3a0; }
+  .gInnhold .gSted, .gInnhold .gSted a { cursor: pointer; }
   .gKilde { font-size: 12px; color: #5f6368; margin: 12px 0 0; }
   body.mork #guide { background: #202124; border-color: #3c4043; } body.mork .gInnhold a { color: #8ab4f8; } body.mork .gInnhold .gTreff { background: #5c4b00; }
   body.guideFull #kort { width: 100% !important; }
@@ -5111,6 +5112,7 @@
     inn.querySelectorAll("a[href]").forEach(a => { const h = a.getAttribute("href"); if (h.startsWith("/")) a.setAttribute("href", "https://en.wikivoyage.org" + h); if (!h.startsWith("#")) { a.target = "_blank"; a.rel = "noopener"; } });
     guideEl.querySelector(".gUnder").textContent = "Wikivoyage · " + steder.length + (steder.length === 1 ? " sted" : " steder") + " på kartet";
     guideEl.appendChild(inn);
+    guide.steder.forEach((s, i) => { const el = guideNavnEl(i); if (el) { el.dataset.gi = i; el.classList.add("gSted"); } });
     guideEl.insertAdjacentHTML("beforeend", '<p class="gKilde">Fra Wikivoyage: <a href="' + esc(side) + '" target="_blank" rel="noopener">«' + esc(d.parse.title || tittel) + '»</a>. Tekst under CC BY-SA 4.0.</p>');
     tegnGuideKart();
   }
@@ -5119,13 +5121,25 @@
     src.setData({ type: "FeatureCollection", features: !guide ? [] : guide.steder.map((s, i) => ({ type: "Feature", properties: { i, farge: GUIDE_FARGE[s.type] || "#228b22", valgt: i === guide.valgt }, geometry: { type: "Point", coordinates: [s.lon, s.lat] } })) });
   }
   // trykk på et sted på kartet: markeres, og guiden blar dit stedet er omtalt
-  function guideVisSted(i) {
-    if (!guide || !guide.steder[i]) return;
-    guide.valgt = i; tegnGuideKart();
+  // stedsnavnet i guiden som hører til sted i (merket med data-gi når guiden tegnes)
+  function guideNavnEl(i) {
     const navn = guide.steder[i].navn.toLowerCase();
-    const el = [...guideEl.querySelectorAll(".listing-name, .vcard b, .vcard strong, b, strong")].find(x => x.textContent.trim().toLowerCase().startsWith(navn));
-    if (el) { guideEl.querySelectorAll(".gTreff").forEach(x => x.classList.remove("gTreff")); el.classList.add("gTreff"); el.scrollIntoView({ block: "center" }); }
+    return [...guideEl.querySelectorAll(".listing-name, .vcard b, .vcard strong, b, strong")].find(x => !x.dataset.gi && x.textContent.trim().toLowerCase().startsWith(navn));
   }
+  function guideMerk(i, rull) {
+    guide.valgt = i; tegnGuideKart();
+    guideEl.querySelectorAll(".gTreff").forEach(x => x.classList.remove("gTreff"));
+    const el = guideEl.querySelector('[data-gi="' + i + '"]');
+    if (el) { el.classList.add("gTreff"); if (rull) el.scrollIntoView({ block: "center" }); }
+  }
+  // trykk på et sted på kartet: guiden blar dit
+  function guideVisSted(i) { if (guide && guide.steder[i]) guideMerk(i, true); }
+  // trykk på et sted i guiden: det markeres på kartet (lenken til stedets nettside åpnes ikke)
+  guideEl.addEventListener("click", e => {
+    const el = e.target.closest("[data-gi]"); if (!el || !guide) return;
+    e.preventDefault(); e.stopPropagation();
+    guideMerk(+el.dataset.gi, false);
+  });
   function avsluttGuide() {
     if (!guide) return;
     guideTur++; guide = null; guideR = 0;
