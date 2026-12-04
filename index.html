@@ -1051,6 +1051,10 @@
   #ekstra .exFelt.apen .exX { display: grid; }
   #ekstra h2 > .exMeny { order: 1; flex: 0 0 100%; margin: 0; padding: 0; list-style: none; font-size: 14px; font-weight: 400; line-height: normal; letter-spacing: normal; text-transform: none; white-space: nowrap; color: #202124; }
   #ekstra .exKopi > * { flex: none; }
+  #ekstra .exFelles { flex: none; padding: 9px 19px 0; }
+  #ekstra .exFelles[hidden] { display: none; }
+  #ekstra .exFelles .exTopp { margin: 0; }
+  #ekstra .exFelles + .exSpalter .exKopi { padding-top: 6px; }
   button.exHandtak, #ekstra button.exHandtak { position: absolute; left: 50%; margin-left: -60px; width: 120px; height: 44px; border: 0; background: transparent; display: flex; justify-content: center; touch-action: none !important; cursor: pointer; padding: 6px 0; z-index: 6; }
   .exHandtak span { width: 36px; height: 4px; background: #202124; opacity: .18; }
   #exNed { top: 0; align-items: flex-start; }
@@ -8527,8 +8531,8 @@
   // gruppe åpnes: innholdet dryppes inn
   document.addEventListener("toggle", e => { const d = e.target; if (d.open && d.matches && d.matches("details.hoved")) d.querySelectorAll(DRYP_ELEM).forEach(drypLegg); }, true);
 
-  // ===== EKSTRAMENY: en kopi av venstre-menyen på hver halvdel. Velges det samme på begge sider, brukes hele flaten
-  // automatisk. Sveip ned (eller trykk) på den svake streken øverst på kartet; lukk med krysset. =====
+  // ===== EKSTRAMENY: en kopi av venstre-menyen på hver halvdel. Velges det samme på begge sider, er det helskjerm
+  // med én felles menylinje. Sveip ned (eller trykk) på den svake streken øverst på kartet; lukk med krysset. =====
   (() => {
     const lag = (tag, klasse, tekst) => { const e = document.createElement(tag); if (klasse) e.className = klasse; if (tekst != null) e.textContent = tekst; return e; };
     const knapp = (klasse, tekst, klikk) => { const b = lag("button", klasse, tekst); b.type = "button"; if (klikk) b.addEventListener("click", klikk); return b; };
@@ -8554,6 +8558,18 @@
       return side;
     });
     const kryss = knapp("exKryss", "", () => lukk()); kryss.innerHTML = X_IK; kryss.setAttribute("aria-label", "Lukk menyen");
+    // helskjerm (samme fane på begge sider): én menylinje over hele bredden. Bytt skifter fane for hele skjermen;
+    // menyen viser Venstre og Høyre, og velges ulike faner er helskjerm av.
+    const felles = { apen: false };
+    felles.rad = lag("div", "exFelles"); felles.topp = lag("div", "exTopp");
+    felles.bytt = knapp("exBytt", "", () => { const r = rekke(), k = r.indexOf(valg[0]); valg[0] = valg[1] = r[(k + 1) % r.length]; sider.forEach(s => s.innhold.scrollTop = 0); tegn(); });
+    felles.bytt.title = "Neste fane"; felles.bytt.setAttribute("aria-label", "Neste fane");
+    felles.felt = lag("div", "exFelt"); felles.felt.setAttribute("role", "button"); felles.felt.tabIndex = 0;
+    felles.felt.innerHTML = '<span class="exPlass">Søk, meny</span>';
+    felles.felt.addEventListener("click", () => { felles.apen = !felles.apen; sider.forEach(s => s.innhold.scrollTop = 0); tegn(); });
+    felles.x = knapp("exX", ""); felles.x.innerHTML = X_IK; felles.x.title = "Lukk menyen"; felles.x.setAttribute("aria-label", "Lukk menyen");
+    felles.x.addEventListener("click", e => { e.stopPropagation(); felles.apen = false; tegn(); });
+    felles.felt.append(felles.x); felles.topp.append(felles.bytt, felles.felt); felles.rad.append(felles.topp);
     // håndtak: dra i riktig retning eller bare trykk
     const handtak = (id, tekst, retning, gjor) => {
       const h = knapp("exHandtak", ""); h.id = id; h.setAttribute("aria-label", tekst); h.append(lag("span"));
@@ -8563,7 +8579,7 @@
       h.addEventListener("click", gjor);
       return h;
     };
-    flate.append(spalter);
+    flate.append(felles.rad, spalter);
     document.body.append(flate);
     document.getElementById("hoyre").append(handtak("exNed", "Sveip ned for ekstramenyen", 1, () => aapne()));
     function aapne() { flate.hidden = false; tegn(); }
@@ -8598,13 +8614,14 @@
     const farge = n => FANE_FARGE[n] || ["#1a73e8", "#fff"];
     const antall = n => listeData.filter(s => iFane(s, n)).length;
     const rekke = () => FANER.filter(n => antall(n) > 0);
-    function byggMeny(i, f) {
+    function byggMeny(i, f, overskrift) {
       const ul = lag("ul", "exMeny"); ul.setAttribute("role", "menu");
       ul.innerHTML = window.menyInnhold ? window.menyInnhold() : "";
       // bare fanene: alt fra «Verktøy»-overskriften og ned tas bort
       const verktoy = ul.querySelectorAll("li.mSek")[1];
       while (verktoy && verktoy.nextSibling) verktoy.nextSibling.remove();
       verktoy?.remove();
+      if (overskrift) { const sek = ul.querySelector("li.mSek"); if (sek) sek.textContent = overskrift; }
       for (const li of ul.querySelectorAll("li[data-fane]")) {
         const n = li.dataset.fane; li.dataset.valg = n; li.removeAttribute("data-fane");
         li.querySelector(".fTekst small")?.remove();
@@ -8613,14 +8630,18 @@
       }
       ul.addEventListener("click", e => {
         const v = e.target.closest("[data-valg]");
-        if (v) { valg[i] = v.dataset.valg; sider[i].apen = false; sider[i].innhold.scrollTop = 0; tegn(); }
+        if (v) { valg[i] = v.dataset.valg; sider[i].apen = false; felles.apen = false; sider.forEach(s => s.innhold.scrollTop = 0); tegn(); }
       });
       return ul;
     }
     const PIL = '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" fill="FARGE"/><path d="M8 11h13l-3-3M22 19H9l3 3" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="square"/></svg>';
     function tegn() {
       const hel = valg[0] === valg[1];
+      if (!hel) felles.apen = false;
       spalter.classList.toggle("hel", hel);
+      felles.rad.hidden = !hel;
+      felles.bytt.innerHTML = PIL.replace("FARGE", farge(valg[0])[0]);
+      felles.felt.classList.toggle("apen", felles.apen);
       // kopien skal ikke styre venstre-menyen: feltene den lager tas ut av appens felles liste etterpå
       const antFelt = felter.length;
       sider.forEach((side, i) => {
@@ -8632,17 +8653,22 @@
         side.s.hidden = false;
         // menylinjen står øverst i det første kortet, som i venstre-menyen
         const kort = (klasse) => { const sek = lag("section", klasse), h2 = lag("h2", "sek medTopp"); h2.append(side.topp); sek.append(h2); side.innhold.append(sek); return { sek, h2 }; };
-        if (side.apen) kort("inne").h2.append(byggMeny(i, f));
+        if (hel) {
+          side.apen = false;
+          // helskjerm: menylinjen står over begge halvdelene, ikke i kortene
+          if (felles.apen) { const sek = lag("section", "inne"), h2 = lag("h2", "sek medTopp"); h2.append(byggMeny(i, f, i ? "Høyre" : "Venstre")); sek.append(h2); side.innhold.append(sek); }
+          else side.innhold.append(seksjon(f, i, i ? "ute" : "inne"));
+        }
+        else if (side.apen) kort("inne").h2.append(byggMeny(i, f));
         else {
-          // hel flate: «På kartet» til venstre og «Utenfor» til høyre
-          for (const klasse of hel ? [i ? "ute" : "inne"] : ["inne", "ute"]) side.innhold.append(seksjon(f, i, klasse));
+          for (const klasse of ["inne", "ute"]) side.innhold.append(seksjon(f, i, klasse));
           const h2 = side.innhold.querySelector("section > h2");
           if (h2) { h2.classList.add("medTopp"); h2.prepend(side.topp); }
         }
         side.innhold.scrollTop = rull;
       });
-      // krysset som lukker ekstramenyen står ytterst i menylinjen på høyre side
-      sider[1].topp.append(kryss);
+      // krysset som lukker ekstramenyen står ytterst til høyre i menylinjen
+      (hel ? felles.topp : sider[1].topp).append(kryss);
       felter.length = antFelt;
     }
   })();
