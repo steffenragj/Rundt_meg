@@ -45,7 +45,7 @@
   #kilder .kFlis:hover { background: #d2e3fc; }
   #kildeKnapp { min-width: 22px; justify-content: center; }
   #kildeKnapp.paa { background: #1a73e8 !important; color: #fff !important; }
-  body.kilderApen #ferskRad > :not(#kilder):not(#kildeKnapp) { opacity: .3; transition: opacity .15s; }
+  body.kilderApen #ferskRad > :not(#kilder):not(#kildeKnapp) { opacity: .3; }
   body.mork #kilder .kFlis { background: #303134; color: #8ab4f8; }
   body.mork #kilder .kFlis span { color: #9aa0a6; }
   body.mork #kilder .kFlis:hover { background: #3c4043; }
@@ -210,7 +210,7 @@
   .wikiHel { max-height: 60vh; overflow-y: auto; padding-right: 6px; }
   /* diskret tekstlenke med pil rett under teksten */
   #liste .wikiKnapp, #sokFlate .wikiKnapp, .wikiKnapp, .lhwLenke { clear: both; display: inline-flex; align-items: center; gap: 4px; width: auto; min-height: 0; margin: 2px 0 6px; padding: 0; border: 0; border-radius: 0; background: none; color: #1a73e8; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; text-align: left; }
-  #liste .wikiKnapp::after, #sokFlate .wikiKnapp::after, .wikiKnapp::after, .lhwLenke::after { content: "→"; transition: transform .15s; }
+  #liste .wikiKnapp::after, #sokFlate .wikiKnapp::after, .wikiKnapp::after, .lhwLenke::after { content: "→"; }
   #liste .wikiKnapp:hover, #sokFlate .wikiKnapp:hover, .wikiKnapp:hover, .lhwLenke:hover { background: none; text-decoration: underline; }
   #liste .wikiKnapp:hover::after, .wikiKnapp:hover::after { transform: translateX(2px); }
   /* artikkelkort i stedskortet: samme stil som leseren */
@@ -301,7 +301,7 @@
   .ruteBoks > .miniKnapper { position: absolute; top: 10px; right: 10px; z-index: 3; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
   .ruteBunn .ruteTekst { flex: 0 1 auto; min-width: 0; max-width: 65%; padding: 0; }
   .miniKnapper { flex: none; display: flex; flex-direction: column; gap: 1px; background: #dadce0; border: 1px solid #dadce0; }
-  .ruteBoks .miniKnapper button { box-sizing: border-box; width: 27px; height: 27px; margin: 0; border: 0; border-radius: 0; padding: 7px; background: #fff; color: #202124; display: block; min-width: 0; text-align: center; transition: none; cursor: pointer; }
+  .ruteBoks .miniKnapper button { box-sizing: border-box; width: 27px; height: 27px; margin: 0; border: 0; border-radius: 0; padding: 7px; background: #fff; color: #202124; display: block; min-width: 0; text-align: center; cursor: pointer; }
   .ruteBoks .miniKnapper button svg { display: block; width: 13px; height: 13px; }
   .ruteBoks .miniKnapper button:hover { background: #f1f3f4; }
   .ruteBoks .miniKnapper button.paa { background: #00FF05; color: #fff; }
@@ -472,8 +472,6 @@
   #hotRad .hotHvor { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; color: #3c4043; }
   #hotRad .hotPrikk { margin: 0 4px; color: #80868b; }
   body.mork #hotRad .hotHvor { color: #bdc1c6; }
-  #ekkoRad .ny { animation: ekkoInn .6s ease-out; }
-  @keyframes ekkoInn { from { background: #e8f0fe; } to { background: transparent; } }
   #hotFlate h2 { margin: 0 0 6px; font-size: 13px; }
   #hotFlate .hotSkannInfo { display: block; margin-top: 2px; font-weight: 400; color: #5f6368; }
   #hotFlate .hotSkann { margin-top: 6px; border: 0; background: #1a73e8; color: #fff; font: inherit; font-weight: 600; padding: 4px 10px; cursor: pointer; }
@@ -517,7 +515,7 @@
   .samlere button, .under button {
     display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; text-align: left;
     border: 0; background: transparent; font: inherit; color: #202124; padding: 5px 8px 5px 5px;
-    border-radius: 0; cursor: pointer; transition: opacity .18s ease, background .15s;
+    border-radius: 0; cursor: pointer;
   }
   .samlere button:hover, .under button:hover { background: rgba(255,255,255,.7); }
   .samlere > button.dempet { opacity: 0.45; }
@@ -537,7 +535,7 @@
   #status:empty { display: none; }
   #liste { margin: 0; padding: 8px 10px calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; }
   #faner { display: flex; gap: 2px; margin: 8px 10px 0; padding: 3px; background: #eef0f2; border-radius: 0; }
-  #faner button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; font: inherit; font-size: 13px; font-weight: 600; color: #5f6368; border: 0; background: transparent; border-radius: 0; padding: 5px 10px; cursor: pointer; transition: background .15s, color .15s; }
+  #faner button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; font: inherit; font-size: 13px; font-weight: 600; color: #5f6368; border: 0; background: transparent; border-radius: 0; padding: 5px 10px; cursor: pointer; }
   #faner button:hover:not(.paa) { color: #202124; }
   #faner button.paa { background: #fff; color: #1a73e8; box-shadow: 0 1px 3px rgba(0,0,0,.14); }
   #faner .tall { font-size: 11px; font-weight: 700; line-height: 16px; min-width: 16px; padding: 0 6px; border-radius: 0; background: #dadce0; color: #3c4043; }
@@ -682,8 +680,8 @@
   .megMarkor.flyttbar::before { content: ""; position: absolute; inset: -6px; border: 2px dashed #1a73e8; border-radius: 50%; }
   #ferskRad #pekerKnapp .vIk, #ferskRad #ikonKnapp .vIk { flex: none; color: #1a73e8; }
   #ferskRad #pekerKnapp.paa { color: #202124; }
-  #ferskRad #pekerKnapp .bryter { position: relative; flex: none; width: 24px; height: 14px; border-radius: 7px; background: #bdc1c6; transition: background .15s; }
-  #ferskRad #pekerKnapp .bryter::after { content: ""; position: absolute; left: 2px; top: 2px; width: 10px; height: 10px; border-radius: 50%; background: #fff; transition: left .15s; }
+  #ferskRad #pekerKnapp .bryter { position: relative; flex: none; width: 24px; height: 14px; border-radius: 7px; background: #bdc1c6; }
+  #ferskRad #pekerKnapp .bryter::after { content: ""; position: absolute; left: 2px; top: 2px; width: 10px; height: 10px; border-radius: 50%; background: #fff; }
   #ferskRad #pekerKnapp.paa .bryter { background: #1a73e8; }
   #ferskRad #pekerKnapp.paa .bryter::after { left: 12px; }
   #ferskRad #pekerKnapp:hover b { text-decoration: none; }
@@ -700,9 +698,6 @@
   }
   /* lasteprikker: én, to, tre, og så på nytt */
   .lastPrikk { white-space: nowrap; }
-  .dryp { opacity: 0 !important; }
-  .drypInn { animation: drypInn .28s ease-out; }
-  @keyframes drypInn { from { opacity: 0; transform: translateY(5px); } }
   .lastPrikk i { font-style: normal; opacity: 0; animation: prikk1 1.6s steps(1, end) infinite; }
   .lastPrikk i:nth-child(2) { animation-name: prikk2; }
   .lastPrikk i:nth-child(3) { animation-name: prikk3; }
@@ -858,7 +853,7 @@
   #liste [data-id].valgt:has(+ .infoBoks) button { box-shadow: -1px 0px 0 var(--faneFarge, #1a73e8), 1px 0px 0 var(--faneFarge, #1a73e8), 0px -1px 0 var(--faneFarge, #1a73e8), -1px -1px 0 var(--faneFarge, #1a73e8), 1px -1px 0 var(--faneFarge, #1a73e8), -1.5px 0px 0 color-mix(in srgb, var(--faneFarge, #1a73e8) 45%, transparent), 1.5px 0px 0 color-mix(in srgb, var(--faneFarge, #1a73e8) 45%, transparent), 0px -1.5px 0 color-mix(in srgb, var(--faneFarge, #1a73e8) 45%, transparent), -1.5px -1.5px 0 color-mix(in srgb, var(--faneFarge, #1a73e8) 45%, transparent), 1.5px -1.5px 0 color-mix(in srgb, var(--faneFarge, #1a73e8) 45%, transparent) !important; }
   #liste [data-id].valgt + .infoBoks { box-shadow: -1px 0px 0 var(--faneFarge, #1a73e8), 1px 0px 0 var(--faneFarge, #1a73e8), 0px 1px 0 var(--faneFarge, #1a73e8), -1px 1px 0 var(--faneFarge, #1a73e8), 1px 1px 0 var(--faneFarge, #1a73e8), -1.5px 0px 0 color-mix(in srgb, var(--faneFarge, #1a73e8) 45%, transparent), 1.5px 0px 0 color-mix(in srgb, var(--faneFarge, #1a73e8) 45%, transparent), 0px 1.5px 0 color-mix(in srgb, var(--faneFarge, #1a73e8) 45%, transparent), -1.5px 1.5px 0 color-mix(in srgb, var(--faneFarge, #1a73e8) 45%, transparent), 1.5px 1.5px 0 color-mix(in srgb, var(--faneFarge, #1a73e8) 45%, transparent) !important; }
   /* ===== MOBIL: er en kategori (eller gate) åpen, tones de andre kategoriene ut ===== */
-  #liste details.hoved { transition: opacity .15s; }
+  #liste details.hoved { }
   #liste:has(details.hoved[open]) details.hoved:not([open]) { opacity: .4; }
   /* ===== MOBIL (B): åpen meny dekker kortet som et ark – ingen svevende boks, ingen egen ramme ===== */
   body.menyApen :is(#menyListe, #forslag) { top: var(--arkT, 100%) !important; left: var(--arkL, -1px) !important; right: auto !important; width: var(--arkB, auto) !important; height: var(--arkH, auto); max-height: var(--arkH, 70vh) !important; border: 1px solid #dadce0 !important; border-top: 0 !important; box-shadow: none !important; background: #fff; padding: 0 8px; box-sizing: border-box; }
@@ -1849,7 +1844,7 @@
         "icon-allow-overlap": true, "icon-ignore-placement": true,
         "symbol-sort-key": ["case", ["==", ["get", "valgt"], true], 2, ["==", ["get", "aktiv"], true], 1, 0]
       },
-      paint: { "icon-opacity": KART_OPAS(kartFade) }
+      paint: { "icon-opacity": KART_OPAS() }
     });
     // W-merke på kartikonene er fjernet (unødvendig)
     kart.on("click", "steder-ikon", e => velgFraKart(e.features[0].properties.pid));
@@ -2870,7 +2865,7 @@
     if (tur && tur.pkt.length > 1) {
       let w = 180, e = -180, s = 90, n = -90; for (const [lo, la] of tur.pkt) { w = Math.min(w, lo); e = Math.max(e, lo); s = Math.min(s, la); n = Math.max(n, la); }
       settFri(true);
-      kart.fitBounds([[w, s], [e, n]], { padding: 40, maxZoom: 18, duration: 800 });
+      kart.fitBounds([[w, s], [e, n]], { padding: 40, maxZoom: 18, duration: 0 });
     }
   }
   function lagreMinPosisjon() {
@@ -2983,10 +2978,10 @@
     const pkt = huskeliste.filter(x => Number.isFinite(x.lat) && Number.isFinite(x.lon) && (huskVis === "alle" || x.id === huskApen));
     if (!pkt.length) return;
     settFri(true);
-    if (pkt.length === 1) { kart.easeTo({ center: [pkt[0].lon, pkt[0].lat], zoom: Math.max(kart.getZoom(), 16), duration: 800 }); return; }
+    if (pkt.length === 1) { kart.easeTo({ center: [pkt[0].lon, pkt[0].lat], zoom: Math.max(kart.getZoom(), 16), duration: 0 }); return; }
     let w = 180, e = -180, s = 90, n = -90;
     for (const x of pkt) { w = Math.min(w, x.lon); e = Math.max(e, x.lon); s = Math.min(s, x.lat); n = Math.max(n, x.lat); }
-    kart.fitBounds([[w, s], [e, n]], { padding: 50, maxZoom: 17, duration: 800 });
+    kart.fitBounds([[w, s], [e, n]], { padding: 50, maxZoom: 17, duration: 0 });
   }
   // lagrede elementer som mål for veibeskrivelse
   function huskSteder() { return huskeliste.filter(x => Number.isFinite(x.lat)).map(x => ({ id: x.id, name: x.navn, type: (x.sted && x.sted.type) || "hotspot", tags: (x.sted && x.sted.tags) || {}, lat: x.lat, lon: x.lon })); }
@@ -3241,22 +3236,9 @@
   let kartToggleVent = false;
   function kartEtterToggle() { if (kartToggleVent) return; kartToggleVent = true; requestAnimationFrame(() => { kartToggleVent = false; try { oppdaterSteder(); } catch (e) {} }); }
   function apneInneGrupper() { return new Set([...document.querySelectorAll('#liste details.hoved[data-klasse="inne"][open]')].map(d => d.dataset.g)); }
-  // ===== MOBIL: nye ikoner på kartet toner rolig inn (0,5 s) når dataene er klare; ikoner som alt står der, rører seg ikke =====
-  const kartSett = new Set(), kartBatch = new Set();
-  let kartFade = 1, kartFadeStart = 0, kartFadeAktiv = false;
-  const KART_OPAS = f => ["*", ["case", ["==", ["get", "aktiv"], false], 0.18, 1], ["case", ["==", ["get", "ny"], true], f, 1]];
-  function kartNy(id) {
-    if (kartBatch.has(id)) return true;
-    if (kartSett.has(id)) return false;
-    kartSett.add(id); kartBatch.add(id); kartFadeStart = performance.now(); kartFade = 0;
-    if (!kartFadeAktiv) { kartFadeAktiv = true; requestAnimationFrame(kartFadeSteg); }
-    return true;
-  }
-  function kartFadeSteg(t) {
-    kartFade = Math.min(1, (t - kartFadeStart) / 500);
-    try { if (kart.getLayer("steder-ikon")) kart.setPaintProperty("steder-ikon", "icon-opacity", KART_OPAS(kartFade)); } catch (e) {}
-    if (kartFade < 1) requestAnimationFrame(kartFadeSteg); else { kartFadeAktiv = false; kartBatch.clear(); }
-  }
+  // kartikonene vises med en gang (ingen inntoning)
+  const kartNy = () => false;
+  const KART_OPAS = () => ["case", ["==", ["get", "aktiv"], false], 0.18, 1];
   function oppdaterSteder() {
     const src = kart.getSource("steder");
     if (!src) return;
@@ -3652,18 +3634,18 @@
   ruteBoks.appendChild(ruteBoks.querySelector(".miniKnapper"));
   let miniFolg = false, miniTilpassetFor = null;
   function miniKnappStatus() { ruteBoks.querySelector(".miniFolg").classList.toggle("paa", miniFolg); }
-  function miniTilMeg(anim) { if (miniKart && minPos) miniKart.easeTo({ center: [minPos.lon, minPos.lat], duration: anim ? 400 : 0 }); }
+  function miniTilMeg(anim) { if (miniKart && minPos) miniKart.easeTo({ center: [minPos.lon, minPos.lat], duration: 0 }); }
   function miniHele() {
     if (!miniKart || !ruteData) return;
-    miniKart.fitBounds(ruteData.bbox, { padding: 30, maxZoom: 18, duration: 400 });
+    miniKart.fitBounds(ruteData.bbox, { padding: 30, maxZoom: 18, duration: 0 });
   }
   const miniKlikk = (kl, fn) => ruteBoks.querySelector(kl).addEventListener("click", e => { e.stopPropagation(); e.preventDefault(); if (miniKart) fn(); });
-  miniKlikk(".miniInn", () => miniKart.zoomIn({ duration: 250 }));
-  miniKlikk(".miniUt", () => miniKart.zoomOut({ duration: 250 }));
+  miniKlikk(".miniInn", () => miniKart.zoomIn({ duration: 0 }));
+  miniKlikk(".miniUt", () => miniKart.zoomOut({ duration: 0 }));
   miniKlikk(".miniHele", () => { miniFolg = false; miniKnappStatus(); miniHele(); });
   miniKlikk(".miniFolg", () => {
     miniFolg = !miniFolg; miniKnappStatus();
-    if (miniFolg) { if (miniKart.getZoom() < 17.5) miniKart.easeTo({ center: [minPos.lon, minPos.lat], zoom: 18, duration: 400 }); else miniTilMeg(true); }
+    if (miniFolg) { if (miniKart.getZoom() < 17.5) miniKart.easeTo({ center: [minPos.lon, minPos.lat], zoom: 18, duration: 0 }); else miniTilMeg(true); }
   });
   let miniKart = null;
   let ruteFor = null;
@@ -4151,7 +4133,7 @@
     try { const d = li.closest("details.hoved"); if (d && window.brukerApnetHoved) window.brukerApnetHoved(d); } catch (e) {}
     sistKlikket = li;
     merkValgt();
-    requestAnimationFrame(() => li.scrollIntoView({ block: "center", behavior: "smooth" }));
+    requestAnimationFrame(() => li.scrollIntoView({ block: "center", behavior: "auto" }));
   }
   // stedene i et åpent interessepunkt (Steder/Treff-fanen i detaljen), så kort, veibeskrivelse og avganger virker også der
   function ipDetSteder() { return (typeof ipDet !== "undefined" && ipDet && ipDet.steder) || []; }
@@ -5435,17 +5417,11 @@
     for (const [a, b] of [[S, 2 * S], [2 * S, 4 * S]]) for (let i = 0; i < 8; i++) CELLER.push({ a, b, i });
     const cos = Math.cos(fra.lat * Math.PI / 180), sett = new Set(), pk = [];
     const tilLL = (x, y) => [fra.lon + x / (111320 * cos), fra.lat + y / 111320];
-    const sektorAv = c => {
-      const v0 = (c.i * 45 - 22.5) * Math.PI / 180, v1 = (c.i * 45 + 22.5) * Math.PI / 180, ut = [];
-      for (let k = 0; k <= 8; k++) { const v = v0 + (v1 - v0) * k / 8; ut.push(tilLL(c.b * Math.sin(v), c.b * Math.cos(v))); }
-      for (let k = 8; k >= 0; k--) { const v = v0 + (v1 - v0) * k / 8; ut.push(tilLL(c.a * Math.sin(v), c.a * Math.cos(v))); }
-      ut.push(ut[0]); return ut;
-    };
     // kartet blir fritt: vis hele skanneområdet én gang, deretter kan brukeren zoome og flytte som de vil
     if (ipPaa && fane !== "huske") ipVisOmrade();
     // sveipet går rundt så lenge det hentes
-    let sveip = 0, sektor = null;
-    const sveipTimer = setInterval(() => { if (tur !== ekkoTur) { clearInterval(sveipTimer); return; } sektor = sektorAv(CELLER[sveip++ % CELLER.length]); ekkoKart(sektor, ipAlle()); }, 180);
+    const sektor = null;
+
     const gamle = new Map();
     // regn ut alle celler på nytt, for hver kategori for seg, hver gang nye data kommer
     const oppdater = () => {
@@ -5514,7 +5490,6 @@
       }
     })();
     await Promise.all([diverse, historie, osm]);
-    clearInterval(sveipTimer);
     if (tur !== ekkoTur) return;
     ipKjorer = false;
     sektor = null; ekkoKart(null, ipAlle());
@@ -8009,7 +7984,7 @@
       return;
     }
     const rd = e.target.closest(".forkastRad");
-    if (rd && forkastPanel._liste) { const f = forkastPanel._liste[+rd.dataset.i]; if (f) kart.easeTo({ center: [f.lon, f.lat], zoom: Math.max(kart.getZoom(), 17) }); }
+    if (rd && forkastPanel._liste) { const f = forkastPanel._liste[+rd.dataset.i]; if (f) kart.jumpTo({ center: [f.lon, f.lat], zoom: Math.max(kart.getZoom(), 17) }); }
   });
 
   // ---- TEST: stier og turveier ----
@@ -8284,80 +8259,6 @@
     kart.on("idle", () => kartVis(false));
   } catch (e) {}
 
-  // Dryp: nye rader kommer fram én og én, og tallene teller opp, så du ser at noe skjer
-  const DRYP_ROT = "#liste, #hotRad, #hotDetalj, #ekkoRad, #sokRad";
-  const DRYP_ELEM = "[data-id], .samlere > button, details.hoved, li, .leseRad";
-  const DRYP_TALL = ".tall, .antall, .sekTit, details.hoved > summary > span:first-child, #ekkoStatus, .ipTabs button, .hotTabs button, #hotStatus";
-  const drypSett = new Set(), tallSist = new Map(), tallAnim = new Map(), drypKo = [];
-  let drypTimer = 0;
-  const drypAv = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  function drypTekst(el) { return (el.textContent || "").replace(/[\d\s.,·]+/g, "").slice(0, 70); }
-  function drypNokkel(el) { const r = el.closest(DRYP_ROT); return (r ? r.id : "") + "|" + fane + "|" + (el.dataset.id || el.dataset.kat || drypTekst(el)); }
-  function drypVis(el) { el.classList.remove("dryp"); el.classList.add("drypInn"); drypSett.add(el._dk); setTimeout(() => el.classList.remove("drypInn"), 320); }
-  function drypSteg() {
-    drypTimer = 0;
-    while (drypKo.length) {
-      const el = drypKo.shift();
-      if (!el.isConnected || !el.classList.contains("dryp")) continue;
-      if (!el.getClientRects().length) { el.classList.remove("dryp"); continue; } // skjult (lukket gruppe): vises når gruppen åpnes
-      const r = el.getBoundingClientRect();
-      if (r.top > innerHeight + 40 || r.bottom < -40) { el.classList.remove("dryp"); drypSett.add(el._dk); continue; } // utenfor skjermen: rett inn
-      drypVis(el);
-      break;
-    }
-    if (drypKo.length) drypTimer = setTimeout(drypSteg, Math.max(12, Math.min(55, 1300 / drypKo.length)));
-  }
-  function drypLegg(el) {
-    if (drypAv || el.closest("#kart") || !el.closest(DRYP_ROT)) return;
-    const k = drypNokkel(el);
-    if (drypSett.has(k)) return;
-    el._dk = k; el.classList.add("dryp"); drypKo.push(el);
-    if (!drypTimer) drypTimer = setTimeout(drypSteg, 30);
-  }
-  function tallNode(el) {
-    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-    while (w.nextNode()) { const t = w.currentNode; if (/\d/.test(t.nodeValue) && (el.matches(".tall, .antall") ? /^\s*\d+\s*$/.test(t.nodeValue) : /\(\d+\)/.test(t.nodeValue))) return t; }
-    return null;
-  }
-  function tallTell(el) {
-    if (drypAv || el.closest("#kart")) return;
-    const t = tallNode(el); if (!t) return;
-    const m = t.nodeValue.match(el.matches(".tall, .antall") ? /\d+/ : /\((\d+)\)/); if (!m) return;
-    const til = +(m[1] || m[0]);
-    const fb = el.closest("[data-fane]"), kb = el.closest("[data-kat]");
-    const sk = el.closest("section");
-    const k = (el.closest("#faner, #ekkoFlate, #hotFlate, #liste, #sokFlate") || {}).id + "|" + (sk ? sk.className : "") + "|" + (fb ? fb.dataset.fane : fane) + "|" + (kb ? kb.dataset.kat : "") + "|" + drypTekst(el);
-    const fra = tallSist.has(k) ? tallSist.get(k) : 0;
-    if (fra === til) return;
-    const ta = { t, fra, til, start: performance.now(), varig: Math.min(1300, Math.max(300, Math.abs(til - fra) * 45)), pre: t.nodeValue.slice(0, m.index), post: t.nodeValue.slice(m.index + m[0].length), par: !!m[1] };
-    const forrige = tallAnim.get(k);
-    if (forrige && forrige.t !== t && forrige.t.isConnected) forrige.t.nodeValue = forrige.pre + (forrige.par ? "(" + forrige.til + ")" : forrige.til) + forrige.post;
-    tallAnim.set(k, ta);
-    const steg = () => { let now;
-      if (tallAnim.get(k) !== ta || !ta.t.isConnected) return;
-      now = performance.now(); const p = Math.max(0, Math.min(1, (now - ta.start) / ta.varig)), v = Math.round(ta.fra + (ta.til - ta.fra) * (1 - Math.pow(1 - p, 2)));
-      tallSist.set(k, v);
-      ta.t.nodeValue = ta.pre + (ta.par ? "(" + v + ")" : v) + ta.post;
-      if (p < 1) setTimeout(steg, 30); else tallAnim.delete(k);
-    };
-    steg();
-  }
-  function drypFinn(n, mål) {
-    if (n.nodeType !== 1) { if (mål && mål.nodeType === 1) { const e = mål.closest(DRYP_TALL); if (e) tallTell(e); } return; }
-    if (n.matches(DRYP_ELEM)) drypLegg(n);
-    n.querySelectorAll(DRYP_ELEM).forEach(drypLegg);
-    const e = n.closest(DRYP_TALL); if (e) tallTell(e);
-    n.querySelectorAll(DRYP_TALL).forEach(tallTell);
-  }
-  new MutationObserver(ms => { for (const m of ms) m.addedNodes.forEach(n => drypFinn(n, m.target)); }).observe(document.body, { childList: true, subtree: true });
-  // ny fane / interessepunkt / hotspot: dryp og telling starter på nytt
-  document.addEventListener("click", e => {
-    if (!e.target.closest || !e.target.closest("#faner button, .ipTabs button, .hotTabs button, #hotRad li, #ekkoRad li, .ipTilbake, .hotTilbake")) return;
-    drypSett.clear();
-    for (const k of [...tallSist.keys()]) if (!k.startsWith("faner|")) tallSist.delete(k);
-  }, true);
-  // gruppe åpnes: innholdet dryppes inn
-  document.addEventListener("toggle", e => { const d = e.target; if (d.open && d.matches && d.matches("details.hoved")) d.querySelectorAll(DRYP_ELEM).forEach(drypLegg); }, true);
 }
 
   // ===== MOBIL: menylinje. Fullskjerm fast til venstre, menyknapp som blar (start → 1 faner → 2, 3 … verktøy → start), lupe som åpner søkefeltet, fanene som ikon + tall. =====
