@@ -1051,10 +1051,17 @@
   #ekstra .exFelt.apen .exX { display: grid; }
   #ekstra h2 > .exMeny { order: 1; flex: 0 0 100%; margin: 0; padding: 0; list-style: none; font-size: 14px; font-weight: 400; line-height: normal; letter-spacing: normal; text-transform: none; white-space: nowrap; color: #202124; }
   #ekstra .exKopi > * { flex: none; }
-  #ekstra .exFelles { flex: none; padding: 9px 19px 0; }
+  #ekstra .exHelKort { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  #ekstra .exFelles { flex: none; }
   #ekstra .exFelles[hidden] { display: none; }
-  #ekstra .exFelles .exTopp { margin: 0; }
-  #ekstra .exFelles + .exSpalter .exKopi { padding-top: 6px; }
+  #ekstra .exFelles .exTopp { margin: 0 0 9px; }
+  /* helskjerm: ett kort (samme ramme som «På kartet» i venstre-menyen), to spalter uten egne rammer, én rulling */
+  #ekstra.hel .exHelKort { margin: 4px 10px 16px; padding: 8px; border: 1px solid #dadce0; background: #fff; overflow-y: auto; touch-action: pan-y; }
+  #ekstra.hel .exSpalter { flex: none; grid-template-rows: auto; column-gap: 16px; }
+  #ekstra.hel .exKopi { overflow: visible; padding: 0; }
+  #ekstra#ekstra.hel .exKopi > section { border: 0 !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; background: transparent !important; }
+  #ekstra.hel .exSpalter > section + section { border-left: 1px solid #dadce0; padding-left: 16px; margin-left: -8px; }
+  body.mork #ekstra.hel .exHelKort { background: #202124; border-color: #3c4043; }
   button.exHandtak, #ekstra button.exHandtak { position: absolute; left: 50%; margin-left: -60px; width: 120px; height: 44px; border: 0; background: transparent; display: flex; justify-content: center; touch-action: none !important; cursor: pointer; padding: 6px 0; z-index: 6; }
   .exHandtak span { width: 36px; height: 4px; background: #202124; opacity: .18; }
   #exNed { top: 0; align-items: flex-start; }
@@ -8579,7 +8586,9 @@
       h.addEventListener("click", gjor);
       return h;
     };
-    flate.append(felles.rad, spalter);
+    // helskjerm er ett kort: menylinjen og begge spaltene står i samme ramme og ruller sammen
+    const helKort = lag("div", "exHelKort"); helKort.append(felles.rad, spalter);
+    flate.append(helKort);
     document.body.append(flate);
     document.getElementById("hoyre").append(handtak("exNed", "Sveip ned for ekstramenyen", 1, () => aapne()));
     function aapne() { flate.hidden = false; tegn(); }
@@ -8639,6 +8648,7 @@
       const hel = valg[0] === valg[1];
       if (!hel) felles.apen = false;
       spalter.classList.toggle("hel", hel);
+      flate.classList.toggle("hel", hel);
       felles.rad.hidden = !hel;
       felles.bytt.innerHTML = PIL.replace("FARGE", farge(valg[0])[0]);
       felles.felt.classList.toggle("apen", felles.apen);
