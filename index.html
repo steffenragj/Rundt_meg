@@ -1376,14 +1376,18 @@
     c.width = 64; c.height = 64;
     const g = c.getContext("2d");
     const FARGE = "#00FF05";
-    // myk skygge: lys venstre side som glir over i mørk høyre side (lyset kommer fra venstre), hvit kant og slagskygge under
-    const hus = () => { g.beginPath(); g.moveTo(32, 12); g.lineTo(47, 35); g.lineTo(47, 47); g.lineTo(17, 47); g.lineTo(17, 35); g.closePath(); };
-    g.save(); g.shadowColor = "rgba(0,0,0,.4)"; g.shadowBlur = 5; g.shadowOffsetY = 2.5;
-    if (kant) { g.strokeStyle = "#ffffff"; g.lineWidth = 6; g.lineJoin = "round"; hus(); g.stroke(); }
-    g.fillStyle = FARGE; hus(); g.fill();
+    // slank kloss: huset med litt dybde – front (full grønn), smal sidevegg og takflate i mørkere grønt, lys kant langs gavlen, skygge under
+    const F = [[28, 13], [41, 36], [41, 47], [15, 47], [15, 36]], B = F.map(([x, y]) => [x + 5, y - 2]);
+    const flate = (pts, farge) => { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (const q of pts.slice(1)) g.lineTo(q[0], q[1]); g.closePath(); g.fillStyle = farge; g.fill(); };
+    const omr = [F[3], F[4], F[0], B[0], B[1], B[2], F[2]];
+    g.save(); g.shadowColor = "rgba(0,0,0,.4)"; g.shadowBlur = 5; g.shadowOffsetX = 2; g.shadowOffsetY = 3;
+    if (kant) { g.strokeStyle = "#ffffff"; g.lineWidth = 6; g.lineJoin = "round"; g.beginPath(); g.moveTo(omr[0][0], omr[0][1]); for (const q of omr.slice(1)) g.lineTo(q[0], q[1]); g.closePath(); g.stroke(); }
+    flate(omr, "#00a803");
     g.restore();
-    const gr = g.createLinearGradient(17, 0, 47, 0); gr.addColorStop(0, "#8cff8e"); gr.addColorStop(0.5, FARGE); gr.addColorStop(1, "#00b304");
-    g.fillStyle = gr; hus(); g.fill();
+    flate([F[1], B[1], B[2], F[2]], "#00a803");
+    flate([F[0], B[0], B[1], F[1]], "#00d204");
+    flate(F, FARGE);
+    g.strokeStyle = "rgba(255,255,255,.7)"; g.lineWidth = 1.2; g.beginPath(); g.moveTo(F[4][0], F[4][1]); g.lineTo(F[0][0], F[0][1]); g.lineTo(F[1][0], F[1][1]); g.stroke();
     return c;
   }
   let valgt = null;
