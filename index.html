@@ -8595,6 +8595,9 @@
       const items = listeData.filter(s => iFane(s, f) && !!s.outside === (klasse === "ute")).sort((a, b) => a.meter - b.meter);
       const sek = lag("section", klasse), h2 = lag("h2");
       sekTittel(h2, (klasse === "ute" ? "Utenfor kartet" : "På kartet") + " (" + items.length + ")", "innen " + avstTekst(klasse === "ute" ? SOK_RADIUS : HALF), klasse);
+      // ikonet tegnes i venstre-menyens fanefarge; her skal det ha denne halvdelens farge
+      const ik = h2.querySelector(".sekIkon"), fra = FANE_STREK[faneNaa()], til = FANE_STREK[f];
+      if (ik && fra && til) ik.innerHTML = ik.innerHTML.split(fra).join(til);
       sek.append(h2);
       const kilde = "ex" + side + klasse;
       const rutenett = liste => { const g = lag("div", "under"); g.style.marginTop = "0"; for (const s of liste) g.append(kortFor(s)); sek.append(g); };
