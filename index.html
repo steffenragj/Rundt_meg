@@ -4436,6 +4436,9 @@
   }
   function tegnBoks(pos, flytt, radius) {
     boksRadius = radius || HALF;
+    // kartet vises når det har et sted å stå, og stedet huskes til neste oppstart
+    document.body.classList.remove("utenPos");
+    try { localStorage.setItem("rundt-meg-sist-pos", JSON.stringify({ lat: +pos.lat.toFixed(5), lon: +pos.lon.toFixed(5) })); } catch (e) {}
     if (typeof linjalNullstill === "function") linjalNullstill();
     minPos = pos;
     const { dLat, dLon } = meterTilGrader(pos.lat, radius || HALF);
@@ -6740,8 +6743,6 @@
     oppdaterFartKnapper();
     maalRetning(p);
     sisteFix = { lat: p.coords.latitude, lon: p.coords.longitude, t: Date.now() };
-    document.body.classList.remove("utenPos");
-    try { localStorage.setItem("rundt-meg-sist-pos", JSON.stringify({ lat: +sisteFix.lat.toFixed(5), lon: +sisteFix.lon.toFixed(5) })); } catch (e) {}
     posTid = sisteFix.t; oppdaterFersk();
     registrerSpor(p);
     fraGps(p);
