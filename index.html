@@ -1184,7 +1184,7 @@
     turX: ["x-terreng", "x-ur", "x-taubane", "x-taubane-prikk", "x-elvnavn", "x-vannnavn", "x-vannnavn-linje", "x-parknavn-tur", "x-topp", "x-topp-trekant"],
     byX: ["x-husnr", "x-parknavn-by", "x-sted-by"],
     syX: ["x-s-sykkel-kant", "x-s-sykkel", "x-s-terrengsykkel", "x-s-poi-prikk", "x-s-poi"],
-    detX: ["x-d-arealbruk", "x-d-markdekke", "x-d-trapp", "x-d-traktorvei", "x-d-grense", "x-d-poi-prikk", "x-d-poi", "x-d-byggnavn", "x-d-sted"],
+    detX: ["x-d-osm"],
     trX: ["x-flyplass", "x-rullebane", "x-tunnel", "x-ferje", "x-bane-kant", "x-bane", "x-taubane-tr", "x-taubane-prikk-tr", "x-flynavn", "x-sted-tr"]
   };
 
@@ -1338,9 +1338,9 @@
   let boks = null;
   const MODUS = {
     standard: { lag: {}, farge: {}, k: 1, sti: 1.5, byggLinje: "#d0d0d0", veiKant: "#d4d4d4", hoydeBredde: 1, navnStr: 12 },
-    // Detaljert: som Standard, pluss alle kartdetaljer som ingen annen modus viser (arealbruk, markdekke, trapper,
-    // traktorveier, grenser, alle steder fra kartet med navn, navn på bygg og alle småsteder)
-    detaljert: { lag: { detX: true }, farge: {}, k: 1, sti: 1.5, byggLinje: "#c4c4c4", veiKant: "#d4d4d4", hoydeBredde: 1, navnStr: 12 },
+    // Detaljert: OpenStreetMaps eget standardkart (alle ikoner, navn, husnumre, arealer og gangveier). Appens egne vektorlag skjules;
+    // byggene beholdes usynlige, så adressebygg og høyder fortsatt kan slås opp.
+    detaljert: { lag: { detX: true, vann: false, gront: false, veier: false, stier: false, navn: false, hoyde: false }, farge: {}, k: 1, sti: 1.5, byggLinje: "#c4c4c4", veiKant: "#d4d4d4", hoydeBredde: 1, navnStr: 12 },
     tur: { lag: { turX: true }, farge: { bakgrunn: "#f4f1e8", vann: "#a8d4f5", gront: "#cfe8c0", bygg: "#ebe8e2", vei: "#ffffff", sti: "#a0522d", tekst: "#6b5b45", hoyde: "#b08458" }, k: 0.9, sti: 2.6, byggLinje: "#dcd8d0", veiKant: "#cfc9bd", hoydeBredde: 1.5, navnStr: 12 },
     by: { lag: { hoyde: false, byX: true }, farge: { bakgrunn: "#eeeeee", vann: "#cfe0f2", gront: "#e3efdc", bygg: "#ffffff", vei: "#ffffff", sti: "#c4c4c4", tekst: "#303030" }, k: 1.3, sti: 1.2, byggLinje: "#9e9e9e", veiKant: "#bdbdbd", hoydeBredde: 1, navnStr: 12 },
     // 3D bruker samme kartstil som Standard
@@ -1365,12 +1365,12 @@
     return {
       version: 8,
       glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
-      sources: { openmaptiles: { type: "vector", url: "https://tiles.openfreemap.org/backup_planet" } },
+      sources: { openmaptiles: { type: "vector", url: "https://tiles.openfreemap.org/backup_planet" },
+        // Detaljert: OpenStreetMaps eget standardkart (rasterfliser); hentes bare når Detaljert er valgt
+        osm: { type: "raster", tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"], tileSize: 256, maxzoom: 19, attribution: "© OpenStreetMap-bidragsytere" } },
       layers: [
         { id: "bakgrunn", type: "background", paint: { "background-color": f.bakgrunn } },
-        // Detaljert: arealbruk og markdekke i svake farger
-        { id: "x-d-arealbruk", type: "fill", source: "openmaptiles", "source-layer": "landuse", layout: { visibility: vis("detX") }, paint: { "fill-color": ["match", ["get", "class"], "residential", "#f1eeea", ["commercial", "retail"], "#f6e9ec", "industrial", "#ece9f2", ["school", "university", "college", "kindergarten"], "#f6f1d8", "hospital", "#f8e3e3", "cemetery", "#dde8d8", ["stadium", "pitch", "playground"], "#dff0dc", "railway", "#ebe7e7", "#efefef"], "fill-opacity": 0.8 } },
-        { id: "x-d-markdekke", type: "fill", source: "openmaptiles", "source-layer": "landcover", layout: { visibility: vis("detX") }, paint: { "fill-color": ["match", ["get", "class"], "wood", "#dcebd2", "grass", "#e6f1dc", "farmland", "#f2efd9", "wetland", "#dfece9", ["rock", "sand"], "#ecebe6", "ice", "#f2f7fb", "#ececec"], "fill-opacity": 0.75 } },
+        { id: "x-d-osm", type: "raster", source: "osm", layout: { visibility: vis("detX") } },
         // Tur: terreng i farger
         { id: "x-terreng", type: "fill", source: "openmaptiles", "source-layer": "landcover", filter: ["match", ["get", "class"], ["wetland", "rock", "sand", "ice"], true, false], layout: { visibility: vis("turX") }, paint: { "fill-color": ["match", ["get", "class"], "wetland", "#c9e3dc", "rock", "#dcd9d3", "sand", "#f1e6c8", "ice", "#f4fbff", "#dddddd"], "fill-opacity": 0.9 } },
         { id: "x-ur", type: "fill", source: "openmaptiles", "source-layer": "landcover", filter: ["match", ["get", "subclass"], ["scree", "bare_rock"], true, false], layout: { visibility: vis("turX") }, paint: { "fill-color": "#d2cfc8" } },
@@ -1396,10 +1396,6 @@
         { id: "x-taubane-prikk", type: "line", source: "openmaptiles", "source-layer": "transportation", filter: ["==", ["get", "class"], "aerialway"], layout: { visibility: vis("turX") }, paint: { "line-color": "#795548", "line-width": 7, "line-dasharray": [0.3, 6] } },
         { id: "x-taubane-tr", type: "line", source: "openmaptiles", "source-layer": "transportation", filter: ["==", ["get", "class"], "aerialway"], layout: { visibility: vis("trX") }, paint: { "line-color": "#795548", "line-width": 2.5 } },
         { id: "x-taubane-prikk-tr", type: "line", source: "openmaptiles", "source-layer": "transportation", filter: ["==", ["get", "class"], "aerialway"], layout: { visibility: vis("trX") }, paint: { "line-color": "#795548", "line-width": 7, "line-dasharray": [0.3, 6] } },
-        // Detaljert: trapper, traktorveier og administrative grenser
-        { id: "x-d-trapp", type: "line", source: "openmaptiles", "source-layer": "transportation", minzoom: 15, filter: ["==", ["get", "subclass"], "steps"], layout: { visibility: vis("detX") }, paint: { "line-color": "#8a6d55", "line-width": 3, "line-dasharray": [0.4, 0.4] } },
-        { id: "x-d-traktorvei", type: "line", source: "openmaptiles", "source-layer": "transportation", minzoom: 12, filter: ["==", ["get", "class"], "track"], layout: { visibility: vis("detX") }, paint: { "line-color": "#a07850", "line-width": 1.2, "line-dasharray": [3, 2] } },
-        { id: "x-d-grense", type: "line", source: "openmaptiles", "source-layer": "boundary", filter: ["<=", ["get", "admin_level"], 8], layout: { visibility: vis("detX") }, paint: { "line-color": "#9b7fb6", "line-width": 1.2, "line-dasharray": [4, 2, 1, 2], "line-opacity": 0.8 } },
         // Sykkel: sykkelveier og alt merket for sykkel i sterk grønn (med lys kant), terrengsykkelstier stiplet
         { id: "x-s-sykkel-kant", type: "line", source: "openmaptiles", "source-layer": "transportation", filter: ["any", ["==", ["get", "subclass"], "cycleway"], ["==", ["get", "class"], "cycleway"], ["==", ["get", "bicycle"], "designated"]], layout: { visibility: vis("syX"), "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#ffffff", "line-width": ["interpolate", ["linear"], ["zoom"], 12, 3, 17, 7] } },
         { id: "x-s-sykkel", type: "line", source: "openmaptiles", "source-layer": "transportation", filter: ["any", ["==", ["get", "subclass"], "cycleway"], ["==", ["get", "class"], "cycleway"], ["==", ["get", "bicycle"], "designated"]], layout: { visibility: vis("syX"), "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#1b8a3a", "line-width": ["interpolate", ["linear"], ["zoom"], 12, 1.6, 17, 4] } },
@@ -1421,11 +1417,6 @@
         // stedsnavn i Tur, By og Transport
         { id: "x-sted-tur", type: "symbol", source: "openmaptiles", "source-layer": "place", filter: ["match", ["get", "class"], ["city", "town", "village", "hamlet", "suburb", "quarter", "neighbourhood", "locality", "isolated_dwelling"], true, false], layout: { visibility: "none", "text-field": ["coalesce", ["get", "name:nor"], ["get", "name:latin"], ["get", "name"]], "text-font": ["Noto Sans Bold"], "text-transform": "none", "text-letter-spacing": 0, "text-size": ["match", ["get", "class"], ["city", "town"], 16, ["village", "suburb"], 14, ["quarter", "neighbourhood"], 12.5, 11], "text-max-width": 8 }, paint: { "text-color": "#4a3b2a", "text-halo-color": f.bakgrunn, "text-halo-width": 1.8 } },
         { id: "x-sted-by", type: "symbol", source: "openmaptiles", "source-layer": "place", filter: ["match", ["get", "class"], ["city", "town", "village", "hamlet", "suburb", "quarter", "neighbourhood", "locality", "isolated_dwelling"], true, false], layout: { visibility: vis("byX"), "text-field": ["coalesce", ["get", "name:nor"], ["get", "name:latin"], ["get", "name"]], "text-font": ["Noto Sans Bold"], "text-transform": "uppercase", "text-letter-spacing": 0.12, "text-size": ["match", ["get", "class"], ["city", "town"], 16, ["village", "suburb"], 13, ["quarter", "neighbourhood"], 12, 11], "text-max-width": 8 }, paint: { "text-color": "#555555", "text-halo-color": f.bakgrunn, "text-halo-width": 1.8 } },
-        // Detaljert: alle steder fra kartflisene som har navn (prikk + navn), navn på bygg og alle stedsnavn ned til småsteder
-        { id: "x-d-poi-prikk", type: "circle", source: "openmaptiles", "source-layer": "poi", minzoom: 15, filter: ["has", "name"], layout: { visibility: vis("detX") }, paint: { "circle-radius": 2.6, "circle-color": "#7a7a7a", "circle-stroke-color": "#ffffff", "circle-stroke-width": 1 } },
-        { id: "x-d-poi", type: "symbol", source: "openmaptiles", "source-layer": "poi", minzoom: 16, filter: ["has", "name"], layout: { visibility: vis("detX"), "text-field": ["coalesce", ["get", "name:nor"], ["get", "name"], ""], "text-font": ["Noto Sans Regular"], "text-size": 10, "text-offset": [0, 0.9], "text-anchor": "top", "text-max-width": 8 }, paint: { "text-color": "#5f5f5f", "text-halo-color": "#ffffff", "text-halo-width": 1.2 } },
-        { id: "x-d-byggnavn", type: "symbol", source: "openmaptiles", "source-layer": "building", minzoom: 16, filter: ["has", "name"], layout: { visibility: vis("detX"), "text-field": ["get", "name"], "text-font": ["Noto Sans Italic"], "text-size": 10, "text-max-width": 8 }, paint: { "text-color": "#6d6d6d", "text-halo-color": "#ffffff", "text-halo-width": 1.2 } },
-        { id: "x-d-sted", type: "symbol", source: "openmaptiles", "source-layer": "place", layout: { visibility: vis("detX"), "text-field": ["coalesce", ["get", "name:nor"], ["get", "name"], ""], "text-font": ["Noto Sans Bold"], "text-size": ["match", ["get", "class"], ["city", "town"], 14, ["village", "suburb"], 12, 11], "text-transform": "uppercase", "text-letter-spacing": 0.05 }, paint: { "text-color": "#4d4d4d", "text-halo-color": "#ffffff", "text-halo-width": 1.5 } },
         // Sykkel: sykkelparkering, bysykler og sykkelbutikker/-verksteder fra kartet, som grønn prikk med navn
         { id: "x-s-poi-prikk", type: "circle", source: "openmaptiles", "source-layer": "poi", minzoom: 14, filter: ["any", ["==", ["get", "class"], "bicycle"], ["match", ["get", "subclass"], ["bicycle_parking", "bicycle_rental", "bicycle_repair_station", "bicycle"], true, false]], layout: { visibility: vis("syX") }, paint: { "circle-radius": 4, "circle-color": "#1b8a3a", "circle-stroke-color": "#ffffff", "circle-stroke-width": 1.5 } },
         { id: "x-s-poi", type: "symbol", source: "openmaptiles", "source-layer": "poi", minzoom: 15, filter: ["any", ["==", ["get", "class"], "bicycle"], ["match", ["get", "subclass"], ["bicycle_parking", "bicycle_rental", "bicycle_repair_station", "bicycle"], true, false]], layout: { visibility: vis("syX"), "text-field": ["coalesce", ["get", "name:nor"], ["get", "name"], ["match", ["get", "subclass"], "bicycle_parking", "Sykkelparkering", "bicycle_rental", "Bysykkel", "bicycle_repair_station", "Sykkelreparasjon", "Sykkel"]], "text-font": ["Noto Sans Bold"], "text-size": 10.5, "text-offset": [0, 0.9], "text-anchor": "top", "text-max-width": 8 }, paint: { "text-color": "#1b6b30", "text-halo-color": "#ffffff", "text-halo-width": 1.3 } },
@@ -1814,6 +1805,8 @@
     kart.setPaintProperty("elv", "line-color", f.vann);
     for (const id of ["gront", "gront-park", "gront-skog"]) kart.setPaintProperty(id, "fill-color", f.gront);
     kart.setPaintProperty("bygg", "fill-color", f.bygg);
+    kart.setPaintProperty("bygg", "fill-opacity", modus === "detaljert" ? 0 : 1);
+    if (kart.getLayer("bygg-linje")) kart.setLayoutProperty("bygg-linje", "visibility", modus === "detaljert" ? "none" : vis("bygg"));
     kart.setPaintProperty("vei", "line-color", f.vei);
     kart.setPaintProperty("sti", "line-color", f.sti);
     const m = inn.m;
