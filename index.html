@@ -1042,7 +1042,7 @@
     // ord og uttrykk inne i lengre tekster (lengste først)
     const O = {
       "Interessepunkter fra": "Points of interest from", "Interessepunkter": "Points of interest", "Interessepunkt": "Point of interest", "interessepunktet": "the point of interest", "I interessepunktet": "In the point of interest", "trykk på en rad for å vise den": "tap a row to show it", "Hotspots innen": "Hotspots within", "Hotspot for": "Hotspot for", "Interessepunkt for": "Point of interest for", "Sti-hotspots innen": "Path hotspots within", "Adresse-hotspots innen": "Address hotspots within", "Kultur-hotspots innen": "Culture hotspots within", "Ingen hotspot-skann for": "No hotspot scan for", "Fant ingen": "Found no", "Fikk ikke hentet steder innen": "Could not fetch places within", "Få steder her – utvider til": "Few places here – expanding to", "I fart – henter innen": "Moving – fetching within", "– viser innen": "– showing within", "fikk ikke utvidet til": "could not expand to", "fikk ikke hentet steder foran": "could not fetch places ahead", "Posisjon er blokkert i nettleseren. Viser": "Location is blocked in the browser. Showing", "Posisjon ikke tillatt. Viser": "Location not allowed. Showing", "Søker etter": "Searching for", "ikke funnet": "not found", "Leseliste": "Reading list", "sammenslåtte punkter": "merged points", "Vis": "Show", "til": "to", "henter": "fetching", "hentet kl.": "fetched at", "Oppdatert": "Updated", "Retning": "Heading", "Soloppgang": "Sunrise", "Solnedgang": "Sunset", "Radius": "Radius", "Ramme": "Frame", "Posisjon": "Location", "nå": "now", "kl.": "at", "Åpen nå · døgnåpent": "Open now · 24/7", "Åpen nå · stenger kl.": "Open now · closes at", "Stengt · åpner": "Closed · opens", "i morgen kl.": "tomorrow at", "døgnåpent": "24/7", "Pågår": "In progress", "Tur som pågår": "Trip in progress", "Fjern fra Lagret": "Remove from Saved", "Lagre": "Save", "min å gå hit": "min walk", "min å gå": "min walk", "m unna i luftlinje": "m away in a straight line", "Du er fremme ved": "You have arrived at", "Du er ved den andre enden av": "You are at the other end of", "fra enden nærmest deg": "from the end nearest you", "og følg ruten i": "and follow the route on", "og kryss veien i fotgjengerfeltet": "and cross at the pedestrian crossing", "Gå rett mot": "Walk straight towards", "Gå mot": "Walk towards", "Ta skarpt til": "Turn sharply", "Ta til": "Turn", "høyre": "right", "venstre": "left", "Følg": "Follow", "Hold": "Keep", "videre": "on", "og straks": "and then", "herfra": "from here", "her du står": "where you stand", "fra deg": "from you", "Ca.": "About", "min siden": "min ago", "mnd. siden": "months ago", "år siden": "years ago", "nærmest": "nearest", "nærmeste": "nearest",
-      "steder": "places", "sted": "place", "adresser": "addresses", "adresse": "address", "stier": "paths", "sti": "path", "stibiter": "path segments", "stibit": "path segment", "treff": "hits", "artikler": "articles", "artikkel": "article", "innen": "within", "ved": "near", "fra": "from", "langs": "along", "ut til": "out to", "og": "and", "av": "of", "uten navn": "unnamed", "ukjent sted": "unknown place", "finner stedsnavn …": "finding place name …", "flyttet": "moved", "(uten navn)": "(unnamed)", "flest": "most", "mest": "most", "nær": "near", "ennå": "yet", "bygget": "built", "moh.": "m a.s.l.", 
+      "steder": "places", "sted": "place", "adresser": "addresses", "adresse": "address", "stier": "paths", "sti": "path", "stibiter": "path segments", "stibit": "path segment", "treff": "hits", "artikler": "articles", "artikkel": "article", "innen": "within", "ved": "near", "fra": "from", "langs": "along", "ut til": "out to", "og": "and", "av": "of", "uten navn": "unnamed", "ukjent sted": "unknown place", "flyttet": "moved", "(uten navn)": "(unnamed)", "flest": "most", "mest": "most", "nær": "near", "ennå": "yet", "bygget": "built", "moh.": "m a.s.l.", 
       "nord": "north", "nordøst": "northeast", "øst": "east", "sørøst": "southeast", "sør": "south", "sørvest": "southwest", "vest": "west", "nordvest": "northwest",
       "mandag": "Monday", "tirsdag": "Tuesday", "onsdag": "Wednesday", "torsdag": "Thursday", "fredag": "Friday", "lørdag": "Saturday", "søndag": "Sunday", "man": "Mon", "tir": "Tue", "ons": "Wed", "tor": "Thu", "fre": "Fri", "lør": "Sat", "søn": "Sun",
       "kun kunder": "customers only", "kun beboere": "residents only", "med tillatelse": "with permit", "privat": "private", "kontant": "cash", "kort": "card", "kontaktløs": "contactless", "fast dekke": "paved", "grus": "gravel", "asfalt": "asphalt", "betong": "concrete", "uten fast dekke": "unpaved", "ukjent underlag": "unknown surface", "delvis": "partly", "gammel": "old", "sjekket": "checked"
@@ -4215,7 +4215,7 @@
   // stedsnavn for posisjonen: nærmeste adresse (innen 40 m), ellers nærmeste navngitte sted (innen 80 m), fra stedene som allerede er hentet
   function posNavn() {
     const p = minPos; if (!p) return "ukjent";
-    if (!listeData || !listeData.length) return "finner stedsnavn …";
+    if (!listeData || !listeData.length) return "";
     let adr = null, am = 40, sted = null, sm = 80;
     for (const q of listeData || []) {
       if (!q.name || !Number.isFinite(q.lat)) continue;
@@ -6135,11 +6135,12 @@
       if (best) { adr = best.name.replace(/,\s*\d{4}.*$/, ""); ipAdrCache.set(nk, adr); }
     }
     if (adr === undefined) { ipAdrCache.set(nk, null); ipAdrKo.push(v); ipAdrNeste(); adr = null; }
-    const navn = adr ? esc(adr) : adr === null ? "finner adresse …" : v.ved ? "ved " + esc(v.ved) : "ukjent adresse";
+    // ingen adresse (ennå, eller i det hele tatt): navnet i nærheten om det finnes, ellers bare avstand og retning
+    const navn = adr ? esc(adr) : v.ved ? "ved " + esc(v.ved) : "";
     const fra = minPos || senter;
     if (!fra) return navn;
     const m = avstand(fra, v), ret = ["nord", "nordøst", "øst", "sørøst", "sør", "sørvest", "vest", "nordvest"][Math.round(retningMellom(fra, v) / 45) % 8];
-    return navn + " · " + avstTekst(Math.round(m / 10) * 10) + " " + ret;
+    return (navn ? navn + " · " : "") + avstTekst(Math.round(m / 10) * 10) + " " + ret;
   }
   function ipDetaljTegn() {
     const det = ipDet; if (!det || !ipPaa) return;
@@ -6514,11 +6515,11 @@
         });
     }
     adr = ipAdrCache.get(nk);
-    const navn = adr ? esc(adr) : adr === null ? "finner adresse …" : "ukjent adresse";
+    const navn = adr ? esc(adr) : "";
     const fra = hjemPos || minPos || sisteFix;
     if (!fra) return navn;
     const m = Math.round(avstand(fra, h) / 10) * 10;
-    return navn + " · " + (m < 30 ? "her du står" : avstTekst(m) + " " + KOMPASS[Math.round(retningMellom(fra, h) / 45) % 8]);
+    return (navn ? navn + " · " : "") + (m < 30 ? "her du står" : avstTekst(m) + " " + KOMPASS[Math.round(retningMellom(fra, h) / 45) % 8]);
   }
   async function velgHotspot(i) {
     // trykk på den åpne hotspoten igjen (flammen på kartet eller raden): tilbake til alle hotspots
