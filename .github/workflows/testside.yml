@@ -1,0 +1,38 @@
+# Testside: hver endring i main legges ut på GitHub Pages (grenen «gh-pages») i løpet av omtrent ett minutt,
+# med kartrutene fra siste publisering. Cloudflare (den ekte nettsiden) røres ikke.
+name: Testside
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: testside
+  cancel-in-progress: true
+
+jobs:
+  testside:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bygg testsiden (appen fra main + kartrutene fra «publisert»)
+        run: |
+          rm -rf side && mkdir side
+          cp index.html side/
+          git fetch --depth 1 origin publisert
+          git archive FETCH_HEAD public/ruter | tar -x -C side --strip-components=1 || true
+          touch side/.nojekyll
+          ls side | head
+      - name: Legg ut på grenen gh-pages
+        run: |
+          cd side
+          git init -q -b gh-pages
+          git config user.name "testside"
+          git config user.email "testside@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Testside fra ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
