@@ -811,6 +811,8 @@
   .bildeGrid img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .bildeGrid button.valgt { outline: 3px solid #d81b60; outline-offset: -3px; }
   body.mork .bildeGrid button { background: #303134; }
+  /* smalt kort (mobil): ett bilde per rad */
+  @container kort (max-width: 600px) { .bildeGrid { grid-template-columns: 1fr; gap: 6px; } .bildeGrid button { aspect-ratio: 4 / 3; } }
   .bildeVis { margin: 0 0 8px; }
   .bildeRamme { background: #000; display: grid; place-items: center; cursor: zoom-out; }
   .bildeRamme img { display: block; max-width: 100%; max-height: 60vh; object-fit: contain; }
@@ -4879,7 +4881,7 @@
       else if (!stille) status.textContent = "Klarte ikke å hente steder.";
     }
   }
-  // ---- Bilder: alle fotografier fra Wikimedia Commons som er tatt innenfor søkeradien, som rutenett (tre per rad). ----
+  // ---- Bilder: alle fotografier fra Wikimedia Commons som er tatt innenfor søkeradien, som rutenett (tre per rad; ett per rad på mobil). ----
   // Trykk på et bilde: stort øverst i lista (tittel, fotograf, lisens, bla videre) og markert på kartet; nytt trykk gjør det lite igjen. Kartet viser alle som kamera-ikoner.
   const bildeTekst = h => { const d = document.createElement("div"); d.innerHTML = h || ""; return (d.textContent || "").replace(/\s+/g, " ").trim(); };
   async function hentBilder(lat, lon) {
@@ -4888,7 +4890,7 @@
     try {
       for (let n = 0; n < 30; n++) {
         const u = "https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&generator=geosearch&ggsnamespace=6&ggslimit=500&ggscoord=" + lat.toFixed(6) + "%7C" + lon.toFixed(6) + "&ggsradius=" + r +
-          "&prop=imageinfo%7Ccoordinates&iiprop=url%7Cmime%7Csize%7Cextmetadata&iiurlwidth=320&iiextmetadatafilter=Artist%7CLicenseShortName%7CObjectName" + (fort ? Object.entries(fort).map(([k, v]) => "&" + k + "=" + encodeURIComponent(v)).join("") : "");
+          "&prop=imageinfo%7Ccoordinates&iiprop=url%7Cmime%7Csize%7Cextmetadata&iiurlwidth=640&iiextmetadatafilter=Artist%7CLicenseShortName%7CObjectName" + (fort ? Object.entries(fort).map(([k, v]) => "&" + k + "=" + encodeURIComponent(v)).join("") : "");
         const d = await (await hentMedTid(u, {}, 15000)).json();
         if (tur !== bilderTur) return;
         for (const p of (d.query && d.query.pages) || []) { const x = sider.get(p.pageid) || {}; sider.set(p.pageid, Object.assign(x, p, { imageinfo: p.imageinfo || x.imageinfo, coordinates: p.coordinates || x.coordinates })); }
