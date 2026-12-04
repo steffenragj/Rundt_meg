@@ -6398,7 +6398,9 @@
   }
   function hotHent() {
     const x = hotLagerLes()[hotModus];
-    if (x && x.info && Array.isArray(x.liste)) { hotInfo = x.info; hotListe = x.liste; return true; }
+    // bare skann gjort her (innenfor søkeradiusen), ikke hotspots fra et annet sted
+    const her = minPos || senter;
+    if (x && x.info && Array.isArray(x.liste) && (!her || avstand(her, x.info) <= Math.max(x.info.radius || 0, SOK_RADIUS))) { hotInfo = x.info; hotListe = x.liste; return true; }
     hotInfo = null; hotListe = []; return false;
   }
   function hotVisListe() {
@@ -6876,8 +6878,12 @@
     else { minPos = null; finnMeg(); }
     oppdaterFersk();
   }
-  // nytt sted (utforsk / ferdig): alt lukket, ingenting valgt, alle ikoner tonet ut på kartet
+  // nytt sted (utforsk / ferdig): alt lukket, ingenting valgt, alle ikoner tonet ut på kartet.
+  // Interessepunkt-skann som pågår eller er gjort et annet sted, forkastes; ny skann gjøres for det nye stedet.
   function nyttStedNullstill() {
+    ekkoTur++; ipKjorer = false; ipSkann = null; ipValgt = null; ipStatus = "";
+    for (const f of Object.keys(ipRes)) ipRes[f] = [];
+    try { ipTegnListe(); } catch (e) {}
     apneHoved.clear();
     valgt = null; aktivKat = null; aktivIds = null; ruteApen = false;
     for (const f of felter) if (f.apenKat && f.apenKat()) { try { f.lukk(); } catch (e) {} }
