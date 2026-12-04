@@ -101,8 +101,8 @@
   body:not(.finnKort) :has(> h2 > #forslag > li) > :not(h2):not(#fullskjerm) { display: none !important; }
   body:not(.finnKort) #liste:has(#forslag > li) > :not(:has(#forslag)), body:not(.finnKort) #kort:has(h2 #forslag > li) > :not(#topp):not(:has(#forslag)) { display: none !important; }
   #hotDetalj .hotTilbake { display: none !important; }
-  #hotStatus .stiTelling { color: #2e7d32; border-bottom: 1px dashed #2e7d32; cursor: pointer; white-space: nowrap; }
-  body.mork #hotStatus .stiTelling { color: #81c995; border-color: #81c995; }
+  :is(#hotStatus, #ekkoStatus) .stiTelling { color: #2e7d32; border-bottom: 1px dashed #2e7d32; cursor: pointer; white-space: nowrap; }
+  body.mork :is(#hotStatus, #ekkoStatus) .stiTelling { color: #81c995; border-color: #81c995; }
   #hotFlate:has(#hotDetalj:not([hidden])) #hotStatus .hTit { cursor: pointer; }
   #hotFlate:has(#hotDetalj:not([hidden])) #hotStatus .hTit:hover { text-decoration: underline; }
   .ingenUt p { margin: 8px 0 8px; font-size: 14px; }
@@ -5257,6 +5257,18 @@
       + (!del || del === "adresser" ? 'nwr["addr:housenumber"];out skel center qt;' : "")
       + (!del || del === "stier" ? 'way["highway"~"^(path|footway|track)$"];out tags geom qt;' : ""));
     const ut = [];
+    // stier: hver sti er en gruppe – navngitte etter navn, uten navn de bitene som henger sammen (felles endepunkt)
+    const stiVeier = (d.elements || []).filter(e => e.type === "way" && e.geometry && e.tags && /^(path|footway|track)$/.test(e.tags.highway || "") && erSti(e.tags));
+    const far = new Map(), rot = x => { while (far.get(x) !== x) { far.set(x, far.get(far.get(x))); x = far.get(x); } return x; }, ende = new Map();
+    for (const e of stiVeier) { far.set(e.id, e.id); if (e.tags.name) continue; for (const q of [e.geometry[0], e.geometry[e.geometry.length - 1]]) { if (!q) continue; const k = q.lat.toFixed(7) + "," + q.lon.toFixed(7); if (ende.has(k)) far.set(rot(e.id), rot(ende.get(k))); else ende.set(k, e.id); } }
+    const gruppeAv = e => e.tags.name ? "n:" + navnNokkel(e.tags.name) : "u:" + rot(e.id);
+    for (const e of stiVeier) {
+      if (ipStiVeier.has(e.id)) continue;
+      const linje = e.geometry.filter(Boolean).map(q => [q.lon, q.lat]);
+      let l = 0; for (let i = 1; i < linje.length; i++) l += avstandPresis({ lat: linje[i - 1][1], lon: linje[i - 1][0] }, { lat: linje[i][1], lon: linje[i][0] });
+      ipStiVeier.set(e.id, { g: gruppeAv(e), l, linje, h: null });
+    }
+    ipStiEndret = true;
     for (const e of d.elements || []) {
       // stier: målt i meter sti, ikke antall OSM-biter (en lang sti på Ulriken teller mer enn en kort i en park)
       if (e.type === "way" && e.geometry && e.tags && /^(path|footway|track)$/.test(e.tags.highway || "")) {
@@ -5265,7 +5277,7 @@
         for (let i = 1; i < g.length; i++) {
           const a = g[i - 1], b = g[i]; if (!a || !b) continue;
           const len = avstandPresis(a, b), deler = Math.max(1, Math.ceil(len / 20));
-          for (let q = 0; q < deler; q++) { const f = (q + 0.5) / deler; ut.push({ art: "sti", name: e.tags.name || "", lat: a.lat + (b.lat - a.lat) * f, lon: a.lon + (b.lon - a.lon) * f, w: len / deler }); }
+          for (let q = 0; q < deler; q++) { const f = (q + 0.5) / deler; ut.push({ art: "sti", name: e.tags.name || "", lat: a.lat + (b.lat - a.lat) * f, lon: a.lon + (b.lon - a.lon) * f, w: len / deler, g: (ipStiVeier.get(e.id) || {}).g }); }
         }
         continue;
       }
@@ -5312,8 +5324,28 @@
     for (const q of pk) { const k = Math.floor(q.x / ipR) + "," + Math.floor(q.y / ipR); if (!m.has(k)) m.set(k, []); m.get(k).push(q); }
     return m;
   }
-  // verdien til et punkt: antall treff, for stier meter sti
-  function ipVerdi(med) { let n = 0; for (const q of med) n += q.w != null ? q.w : 1; return q0(n, med); }
+  // stiene i interessepunkt-skannen: OSM-vei → { g: sti (gruppe), l: meter, linje, h: stigning/fall når den er hentet }
+  const ipStiVeier = new Map();
+  let ipStiEndret = true, ipStiInfoCache = new Map(), ipOmrang = null;
+  // per sti: hele lengden og kcal (flat anslag til stigningen er hentet)
+  function ipStiInfo() {
+    if (!ipStiEndret) return ipStiInfoCache;
+    const m = new Map();
+    for (const v of ipStiVeier.values()) { const x = m.get(v.g) || { l: 0, opp: 0, ned: 0 }; x.l += v.l; if (v.h) { x.opp += v.h.opp; x.ned += v.h.ned; } m.set(v.g, x); }
+    for (const x of m.values()) x.k = stiKcal(x.l, x.opp, x.ned);
+    ipStiEndret = false; ipStiInfoCache = m; return m;
+  }
+  const ipStiSum = med => stiSum(new Set(med.map(q => q.g)), ipStiInfo());
+  // stigningen for stiene hentes i bakgrunnen; når den er klar, rangeres interessepunktene på nytt
+  let ipHoydeJobb = null;
+  function ipHentStigning() {
+    if (ipHoydeJobb) return;
+    const mangler = [...ipStiVeier.entries()].filter(([, v]) => !v.h);
+    if (!mangler.length) return;
+    ipHoydeJobb = Promise.all(mangler.map(([id, v]) => linjeHoyde(v.linje, "w" + id).then(h => { v.h = h; }))).then(() => { ipHoydeJobb = null; ipStiEndret = true; if (ipOmrang) ipOmrang(); ipHentStigning(); });
+  }
+  // verdien til et punkt: antall treff; for stier antall stier, hele lengden eller kcal (valgt i undertittelen)
+  function ipVerdi(med) { if (med.length && med[0].g != null) return stiMalVerdi(ipStiSum(med)); let n = 0; for (const q of med) n += q.w != null ? q.w : 1; return q0(n, med); }
   function q0(n, med) { return med.length && med[0].w != null ? Math.round(n) : n; }
   // tekst for verdien: «12 steder», for stier «2,4 km sti»
   function ipAntTekst(f, n) { const k = IP_KAT[f] || IP_KAT.steder; return f === "stier" ? avstTekst(n >= 1000 ? Math.round(n / 100) * 100 : Math.round(n / 10) * 10) + " sti" : n + " " + k.ord[n === 1 ? 0 : 1]; }
@@ -5448,14 +5480,16 @@
       oppdaterFaner();
       ekkoKart(sektor, ipAlle());
     };
+    ipOmrang = () => { if (tur === ekkoTur) oppdater(); };
     const legg = liste => {
       for (const p of liste || []) {
         if (!Number.isFinite(p.lat) || !Number.isFinite(p.lon)) continue;
         const k = p.art + (p.name || "") + p.lat.toFixed(5) + p.lon.toFixed(5);
         if (sett.has(k)) continue; sett.add(k);
-        pk.push({ art: p.art, name: p.name, wiki: !!p.wiki, w: p.w, x: (p.lon - fra.lon) * 111320 * cos, y: (p.lat - fra.lat) * 111320 });
+        pk.push({ art: p.art, name: p.name, wiki: !!p.wiki, w: p.w, g: p.g, x: (p.lon - fra.lon) * 111320 * cos, y: (p.lat - fra.lat) * 111320 });
       }
       oppdater();
+      ipHentStigning();
     };
     const feil = [];
     const hva = new Set();
@@ -5584,11 +5618,11 @@
     const k = IP_KAT[fane] || IP_KAT.steder, liste = ipVist()[fane] || [];
     const S = ipVistFra() ? ipVistFra().S : SOK_RADIUS;
     // mobil: samme hode som Hotspots – tittel med antall, detaljene på små linjer under
-    st.innerHTML = '<span class="hTekst"><span class="hTit">Interessepunkter (' + liste.length + ')</span><small>' + esc("fra " + avstTekst(S) + " til " + avstTekst(4 * S)) + (ipStatus ? " · " + esc(ipStatus) : "") + "</small>" + (ipValgt ? '<small class="ipTidl">Tidligere skann ' + esc(turTid(ipValgt.t)) + ' <button type="button" class="ipNaa">Vis gjeldende</button></small>' : "") + "</span>";
+    st.innerHTML = '<span class="hTekst"><span class="hTit">Interessepunkter (' + liste.length + ')</span><small>' + esc("fra " + avstTekst(S) + " til " + avstTekst(4 * S)) + (fane === "stier" ? ' · <span class="stiTelling" role="button" title="Bytt mellom flest stier, lengst sti og flest kalorier">' + STI_MAL[stiMal] + " ▾</span>" : "") + (ipStatus ? " · " + esc(ipStatus) : "") + "</small>" + (ipValgt ? '<small class="ipTidl">Tidligere skann ' + esc(turTid(ipValgt.t)) + ' <button type="button" class="ipNaa">Vis gjeldende</button></small>' : "") + "</span>";
     rad.replaceChildren();
     for (const v of liste) {
       const li = document.createElement("li"); li.dataset.i = v.nr - 1; if (v.ny) li.className = "ny";
-      li.innerHTML = '<span class="nr" style="color:' + (k.farge === "#fbbc04" ? "#b06000" : k.farge) + '">' + v.nr + '</span><span class="ipTekst"><span><b>' + ipAntTekst(fane, v.n) + "</b>" + huskStjerne({ id: "ip:" + fane + ":" + leseNokkel(v), art: "ip", navn: (v.ved ? "ved " + v.ved : "Interessepunkt"), info: ipAntTekst(fane, v.n) + " · " + avstTekst(v.m) + " " + v.ret, lat: v.lat, lon: v.lon, ipd: { f: fane, n: v.n, ved: v.ved, ord: ipAntTekst(fane, v.n), soner: v.soner, nr: v.nr } }) + '<span class="yrY" style="align-self:center;display:inline-block;vertical-align:-2px" title="' + (EN ? 'Forecast from Yr' : 'Værvarsel fra Yr') + '">' + YR_IKON + '</span></span><span class="ipPos" data-adr="' + ipAdrNokkel(v) + '">' + ipPosTekst(v, null) + "</span></span>";
+      li.innerHTML = '<span class="nr" style="color:' + (k.farge === "#fbbc04" ? "#b06000" : k.farge) + '">' + v.nr + '</span><span class="ipTekst"><span><b>' + (fane === "stier" && v.med && v.med.length && v.med[0].g != null ? stiTrippel(ipStiSum(v.med)) : ipAntTekst(fane, v.n)) + "</b>" + huskStjerne({ id: "ip:" + fane + ":" + leseNokkel(v), art: "ip", navn: (v.ved ? "ved " + v.ved : "Interessepunkt"), info: ipAntTekst(fane, v.n) + " · " + avstTekst(v.m) + " " + v.ret, lat: v.lat, lon: v.lon, ipd: { f: fane, n: v.n, ved: v.ved, ord: ipAntTekst(fane, v.n), soner: v.soner, nr: v.nr } }) + '<span class="yrY" style="align-self:center;display:inline-block;vertical-align:-2px" title="' + (EN ? 'Forecast from Yr' : 'Værvarsel fra Yr') + '">' + YR_IKON + '</span></span><span class="ipPos" data-adr="' + ipAdrNokkel(v) + '">' + ipPosTekst(v, null) + "</span></span>";
       rad.appendChild(li);
     }
     plasserLeseliste();
@@ -6253,6 +6287,46 @@
   let hotValgt = -1, hotListe = [], hotSteder = [];
   function hotLaast() { return !!(laastHot && ruteApen && valgt === laastHot.id); }
   let hotTur = 0;
+  // ---- Stier i hotspots og interessepunkter: rangert etter antall, lengde eller kalorier (valg i undertittelen) ----
+  // En sti teller alltid med hele lengden sin, også når bare en del av den ligger i sonen.
+  // Kalorier: anslag for en voksen på 75 kg som går hele stien: 64 kcal per km, 0,8 kcal per meter stigning og 0,1 per meter fall.
+  let stiMal = "antall";
+  try { const v = localStorage.getItem("rundt-meg-sti-mal"); if (v === "lengde" || v === "kcal") stiMal = v; } catch (e) {}
+  const STI_MAL = { antall: "flest stier", lengde: "lengst sti", kcal: "flest kalorier" };
+  const stiKcal = (l, opp, ned) => 64 * l / 1000 + 0.8 * opp + 0.1 * ned;
+  const linjeHoydeCache = new Map();
+  // stigning og fall langs en linje ([[lon, lat], …]), målt hver 25. meter
+  function linjeHoyde(linje, nokkel) {
+    if (linjeHoydeCache.has(nokkel)) return linjeHoydeCache.get(nokkel);
+    const p = (async () => {
+      const pkt = [linje[0]];
+      for (let i = 1; i < linje.length; i++) {
+        const a = linje[i - 1], b = linje[i], n = Math.floor(avstandPresis({ lat: a[1], lon: a[0] }, { lat: b[1], lon: b[0] }) / 25);
+        for (let k = 1; k <= n; k++) pkt.push([a[0] + (b[0] - a[0]) * k / (n + 1), a[1] + (b[1] - a[1]) * k / (n + 1)]);
+        pkt.push(b);
+      }
+      let g;
+      try { g = await Promise.all(pkt.map(q => hoydeVed(q[0], q[1]))); } catch (e) { linjeHoydeCache.delete(nokkel); return { opp: 0, ned: 0 }; }
+      let opp = 0, ned = 0, ref = g[0];
+      for (const v of g) { if (v - ref >= 1) { opp += v - ref; ref = v; } else if (ref - v >= 1) { ned += ref - v; ref = v; } }
+      return { opp, ned };
+    })();
+    linjeHoydeCache.set(nokkel, p);
+    return p;
+  }
+  // samlet for et sett stier (gruppenøkler): antall, meter og kcal
+  function stiSum(grupper, info) { let a = 0, l = 0, k = 0; for (const g of grupper) { const x = info.get(g); if (!x) continue; a++; l += x.l; k += x.k; } return { a, l, k }; }
+  const stiMalVerdi = s => stiMal === "lengde" ? s.l : stiMal === "kcal" ? s.k : s.a;
+  const stiTrippel = s => s.a + (s.a === 1 ? " sti" : " stier") + " · " + avstTekst(s.l >= 1000 ? Math.round(s.l / 100) * 100 : Math.round(s.l / 10) * 10) + " · " + Math.round(s.k / 10) * 10 + " kcal";
+  // bytt rangering: flest stier → lengst sti → flest kalorier; hotspots skannes på nytt, interessepunktene rangeres om
+  document.addEventListener("click", e => {
+    if (!e.target.closest(".stiTelling")) return;
+    e.stopPropagation();
+    stiMal = stiMal === "antall" ? "lengde" : stiMal === "lengde" ? "kcal" : "antall";
+    try { localStorage.setItem("rundt-meg-sti-mal", stiMal); } catch (err) {}
+    if (e.target.closest("#hotFlate")) { if (!iFart()) hotSkann(); }
+    else if (ipOmrang) ipOmrang(); else ipTegnListe();
+  }, true);
   async function visHotspots(tur) {
     const flate = document.getElementById("hotFlate"), rad = document.getElementById("hotRad"), st = document.getElementById("hotStatus");
     const fra = hjemPos || minPos || sisteFix;
@@ -6284,18 +6358,29 @@
       // stibiter: hver bit kan vises som egen rad når hotspoten åpnes (navn eller stitype, egen lengde og linje)
       pk.push({ p: { name: b.navn || b.type, ekte: b.navn, type: "sti", lat: b.lat, lon: b.lon, tags: { "@lengde": b.lengde, "@hoved": b.lengde, "@linje": b.linje, "@stitype": b.type, "@bit": b.wid } }, x, y, v: 1, g: b.gruppe });
     }
+    // stier: hele stiens lengde og stigning (alle bitene i stien), så hver sti har antall, meter og kcal
+    let stiInfo = null;
+    if (hotModus === "stier") {
+      st.textContent = "Beregner lengde og stigning for stiene …";
+      const gs = new Set(pk.map(q => q.g)), biter = stiBiter.filter(b => gs.has(b.gruppe));
+      const h = await Promise.all(biter.map(b => linjeHoyde(b.linje, "w" + b.wid)));
+      if (tur !== hotTur) return false;
+      stiInfo = new Map();
+      biter.forEach((b, i) => { const x = stiInfo.get(b.gruppe) || { l: 0, opp: 0, ned: 0 }; x.l += b.lengde; x.opp += h[i].opp; x.ned += h[i].ned; stiInfo.set(b.gruppe, x); });
+      for (const x of stiInfo.values()) x.k = stiKcal(x.l, x.opp, x.ned);
+    }
     const kand = [];
     for (let gx = -MAKS; gx <= MAKS; gx += STEG) for (let gy = -MAKS; gy <= MAKS; gy += STEG) {
       if (Math.hypot(gx, gy) > MAKS || Math.abs(gx) > SOK_RADIUS - 10 || Math.abs(gy) > SOK_RADIUS - 10) continue;
       let n = 0;
-      if (hotModus === "stier" && stiTelling === "hele") { const gs = new Set(); for (const q of pk) if (Math.hypot(q.x - gx, q.y - gy) <= R) gs.add(q.g); n = gs.size; }
+      if (hotModus === "stier") { const gs = new Set(); for (const q of pk) if (Math.hypot(q.x - gx, q.y - gy) <= R) gs.add(q.g); n = stiMalVerdi(stiSum(gs, stiInfo)); }
       else for (const q of pk) if (Math.hypot(q.x - gx, q.y - gy) <= R) n += q.v;
       if (n) kand.push({ gx, gy, n });
     }
     kand.sort((a, b) => b.n - a.n || Math.hypot(a.gx, a.gy) - Math.hypot(b.gx, b.gy));
     const valgte = [];
     for (const k of kand) { if (valgte.length >= 5) break; if (valgte.every(v => Math.hypot(v.gx - k.gx, v.gy - k.gy) >= 2 * R)) valgte.push(k); }
-    const ord1 = hotModus === "adresser" ? " adresse" : hotModus === "stier" ? (stiTelling === "biter" ? " individuell sti" : " sammenslått sti") : hotModus === "lokalhistorie" ? " treff" : " sted", ordN = hotModus === "adresser" ? " adresser" : hotModus === "stier" ? (stiTelling === "biter" ? " individuelle stier" : " sammenslåtte stier") : hotModus === "lokalhistorie" ? " treff" : " steder";
+    const ord1 = hotModus === "adresser" ? " adresse" : hotModus === "stier" ? " sti" : hotModus === "lokalhistorie" ? " treff" : " sted", ordN = hotModus === "adresser" ? " adresser" : hotModus === "stier" ? " stier" : hotModus === "lokalhistorie" ? " treff" : " steder";
     const antTekst = h => h.n + (h.n === 1 ? ord1 : ordN);
     if (!valgte.length) { st.textContent = "Fant ingen" + ordN + " innen " + avstTekst(SOK_RADIUS) + "."; hotListe = []; return false; }
     hotListe = valgte.map(v => {
@@ -6315,9 +6400,9 @@
       const ret = KOMPASS[Math.round(retningMellom(fra, { lat, lon }) / 45) % 8];
       // punktene hotspoten teller, så en åpnet hotspot viser nøyaktig de samme (ikke for stier, som telles som stibiter)
       // sti-hotspot (hele stier): hvilke stier den telte, så den åpne hotspoten viser nøyaktig de samme
-      const grupper = hotModus === "stier" && stiTelling !== "biter" ? [...new Set(pk.filter(q => Math.hypot(q.x - v.gx, q.y - v.gy) <= R).map(q => q.g))] : null;
-      const pkt = hotModus === "stier" ? (stiTelling === "biter" ? inne.map(q => ({ name: q.p.name, type: "sti", lat: q.p.lat, lon: q.p.lon, tags: q.p.tags })) : null) : inne.map(q => ({ name: q.p.name, type: q.p.type, lat: q.p.lat, lon: q.p.lon, tags: q.p.tags || null, poly: q.p.poly }));
-      return { lat, lon, n: v.n, mest, sone, pkt, grupper, hvor: m < 30 * SKALA ? "her du står" : avstTekst(m) + " " + ret };
+      const grupper = hotModus === "stier" ? [...new Set(pk.filter(q => Math.hypot(q.x - v.gx, q.y - v.gy) <= R).map(q => q.g))] : null;
+      const pkt = hotModus === "stier" ? null : inne.map(q => ({ name: q.p.name, type: q.p.type, lat: q.p.lat, lon: q.p.lon, tags: q.p.tags || null, poly: q.p.poly }));
+      return { lat, lon, n: v.n, s: grupper ? stiSum(grupper, stiInfo) : null, mest, sone, pkt, grupper, hvor: m < 30 * SKALA ? "her du står" : avstTekst(m) + " " + ret };
     });
     hotInfo = { t: Date.now(), lat: fra.lat, lon: fra.lon, radius: SOK_RADIUS, r: R };
     hotLagre();
@@ -6329,7 +6414,7 @@
   function hotLagerLes() { try { return JSON.parse(localStorage.getItem(HOT_LAGER) || "{}") || {}; } catch (e) { return {}; } }
   function hotLagre() {
     const alt = hotLagerLes();
-    alt[hotModus] = { info: hotInfo, liste: hotListe.map(h => ({ lat: h.lat, lon: h.lon, n: h.n, mest: h.mest, sone: h.sone, pkt: h.pkt })) };
+    alt[hotModus] = { info: hotInfo, liste: hotListe.map(h => ({ lat: h.lat, lon: h.lon, n: h.n, s: h.s, grupper: h.grupper, mest: h.mest, sone: h.sone, pkt: h.pkt })) };
     try { localStorage.setItem(HOT_LAGER, JSON.stringify(alt)); } catch (e) {}
   }
   function hotHent() {
@@ -6344,9 +6429,9 @@
     rad.hidden = false; document.getElementById("hotDetalj").hidden = true;
     // oversikten over hotspots: lista fra en tidligere åpnet hotspot skal ikke henge igjen under (f.eks. etter ny skann)
     if (hotValgt < 0) liste.style.display = "none";
-    const ord1 = hotModus === "adresser" ? " adresse" : hotModus === "stier" ? (stiTelling === "biter" ? " individuell sti" : " sammenslått sti") : hotModus === "lokalhistorie" ? " treff" : " sted", ordN = hotModus === "adresser" ? " adresser" : hotModus === "stier" ? (stiTelling === "biter" ? " individuelle stier" : " sammenslåtte stier") : hotModus === "lokalhistorie" ? " treff" : " steder";
+    const ord1 = hotModus === "adresser" ? " adresse" : hotModus === "stier" ? " sti" : hotModus === "lokalhistorie" ? " treff" : " sted", ordN = hotModus === "adresser" ? " adresser" : hotModus === "stier" ? " stier" : hotModus === "lokalhistorie" ? " treff" : " steder";
     if (!hotInfo) { st.innerHTML = '<span class="hTekst"><span class="hTitRad"><span class="hTit">' + (EN ? "Hotspots" : "Hotspots") + "</span>" + knapp + '</span><small>Ingen skann for ' + esc(hotModus === "transport" ? "transport" : ordN.trim()) + " ennå</small></span>"; rad.replaceChildren(); hotSteder = []; return; }
-    const antTekst = h => h.n + (h.n === 1 ? ord1 : ordN);
+    const antTekst = h => h.s ? stiTrippel(h.s) : h.n + (h.n === 1 ? ord1 : ordN);
     // avstand og retning regnes fra der du er nå, ikke fra skannepunktet
     const her = minPos || sisteFix || hotInfo;
     for (const h of hotListe) {
@@ -6357,7 +6442,7 @@
     const unna = avstand(her, hotInfo), dag = new Date().toDateString() === d.toDateString() ? "kl. " + kl : d.getDate() + "." + (d.getMonth() + 1) + " kl. " + kl;
     // hode som «På kartet»: tittel med antall, detaljene på én liten linje under
     const hNavn = hotModus === "adresser" ? "Adresse-hotspots" : hotModus === "stier" ? "Sti-hotspots" : hotModus === "lokalhistorie" ? "Kultur-hotspots" : hotModus === "transport" ? "Transport-hotspots" : "Hotspots";
-    st.innerHTML = '<span class="hTekst"><span class="hTitRad"><span class="hTit">' + esc(hNavn) + " (" + hotListe.length + ")</span>" + knapp + '</span><small>' + esc("innen " + avstTekst(hotInfo.radius) + " · flest") + (hotModus === "stier" ? ' <span class="stiTelling" role="button" title="Bytt mellom sammenslåtte og individuelle stier">' + (stiTelling === "biter" ? "individuelle stier" : "sammenslåtte stier") + " ▾</span>" : esc(ordN)) + "</small><small>" + esc("skannet " + dag + (unna >= 30 ? ", " + avstTekst(unna) + " herfra" : "")) + "</small></span>";
+    st.innerHTML = '<span class="hTekst"><span class="hTitRad"><span class="hTit">' + esc(hNavn) + " (" + hotListe.length + ")</span>" + knapp + '</span><small>' + esc("innen " + avstTekst(hotInfo.radius) + " · ") + (hotModus === "stier" ? '<span class="stiTelling" role="button" title="Bytt mellom flest stier, lengst sti og flest kalorier">' + STI_MAL[stiMal] + " ▾</span>" : esc("flest" + ordN)) + "</small><small>" + esc("skannet " + dag + (unna >= 30 ? ", " + avstTekst(unna) + " herfra" : "")) + "</small></span>";
     if (!hotListe.length) { rad.replaceChildren(); hotSteder = []; return; }
     hotSteder = hotListe.map((h, i) => ({ id: "hot:" + i, name: "hotspot " + (i + 1), type: "hotspot", lat: h.lat, lon: h.lon }));
     rad.innerHTML = hotListe.map((h, i) => '<li data-i="' + i + '" data-id="hot:' + i + '"' + (i === hotValgt ? ' class="valgt"' : "") + '><span class="nr" style="color:' + hotNrFarge() + '">' + (i + 1) + '</span><span class="ipTekst"><span><b>' + antTekst(h) + '</b><span class="hotHvor"><span class="hotPrikk">·</span>' + esc(h.hvor) + '</span>' + huskStjerne({ id: "h:" + hotModus + ":" + h.lat.toFixed(4) + "," + h.lon.toFixed(4), art: "hotspot", navn: "Hotspot · " + antTekst(h), info: (h.mest.length ? "mest " + h.mest.join(" og ") + " · " : "") + h.hvor, lat: h.lat, lon: h.lon, hot: { modus: hotModus, n: h.n, mest: h.mest, ord: antTekst(h), sone: h.sone, nr: i + 1 } }) + '</span>' + (h.mest.length ? '<span class="ipPos">' + (hotModus === "steder" || hotModus === "lokalhistorie" ? "Mest " : hotModus === "stier" ? "Mest langs " : "Mest i ") + h.mest.map(esc).join(" og ") + '</span>' : "") + '</span><span class="hotRute" role="button" tabindex="0" title="Vis veibeskrivelse" aria-label="Vis veibeskrivelse">' + ruteKnapp.innerHTML + "</span></li>").join("");
@@ -6397,18 +6482,7 @@
     velgHotspot(+li.dataset.i);
   });
   let hotMarkorer = [], hjemPos = null, hotModus = "steder";
-  // sti-hotspots: tell hele stier (som lista) eller hver stibit (OSM-vei); brukeren velger i undertittelen
-  let stiTelling = "hele";
-  try { stiTelling = localStorage.getItem("rundt-meg-sti-telling") === "biter" ? "biter" : "hele"; } catch (e) {}
   function fjernFlammer() { hotMarkorer.forEach(m => m.remove()); hotMarkorer = []; tegnHotSoner([]); if (hotVis >= 0) { hotVis = -1; oppdaterMeg(); } }
-  // «flest hele stier ▾» / «flest stibiter ▾»: bytt telling og skann på nytt
-  document.getElementById("hotFlate").addEventListener("click", e => {
-    if (!e.target.closest(".stiTelling")) return;
-    e.stopPropagation();
-    stiTelling = stiTelling === "biter" ? "hele" : "biter";
-    try { localStorage.setItem("rundt-meg-sti-telling", stiTelling); } catch (err) {}
-    if (!iFart()) hotSkann();
-  });
   // «Hotspots (5)»-overskriften virker som tilbake når en hotspot er åpen («← Alle hotspots»-knappen er fjernet)
   document.getElementById("hotFlate").addEventListener("click", e => {
     if (e.target.closest("#hotStatus .hTit") && hotValgt >= 0 && !document.getElementById("hotDetalj").hidden) { e.stopPropagation(); hotTilbake(); }
@@ -6511,7 +6585,7 @@
     // lista over stedene vises til venstre, med knapp tilbake til alle hotspots
     const det = document.getElementById("hotDetalj");
     document.getElementById("hotRad").hidden = true; det.hidden = false;
-    det.innerHTML = '<button type="button" class="hotTilbake">← Alle hotspots</button><h3 class="ipDetTittel">Hotspot ' + (i + 1) + ' <span style="color:' + (hotModus === "historie" ? "#7b1fa2" : (IP_KAT[hotModus] || IP_KAT.steder).farge) + '">●</span> ' + h.n + (hotModus === "adresser" ? " adresser" : hotModus === "stier" ? (stiTelling === "biter" ? " individuelle stier" : " sammenslåtte stier") : hotModus === "lokalhistorie" ? " treff" : " steder") + '</h3><span class="ipDetPos"><span class="hotPos">' + hotPosTekst(h, i) + "</span>" + (h.mest && h.mest.length ? " · mest " + h.mest.map(esc).join(" og ") : "") + '</span><span class="ipTabs hotTabs"></span>';
+    det.innerHTML = '<button type="button" class="hotTilbake">← Alle hotspots</button><h3 class="ipDetTittel">Hotspot ' + (i + 1) + ' <span style="color:' + (hotModus === "historie" ? "#7b1fa2" : (IP_KAT[hotModus] || IP_KAT.steder).farge) + '">●</span> ' + (h.s ? stiTrippel(h.s) : h.n + (hotModus === "adresser" ? " adresser" : hotModus === "lokalhistorie" ? " treff" : " steder")) + '</h3><span class="ipDetPos"><span class="hotPos">' + hotPosTekst(h, i) + "</span>" + (h.mest && h.mest.length ? " · mest " + h.mest.map(esc).join(" og ") : "") + '</span><span class="ipTabs hotTabs"></span>';
     liste.style.display = "";
     await visRundt(h.lat, h.lon, true);
     { const el = det.querySelector(".hotPos"); if (el && hotValgt === i) el.innerHTML = hotPosTekst(h, i); }
