@@ -759,7 +759,9 @@
   /* midlertidige ikoner (mock-up) til skuffen får ekte funksjoner */
   .skuffIk { width: 36px; height: 36px; flex: none; background: #e8eaed; display: grid; place-items: center; color: #5f6368; font: 700 13px Manrope, Arial, sans-serif; }
   body.mork .skuffIk { background: #3c4043; color: #bdc1c6; }
-  .skuff[hidden], .skuffHand[hidden] { display: none; }
+  .skuff[hidden], .skuffHand[hidden], .skuffSlor[hidden] { display: none; }
+  .skuffSlor { position: fixed; inset: 0; z-index: 59; background: rgba(255, 255, 255, .65); pointer-events: none; }
+  body.mork .skuffSlor { background: rgba(32, 33, 36, .65); }
   body.mork .skuff { background: #202124; border-color: #3c4043; }
   .skuffHand { position: fixed; z-index: 60; left: env(safe-area-inset-left); top: 50%; width: 24px; height: 64px; margin-top: -32px; touch-action: none; cursor: grab; }
   .skuffHand::before { content: ""; position: absolute; left: 0; top: 8px; width: 6px; height: 48px; background: var(--faneFyll, #f4511e); }
@@ -6832,7 +6834,9 @@
     const skuff = document.createElement("div"); skuff.id = "skuff1"; skuff.className = "skuff"; skuff.hidden = true;
     skuff.innerHTML = '<span class="skuffIk">1</span><span class="skuffIk">2</span><span class="skuffIk">3</span>'; // mock-up
     const hand = document.createElement("div"); hand.id = "skuffHand1"; hand.className = "skuffHand"; hand.setAttribute("aria-label", "Dra fram skuffen");
-    document.body.append(skuff, hand);
+    // når en skuff er ute, tones alt annet på flaten ut (et lyst slør over alt, unntatt skuffen)
+    const slor = document.createElement("div"); slor.className = "skuffSlor"; slor.hidden = true;
+    document.body.append(slor, skuff, hand);
     const BREDDE = 56;
     let apen = false;
     const tegn = () => {
@@ -6844,13 +6848,14 @@
       if (!paa) apen = false;
       hand.hidden = !paa || apen;
       skuff.hidden = !apen;
+      slor.hidden = !apen;
       skuff.style.transform = "";
     };
     knapp.addEventListener("click", () => { paa = !paa; try { localStorage.setItem("rundt-meg-skuffer", paa ? "1" : "0"); } catch (e) {} tegn(); });
     document.getElementById("faner").addEventListener("click", () => setTimeout(tegn, 0));
     // dra: skuffen følger fingeren og står helt åpen eller helt lukket når du slipper
     let dra = null;
-    const start = (e, fra) => { if (!paa) return; e.preventDefault(); dra = { x: e.clientX, fra, id: e.pointerId }; skuff.hidden = false; e.target.setPointerCapture(e.pointerId); flytt(e); };
+    const start = (e, fra) => { if (!paa) return; e.preventDefault(); dra = { x: e.clientX, fra, id: e.pointerId }; skuff.hidden = false; slor.hidden = false; e.target.setPointerCapture(e.pointerId); flytt(e); };
     const flytt = e => {
       if (!dra || e.pointerId !== dra.id) return;
       const dx = e.clientX - dra.x, vist = Math.max(0, Math.min(BREDDE, (dra.fra ? BREDDE : 0) + dx));
