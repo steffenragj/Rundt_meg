@@ -6818,7 +6818,8 @@
   // Skuff 1: venstre kant, én kolonne ikoner (tom foreløpig). Bare på berøringsskjerm. =====
   (function () {
     const mobil = (navigator.maxTouchPoints > 0 && matchMedia("(pointer: coarse)").matches) || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-    if (!mobil) return;
+    // testsiden (github.io) viser skuffene også på PC, så de kan prøves med mus
+    if (!mobil && !/\.github\.io$/.test(location.hostname)) return;
     const FYLL = { steder: "#f4511e", adresser: "#fbbc04", stier: "#2e7d32", transport: "#00897b", lokalhistorie: "#8d5a2b", historie: "#7b1fa2" };
     const naa = () => { const b = document.querySelector("#faner button.paa"); return (b && b.dataset.fane) || "steder"; };
     let paa = false;
