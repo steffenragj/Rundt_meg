@@ -8601,6 +8601,10 @@
     function byggMeny(i, f) {
       const ul = lag("ul", "exMeny"); ul.setAttribute("role", "menu");
       ul.innerHTML = window.menyInnhold ? window.menyInnhold() : "";
+      // bare fanene: alt fra «Verktøy»-overskriften og ned tas bort
+      const verktoy = ul.querySelectorAll("li.mSek")[1];
+      while (verktoy && verktoy.nextSibling) verktoy.nextSibling.remove();
+      verktoy?.remove();
       for (const li of ul.querySelectorAll("li[data-fane]")) {
         const n = li.dataset.fane; li.dataset.valg = n; li.removeAttribute("data-fane");
         li.querySelector(".fTekst small")?.remove();
@@ -8609,10 +8613,7 @@
       }
       ul.addEventListener("click", e => {
         const v = e.target.closest("[data-valg]");
-        if (v) { valg[i] = v.dataset.valg; sider[i].apen = false; sider[i].innhold.scrollTop = 0; tegn(); return; }
-        // verktøy: samme knapp som venstre-menyen trykker; menyen blir stående åpen
-        const vk = e.target.closest("[data-verktoy]");
-        if (vk) { document.getElementById(vk.dataset.verktoy)?.click(); setTimeout(tegn, 0); setTimeout(tegn, 300); }
+        if (v) { valg[i] = v.dataset.valg; sider[i].apen = false; sider[i].innhold.scrollTop = 0; tegn(); }
       });
       return ul;
     }
