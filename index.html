@@ -1046,19 +1046,11 @@
   #ekstra .exTopp > button { flex: none; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 0; cursor: pointer; display: grid; place-items: center; line-height: 0; }
   #ekstra .exTopp > .exKryss { background: #f1f3f4; color: #3c4043; }
   #ekstra .exFelt { flex: 1 1 0; min-width: 0; height: 30px; box-sizing: border-box; border: 1px solid #ccc; background: #fff; display: flex; align-items: center; padding: 0 0 0 2px; font: 400 14px/19.6px Manrope, system-ui, sans-serif; cursor: text; white-space: nowrap; overflow: hidden; }
-  #ekstra .exLys { flex: none; width: 12px; height: 12px; border-radius: 50%; background: #34a853; margin-left: 8px; }
-  #ekstra .exLys.feil { background: #ea4335; }
   #ekstra .exPlass { flex: 1; min-width: 0; padding: 0 8px; color: #757575; overflow: hidden; text-overflow: ellipsis; }
   #ekstra .exX { display: none; flex: none; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 0; background: #f1f3f4; color: #3c4043; place-items: center; cursor: pointer; }
   #ekstra .exFelt.apen .exX { display: grid; }
   #ekstra h2 > .exMeny { order: 1; flex: 0 0 100%; margin: 0; padding: 0; list-style: none; font-size: 14px; font-weight: 400; line-height: normal; letter-spacing: normal; text-transform: none; white-space: nowrap; color: #202124; }
   #ekstra .exKopi > * { flex: none; }
-  #ekstra .exSpalter.ett > section:first-child { grid-column: 1 / -1; }
-  #ekstra .exSpalter.ett > section:last-child { display: none; }
-  .exVei { font-size: 18px; padding: 0 16px; }
-  .exGa { display: flex; align-items: center; justify-content: center; gap: 32px; font-size: 18px; padding-top: 24px; }
-  .exGa strong { font-size: 44px; }
-  .exPil { font-size: 120px; line-height: 1; color: #1a73e8; }
   button.exHandtak, #ekstra button.exHandtak { position: absolute; left: 50%; margin-left: -60px; width: 120px; height: 44px; border: 0; background: transparent; display: flex; justify-content: center; touch-action: none !important; cursor: pointer; padding: 6px 0; z-index: 6; }
   .exHandtak span { width: 36px; height: 4px; background: #202124; opacity: .18; }
   #exNed { top: 0; align-items: flex-start; }
@@ -8540,9 +8532,8 @@
   (() => {
     const lag = (tag, klasse, tekst) => { const e = document.createElement(tag); if (klasse) e.className = klasse; if (tekst != null) e.textContent = tekst; return e; };
     const knapp = (klasse, tekst, klikk) => { const b = lag("button", klasse, tekst); b.type = "button"; if (klikk) b.addEventListener("click", klikk); return b; };
-    const FANER = ["steder", "adresser", "stier", "transport", "lokalhistorie", "historie"], EKSTRA = { vei: "Veibeskrivelse", ga: "Gå" };
+    const FANER = ["steder", "adresser", "stier", "transport", "lokalhistorie", "historie"];
     const valg = ["steder", "stier"];
-    let timer = 0;
     const flate = lag("div"); flate.id = "ekstra"; flate.hidden = true;
     const spalter = lag("div", "exSpalter");
     const X_IK = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>';
@@ -8553,7 +8544,7 @@
       side.bytt = knapp("exBytt", "", () => { const r = rekke(), k = r.indexOf(valg[i]); valg[i] = r[(k + 1) % r.length]; side.innhold.scrollTop = 0; tegn(); });
       side.bytt.title = "Neste fane"; side.bytt.setAttribute("aria-label", "Neste fane");
       side.felt = lag("div", "exFelt"); side.felt.setAttribute("role", "button"); side.felt.tabIndex = 0;
-      side.felt.innerHTML = '<span class="exLys"></span><span class="exPlass">Søk, meny</span>';
+      side.felt.innerHTML = '<span class="exPlass">Søk, meny</span>';
       side.felt.addEventListener("click", () => { side.apen = !side.apen; side.innhold.scrollTop = 0; tegn(); });
       side.x = knapp("exX", ""); side.x.innerHTML = X_IK; side.x.title = "Lukk menyen"; side.x.setAttribute("aria-label", "Lukk menyen");
       side.x.addEventListener("click", e => { e.stopPropagation(); side.apen = false; tegn(); });
@@ -8575,8 +8566,8 @@
     flate.append(spalter);
     document.body.append(flate);
     document.getElementById("hoyre").append(handtak("exNed", "Sveip ned for ekstramenyen", 1, () => aapne()));
-    function aapne() { flate.hidden = false; tegn(); clearInterval(timer); timer = setInterval(oppdaterGa, 1000); }
-    function lukk() { flate.hidden = true; clearInterval(timer); }
+    function aapne() { flate.hidden = false; tegn(); }
+    function lukk() { flate.hidden = true; }
     // trykk på et sted: lukk menyen og velg stedet i appen
     flate.addEventListener("click", e => {
       if (e.target.closest(".sortKnapp")) { setTimeout(tegn, 0); return; }
@@ -8603,45 +8594,19 @@
       else rutenett(items);
       return sek;
     }
-    const maalet = () => stederNaa.concat(listeData).find(s => s.id === valgt);
-    function veiInnhold() {
-      const rute = document.querySelector("#kort .ruteBoks .ruteTekst"), boks = lag("div", "exVei");
-      if (rute) boks.innerHTML = rute.innerHTML;   // appens egen, allerede rensede rutetekst
-      else boks.append(lag("p", "", "Velg et sted og åpne veibeskrivelsen i lista først."));
-      return boks;
-    }
-    function gaInnhold() {
-      const s = maalet(), boks = lag("div", "exGa");
-      if (!s || !minPos) { boks.append(lag("p", "", "Velg et sted i lista først.")); return boks; }
-      const til = { lat: s.olat != null ? s.olat : s.lat, lon: s.olon != null ? s.olon : s.lon };
-      const grader = Math.atan2((til.lon - minPos.lon) * Math.cos(minPos.lat * Math.PI / 180), til.lat - minPos.lat) * 180 / Math.PI;
-      const pil = lag("div", "exPil", "▲"); pil.style.transform = "rotate(" + Math.round(grader) + "deg)";
-      const tekst = lag("div");
-      tekst.append(lag("strong", "", avstTekst(avstand(minPos, til))), lag("div", "", visningsnavn(s)), lag("small", "", "Luftlinje. Pilen har nord opp."));
-      boks.append(pil, tekst);
-      return boks;
-    }
-    function oppdaterGa() { for (const x of flate.querySelectorAll(".exGa")) x.replaceWith(gaInnhold()); }
     // menyen er venstre-menyens egen (window.menyInnhold); bare «Valgt» og tallene gjelder denne halvdelen
-    const FN = { vei: "Veibeskrivelse", ga: "Gå" };
-    const EKSTRA_IK = { vei: '<path d="M12 3l7 18l-7 -4l-7 4z"/>', ga: '<path d="M12 19V5M6 11l6-6l6 6"/>' };
     const farge = n => FANE_FARGE[n] || ["#1a73e8", "#fff"];
     const antall = n => listeData.filter(s => iFane(s, n)).length;
-    const rekke = () => FANER.filter(n => antall(n) > 0).concat(Object.keys(EKSTRA));
+    const rekke = () => FANER.filter(n => antall(n) > 0);
     function byggMeny(i, f) {
       const ul = lag("ul", "exMeny"); ul.setAttribute("role", "menu");
       ul.innerHTML = window.menyInnhold ? window.menyInnhold() : "";
-      let siste = null;
       for (const li of ul.querySelectorAll("li[data-fane]")) {
-        const n = li.dataset.fane; li.dataset.valg = n; li.removeAttribute("data-fane"); siste = li;
+        const n = li.dataset.fane; li.dataset.valg = n; li.removeAttribute("data-fane");
         li.querySelector(".fTekst small")?.remove();
         if (n === f) li.querySelector(".fTekst").insertAdjacentHTML("beforeend", "<small>Valgt</small>");
         const tall = li.querySelector(".mTall"); if (tall) tall.textContent = antall(n);
       }
-      // Veibeskrivelse og Gå står etter fanene, i samme stil
-      let h = "";
-      for (const n of Object.keys(EKSTRA)) h += '<li role="menuitem" data-valg="' + n + '"><span class="mIk" style="background:#1a73e8;color:#fff"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' + EKSTRA_IK[n] + '</svg></span><span class="fTekst"><span class="fNavn">' + FN[n] + "</span>" + (n === f ? "<small>Valgt</small>" : "") + "</span></li>";
-      if (siste) siste.insertAdjacentHTML("afterend", h); else ul.insertAdjacentHTML("afterbegin", h);
       ul.addEventListener("click", e => {
         const v = e.target.closest("[data-valg]");
         if (v) { valg[i] = v.dataset.valg; sider[i].apen = false; sider[i].innhold.scrollTop = 0; tegn(); return; }
@@ -8660,7 +8625,6 @@
       sider.forEach((side, i) => {
         const f = valg[i], rull = side.innhold.scrollTop;
         side.bytt.innerHTML = PIL.replace("FARGE", farge(f)[0]);
-        side.felt.querySelector(".exLys").classList.toggle("feil", !!document.getElementById("statusKnapp")?.classList.contains("feil"));
         side.felt.classList.toggle("apen", side.apen);
         side.s.style.setProperty("--faneFarge", farge(f)[0]);
         side.innhold.replaceChildren();
@@ -8668,8 +8632,6 @@
         // menylinjen står øverst i det første kortet, som i venstre-menyen
         const kort = (klasse) => { const sek = lag("section", klasse), h2 = lag("h2", "sek medTopp"); h2.append(side.topp); sek.append(h2); side.innhold.append(sek); return { sek, h2 }; };
         if (side.apen) kort("inne").h2.append(byggMeny(i, f));
-        else if (f === "vei") kort("inne").sek.append(veiInnhold());
-        else if (f === "ga") kort("inne").sek.append(gaInnhold());
         else {
           // hel flate: «På kartet» til venstre og «Utenfor» til høyre
           for (const klasse of hel ? [i ? "ute" : "inne"] : ["inne", "ute"]) side.innhold.append(seksjon(f, i, klasse));
@@ -8678,9 +8640,8 @@
         }
         side.innhold.scrollTop = rull;
       });
-      spalter.classList.toggle("ett", hel && !!EKSTRA[valg[0]] && !sider[0].apen && !sider[1].apen);
       // krysset som lukker ekstramenyen står ytterst i menylinjen på høyre side
-      (spalter.classList.contains("ett") ? sider[0] : sider[1]).topp.append(kryss);
+      sider[1].topp.append(kryss);
       felter.length = antFelt;
     }
   })();
