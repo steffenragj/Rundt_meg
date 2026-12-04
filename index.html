@@ -807,27 +807,27 @@
   .under:has(.merkeKol > :not(.tomMerke)) { grid-template-columns: minmax(0, 1fr) !important; }
   .under > *, .under > * > button { min-width: 0; max-width: 100%; }
   .under > * > button { overflow: hidden; }
-  /* Bilder: rutenett med tre per rad; det åpne bildet stort øverst */
-  .bildeGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
-  .bildeGrid button { padding: 0; border: 0; aspect-ratio: 1; background: #f1f3f4; cursor: zoom-in; display: block; overflow: hidden; }
-  .bildeGrid img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .bildeGrid button.valgt { outline: 3px solid #d81b60; outline-offset: -3px; }
-  body.mork .bildeGrid button { background: #303134; }
-  /* smalt kort (mobil): ett bilde per rad */
-  @container kort (max-width: 600px) { .bildeGrid { grid-template-columns: 1fr; gap: 6px; } .bildeGrid button { aspect-ratio: 4 / 3; } }
-  .bildeVis { margin: 0 0 8px; }
-  .bildeRamme { position: relative; }
-  /* fullskjerm-knapp i hjørnet av det store bildet (samme utseende som guidens) */
-  .bildeFull { position: absolute; top: 0; right: 0; width: 28px; height: 28px; padding: 0; border: 0; background: #f1f3f4; color: #3c4043; display: grid; place-items: center; cursor: pointer; }
-  #bildeFullskjerm { position: fixed; inset: 0; z-index: 70; background: #000; display: grid; place-items: center; cursor: zoom-out; }
-  #bildeFullskjerm[hidden] { display: none; }
-  #bildeFullskjerm img { max-width: 100vw; max-height: 100vh; object-fit: contain; }
-  .bildeRamme { background: #000; display: grid; place-items: center; cursor: zoom-out; }
-  .bildeRamme img { display: block; max-width: 100%; max-height: 60vh; object-fit: contain; }
-  .bildeTittel { margin: 6px 0 2px; font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
-  .bildeMeta { margin: 0 0 2px; font-size: 12px; color: #5f6368; overflow-wrap: anywhere; }
-  .bildeMeta a { color: #d81b60; }
-  body.mork .bildeMeta { color: #9aa0a6; }
+  /* Bilder: mosaikk (tre spalter, hele bilder) eller én kolonne med tekst; fullskjerm = bildene over hele skjermen */
+  .bildeVerktoy { display: flex; justify-content: flex-end; gap: 6px; margin: 0 0 6px; }
+  .bildeVerktoy button { height: 28px; min-width: 28px; padding: 0 8px; border: 0; background: #f1f3f4; color: #3c4043; font: inherit; font-size: 13px; font-weight: 600; display: grid; place-items: center; cursor: pointer; }
+  .bildeVerktoy .bildeFullKnapp { padding: 0; width: 28px; }
+  body.mork .bildeVerktoy button { background: #3c4043; color: #e8eaed; }
+  .bildeMosaikk { columns: 3; column-gap: 4px; }
+  .bildeMosaikk button { display: block; width: 100%; margin: 0 0 4px; padding: 0; border: 0; background: #f1f3f4; cursor: zoom-in; break-inside: avoid; overflow: hidden; }
+  .bildeMosaikk img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  body.mork .bildeMosaikk button { background: #303134; }
+  .bildeKol figure { margin: 0 0 14px; }
+  .bildeKol img { display: block; width: 100%; height: auto; background: #f1f3f4; }
+  .bildeKol figcaption { display: flex; flex-direction: column; gap: 2px; padding: 5px 0 0; font-size: 12px; color: #5f6368; overflow-wrap: anywhere; }
+  .bildeKol figcaption b { font-size: 14px; color: #202124; }
+  .bildeKol figcaption a { color: #d81b60; }
+  body.mork .bildeKol figcaption b { color: #e8eaed; }
+  body.bildeFull #kort { width: 100% !important; }
+  body.bildeFull #hoyre { display: none !important; }
+  body.bildeFull .bildeMosaikk { columns: 5; }
+  /* smalt kort (mobil): mosaikken i to spalter */
+  @container kort (max-width: 600px) { .bildeMosaikk { columns: 2; } }
+  body.bildeFull .bildeKol { max-width: 1000px; margin: 0 auto; }
   /* guidemodus (Wikivoyage): bare menylinjen og guiden i venstre kort; fullskjerm = guiden over hele skjermen */
   body.guideModus #kort > :not(#topp):not(#guide) { display: none !important; }
   body.guideModus #sokLukk, body.guideModus #sokBar > #sokLukk { display: grid !important; }
@@ -2591,6 +2591,7 @@
     oppdaterFaner(steder);
     if (fane === "huske") { byggHuskeliste(); return; }
     if (fane === "bilder") { byggBilder(); oppdaterSteder(); return; }
+    if (document.body.classList.contains("bildeFull")) { document.body.classList.remove("bildeFull"); setTimeout(() => { try { kart.resize(); } catch (e) {} }, 50); }
     const utvalg = steder.filter(s => iFane(s, fane));
     for (const [tittel, under, items, klasse] of [
       ["På kartet", "innen " + avstTekst(HALF), utvalg.filter(s => !s.outside).sort((a, b) => a.meter - b.meter), "inne"],
@@ -4992,6 +4993,7 @@
       const b = { id: "b:" + p.pageid, lat: k.lat, lon: k.lon, liten: ii.thumburl, stor: (ii.width || 0) > 1280 ? ii.thumburl.replace(/\/\d+px-/, "/1280px-") : /^image\/(jpeg|png|gif|webp)$/.test(ii.mime) && ii.url ? ii.url : ii.thumburl, side: ii.descriptionurl,
         tittel: bildeTekst(v("ObjectName")) || String(p.title || "").replace(/^File:/, "").replace(/\.[a-z0-9]+$/i, "").replace(/_/g, " "), fotograf: bildeTekst(v("Artist")), lisens: bildeTekst(v("LicenseShortName")) };
       b.pageid = p.pageid;
+      b.forhold = ii.width && ii.height ? Math.round(ii.width / ii.height * 1000) / 1000 : 1.33;
       b.dag = String(bildeTekst(v("DateTimeOriginal")) || "").replace(/[^0-9]/g, "").slice(0, 8);
       b.meter = avstand(fra, b);
       if (b.meter > SOK_RADIUS) continue;
@@ -5028,52 +5030,66 @@
     const src = kart.getSource && kart.getSource("bilder"); if (!src) return;
     src.setData({ type: "FeatureCollection", features: fane !== "bilder" || guide ? [] : bilder.map((b, i) => ({ type: "Feature", properties: { i, valgt: i === bildeApen }, geometry: { type: "Point", coordinates: [b.lon, b.lat] } })) });
   }
+  // visning: «mosaikk» (tre spalter, bildene i sin egen form) eller «kolonne» (ett og ett helt bilde med tekst, fra bildet du trykket på).
+  // Begge kan vises i fullskjerm (bildene over hele skjermen, kartet skjult). I kolonnen markeres bildet du ser på, på kartet.
+  let bildeVisning = "mosaikk", bildeObs = null, bildeRoTil = 0;
+  const FS_IKON = paa => '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' + (paa ? '<path d="M15 19v-2a2 2 0 0 1 2 -2h2"/><path d="M15 5v2a2 2 0 0 0 2 2h2"/><path d="M5 15h2a2 2 0 0 1 2 2v2"/><path d="M5 9h2a2 2 0 0 0 2 -2v-2"/>' : '<path d="M4 8v-2a2 2 0 0 1 2 -2h2"/><path d="M4 16v2a2 2 0 0 0 2 2h2"/><path d="M16 4h2a2 2 0 0 1 2 2v2"/><path d="M16 20h2a2 2 0 0 0 2 -2v-2"/>') + "</svg>";
   function apneBilde(i) {
     if (!(i >= 0 && i < bilder.length)) return;
-    bildeApen = i;
+    bildeApen = i; bildeVisning = "kolonne"; bildeRoTil = Date.now() + 800; // bildet du trykket på står markert til du ruller selv
     if (fane !== "bilder") { const k = document.querySelector('#faner button[data-fane="bilder"]'); if (k) k.click(); }
     byggBilder(); tegnBilderKart();
-    const v = liste.querySelector(".bildeVis"); if (v) v.scrollIntoView({ block: "nearest" });
+    const el = liste.querySelector('.bildeKol [data-bilde="' + i + '"]'); if (el) el.scrollIntoView({ block: "start" });
   }
   function byggBilder() {
+    if (bildeObs) { bildeObs.disconnect(); bildeObs = null; }
     liste.replaceChildren(); felter.length = 0;
-    const tom = tekst => { const sek = document.createElement("section"); sek.className = "inne"; const h2 = document.createElement("h2"); sekTittel(h2, "Bilder", "innen " + avstTekst(SOK_RADIUS), "inne"); sek.appendChild(h2); if (tekst) { const p = document.createElement("p"); p.className = "tom"; p.textContent = tekst; sek.appendChild(p); } liste.appendChild(sek); };
-    if (!bilderHentet) { tom(""); return; }
-    if (!bilder.length) { tom(bilderFeil ? "Fikk ikke hentet bilder fra Wikimedia Commons." : "Ingen bilder fra Wikimedia Commons innen " + avstTekst(SOK_RADIUS) + "."); return; }
-    let forste = true;
-    for (const [tittel, under, klasse, ute] of [["På kartet", "innen " + avstTekst(HALF), "inne", false], ["Utenfor kartet", "innen " + avstTekst(SOK_RADIUS), "ute", true]]) {
-      const utvalg = bilder.map((b, i) => [b, i]).filter(([b]) => !!b.outside === ute);
-      if (!utvalg.length) continue;
-      const sek = document.createElement("section"); sek.className = klasse;
-      const h2 = document.createElement("h2"); sekTittel(h2, tittel + " (" + utvalg.length + ")", under, klasse); sek.appendChild(h2);
-      // det åpne bildet: stort øverst i lista
-      if (forste && bildeApen >= 0) {
-        const b = bilder[bildeApen], vis = document.createElement("div"); vis.className = "bildeVis";
-        vis.innerHTML = '<div class="bildeRamme"><img src="' + esc(b.stor) + '" data-liten="' + esc(b.liten) + '" alt="' + esc(b.tittel) + '"><button type="button" class="bildeFull" title="Bildet i fullskjerm" aria-label="Bildet i fullskjerm"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8v-2a2 2 0 0 1 2 -2h2"/><path d="M4 16v2a2 2 0 0 0 2 2h2"/><path d="M16 4h2a2 2 0 0 1 2 2v2"/><path d="M16 20h2a2 2 0 0 0 2 -2v-2"/></svg></button></div>' +
-          '<p class="bildeTittel">' + esc(b.tittel) + '</p><p class="bildeMeta">' + esc([b.fotograf && "Foto: " + b.fotograf, b.lisens, avstTekst(Math.round(b.meter / 10) * 10)].filter(Boolean).join(" · ")) + "</p>" +
-          (b.side ? '<p class="bildeMeta"><a href="' + esc(b.side) + '" target="_blank" rel="noopener">Åpne på Wikimedia Commons ↗</a></p>' : "");
-        // stort bilde som ikke lastes: miniatyren brukes i stedet
-        const im = vis.querySelector(".bildeRamme img"); im.addEventListener("error", () => { if (im.src !== im.dataset.liten) im.src = im.dataset.liten; });
-        sek.appendChild(vis);
-      }
-      forste = false;
-      const grid = document.createElement("div"); grid.className = "bildeGrid";
-      grid.innerHTML = utvalg.map(([b, i]) => '<button type="button" data-bilde="' + i + '"' + (i === bildeApen ? ' class="valgt"' : "") + ' title="' + esc(b.tittel) + '"><img loading="lazy" src="' + esc(b.liten) + '" alt=""></button>').join("");
-      sek.appendChild(grid);
-      liste.appendChild(sek);
+    const sek = document.createElement("section"); sek.className = "inne bildeSek";
+    const h2 = document.createElement("h2"); sekTittel(h2, "Bilder" + (bilder.length ? " (" + bilder.length + ")" : ""), "innen " + avstTekst(SOK_RADIUS), "inne"); sek.appendChild(h2);
+    liste.appendChild(sek);
+    if (fane === "bilder" && bilderHentet && !bilder.length) {
+      const p = document.createElement("p"); p.className = "tom"; p.textContent = bilderFeil ? "Fikk ikke hentet bilder fra Wikimedia Commons." : "Ingen bilder fra Wikimedia Commons innen " + avstTekst(SOK_RADIUS) + "."; sek.appendChild(p);
     }
+    if (!bilder.length) return;
+    // verktøylinje: tilbake til mosaikk (i kolonnen) og fullskjerm
+    const full = document.body.classList.contains("bildeFull");
+    const vl = document.createElement("div"); vl.className = "bildeVerktoy";
+    vl.innerHTML = (bildeVisning === "kolonne" ? '<button type="button" class="bildeTilMosaikk">Mosaikk</button>' : "") +
+      '<button type="button" class="bildeFullKnapp" title="' + (full ? "Vis kartet igjen" : "Bildene i fullskjerm") + '" aria-label="' + (full ? "Vis kartet igjen" : "Bildene i fullskjerm") + '">' + FS_IKON(full) + "</button>";
+    sek.appendChild(vl);
+    if (bildeVisning === "mosaikk") {
+      const m = document.createElement("div"); m.className = "bildeMosaikk";
+      m.innerHTML = bilder.map((b, i) => '<button type="button" data-bilde="' + i + '" title="' + esc(b.tittel) + '" style="aspect-ratio:' + (b.forhold || 1.33) + '"><img loading="lazy" src="' + esc(b.liten) + '" alt=""></button>').join("");
+      sek.appendChild(m);
+      return;
+    }
+    const k = document.createElement("div"); k.className = "bildeKol";
+    k.innerHTML = bilder.map((b, i) => '<figure data-bilde="' + i + '"><img loading="lazy" src="' + esc(b.stor) + '" data-liten="' + esc(b.liten) + '" alt="' + esc(b.tittel) + '" style="aspect-ratio:' + (b.forhold || 1.33) + '">' +
+      '<figcaption><b>' + esc(b.tittel) + '</b><span>' + esc([b.fotograf && "Foto: " + b.fotograf, b.lisens, avstTekst(Math.round(b.meter / 10) * 10)].filter(Boolean).join(" · ")) + "</span>" +
+      (b.side ? '<a href="' + esc(b.side) + '" target="_blank" rel="noopener">Åpne på Wikimedia Commons ↗</a>' : "") + "</figcaption></figure>").join("");
+    sek.appendChild(k);
+    // stort bilde som ikke lastes: miniatyren brukes i stedet
+    k.querySelectorAll("img").forEach(im => im.addEventListener("error", () => { if (im.src !== im.dataset.liten) im.src = im.dataset.liten; }));
+    // bildet du ser på (øverst i synsfeltet) markeres på kartet
+    bildeObs = new IntersectionObserver(inn => {
+      if (Date.now() < bildeRoTil) return;
+      const synlige = inn.filter(x => x.isIntersecting).map(x => +x.target.dataset.bilde);
+      if (synlige.length) { const i = Math.min(...synlige); if (i !== bildeApen) { bildeApen = i; tegnBilderKart(); } }
+    }, { rootMargin: "0px 0px -60% 0px" });
+    k.querySelectorAll("figure").forEach(f => bildeObs.observe(f));
   }
-  // fullskjerm: bildet alene på svart bakgrunn; trykk hvor som helst lukker
-  const bildeFs = document.createElement("div"); bildeFs.id = "bildeFullskjerm"; bildeFs.hidden = true; bildeFs.innerHTML = '<img alt="">'; document.body.appendChild(bildeFs);
-  bildeFs.addEventListener("click", () => { bildeFs.hidden = true; });
+  function bildeFullSett(paa) {
+    document.body.classList.toggle("bildeFull", paa);
+    const i = bildeApen; bildeRoTil = Date.now() + 800; byggBilder();
+    if (bildeVisning === "kolonne") { const el = liste.querySelector('.bildeKol [data-bilde="' + i + '"]'); if (el) el.scrollIntoView({ block: "start" }); }
+    if (!paa) setTimeout(() => { try { kart.resize(); } catch (e) {} const p = minPos || senter; if (p) tegnBoks(p, true); }, 50);
+  }
   liste.addEventListener("click", e => {
     if (fane !== "bilder") return;
-    // klikk på et bilde forstørrer det; klikk på det store bildet (eller samme bilde i rutenettet) gjør det lite igjen
-    const lukk = () => { bildeApen = -1; byggBilder(); tegnBilderKart(); };
-    const t = e.target.closest("[data-bilde]"); if (t) { if (+t.dataset.bilde === bildeApen) lukk(); else apneBilde(+t.dataset.bilde); return; }
-    if (e.target.closest(".bildeFull")) { const im = liste.querySelector(".bildeRamme img"); bildeFs.querySelector("img").src = im ? im.currentSrc || im.src : ""; bildeFs.hidden = false; return; }
-    if (e.target.closest(".bildeRamme")) lukk();
-
+    if (e.target.closest(".bildeFullKnapp")) { bildeFullSett(!document.body.classList.contains("bildeFull")); return; }
+    if (e.target.closest(".bildeTilMosaikk")) { bildeVisning = "mosaikk"; bildeApen = -1; byggBilder(); tegnBilderKart(); liste.scrollIntoView({ block: "start" }); return; }
+    if (e.target.closest(".bildeKol a")) return;
+    const t = e.target.closest(".bildeMosaikk [data-bilde]"); if (t) apneBilde(+t.dataset.bilde);
   });
   // ---- Guide (Wikivoyage, engelsk): egen modus. Ikonet i skuffen åpner et lite kort med de tre nærmeste guidene;
   // valgt guide leses til venstre, og stedene i den (med koordinater) vises på kartet til høyre. Krysset i menylinjen avslutter.
