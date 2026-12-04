@@ -605,6 +605,7 @@
   #topp #faner button[data-fane="transport"] { --fc: #00897b; --ft: #fff; --ik: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222.2%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%2017a2%202%200%201%200%204%200a2%202%200%201%200%20-4%200%22/%3E%3Cpath%20d%3D%22M16%2017a2%202%200%201%200%204%200a2%202%200%201%200%20-4%200%22/%3E%3Cpath%20d%3D%22M4%2017h-2v-11a1%201%200%200%201%201%20-1h14a5%207%200%200%201%205%207v5h-2m-4%200h-8%22/%3E%3Cpath%20d%3D%22M16%205l1.5%207l4.5%200%22/%3E%3Cpath%20d%3D%22M2%2010l15%200%22/%3E%3Cpath%20d%3D%22M7%205l0%205%22/%3E%3Cpath%20d%3D%22M12%205l0%205%22/%3E%3C/svg%3E"); }
   #topp #faner button[data-fane="lokalhistorie"] { --fc: #8d5a2b; --ft: #fff; --ik: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222.2%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%2021l18%200%22/%3E%3Cpath%20d%3D%22M3%2010l18%200%22/%3E%3Cpath%20d%3D%22M5%206l7%20-3l7%203%22/%3E%3Cpath%20d%3D%22M4%2010l0%2011%22/%3E%3Cpath%20d%3D%22M20%2010l0%2011%22/%3E%3Cpath%20d%3D%22M8%2014l0%203%22/%3E%3Cpath%20d%3D%22M12%2014l0%203%22/%3E%3Cpath%20d%3D%22M16%2014l0%203%22/%3E%3C/svg%3E"); }
   #topp #faner button[data-fane="historie"] { --fc: #7b1fa2; --ft: #fff; --ik: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222.2%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%208l0%204l2%202%22/%3E%3Cpath%20d%3D%22M3.05%2011a9%209%200%201%201%20.5%204m-.5%205v-5h5%22/%3E%3C/svg%3E"); }
+  #topp #faner button[data-fane="bilder"] { --fc: #d81b60; --ft: #fff; --ik: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222.2%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M5%207h1a2%202%200%200%200%202%20-2a1%201%200%200%201%201%20-1h6a1%201%200%200%201%201%201a2%202%200%200%200%202%202h1a2%202%200%200%201%202%202v9a2%202%200%200%201%20-2%202h-14a2%202%200%200%201%20-2%20-2v-9a2%202%200%200%201%202%20-2%22/%3E%3Cpath%20d%3D%22M9%2013a3%203%200%201%200%206%200a3%203%200%200%200%20-6%200%22/%3E%3C/svg%3E"); }
   /* ===== MOBIL: valgt rad + detaljkort = ett blått kort (felles ramme, tynn strek imellom) ===== */
   .under > [data-id].valgt:has(+ .infoBoks), .samlere > [data-id].valgt:has(+ .infoBoks) { grid-column: 1 / -1; }
   #liste [data-id].valgt:has(+ .infoBoks) button { box-shadow: -1.5px 0 0 #1a73e8, 1.5px 0 0 #1a73e8, 0 -1.5px 0 #1a73e8, -1.5px -1.5px 0 #1a73e8, 1.5px -1.5px 0 #1a73e8; }
@@ -804,6 +805,24 @@
   .under:has(.merkeKol > :not(.tomMerke)) { grid-template-columns: minmax(0, 1fr) !important; }
   .under > *, .under > * > button { min-width: 0; max-width: 100%; }
   .under > * > button { overflow: hidden; }
+  /* Bilder: rutenett med tre per rad; det åpne bildet stort øverst */
+  .bildeGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+  .bildeGrid button { padding: 0; border: 0; aspect-ratio: 1; background: #f1f3f4; cursor: pointer; display: block; overflow: hidden; }
+  .bildeGrid img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .bildeGrid button.valgt { outline: 3px solid #d81b60; outline-offset: -3px; }
+  body.mork .bildeGrid button { background: #303134; }
+  .bildeVis { margin: 0 0 8px; }
+  .bildeRamme { background: #000; display: grid; place-items: center; }
+  .bildeRamme img { display: block; max-width: 100%; max-height: 60vh; object-fit: contain; }
+  .bildeNav { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+  .bildeNav button { width: 30px; height: 30px; border: 0; background: #d81b60; color: #fff; font: 700 18px/1 Manrope, Arial, sans-serif; cursor: pointer; padding: 0; }
+  .bildeNav button:disabled { background: #dadce0; cursor: default; }
+  .bildeNav .bildeLukk { margin-left: auto; font-size: 14px; }
+  .bildeNr { font-size: 12px; color: #5f6368; }
+  .bildeTittel { margin: 6px 0 2px; font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
+  .bildeMeta { margin: 0 0 2px; font-size: 12px; color: #5f6368; overflow-wrap: anywhere; }
+  .bildeMeta a { color: #d81b60; }
+  body.mork .bildeNr, body.mork .bildeMeta { color: #9aa0a6; }
 </style>
 </head>
 <body>
@@ -841,7 +860,7 @@
     <div id="sokRad"></div>
   </section>
   <p id="status"></p>
-  <div id="faner"><button type="button" data-fane="steder" class="paa">Steder</button><button type="button" data-fane="adresser">Adresser</button><button type="button" data-fane="stier">Stier</button><span class="fbrudd" aria-hidden="true"></span><button type="button" data-fane="transport">Transport</button><button type="button" data-fane="lokalhistorie">Kultur</button><button type="button" data-fane="historie">Historie</button></div>
+  <div id="faner"><button type="button" data-fane="steder" class="paa">Steder</button><button type="button" data-fane="adresser">Adresser</button><button type="button" data-fane="stier">Stier</button><span class="fbrudd" aria-hidden="true"></span><button type="button" data-fane="transport">Transport</button><button type="button" data-fane="lokalhistorie">Kultur</button><button type="button" data-fane="historie">Historie</button><button type="button" data-fane="bilder">Bilder</button></div>
   <div id="liste"></div>
 </aside>
 <div id="leser" hidden><div class="leserTopp"><button type="button" class="leserTilbake" aria-label="Tilbake"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><span class="leserTittel"></span><button type="button" class="leserFull" aria-label="Fullskjerm" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><span class="leserKilde" hidden></span><a class="leserWiki" hidden></a></div><article class="leserInnhold" lang="nb"></article></div>
@@ -864,7 +883,7 @@
     if (!EN) return;
     const E = {
       // kategorier og grupper
-      "Adresse": "Address", "Apotek": "Pharmacy", "Automat": "Vending machine", "Badeplass": "Swimming spot", "Bakeri": "Bakery", "Bank": "Bank", "Bar og pub": "Bar and pub", "Barnehage": "Kindergarten", "Bensinstasjon": "Petrol station", "Bibliotek": "Library", "Bil": "Car", "Billettsalg": "Tickets", "Blomster": "Flowers", "Brannstasjon": "Fire station", "Bruktbutikk": "Second-hand shop", "Butikk": "Shop", "Butikker": "Shops", "Byggevare": "Hardware", "Båthavn": "Marina", "Bøker": "Books", "Dagligvare": "Groceries", "Diverse": "Miscellaneous", "Kultur": "Culture", "Historie": "History",  "Varde": "Cairn", "Brønn": "Well", "Ur": "Scree", "Skar": "Pass", "Torg": "Square", "Parsellhage": "Allotment", "Skiløype": "Ski trail", "Drikkevann": "Drinking water", "Dyr": "Pets", "Elektronikk": "Electronics", "Fjelltopp": "Summit", "Fontene": "Fountain", "Foss": "Waterfall", "Frisør": "Hairdresser", "Fritid og natur": "Leisure and nature", "Gave": "Gifts", "Gjenvinning": "Recycling", "Godteri": "Sweets", "Gravplass": "Cemetery", "Grillplass": "Barbecue spot", "Gudshus": "Place of worship", "Helse": "Health", "Hjertestarter": "Defibrillator", "Hurtigmat": "Fast food", "Håndverk": "Crafts", "Idrett": "Sports", "Informasjon": "Information", "Iskrem": "Ice cream", "Kafé": "Café", "Kilde": "Spring", "Kino": "Cinema", "Kiosk": "Kiosk", "Kjøpesenter": "Shopping centre", "Klær": "Clothes", "Kollektiv": "Public transport", "Kontor": "Office", "Kulturminne": "Heritage site", "Kunst": "Art", "Lading": "Charging", "Lekeplass": "Playground", "Leker": "Toys", "Leskur": "Shelter", "Mat": "Food", "Mat og drikke": "Food and drink", "Minibank": "ATM", "Minnesmerke": "Memorial", "Museum": "Museum", "Møbler": "Furniture", "Natur": "Nature", "Optiker": "Optician", "Overnatting": "Accommodation", "Parfymeri": "Perfumery", "Park": "Park", "Parkering": "Parking", "Politi": "Police", "Post": "Post", "Rasteplass": "Rest area", "Reisebyrå": "Travel agency", "Rens": "Dry cleaning", "Restaurant": "Restaurant", "Rådhus": "Town hall", "Samfunn": "Public services", "Service": "Services", "Severdighet": "Attraction", "Skole": "School", "Smykker": "Jewellery", "Sport": "Sports", "Stedsnavn": "Place name", "Sti": "Path", "Svømmehall": "Swimming pool", "Sykkel": "Bicycle", "Teater": "Theatre", "Toalett": "Toilet", "Transport": "Transport", "Trening": "Fitness", "Utsikt": "Viewpoint", "Vinmonopol": "Liquor store", "Annet": "Other", "Wikipedia": "Wikipedia",
+      "Adresse": "Address", "Apotek": "Pharmacy", "Automat": "Vending machine", "Badeplass": "Swimming spot", "Bakeri": "Bakery", "Bank": "Bank", "Bar og pub": "Bar and pub", "Barnehage": "Kindergarten", "Bensinstasjon": "Petrol station", "Bibliotek": "Library", "Bil": "Car", "Billettsalg": "Tickets", "Blomster": "Flowers", "Brannstasjon": "Fire station", "Bruktbutikk": "Second-hand shop", "Butikk": "Shop", "Butikker": "Shops", "Byggevare": "Hardware", "Båthavn": "Marina", "Bøker": "Books", "Dagligvare": "Groceries", "Diverse": "Miscellaneous", "Kultur": "Culture", "Historie": "History", "Bilder": "Photos",  "Varde": "Cairn", "Brønn": "Well", "Ur": "Scree", "Skar": "Pass", "Torg": "Square", "Parsellhage": "Allotment", "Skiløype": "Ski trail", "Drikkevann": "Drinking water", "Dyr": "Pets", "Elektronikk": "Electronics", "Fjelltopp": "Summit", "Fontene": "Fountain", "Foss": "Waterfall", "Frisør": "Hairdresser", "Fritid og natur": "Leisure and nature", "Gave": "Gifts", "Gjenvinning": "Recycling", "Godteri": "Sweets", "Gravplass": "Cemetery", "Grillplass": "Barbecue spot", "Gudshus": "Place of worship", "Helse": "Health", "Hjertestarter": "Defibrillator", "Hurtigmat": "Fast food", "Håndverk": "Crafts", "Idrett": "Sports", "Informasjon": "Information", "Iskrem": "Ice cream", "Kafé": "Café", "Kilde": "Spring", "Kino": "Cinema", "Kiosk": "Kiosk", "Kjøpesenter": "Shopping centre", "Klær": "Clothes", "Kollektiv": "Public transport", "Kontor": "Office", "Kulturminne": "Heritage site", "Kunst": "Art", "Lading": "Charging", "Lekeplass": "Playground", "Leker": "Toys", "Leskur": "Shelter", "Mat": "Food", "Mat og drikke": "Food and drink", "Minibank": "ATM", "Minnesmerke": "Memorial", "Museum": "Museum", "Møbler": "Furniture", "Natur": "Nature", "Optiker": "Optician", "Overnatting": "Accommodation", "Parfymeri": "Perfumery", "Park": "Park", "Parkering": "Parking", "Politi": "Police", "Post": "Post", "Rasteplass": "Rest area", "Reisebyrå": "Travel agency", "Rens": "Dry cleaning", "Restaurant": "Restaurant", "Rådhus": "Town hall", "Samfunn": "Public services", "Service": "Services", "Severdighet": "Attraction", "Skole": "School", "Smykker": "Jewellery", "Sport": "Sports", "Stedsnavn": "Place name", "Sti": "Path", "Svømmehall": "Swimming pool", "Sykkel": "Bicycle", "Teater": "Theatre", "Toalett": "Toilet", "Transport": "Transport", "Trening": "Fitness", "Utsikt": "Viewpoint", "Vinmonopol": "Liquor store", "Annet": "Other", "Wikipedia": "Wikipedia",
       // faner, knapper og titler
       "Steder": "Places", "Adresser": "Addresses", "Transport": "Transport", "Kollektiv": "Public transport", "Tog": "Train", "T-bane": "Metro", "Bybane/trikk": "Light rail/tram", "Ferje": "Ferry", "Taubane": "Cable car", "Sykkel og sparkesykkel": "Bike and scooter", "Bysykkel": "City bike", "Sparkesykkel": "E-scooter", "Sykkelverksted": "Bike repair", "Sykkelbutikk": "Bike shop", "Bil og MC": "Car and motorbike", "MC-parkering": "Motorbike parking", "Parkeringsautomat": "Parking meter", "Billettautomat": "Ticket machine", "HC-parkering": "Disabled parking", "Bilutleie": "Car rental", "Bildeling": "Car sharing", "Bilvask": "Car wash", "Bilverksted": "Car repair", "Bomstasjon": "Toll station", "Veirasteplass": "Rest area", "Båt og fly": "Boat and air", "Brygge": "Pier", "Slipp": "Slipway", "Flyplass": "Airport", "Helikopterplass": "Helipad", "Til fots": "On foot", "Fotgjengerfelt": "Crossing", "Lyskryss": "Traffic lights", "Heis": "Lift", "Trapp": "Stairs", "Gangbru": "Footbridge", "Undergang": "Underpass", "Bru": "Bridge", "Tunnel": "Tunnel", "Nødhjelp": "Emergency", "Brannhydrant": "Fire hydrant", "Nødtelefon": "Emergency phone", "Livbøye": "Life ring", "Benk": "Bench", "Utsiktstårn": "Observation tower", "Fyr": "Lighthouse", "Stier": "Paths", "Les": "Read", "Treff": "Hits", "Søk": "Search", "Lagret": "Saved", "Linjal": "Ruler", "Fotspor": "Footprints", "Fullskjerm": "Full screen", "Avslutt fullskjerm": "Exit full screen", "Mørk modus": "Dark mode", "Lys modus": "Light mode", "Visningsmodus": "Map style", "Karttype": "Map type", "Min posisjon": "My location", "Navn, type eller adresse": "Name, type or address", "Søk, meny": "Search, menu", "Zoom inn": "Zoom in", "Zoom ut": "Zoom out", "Lukk": "Close", "Fjern": "Remove", "Prøv igjen": "Try again", "Vis mer": "Show more", "Vis mindre": "Show less", "Les hele artikkelen": "Read the full article", "Vis bare innledningen": "Show only the introduction", "Les på Wikipedia": "Read on Wikipedia", "Åpne på Wikipedia": "Open on Wikipedia", "← Tilbake": "← Back", "Lagre min posisjon": "Save my location", "Lagret posisjon": "Saved location", "Mine posisjoner": "My locations", "Turer": "Trips", "● Start tur": "● Start trip", "■ Stopp tur": "■ Stop trip", "Slett turen": "Delete the trip", "Opptaket er i gang.": "Recording.", "Trykk «Start tur» for å ta opp en tur.": "Press «Start trip» to record a trip.", "Ingen turer ennå. Turen logges mens appen er åpen.": "No trips yet. Trips are logged while the app is open.", "Start/stopp selv": "Start/stop manually", "Automatisk": "Automatic", "Fest zoom på meg": "Keep zoom on me", "Vis gjeldende": "Show current", "Vis hele ruten": "Show the whole route", "Vis veibeskrivelse": "Show directions", "Skjul veibeskrivelse": "Hide directions", "Gå hele stien": "Walk the whole path", "Skjul turen langs stien": "Hide the walk along the path", "Gå": "Walk", "Standard": "Standard", "Tur": "Hiking", "By": "City", "3D": "3D", "Av": "Off",
       "Snu telefonen sideveis, som en spillkontroller.": "Turn the phone sideways, like a game controller.", "TEST · dra jeg-ikonet": "TEST · drag the me icon", "Dra jeg-ikonet for å flytte posisjonen": "Drag the me icon to move the position", "Ingen nett – data kan være gamle": "No connection – data may be old", "Appen er ikke tilgjengelig i denne farten.": "The app is not available at this speed.",
@@ -1254,6 +1273,8 @@
     return c;
   }
   let valgt = null;
+  // bildefanen (Wikimedia Commons): deklarert tidlig, siden fanetellingen og kartet leser den fra oppstart
+  let bilder = [], bilderTur = 0, bildeApen = -1, bilderFeil = false, bilderHentet = false;
   let stederNaa = [];
   let senter = null;
   let sokAktiv = false;
@@ -1433,7 +1454,7 @@
      WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
      COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
      OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
-  const TABLER = {"varde":["SM7 20h10a2 2 0 0 0 0-4H7a2 2 0 0 0 0 4z","SM8.5 16h7a2 2 0 0 0 0-4h-7a2 2 0 0 0 0 4z","SM10 12h4a2 2 0 0 0 0-4h-4a2 2 0 0 0 0 4z"],"bronn":["SM4 9l8-5 8 5","SM6 9v11","SM18 9v11","SM6 14h12","SM12 9v3","SM6 20h12"],"ur":["SM3 20h18","SM4 20l3-5 3 5","SM10 20l4-7 4 7","SM8 13l2-3 2 3"],"skar":["SM3 19l5-10 4 6 4-6 5 10"],"torg":["SM4 4h16v16H4z","SM4 12h16","SM12 4v16"],"parsell":["SM12 20v-8","SM12 12c0-4 3-6 7-6 0 4-3 6-7 6","SM12 14c0-3-2-5-6-5 0 3 2 5 6 5","SM5 20h14"],"ski":["SM12 3v18","SM4.2 7.5l15.6 9","SM19.8 7.5l-15.6 9"],"history":["SM12 8l0 4l2 2","SM3.05 11a9 9 0 1 1 .5 4m-.5 5v-5h5"],"map":["SM3 7l6 -3l6 3l6 -3v13l-6 3l-6 -3l-6 3v-13","SM9 4v13","SM15 7v13"],"anchor":["SM12 9v12m-8 -8a8 8 0 0 0 16 0m1 0h-2m-14 0h-2","SM9 6a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"],
+  const TABLER = {"camera":["SM5 7h1a2 2 0 0 0 2 -2a1 1 0 0 1 1 -1h6a1 1 0 0 1 1 1a2 2 0 0 0 2 2h1a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-9a2 2 0 0 1 2 -2","SM9 13a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"],"varde":["SM7 20h10a2 2 0 0 0 0-4H7a2 2 0 0 0 0 4z","SM8.5 16h7a2 2 0 0 0 0-4h-7a2 2 0 0 0 0 4z","SM10 12h4a2 2 0 0 0 0-4h-4a2 2 0 0 0 0 4z"],"bronn":["SM4 9l8-5 8 5","SM6 9v11","SM18 9v11","SM6 14h12","SM12 9v3","SM6 20h12"],"ur":["SM3 20h18","SM4 20l3-5 3 5","SM10 20l4-7 4 7","SM8 13l2-3 2 3"],"skar":["SM3 19l5-10 4 6 4-6 5 10"],"torg":["SM4 4h16v16H4z","SM4 12h16","SM12 4v16"],"parsell":["SM12 20v-8","SM12 12c0-4 3-6 7-6 0 4-3 6-7 6","SM12 14c0-3-2-5-6-5 0 3 2 5 6 5","SM5 20h14"],"ski":["SM12 3v18","SM4.2 7.5l15.6 9","SM19.8 7.5l-15.6 9"],"history":["SM12 8l0 4l2 2","SM3.05 11a9 9 0 1 1 .5 4m-.5 5v-5h5"],"map":["SM3 7l6 -3l6 3l6 -3v13l-6 3l-6 -3l-6 3v-13","SM9 4v13","SM15 7v13"],"anchor":["SM12 9v12m-8 -8a8 8 0 0 0 16 0m1 0h-2m-14 0h-2","SM9 6a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"],
     "armchair":["SM5 11a2 2 0 0 1 2 2v2h10v-2a2 2 0 1 1 4 0v4a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-4a2 2 0 0 1 2 -2","SM5 11v-5a3 3 0 0 1 3 -3h8a3 3 0 0 1 3 3v5","SM6 19v2","SM18 19v2"],
     "baby-carriage":["SM6 19a2 2 0 1 0 4 0a2 2 0 1 0 -4 0","SM16 19a2 2 0 1 0 4 0a2 2 0 1 0 -4 0","SM2 5h2.5l1.632 4.897a6 6 0 0 0 5.693 4.103h2.675a5.5 5.5 0 0 0 0 -11h-.5v6","SM6 9h14","SM9 17l1 -3","SM16 14l1 3"],
     "ball-basketball":["SM3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0","SM5.65 5.65l12.7 12.7","SM5.65 18.35l12.7 -12.7","SM12 3a9 9 0 0 0 9 9","SM3 12a9 9 0 0 1 9 9"],
@@ -1662,6 +1683,13 @@
     });
     // W-merke på kartikonene er fjernet (unødvendig)
     kart.on("click", "steder-ikon", e => velgFraKart(e.features[0].properties.pid));
+    // bilder: kamera-ikon der hvert bilde ble tatt; det åpne bildet med valgt-ramme
+    if (!kart.hasImage("bilde")) { for (const v of [false, true]) { const l = ikonBilde("#d81b60", "camera", v); kart.addImage(v ? "bilde-v" : "bilde", l.getContext("2d").getImageData(0, 0, l.width, l.height), { pixelRatio: 2 }); } }
+    kart.addSource("bilder", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+    kart.addLayer({ id: "bilder-ikon", type: "symbol", source: "bilder", layout: { "icon-image": ["case", ["==", ["get", "valgt"], true], "bilde-v", "bilde"], "icon-size": 0.82, "icon-allow-overlap": true, "icon-ignore-placement": true, "symbol-sort-key": ["case", ["==", ["get", "valgt"], true], 1, 0] } });
+    kart.on("click", "bilder-ikon", e => apneBilde(+e.features[0].properties.i));
+    kart.on("mouseenter", "bilder-ikon", () => { kart.getCanvas().style.cursor = "pointer"; });
+    kart.on("mouseleave", "bilder-ikon", () => { kart.getCanvas().style.cursor = ""; });
     kart.on("mouseenter", "steder-ikon", () => { kart.getCanvas().style.cursor = "pointer"; });
     kart.on("mouseleave", "steder-ikon", () => { kart.getCanvas().style.cursor = ""; });
     oppdaterSteder();
@@ -2434,11 +2462,11 @@
   }
   function iFane(s, f) { return fanerAv(s).has(f); }
   function oppdaterFaner(kilde) {
-    const ant = { steder: 0, adresser: 0, transport: 0, stier: 0, lokalhistorie: 0, historie: 0 };
-    for (const s of kilde || listeData) for (const f of fanerAv(s)) if (f in ant) ant[f]++;
+    const ant = { steder: 0, adresser: 0, transport: 0, stier: 0, lokalhistorie: 0, historie: 0, bilder: bilder.length };
+    for (const s of kilde || listeData) for (const f of fanerAv(s)) if (f in ant && f !== "bilder") ant[f]++;
     for (const b of document.querySelectorAll("#faner button")) {
       b.classList.toggle("paa", b.dataset.fane === fane);
-      const navn = ({ steder: "Steder", adresser: "Adresser", transport: "Transport", stier: "Stier", lokalhistorie: "Kultur", historie: "Historie" })[b.dataset.fane];
+      const navn = ({ steder: "Steder", adresser: "Adresser", transport: "Transport", stier: "Stier", lokalhistorie: "Kultur", historie: "Historie", bilder: "Bilder" })[b.dataset.fane];
       b.innerHTML = '<span class="fnavn">' + navn + '</span><span class="tall">' + ant[b.dataset.fane] + "</span>";
       b.title = navn + " (" + ant[b.dataset.fane] + ")";
       const [fk, ft] = FANE_FARGE[b.dataset.fane] || ["#5f6368", "#fff"];
@@ -2446,7 +2474,7 @@
     }
     requestAnimationFrame(faneKutt);
   }
-  const FANE_FARGE = { steder: ["#f4511e", "#fff"], adresser: ["#fbbc04", "#fff"], stier: ["#2e7d32", "#fff"], transport: ["#00897b", "#fff"], lokalhistorie: ["#8d5a2b", "#fff"], historie: ["#7b1fa2", "#fff"] };
+  const FANE_FARGE = { steder: ["#f4511e", "#fff"], adresser: ["#fbbc04", "#fff"], stier: ["#2e7d32", "#fff"], transport: ["#00897b", "#fff"], lokalhistorie: ["#8d5a2b", "#fff"], historie: ["#7b1fa2", "#fff"], bilder: ["#d81b60", "#fff"] };
   // minstebredde = tallboksen; merk faner der navnet er kuttet
   // desktop: fanene ser alltid like ut (én rad, hele navn og tall); ingen kutting, stabling eller to rader
   function faneKutt() {
@@ -2458,7 +2486,7 @@
   let aktivFunnet = false;
   // seksjonsoverskrift: ikon + «Utenfor kartet (110)» + «innen 500 m» under. På kartet: én ramme. Utenfor kartet: to rammer inni hverandre.
   // ===== MOBIL: radiusikonene viser hvilken fane som er valgt (fanens farge og ikon) =====
-  const FANE_STREK = { steder: "#f4511e", adresser: "#e8a600", stier: "#2e7d32", transport: "#00897b", lokalhistorie: "#8d5a2b", historie: "#7b1fa2" };
+  const FANE_STREK = { steder: "#f4511e", adresser: "#e8a600", stier: "#2e7d32", transport: "#00897b", lokalhistorie: "#8d5a2b", historie: "#7b1fa2", bilder: "#d81b60" };
   function faneNaa() { const b = document.querySelector("#faner button.paa"); return (b && b.dataset.fane) || "steder"; }
   try { document.body.style.setProperty("--faneFarge", FANE_STREK[faneNaa()] || "#1a73e8"); } catch (e) {}
   function sekIkonFor(klasse) {
@@ -2469,7 +2497,7 @@
     // som PC-versjonen: «på kartet» = tom ramme, «utenfor kartet» = ramme med fylt firkant inni
     return '<svg viewBox="0 0 30 30" shape-rendering="crispEdges" aria-hidden="true"><rect x="1.5" y="1.5" width="27" height="27" fill="none" stroke="' + farge + '" stroke-width="3"/>' + (klasse === "ute" ? '<rect x="10.5" y="10.5" width="9" height="9" fill="none" stroke="' + farge + '" stroke-width="3"/>' : "") + "</svg>";
   }
-  const FANE_FYLL = { steder: "#f4511e", adresser: "#fbbc04", stier: "#2e7d32", transport: "#00897b", lokalhistorie: "#8d5a2b", historie: "#7b1fa2" };
+  const FANE_FYLL = { steder: "#f4511e", adresser: "#fbbc04", stier: "#2e7d32", transport: "#00897b", lokalhistorie: "#8d5a2b", historie: "#7b1fa2", bilder: "#d81b60" };
   window.menyFaneIkon = () => { const farge = FANE_FYLL[faneNaa()] || "#1a73e8"; return '<svg width="30" height="30" viewBox="0 0 30 30" shape-rendering="crispEdges" aria-hidden="true"><rect width="30" height="30" fill="' + farge + '"/><path d="M8 9.5h14M8 15h14M8 20.5h14" stroke="#fff" stroke-width="2.6"/></svg>'; };
   function sekTittel(h2, tittel, under, klasse) {
     h2.className = "sek";
@@ -2485,6 +2513,7 @@
     felter.length = 0;
     oppdaterFaner(steder);
     if (fane === "huske") { byggHuskeliste(); return; }
+    if (fane === "bilder") { byggBilder(); oppdaterSteder(); return; }
     const utvalg = steder.filter(s => iFane(s, fane));
     for (const [tittel, under, items, klasse] of [
       ["På kartet", "innen " + avstTekst(HALF), utvalg.filter(s => !s.outside).sort((a, b) => a.meter - b.meter), "inne"],
@@ -2966,8 +2995,9 @@
   function oppdaterSteder() {
     const src = kart.getSource("steder");
     if (!src) return;
-    // huskeliste: ikonene fra min posisjon skjules
-    if (fane === "huske") { src.setData({ type: "FeatureCollection", features: [] }); return; }
+    tegnBilderKart();
+    // huskeliste og bilder: ikonene fra min posisjon skjules
+    if (fane === "huske" || fane === "bilder") { src.setData({ type: "FeatureCollection", features: [] }); return; }
     const sok = sokAktiv;
     const iSok = new Set(sok ? stederNaa.map(s => s.id) : []);
     const pool = sok ? stederNaa.concat(listeData.filter(s => !iSok.has(s.id))) : stederNaa;
@@ -4837,6 +4867,7 @@
       visListe(steder);
       wikiDekning(steder);
       kmDekning(steder);
+      hentBilder(lat, lon);
       status.textContent = "";
       status.dataset.klar = "1";
       appKlar();
@@ -4849,6 +4880,86 @@
       else if (!stille) status.textContent = "Klarte ikke å hente steder.";
     }
   }
+  // ---- Bilder: alle fotografier fra Wikimedia Commons som er tatt innenfor søkeradien, som rutenett (tre per rad). ----
+  // Trykk på et bilde: stort øverst i lista (tittel, fotograf, lisens, bla videre) og markert på kartet. Kartet viser alle som kamera-ikoner.
+  const bildeTekst = h => { const d = document.createElement("div"); d.innerHTML = h || ""; return (d.textContent || "").replace(/\s+/g, " ").trim(); };
+  async function hentBilder(lat, lon) {
+    const tur = ++bilderTur, fra = { lat, lon }, r = Math.max(10, Math.min(10000, Math.round(SOK_RADIUS)));
+    const sider = new Map(); let fort = null;
+    try {
+      for (let n = 0; n < 30; n++) {
+        const u = "https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&generator=geosearch&ggsnamespace=6&ggslimit=500&ggscoord=" + lat.toFixed(6) + "%7C" + lon.toFixed(6) + "&ggsradius=" + r +
+          "&prop=imageinfo%7Ccoordinates&iiprop=url%7Cmime%7Csize%7Cextmetadata&iiurlwidth=320&iiextmetadatafilter=Artist%7CLicenseShortName%7CObjectName" + (fort ? Object.entries(fort).map(([k, v]) => "&" + k + "=" + encodeURIComponent(v)).join("") : "");
+        const d = await (await hentMedTid(u, {}, 15000)).json();
+        if (tur !== bilderTur) return;
+        for (const p of (d.query && d.query.pages) || []) { const x = sider.get(p.pageid) || {}; sider.set(p.pageid, Object.assign(x, p, { imageinfo: p.imageinfo || x.imageinfo, coordinates: p.coordinates || x.coordinates })); }
+        if (!d.continue) break;
+        fort = d.continue;
+      }
+      bilderFeil = false;
+    } catch (e) { if (tur !== bilderTur) return; bilderFeil = true; }
+    const ut = [];
+    for (const p of sider.values()) {
+      const ii = p.imageinfo && p.imageinfo[0], k = p.coordinates && p.coordinates[0];
+      if (!ii || !k || !/^image\//.test(ii.mime || "") || !ii.thumburl) continue;
+      const md = ii.extmetadata || {}, v = f => md[f] && md[f].value;
+      const b = { id: "b:" + p.pageid, lat: k.lat, lon: k.lon, liten: ii.thumburl, stor: ii.thumburl.replace(/\/\d+px-/, "/" + Math.min(1280, ii.width || 1280) + "px-"), side: ii.descriptionurl,
+        tittel: bildeTekst(v("ObjectName")) || String(p.title || "").replace(/^File:/, "").replace(/\.[a-z0-9]+$/i, "").replace(/_/g, " "), fotograf: bildeTekst(v("Artist")), lisens: bildeTekst(v("LicenseShortName")) };
+      b.meter = avstand(fra, b);
+      if (b.meter > SOK_RADIUS) continue;
+      b.outside = tilKant(fra, b, halv).outside;
+      ut.push(b);
+    }
+    ut.sort((a, b) => a.meter - b.meter);
+    bilder = ut; bildeApen = -1; bilderHentet = true;
+    oppdaterFaner();
+    if (fane === "bilder") { byggBilder(); oppdaterSteder(); }
+  }
+  function tegnBilderKart() {
+    const src = kart.getSource && kart.getSource("bilder"); if (!src) return;
+    src.setData({ type: "FeatureCollection", features: fane !== "bilder" ? [] : bilder.map((b, i) => ({ type: "Feature", properties: { i, valgt: i === bildeApen }, geometry: { type: "Point", coordinates: [b.lon, b.lat] } })) });
+  }
+  function apneBilde(i) {
+    if (!(i >= 0 && i < bilder.length)) return;
+    bildeApen = i;
+    if (fane !== "bilder") { const k = document.querySelector('#faner button[data-fane="bilder"]'); if (k) k.click(); }
+    byggBilder(); tegnBilderKart();
+    const v = liste.querySelector(".bildeVis"); if (v) v.scrollIntoView({ block: "nearest" });
+  }
+  function byggBilder() {
+    liste.replaceChildren(); felter.length = 0;
+    const tom = tekst => { const sek = document.createElement("section"); sek.className = "inne"; const h2 = document.createElement("h2"); sekTittel(h2, "Bilder", "innen " + avstTekst(SOK_RADIUS), "inne"); sek.appendChild(h2); if (tekst) { const p = document.createElement("p"); p.className = "tom"; p.textContent = tekst; sek.appendChild(p); } liste.appendChild(sek); };
+    if (!bilderHentet) { tom(""); return; }
+    if (!bilder.length) { tom(bilderFeil ? "Fikk ikke hentet bilder fra Wikimedia Commons." : "Ingen bilder fra Wikimedia Commons innen " + avstTekst(SOK_RADIUS) + "."); return; }
+    let forste = true;
+    for (const [tittel, under, klasse, ute] of [["På kartet", "innen " + avstTekst(HALF), "inne", false], ["Utenfor kartet", "innen " + avstTekst(SOK_RADIUS), "ute", true]]) {
+      const utvalg = bilder.map((b, i) => [b, i]).filter(([b]) => !!b.outside === ute);
+      if (!utvalg.length) continue;
+      const sek = document.createElement("section"); sek.className = klasse;
+      const h2 = document.createElement("h2"); sekTittel(h2, tittel + " (" + utvalg.length + ")", under, klasse); sek.appendChild(h2);
+      // det åpne bildet: stort øverst i lista
+      if (forste && bildeApen >= 0) {
+        const b = bilder[bildeApen], vis = document.createElement("div"); vis.className = "bildeVis";
+        vis.innerHTML = '<div class="bildeRamme"><img src="' + esc(b.stor) + '" alt="' + esc(b.tittel) + '"></div>' +
+          '<div class="bildeNav"><button type="button" class="bildeForrige" aria-label="Forrige bilde"' + (bildeApen > 0 ? "" : " disabled") + '>‹</button><span class="bildeNr">' + (bildeApen + 1) + " / " + bilder.length + '</span><button type="button" class="bildeNeste" aria-label="Neste bilde"' + (bildeApen < bilder.length - 1 ? "" : " disabled") + '>›</button><button type="button" class="bildeLukk" aria-label="Lukk bildet">✕</button></div>' +
+          '<p class="bildeTittel">' + esc(b.tittel) + '</p><p class="bildeMeta">' + esc([b.fotograf && "Foto: " + b.fotograf, b.lisens, avstTekst(Math.round(b.meter / 10) * 10)].filter(Boolean).join(" · ")) + "</p>" +
+          (b.side ? '<p class="bildeMeta"><a href="' + esc(b.side) + '" target="_blank" rel="noopener">Åpne på Wikimedia Commons ↗</a></p>' : "");
+        sek.appendChild(vis);
+      }
+      forste = false;
+      const grid = document.createElement("div"); grid.className = "bildeGrid";
+      grid.innerHTML = utvalg.map(([b, i]) => '<button type="button" data-bilde="' + i + '"' + (i === bildeApen ? ' class="valgt"' : "") + ' title="' + esc(b.tittel) + '"><img loading="lazy" src="' + esc(b.liten) + '" alt=""></button>').join("");
+      sek.appendChild(grid);
+      liste.appendChild(sek);
+    }
+  }
+  liste.addEventListener("click", e => {
+    if (fane !== "bilder") return;
+    const t = e.target.closest("[data-bilde]"); if (t) { apneBilde(+t.dataset.bilde); return; }
+    if (e.target.closest(".bildeForrige")) apneBilde(bildeApen - 1);
+    else if (e.target.closest(".bildeNeste")) apneBilde(bildeApen + 1);
+    else if (e.target.closest(".bildeLukk")) { bildeApen = -1; byggBilder(); tegnBilderKart(); }
+  });
   // Bare én verktøyfunksjon om gangen (huskeliste, linjal).
   // Unntak som kan kombineres med alt: fotspor, fullskjerm, mørk modus (og visningsmodus, som er et kartvalg).
   function slaaAvAndre(unntatt) {
@@ -6560,7 +6671,7 @@
     const lag = (id, tittel, html) => { const b = document.createElement("button"); b.type = "button"; b.id = id; b.title = tittel; b.setAttribute("aria-label", tittel); b.innerHTML = html; return b; };
     const meny = lag("menyKnapp", "Meny", window.menyFaneIkon());
     // nytt faneikon på menyknappen når fanen byttes
-    document.getElementById("faner").addEventListener("click", () => setTimeout(() => { if (!trinn) meny.innerHTML = window.menyFaneIkon(); const b = document.querySelector("#faner button.paa"); const F = { steder: "#f4511e", adresser: "#e8a600", stier: "#2e7d32", transport: "#00897b", lokalhistorie: "#8d5a2b", historie: "#7b1fa2" }; document.body.style.setProperty("--faneFarge", F[b && b.dataset.fane] || "#1a73e8"); }, 0));
+    document.getElementById("faner").addEventListener("click", () => setTimeout(() => { if (!trinn) meny.innerHTML = window.menyFaneIkon(); const b = document.querySelector("#faner button.paa"); const F = { steder: "#f4511e", adresser: "#e8a600", stier: "#2e7d32", transport: "#00897b", lokalhistorie: "#8d5a2b", historie: "#7b1fa2", bilder: "#d81b60" }; document.body.style.setProperty("--faneFarge", F[b && b.dataset.fane] || "#1a73e8"); }, 0));
     const lupe = lag("lupeKnapp", "Søk", '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7"/><path d="M21 21l-6-6"/></svg>');
     const lukk = lag("sokLukk", "Lukk søket", '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>');
     const skille = document.createElement("span"); skille.className = "menySkille";
@@ -6569,7 +6680,7 @@
     topp.appendChild(lukk);
     const faner = document.getElementById("faner"); if (faner) topp.appendChild(faner);
     // navnet vises ikke på fanen, men som verktøytips og for skjermlesere
-    const FN = { steder: "Steder", adresser: "Adresser", stier: "Stier", transport: "Transport", lokalhistorie: "Kultur", historie: "Historie" };
+    const FN = { steder: "Steder", adresser: "Adresser", stier: "Stier", transport: "Transport", lokalhistorie: "Kultur", historie: "Historie", bilder: "Bilder" };
     if (faner) faner.querySelectorAll("button[data-fane]").forEach(b => { b.title = FN[b.dataset.fane] || ""; b.setAttribute("aria-label", b.title); });
     // verktøyene fordeles på så mange trinn som trengs (2, 3, 4 …), så mange 36 px-knapper per trinn som får plass på linjen
     const VERKTOY = ["morkKnapp", "kartKnapp", "fotsporKnapp", "linjalKnapp", "huskKnapp", "sprakKnapp", "statusKnapp"].map(id => document.getElementById(id)).filter(Boolean);
@@ -6615,8 +6726,9 @@
       stier: '<path d="M3 19a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"/><path d="M19 7a2 2 0 1 0 0 -4a2 2 0 0 0 0 4z"/><path d="M11 19h5.5a3.5 3.5 0 0 0 0 -7h-8a3.5 3.5 0 0 1 0 -7h4.5"/>',
       transport: '<path d="M4 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M16 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M4 17h-2v-11a1 1 0 0 1 1 -1h14a5 7 0 0 1 5 7v5h-2m-4 0h-8"/><path d="M16 5l1.5 7l4.5 0"/><path d="M2 10l15 0"/><path d="M7 5l0 5"/><path d="M12 5l0 5"/>',
       lokalhistorie: '<path d="M3 21l18 0"/><path d="M3 10l18 0"/><path d="M5 6l7 -3l7 3"/><path d="M4 10l0 11"/><path d="M20 10l0 11"/><path d="M8 14l0 3"/><path d="M12 14l0 3"/><path d="M16 14l0 3"/>',
-      historie: '<path d="M12 8l0 4l2 2"/><path d="M3.05 11a9 9 0 1 1 .5 4m-.5 5v-5h5"/>' };
-    const FF = { steder: ["#f4511e", "#fff"], adresser: ["#fbbc04", "#fff"], stier: ["#2e7d32", "#fff"], transport: ["#00897b", "#fff"], lokalhistorie: ["#8d5a2b", "#fff"], historie: ["#7b1fa2", "#fff"] };
+      historie: '<path d="M12 8l0 4l2 2"/><path d="M3.05 11a9 9 0 1 1 .5 4m-.5 5v-5h5"/>',
+      bilder: '<path d="M5 7h1a2 2 0 0 0 2 -2a1 1 0 0 1 1 -1h6a1 1 0 0 1 1 1a2 2 0 0 0 2 2h1a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-9a2 2 0 0 1 2 -2"/><path d="M9 13a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/>' };
+    const FF = { steder: ["#f4511e", "#fff"], adresser: ["#fbbc04", "#fff"], stier: ["#2e7d32", "#fff"], transport: ["#00897b", "#fff"], lokalhistorie: ["#8d5a2b", "#fff"], historie: ["#7b1fa2", "#fff"], bilder: ["#d81b60", "#fff"] };
     const firkant = (bg, fg, inni) => '<span class="mIk" style="background:' + bg + ";color:" + fg + '">' + inni + "</span>";
     const svgIk = d => '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' + d + "</svg>";
     const rad = (ik, navn, under, data, tall, farge) => '<li role="menuitem" ' + data + ">" + ik + '<span class="fTekst"><span class="fNavn">' + esc(navn) + "</span>" + (under ? "<small>" + esc(under) + "</small>" : "") + "</span>" + (tall != null ? '<span class="mTall" style="background:' + farge[0] + ";color:" + farge[1] + '">' + esc(tall) + "</span>" : "") + "</li>";
@@ -6799,7 +6911,7 @@
 
   // ===== MOBIL: bytt fane (neste fane med innhold), til høyre for fullskjerm. Fylt firkant i fanens farge, hvit pil. =====
   (function () {
-    const FYLL = { steder: "#f4511e", adresser: "#fbbc04", stier: "#2e7d32", transport: "#00897b", lokalhistorie: "#8d5a2b", historie: "#7b1fa2" };
+    const FYLL = { steder: "#f4511e", adresser: "#fbbc04", stier: "#2e7d32", transport: "#00897b", lokalhistorie: "#8d5a2b", historie: "#7b1fa2", bilder: "#d81b60" };
     const naa = () => { const b = document.querySelector("#faner button.paa"); return (b && b.dataset.fane) || "steder"; };
     const svg = (farge, sti) => '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" fill="' + farge + '"/><path d="' + sti + '" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="square"/></svg>';
     const bytt = document.createElement("button"); bytt.type = "button"; bytt.id = "byttKnapp"; bytt.className = "pilKnapp"; bytt.title = "Neste fane"; bytt.setAttribute("aria-label", "Neste fane");
@@ -6825,7 +6937,7 @@
     const mobil = (navigator.maxTouchPoints > 0 && matchMedia("(pointer: coarse)").matches) || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
     // testsiden (github.io) viser skuffene også på PC, så de kan prøves med mus
     if (!mobil && !/\.github\.io$/.test(location.hostname)) return;
-    const FYLL = { steder: "#f4511e", adresser: "#fbbc04", stier: "#2e7d32", transport: "#00897b", lokalhistorie: "#8d5a2b", historie: "#7b1fa2" };
+    const FYLL = { steder: "#f4511e", adresser: "#fbbc04", stier: "#2e7d32", transport: "#00897b", lokalhistorie: "#8d5a2b", historie: "#7b1fa2", bilder: "#d81b60" };
     const naa = () => { const b = document.querySelector("#faner button.paa"); return (b && b.dataset.fane) || "steder"; };
     let paa = false;
     try { paa = localStorage.getItem("rundt-meg-skuffer") === "1"; } catch (e) {}
