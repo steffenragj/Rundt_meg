@@ -1311,7 +1311,6 @@
   }
   let SOK_RADIUS = 500;
   let SKALA = 1;
-  const TETT_MIN = 100, MAKS_DOBLINGER = 12;
   // søkeradius: minst 150 m, høyst 10 km; kartrammen er alltid 1/5 (50 m – 2 km)
   const SOK_MIN = 150, SOK_MAKS = 10000;  // maks 10 km der kartrutene finnes; 2 km med OpenStreetMap-API-et (OSM_MAKS)
   const OSM_MAKS = 2000;
@@ -1319,7 +1318,6 @@
   const FALLBACK = { lat: 60.392, lon: 5.325 };
   let sist = null;
   try { const v = JSON.parse(localStorage.getItem("rundt-meg-sist") || "null"); if (v && Number.isFinite(v.lat) && Number.isFinite(v.lon)) sist = v; } catch (e) {}
-  const NOKKEL = "rundt-meg-kart-2";
   const LAG_STANDARD = { vann: true, gront: true, bygg: true, veier: true, stier: true, navn: true, hoyde: true, turX: false, byX: false, trX: false };
   const FARGE_STANDARD = { bakgrunn: "#f5f5f5", vann: "#f0f2ff", gront: "#ffffff", bygg: "#ffffff", vei: "#ffffff", sti: "#d4d4d4", tekst: "#636363", hoyde: "#dedede", adresse: "#fed681" };
       const LAG_IDS = {
@@ -2589,18 +2587,6 @@
   const ADR_SORTER = new Intl.Collator("nb", { numeric: true, sensitivity: "base" });
   let adrSort = "avstand";
   try { adrSort = localStorage.getItem("rundt-meg-adr-sort") === "alfa" ? "alfa" : "avstand"; } catch (e) {}
-  function adrSortRad() {
-    const d = document.createElement("div");
-    d.className = "sortRad";
-    d.innerHTML = '<button type="button" data-sort="avstand"' + (adrSort === "avstand" ? ' class="paa"' : "") + ">" + (EN ? "Distance" : "Avstand") + '</button><button type="button" data-sort="alfa"' + (adrSort === "alfa" ? ' class="paa"' : "") + ">" + (EN ? "Number" : "Husnummer") + "</button>";
-    d.addEventListener("click", e => {
-      const b = e.target.closest("[data-sort]"); if (!b || b.dataset.sort === adrSort) return;
-      adrSort = b.dataset.sort;
-      try { localStorage.setItem("rundt-meg-adr-sort", adrSort); } catch (err) {}
-      visListe(listeData);
-    });
-    return d;
-  }
   // rekkefølgen på gatene (begge kortene): avstand eller alfabetisk – én knapp under «På kartet»
   // rekkefølgen på gatene styres hver for seg: «På kartet» (inne) og «Utenfor kartet» (ute)
   const gateSort = { inne: "avstand", ute: "avstand" };
@@ -2712,21 +2698,8 @@
   // seksjonsoverskrift: ikon + «Utenfor kartet (110)» + «innen 500 m» under. På kartet: én ramme. Utenfor kartet: to rammer inni hverandre.
   // ===== MOBIL: radiusikonene viser hvilken fane som er valgt (fanens farge og ikon) =====
   const FANE_STREK = { steder: "#f4511e", adresser: "#e8a600", stier: "#2e7d32", transport: "#00897b", lokalhistorie: "#8d5a2b", historie: "#7b1fa2" };
-  const FANE_STI = {
-    steder: '<path d="M9 11a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/><path d="M17.657 16.657l-4.243 4.243a2 2 0 0 1 -2.827 0l-4.244 -4.243a8 8 0 1 1 11.314 0z"/>',
-    adresser: '<path d="M5 12l-2 0l9 -9l9 9l-2 0"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7"/><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6"/>',
-    stier: '<path d="M3 19a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"/><path d="M19 7a2 2 0 1 0 0 -4a2 2 0 0 0 0 4z"/><path d="M11 19h5.5a3.5 3.5 0 0 0 0 -7h-8a3.5 3.5 0 0 1 0 -7h4.5"/>',
-    transport: '<path d="M4 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M16 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M4 17h-2v-11a1 1 0 0 1 1 -1h14a5 7 0 0 1 5 7v5h-2m-4 0h-8"/><path d="M16 5l1.5 7l4.5 0"/><path d="M2 10l15 0"/><path d="M7 5l0 5"/><path d="M12 5l0 5"/>',
-    lokalhistorie: '<path d="M3 21l18 0"/><path d="M3 10l18 0"/><path d="M5 6l7 -3l7 3"/><path d="M4 10l0 11"/><path d="M20 10l0 11"/><path d="M8 14l0 3"/><path d="M12 14l0 3"/><path d="M16 14l0 3"/>',
-    historie: '<path d="M12 8l0 4l2 2"/><path d="M3.05 11a9 9 0 1 1 .5 4m-.5 5v-5h5"/>' };
   function faneNaa() { const b = document.querySelector("#faner button.paa"); return (b && b.dataset.fane) || "steder"; }
   try { document.body.style.setProperty("--faneFarge", FANE_STREK[faneNaa()] || "#1a73e8"); } catch (e) {}
-  // ramme: heltrukken (på kartet) eller stiplet (utenfor kartet). Stiplet: hver side tegnes for seg med tre streker,
-  // så hjørnene alltid blir hele L-er og mellomrommene like store (ingen halve streker)
-  function radiusRamme(farge, stiplet) {
-    if (!stiplet) return '<rect x="1.5" y="1.5" width="27" height="27" fill="#fff" stroke="' + farge + '" stroke-width="3"/>';
-    return '<path d="M1.5 1.5H28.5M28.5 1.5V28.5M28.5 28.5H1.5M1.5 28.5V1.5" fill="none" stroke="' + farge + '" stroke-width="3" stroke-linecap="square" stroke-dasharray="3 9"/>';
-  }
   function sekIkonFor(klasse) {
     try { document.body.style.setProperty("--faneFarge", FANE_STREK[faneNaa()] || "#1a73e8"); } catch (e) {}
     if (klasse !== "inne" && klasse !== "ute") return "";
@@ -2737,10 +2710,6 @@
   }
   const FANE_FYLL = { steder: "#f4511e", adresser: "#fbbc04", stier: "#2e7d32", transport: "#00897b", lokalhistorie: "#8d5a2b", historie: "#7b1fa2" };
   window.menyFaneIkon = () => { const farge = FANE_FYLL[faneNaa()] || "#1a73e8"; return '<svg width="30" height="30" viewBox="0 0 30 30" shape-rendering="crispEdges" aria-hidden="true"><rect width="30" height="30" fill="' + farge + '"/><path d="M8 9.5h14M8 15h14M8 20.5h14" stroke="#fff" stroke-width="2.6"/></svg>'; };
-  const SEK_IKON = {
-    inne: '<svg viewBox="0 0 30 30" shape-rendering="crispEdges" aria-hidden="true"><rect x="1.5" y="1.5" width="27" height="27" fill="#fff" stroke="#1a73e8" stroke-width="3"/></svg>',
-    ute: '<svg viewBox="0 0 30 30" shape-rendering="crispEdges" aria-hidden="true"><rect x="1.5" y="1.5" width="27" height="27" fill="#fff" stroke="#1a73e8" stroke-width="3"/><rect x="10.5" y="10.5" width="9" height="9" fill="#e7f0fe" stroke="#1a73e8" stroke-width="3"/></svg>'
-  };
   function sekTittel(h2, tittel, under, klasse) {
     h2.className = "sek";
     h2.innerHTML = (sekIkonFor(klasse) ? '<span class="sekIkon">' + sekIkonFor(klasse) + "</span>" : "") + '<span class="sekTekst"><span class="sekTit">' + esc(tittel) + "</span>" + (under ? '<span class="sekSub">' + esc(under) + "</span>" : "") + "</span>";
@@ -2760,7 +2729,6 @@
     oppdaterFaner(steder);
     if (fane === "huske") { byggHuskeliste(); return; }
     const utvalg = steder.filter(s => iFane(s, fane));
-    let harGateSort = false;
     for (const [tittel, under, items, klasse] of [
       ["På kartet", "innen " + avstTekst(HALF), utvalg.filter(s => !s.outside).sort((a, b) => a.meter - b.meter), "inne"],
       ["Utenfor kartet", "innen " + avstTekst(SOK_RADIUS), utvalg.filter(s => s.outside).sort((a, b) => a.meter - b.meter), "ute"]
@@ -3478,17 +3446,6 @@
     }
     return ut;
   }
-  function underlagTekst(liste) {
-    // liste: [{u, l}] i rutens rekkefølge. Ukjent underlag = u null.
-    let tot = 0; const sum = new Map(), forst = new Map();
-    liste.forEach((x, i) => { tot += x.l; const u = x.u || "ukjent underlag"; sum.set(u, (sum.get(u) || 0) + x.l); if (!forst.has(u)) forst.set(u, i); });
-    if (!tot) return "";
-    if ((sum.get("ukjent underlag") || 0) / tot > 0.5) return "";
-    const deler = [...sum.entries()].filter(([, l]) => l / tot >= 0.2).sort((a, b) => forst.get(a[0]) - forst.get(b[0])).map(x => x[0]);
-    if (!deler.length) return "";
-    if (deler.length === 1) return " (" + deler[0] + ")";
-    return " (" + deler.slice(0, 3).join(", så ") + ")";
-  }
   function avstandPresis(a, b) {
     const cos = Math.cos(((a.lat + b.lat) / 2) * Math.PI / 180);
     return Math.hypot((b.lon - a.lon) * 111320 * cos, (b.lat - a.lat) * 111320);
@@ -3583,13 +3540,6 @@
     if (direkte && total > luft * 2 + 15) return direkte;
     return rute;
   }
-  function svingTekst(d) {
-    const a = ((d + 540) % 360) - 180;
-    if (Math.abs(a) < 25) return "Fortsett rett fram";
-    if (Math.abs(a) > 150) return "Snu";
-    const side = a > 0 ? "høyre" : "venstre";
-    return Math.abs(a) < 60 ? "Hold " + side : "Ta til " + side;
-  }
   const HIMMEL = ["nord", "nordøst", "øst", "sørøst", "sør", "sørvest", "vest", "nordvest"];
   const STEG_FARGER = ["#1a73e8"];
   const GENERISK = new Set(["gangveien", "fortauet", "stien", "trappen", "veien", "atkomstveien", "fotgjengerfeltet", "direkte"]);
@@ -3612,16 +3562,6 @@
     }
     return best;
   }
-  function landemerke(p, unntak) {
-    const pool = (hurtig && hurtig.steder) || [];
-    let best = null, bd = 25;
-    for (const x of pool) {
-      if (!x.name || x.type === "adresse" || x.name === unntak) continue;
-      const d = avstandPresis(p, x);
-      if (d < bd) { bd = d; best = x.name; }
-    }
-    return best;
-  }
   function lagSteg(rute, fra, til, tilNavn) {
     const rund = m => m < 50 ? Math.max(5, Math.round(m / 5) * 5) : Math.round(m / 10) * 10;
     const P = [fra].concat(rute.punkter).concat([til]);
@@ -3637,7 +3577,6 @@
     for (let i = 0; i < L.length; i++) kum.push(kum[i] + L[i]);
     let tid = 0;
     for (let i = 0; i < L.length; i++) tid += L[i] * tidFaktor(E[i]) / 80;
-    const ulag = (a, b) => { const x = []; for (let i = a; i < b; i++) if (!E[i].kryss) x.push({ u: E[i].hw === "steps" ? "trapp" : underlagAv(E[i]), l: L[i] }); return underlagTekst(x); };
     const punktVed = d => { d = Math.max(0, Math.min(total, d)); let i = 1; while (i < kum.length - 1 && kum[i] < d) i++; const f = L[i - 1] ? (d - kum[i - 1]) / L[i - 1] : 0; return { lat: P[i - 1].lat + (P[i].lat - P[i - 1].lat) * f, lon: P[i - 1].lon + (P[i].lon - P[i - 1].lon) * f }; };
     const vinkel = (a, b) => ((b - a + 540) % 360) - 180;
     const navngitt = k => k && k.harNavn !== false && !GENERISK.has(k.navn);
@@ -3721,15 +3660,6 @@
       if (x.kryss) return "Kryss veien i fotgjengerfeltet";
       if (x.samme && navngitt(E[x.v])) return "Følg " + E[x.v].navn + (Math.abs(x.a) >= 20 ? " til " + (x.a > 0 ? "høyre" : "venstre") : " videre");
       return svingOrd(x.a);
-    };
-    const manTekst = (m, b) => {
-      const siste = m.etter ? m.etter[m.etter.length - 1] : m;
-      let tekst = del(m);
-      for (const x of (m.etter || [])) tekst += x.kryss ? ", og kryss veien i fotgjengerfeltet" : ", og straks " + del(x).replace(/^Ta /, "").replace(/^./, c => c.toLowerCase());
-      const lm = siste.tverr ? "krysset med " + siste.tverr : landemerke(P[siste.v], tilNavn);
-      const harFolg = /^Følg/.test(del(siste)) && !siste.kryss;
-      const inn = harFolg ? "" : siste.kryss ? ", fortsett på " + veiTekst(siste.v, b) : " inn på " + veiTekst(siste.v, b);
-      return { tekst: tekst + inn + (lm ? " ved " + lm : ""), følg: harFolg && !(m.etter && m.etter.length) };
     };
     const enkelVei = (a, b) => veiTekst(a, b).replace(/ langs .*/, "");
     for (let s = 0; s < sammen.length; s++) {
@@ -4055,17 +3985,6 @@
     if (forran !== mål) { mål.after(ruteBoks); if (avgangBoks.isConnected) mål.after(avgangBoks); if (infoBoks.isConnected) mål.after(infoBoks); }
     oppdaterRute(false);
   }
-  function midtPa(k) {
-    const L = [];
-    let tot = 0;
-    for (let i = 1; i < k.length; i++) { const l = avstandPresis({ lat: k[i - 1][1], lon: k[i - 1][0] }, { lat: k[i][1], lon: k[i][0] }); L.push(l); tot += l; }
-    let igjen = tot / 2;
-    for (let i = 1; i < k.length; i++) {
-      if (igjen <= L[i - 1] && L[i - 1] > 0) { const f = igjen / L[i - 1]; return [k[i - 1][0] + (k[i][0] - k[i - 1][0]) * f, k[i - 1][1] + (k[i][1] - k[i - 1][1]) * f]; }
-      igjen -= L[i - 1];
-    }
-    return k[k.length - 1];
-  }
   // veibeskrivelse fra en valgt hotspot starter i hotspoten (flammen), ellers der jeg er
   function ruteStart() {
     const hf = document.getElementById("hotFlate");
@@ -4333,7 +4252,6 @@
     hent(s);
     avgangTimer = setInterval(() => { if (avgangFor === s.id && avgangBoks.isConnected) hent(s); else clearInterval(avgangTimer); }, 30000);
   }
-  const norm2 = t => String(t || "").toLowerCase().replace(/[^a-zæøå0-9 ]/g, " ").replace(/\s+/g, " ").trim();
   function erBysykkel(s) { return s && s.type === "bicycle_rental"; }
   const GBFS = "https://gbfs.urbansharing.com/bergenbysykkel.no/";
   let bysykkelInfo = null;
@@ -4948,12 +4866,6 @@
     }
     throw sisteFeil || new Error("overpass");
   }
-  function slaaSammenSteder(full, ekstra) {
-    // ingen OSM-data fra før (f.eks. over 2 km, der bare Overpass brukes): bare Overpass-stedene
-    if (!full) return ekstra;
-    const har = new Set(full.map(s => s.oid).filter(Boolean));
-    return full.concat(ekstra.filter(s => !s.oid || !har.has(s.oid)));
-  }
   function visRadVarsel(tekst) {
     const el = document.getElementById("radVarsel");
     if (!el) return;
@@ -5014,16 +4926,6 @@
     stederNaa = steder;
     oppdaterSteder();
     visListe(steder);
-  }
-  function avstanderSteder(lat, lon, steder, radius) {
-    const m = new Map();
-    for (const s of steder) {
-      if (s.type === "adresse" || s.type === "sti") continue;
-      const d = avstand({ lat, lon }, s); if (d > radius) continue;
-      const k = (s.name || s.type) + s.lat.toFixed(5) + s.lon.toFixed(5);
-      if (!m.has(k) || m.get(k) > d) m.set(k, d);
-    }
-    return [...m.values()].sort((a, b) => a - b);
   }
   // teller det lista faktisk viser i Steder-fanen ved søkeradius R: samme sammenslåing og samme kartramme.
   // N = totalt, K = på kartet
@@ -5331,7 +5233,6 @@
       visListe(steder);
       wikiDekning(steder);
       kmDekning(steder);
-      const antAdr = steder.filter(s => s.type === "adresse").length;
       status.textContent = "";
       status.dataset.klar = "1";
     } catch (err) { if (tur === henter && !stille) status.textContent = "Klarte ikke å hente steder."; }
@@ -5798,11 +5699,6 @@
     try { localStorage.setItem(IP_DEKNING, JSON.stringify(ipDekning)); } catch (e) {}
     ipHistKart();
   }
-  function ipSirkel(p, r) {
-    const cos = Math.cos(p.lat * Math.PI / 180), ut = [];
-    for (let k = 0; k <= 96; k++) { const v = k / 96 * 2 * Math.PI; ut.push([p.lon + r * Math.sin(v) / (111320 * cos), p.lat + r * Math.cos(v) / 110540]); }
-    return ut;
-  }
   // feltet = unionen av alle skannesirklene som glatte buer: kantene er de delene av hver sirkel
   // som ikke ligger inne i en annen sirkel, lenket sammen til ringer (ytre kant og eventuelle hull).
   function ipDekningRinger() {
@@ -5888,7 +5784,6 @@
     } else kart.getSource("ip-dekning").setData(data);
   }
   // ---- Leseliste: Wikipedia-artikler rundt et interessepunkt. Hentes bare når raden trykkes. ----
-  const LESE_SPRAK = { no: "no", se: "sv", dk: "da", fi: "fi", is: "is", de: "de", at: "de", ch: "de", fr: "fr", be: "fr", es: "es", it: "it", nl: "nl", pl: "pl", pt: "pt", ee: "et", lv: "lv", lt: "lt", cz: "cs", sk: "sk", hu: "hu", gr: "el", hr: "hr", si: "sl" };
   const LESE_LAGER = "rundt-meg-leselister-v2" + SFX;
   const leseCache = new Map(), sprakCache = new Map();
   // leselister og språk lagres i nettleseren (de 300 nyeste listene)
@@ -5904,18 +5799,6 @@
   }
   let leseApen = null, leseAlle = new Set();
   const leseNokkel = v => v.lat.toFixed(4) + "," + v.lon.toFixed(4) + (v.medlemmer && v.medlemmer.length > 1 ? "+" + v.medlemmer.length : "");
-  // språket følger landet punktet ligger i (ett lite oppslag per område, huskes)
-  async function leseSprak(v) {
-    const k = v.lat.toFixed(1) + "," + v.lon.toFixed(1);
-    if (sprakCache.has(k)) return sprakCache.get(k);
-    let sp = "en";
-    try {
-      const d = await (await hentMedTid("https://nominatim.openstreetmap.org/reverse?format=json&zoom=3&lat=" + v.lat + "&lon=" + v.lon, {}, 8000)).json();
-      sp = LESE_SPRAK[(d.address && d.address.country_code) || ""] || "en";
-    } catch (e) { if (v.lat > 57.9 && v.lat < 71.3 && v.lon > 4.5 && v.lon < 31.2) sp = "no"; }
-    sprakCache.set(k, sp);
-    return sp;
-  }
   async function hentLeseliste(v, sp) {
     const url = "https://" + sp + ".wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=geosearch&ggsradius=300&ggslimit=20&ggscoord=" + v.lat + "|" + v.lon
       + "&prop=extracts|pageimages|coordinates&exintro=1&explaintext=1&exsentences=1&exlimit=20&piprop=thumbnail&pithumbsize=96&pilimit=20&colimit=20";
@@ -5949,16 +5832,6 @@
     li.classList.add("valgt");
     const ut = document.createElement("li"); ut.className = "leseliste"; ut.innerHTML = leseHtml(leseApen.nokkel);
     li.after(ut);
-  }
-  async function visLeseliste(v) {
-    const nokkel = leseNokkel(v);
-    if (leseApen && leseApen.nokkel === nokkel && leseApen.f === fane) { leseApen = null; plasserLeseliste(); return; }
-    leseApen = { f: fane, nokkel };
-    if (leseCache.get(nokkel) && leseCache.get(nokkel).feil) leseCache.delete(nokkel);
-    plasserLeseliste();
-    if (leseCache.has(nokkel)) return;
-    await leseHent(v);
-    if (leseApen && leseApen.nokkel === nokkel) plasserLeseliste();
   }
   async function leseHent(v) {
     const nokkel = leseNokkel(v);
@@ -7233,7 +7106,6 @@
     // Utforsk-steder: innebygde (Norges største steder, store byer i Europa) først, så andre byer/tettsteder fra hele verden
     const fraUt = (typeof sisteFix !== "undefined" && sisteFix) || minPos;
     const inn = utforskStederFor(q).map(s => ({ navn: s.navn, hva: (EN ? "Place · " : "Sted · ") + s.land, kat: "Annet", m: fraUt ? avstand(fraUt, s) : NaN, ut: { navn: s.navn, lat: s.lat, lon: s.lon, sprak: LAND_SPRAK[s.land] || null }, by: true }));
-    const harN = new Set(inn.map(x => utNorm(x.navn)).concat(nomi.map(x => utNorm(x.navn))));
     const medPos = inn.concat(nomi).filter(x => x.ut);
     const verden = verdenForslag.filter(v => !medPos.some(x => avstand(x.ut, v) < 5000)).slice(0, 3).map(v => ({ navn: v.navn, hva: (EN ? "Place · " : "Sted · ") + v.land, kat: "Annet", m: fraUt ? avstand(fraUt, v) : NaN, ut: { navn: v.navn, lat: v.lat, lon: v.lon, sprak: v.sprak || null }, by: true }));
     const alle = inn.concat(godeSteder, lok, nomi.filter(x => !godeSteder.includes(x)), verden);
@@ -7736,7 +7608,7 @@
   }
 
   // ---- «Nevnt i»: fritekstsøk etter stedsnavnet i Wikipedia og Lokalhistoriewiki, med kort utdrag. Kommunen må også nevnes, så støy fra like navn andre steder forsvinner. Hentes bare når et sted åpnes. ----
-  const nevntCache = new Map(), nevntAlle = new Set(), kommuneCache = new Map();
+  const nevntAlle = new Set(), kommuneCache = new Map();
   const NEVNT_GENERELL = new Set(["torget", "parken", "kirken", "kirka", "skolen", "skulen", "stasjonen", "kaien", "brygga", "senteret", "sentrum", "hallen", "banen", "plassen", "gata", "veien", "vegen", "butikken", "kiosken"]);
   // oversikts- og listeartikler («Liste over Bergens gater») nevner alt og gir bare støy
   const NEVNT_LISTE = /^(liste over|lister over|oversikt over|gater og veier|gatenavn i|stedsnavn i|register)\b|\b(liste|oversikt)$/i;
@@ -7744,13 +7616,6 @@
   function nevntRe(navn, flagg) { return new RegExp("(^|[^\\p{L}\\p{N}])(" + navn.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")(?=$|[^\\p{L}\\p{N}])", "u" + (flagg || "")); }
   function nevntTekst(html) { return new DOMParser().parseFromString(String(html || ""), "text/html").body.textContent.replace(/\s+/g, " ").trim(); }
   function nevntHarNavn(snippet, navn) { return nevntRe(navn).test(nevntTekst(snippet)); }
-  function nevntNavn(s) {
-    if (!s || !s.name) return "";
-    let n = s.type === "adresse" ? gateNavn(s) : String(s.name).split(",")[0];
-    n = n.replace(/\s*\(.*\)$/, "").trim();
-    if (n.length < 4 || NEVNT_GENERELL.has(n.toLowerCase()) || /^Uten gatenavn$/.test(n)) return "";
-    return n;
-  }
   async function kommuneFor(lat, lon) {
     const k = lat.toFixed(2) + "," + lon.toFixed(2);
     if (kommuneCache.has(k)) return kommuneCache.get(k);
@@ -7838,32 +7703,6 @@
         '<a class="leserIntern lnLes" href="' + esc(t.url) + '">Les hele «' + esc(t.tittel) + "» →</a></li>").join("") + "</ul>" +
       (rest > 0 ? '<button type="button" class="lnMer">' + rest + (rest === 1 ? " artikkel" : " artikler") + " til ↓</button>" : "");
     for (const t of deler) if (t.avsnitt === undefined) { t.avsnitt = null; nevntAvsnitt(t, navn).then(a => { t.avsnitt = a || ""; leserNevntTegn(tur); }); }
-  }
-  async function nevntHent(s, navn, nokkel) {
-    nevntCache.set(nokkel, null);
-    const egne = new Set([navn.toLowerCase()]);
-    const w = wikiAv(s); if (w) egne.add(String(wikiDel(w)[1]).toLowerCase());
-    if (s.tags && s.tags["@lhw"]) egne.add(String(s.tags["@lhw"]).toLowerCase());
-    const treff = await nevntSok(navn);
-    nevntCache.set(nokkel, { treff: (treff || []).filter(x => !egne.has(x.tittel.toLowerCase()) && !egne.has(x.tittel.replace(/\s*\(.*\)$/, "").toLowerCase())), feil: !treff });
-    plasserInfo();
-  }
-  function nevntHtml(s) {
-    if (!s || s.type === "hotspot") return "";
-    const navn = nevntNavn(s);
-    if (!navn) return "";
-    const nokkel = navn.toLowerCase() + "|" + (+(s.olat != null ? s.olat : s.lat)).toFixed(2) + "," + (+(s.olon != null ? s.olon : s.lon)).toFixed(2);
-    const r = nevntCache.get(nokkel);
-    if (r === undefined) nevntHent(s, navn, nokkel);
-    const h = '<div class="wikiBoks nevnt"><h4 class="artSeksjon">' + esc(navn) + " er også nevnt i</h4>";
-    if (!r) return h + '<p class="tom">Søker etter «' + esc(navn) + '» i Wikipedia og Lokalhistoriewiki …</p></div>';
-    if (r.feil) return h + '<p class="tom">Fikk ikke søkt akkurat nå.</p></div>';
-    if (!r.treff.length) return h + '<p class="tom">Fant ingen andre artikler som nevner «' + esc(navn) + "».</p></div>";
-    const alle = nevntAlle.has(nokkel), vis = alle ? r.treff : r.treff.slice(0, 4);
-    return h + '<p class="nevntUnder">' + r.treff.length + (r.treff.length === 1 ? " artikkel" : " artikler") + "</p>" +
-      '<ul class="nevntListe">' + vis.map(t => '<li><div class="artKilde">' + kildeMerke(t.kilde === "Lokalhistoriewiki") + esc(t.kilde) + '</div><a class="nevntTittel" href="' + esc(t.url) + '">' + esc(t.tittel) + "</a><p>… " + t.utdrag + " …</p></li>").join("") + "</ul>" +
-      (r.treff.length > 4 ? '<button type="button" class="nevntMer" data-k="' + esc(nokkel) + '">' + (alle ? "Vis færre ↑" : (r.treff.length - 4) + (r.treff.length - 4 === 1 ? " artikkel" : " artikler") + " til ↓") + "</button>" : "") +
-      '<small class="wikiKred">Tekst under CC BY-SA.</small></div>';
   }
 
   // ---- TEST: Kulturminner (Riksantikvaren, NLOD) ----
@@ -8252,7 +8091,6 @@
     stiPunkter = pkt;
   }
   const SAC = { hiking: ["Enkel", "T1"], mountain_hiking: ["Middels", "T2"], demanding_mountain_hiking: ["Krevende", "T3"], alpine_hiking: ["Alpin", "T4"], demanding_alpine_hiking: ["Krevende alpin", "T5"], difficult_alpine_hiking: ["Svært krevende alpin", "T6"] };
-  const ULENDT = /^(rock|ground|dirt|earth|mud|grass|sand|pebblestone|woodchips)$/;
   const stiProfilCache = new Map();
   async function stiProfil(s) {
     const t = s.tags || {}, k = t["@linje"];
@@ -8286,20 +8124,6 @@
     return SAC[t["@sac"]] ? SAC[t["@sac"]][0] + " (" + SAC[t["@sac"]][1] + ", fra OSM)" : null;
   }
 
-  function stiProfilHtml(prof) {
-    const B = 300, H = 56, span = Math.max(10, prof.maks - prof.min), y = v => H - 4 - (v - prof.min) / span * (H - 10);
-    const linje = prof.g.map((v, i) => (i ? "L" : "M") + (prof.punkt[i].d / prof.total * B).toFixed(1) + " " + y(v).toFixed(1)).join("");
-    return '<div class="stiProfil" style="margin:6px 0 2px"><div style="display:flex;gap:12px;font-size:12px;color:#5f6368"><span>Stigning <b>' + Math.round(prof.opp) + ' m</b></span><span>Fall <b>' + Math.round(prof.ned) + ' m</b></span><span>' + Math.round(prof.min) + '–' + Math.round(prof.maks) + ' moh.</span></div>'
-      + '<svg viewBox="0 0 ' + B + ' ' + H + '" preserveAspectRatio="none" style="width:100%;height:56px;display:block"><path d="' + linje + 'L' + B + ' ' + H + 'L0 ' + H + 'Z" fill="rgba(109,76,65,.18)"/><path d="' + linje + '" fill="none" stroke="#6d4c41" stroke-width="2" vector-effect="non-scaling-stroke"/></svg></div>';
-  }
-  function stiInfoEtter(s) {
-    stiProfil(s).then(prof => {
-      if (valgt !== s.id || !infoBoks.isConnected) return;
-      const dl = infoBoks.querySelector("dl");
-      if (!dl || dl.querySelector(".anslag")) return;
-      if (prof) dl.insertAdjacentHTML("beforeend", "<dt class=\"anslag\">Bratteste stigning</dt><dd>" + Math.round(prof.bratt * 100) + " % (over 40 m)</dd>");
-    });
-  }
   const SYNLIG = { excellent: "Utmerket", good: "God", intermediate: "Middels", bad: "Dårlig", horrible: "Svært dårlig", no: "Ingen synlig sti" };
   const TILLAT = { yes: "Tillatt", designated: "Tillatt (skiltet)", permissive: "Tillatt", no: "Ikke tillatt", dismount: "Må leies", private: "Privat" };
   function stiKortFelt(s) {
@@ -8512,7 +8336,6 @@
     for (const id in GRUPPER) { const b = document.getElementById(id); if (b) b.dataset.gruppe = GRUPPER[id]; }
     // menyikonet: samme blå ramme som «På kartet»-ikonet, med tre blå streker (eller trinnets nummer) i midten
     const RAMME = '<rect x="1.5" y="1.5" width="27" height="27" fill="#fff" stroke="#1a73e8" stroke-width="3"/>';
-    const MENY_IKON = '<svg width="30" height="30" viewBox="0 0 30 30" shape-rendering="crispEdges" aria-hidden="true">' + RAMME + '<path d="M8 9.5h14M8 15h14M8 20.5h14" stroke="#1a73e8" stroke-width="2.4"/></svg>';
     const menyNr = n => '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">' + RAMME + '<text x="15" y="15.5" text-anchor="middle" dominant-baseline="central" font-family="Manrope, Arial, sans-serif" font-weight="800" font-size="15" fill="#1a73e8">' + n + "</text></svg>";
     const lag = (id, tittel, html) => { const b = document.createElement("button"); b.type = "button"; b.id = id; b.title = tittel; b.setAttribute("aria-label", tittel); b.innerHTML = html; return b; };
     const meny = lag("menyKnapp", "Meny", window.menyFaneIkon());
