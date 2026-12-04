@@ -535,7 +535,7 @@
   .meter { flex: none; font-size: 11.5px; color: #5f6368; font-variant-numeric: tabular-nums; }
   #status { margin: 0; padding: 6px 12px 0; color: #525252; font-size: 12px; }
   #status:empty { display: none; }
-  /* statusteksten (f.eks. «Henter steder …») står i et kort som «På kartet», ikke løst under menyen */
+  /* statusteksten (f.eks. feilmeldinger) står i et kort som «På kartet», ikke løst under menyen */
   #kort > #status { margin: 4px 10px 0; padding: 10px 8px !important; border: 1px solid #dadce0; background: #fff; color: #3c4043; font-size: 13px; }
   body.mork #kort > #status { background: transparent; border-color: #3c4043; color: #bdc1c6; }
   #liste { margin: 0; padding: 8px 10px calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; }
@@ -577,7 +577,6 @@
   #statusKnapp.feil .statusLys { background: #ea4335; }
   /* henter flere steder: lyset blinker blått, og beskjeden står i en egen brikke i statusmenyen */
   #statusKnapp.laster:not(.feil) .statusLys { background: #1a73e8; }
-  #ferskRad .sChip.sLast { background: #e8f0fe; color: #1a73e8; }
   #ferskRad .sChip.sFeil { background: #fce8e6; color: #c5221f; white-space: normal; flex: 0 1 auto; }
   .fotBokstav { bottom: -6px; font-size: 8px; line-height: 11px; }
   /* tettere: menyen og fanene under */
@@ -816,7 +815,7 @@
   body.mork #hotFlate #hotStatus .hTit { color: #e8eaed; }
   body.mork #hotFlate #hotStatus .hTekst small { color: #bdc1c6; }
   body.mork #hotFlate .hotSkann.hotSkannIk { background: #303134; color: #8ab4f8; }
-  /* ===== MOBIL: mindre skrift i hotspot-detaljen (faner og «Henter …»-tekst) ===== */
+  /* ===== MOBIL: mindre skrift i hotspot-detaljen (faner og tekster) ===== */
   .ipTab { font-size: 13px; padding: 5px 12px; }
   #liste p.tom, #hotDetalj p.tom, #ekkoFlate p.tom { font-size: 13px; color: #5f6368; margin: 4px 0; }
   /* «Utenfor kartet»: ingen blå kortfarge; kanten i valgt fanes farge, like tykk som rammen i kartet (2 px) */
@@ -966,7 +965,7 @@
 <div id="snu">Snu telefonen sideveis, som en spillkontroller.</div>
 <aside id="kort">
   <div id="topp">
-    <div id="ferskRad"><span id="nettVarsel" hidden>Ingen nett – data kan være gamle</span><span class="sChip sPos" title="Posisjon – trykk for å hente på nytt"><svg class="sIk" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M12 21s-6-5.5-6-10a6 6 0 0 1 12 0c0 4.5-6 10-6 10z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="11" r="2" fill="currentColor"/></svg><b id="posFersk">venter …</b></span><span class="sChip" title="Når stedene ble hentet"><svg class="sIk" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><b id="stedFersk">henter …</b></span><span class="sChip sLast" id="lastInfo" hidden title="Henter flere steder"><b></b></span><span class="sChip sFeil" id="feilInfo" hidden title="Problem med tilkoblingen"><b></b></span><span class="sChip" id="ruteInfo" hidden title="Områder appen husker i denne nettleseren"><svg class="sIk" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M3 7l6-3 6 3 6-3v13l-6 3-6-3-6 3z" fill="none" stroke="currentColor" stroke-width="2"/></svg><b></b></span><span class="sChip" id="retnInfo" hidden></span><span class="sChip" title="Søkeradius / kartramme"><svg class="sIk" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><rect x="4" y="4" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"/></svg><b id="radInfo">500 m / 100 m</b> <b id="radVarsel" class="gammel" hidden></b></span><span hidden>Ramme: <button type="button" id="rammeMindre" style="padding:0 7px">−</button> <b id="rammeInfo">100 m</b> <button type="button" id="rammeStorre" style="padding:0 7px">+</button></span><span class="sChip" id="solInfo"></span><button type="button" id="pekerKnapp" class="sChip" title="Bytt mellom peker og kjegle">Peker</button><button type="button" id="ikonKnapp" class="sChip" title="Bytt mellom ikon og Splil">Ikon</button><button type="button" id="flyttKnapp" class="sChip" title="Test: dra jeg-ikonet til et annet sted" aria-pressed="false">Flytt meg</button><button type="button" id="kildeKnapp" class="sChip" title="Kilder og opphavsrett" aria-label="Kilder og opphavsrett" aria-expanded="false" aria-controls="kilder"><b>?</b></button><span id="wikiInfo"></span><span id="kmInfo"></span><div id="kilder" hidden><a class="kFlis" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener"><span>Kartdata</span><b>© OpenStreetMap</b></a><a class="kFlis" href="https://lokalhistoriewiki.no/" target="_blank" rel="noopener"><span>Historie</span><b>Lokalhistoriewiki</b></a><a class="kFlis" href="https://www.openmaptiles.org/" target="_blank" rel="noopener"><span>Kartstil</span><b>© OpenMapTiles</b></a><a class="kFlis" href="https://openfreemap.org" target="_blank" rel="noopener"><span>Bakgrunnskart</span><b>OpenFreeMap</b></a><a class="kFlis" href="https://www.mapzen.com/" target="_blank" rel="noopener"><span>Høydekurver</span><b>© Mapzen</b></a><a class="kFlis" href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener"><span>Høydedata</span><b>AWS Terrain Tiles</b></a></div></div>
+    <div id="ferskRad"><span id="nettVarsel" hidden>Ingen nett – data kan være gamle</span><span class="sChip sPos" title="Posisjon – trykk for å hente på nytt"><svg class="sIk" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M12 21s-6-5.5-6-10a6 6 0 0 1 12 0c0 4.5-6 10-6 10z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="11" r="2" fill="currentColor"/></svg><b id="posFersk"></b></span><span class="sChip" title="Når stedene ble hentet"><svg class="sIk" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><b id="stedFersk"></b></span><span class="sChip sFeil" id="feilInfo" hidden title="Problem med tilkoblingen"><b></b></span><span class="sChip" id="ruteInfo" hidden title="Områder appen husker i denne nettleseren"><svg class="sIk" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M3 7l6-3 6 3 6-3v13l-6 3-6-3-6 3z" fill="none" stroke="currentColor" stroke-width="2"/></svg><b></b></span><span class="sChip" id="retnInfo" hidden></span><span class="sChip" title="Søkeradius / kartramme"><svg class="sIk" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><rect x="4" y="4" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"/></svg><b id="radInfo">500 m / 100 m</b> <b id="radVarsel" class="gammel" hidden></b></span><span hidden>Ramme: <button type="button" id="rammeMindre" style="padding:0 7px">−</button> <b id="rammeInfo">100 m</b> <button type="button" id="rammeStorre" style="padding:0 7px">+</button></span><span class="sChip" id="solInfo"></span><button type="button" id="pekerKnapp" class="sChip" title="Bytt mellom peker og kjegle">Peker</button><button type="button" id="ikonKnapp" class="sChip" title="Bytt mellom ikon og Splil">Ikon</button><button type="button" id="flyttKnapp" class="sChip" title="Test: dra jeg-ikonet til et annet sted" aria-pressed="false">Flytt meg</button><button type="button" id="kildeKnapp" class="sChip" title="Kilder og opphavsrett" aria-label="Kilder og opphavsrett" aria-expanded="false" aria-controls="kilder"><b>?</b></button><span id="wikiInfo"></span><span id="kmInfo"></span><div id="kilder" hidden><a class="kFlis" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener"><span>Kartdata</span><b>© OpenStreetMap</b></a><a class="kFlis" href="https://lokalhistoriewiki.no/" target="_blank" rel="noopener"><span>Historie</span><b>Lokalhistoriewiki</b></a><a class="kFlis" href="https://www.openmaptiles.org/" target="_blank" rel="noopener"><span>Kartstil</span><b>© OpenMapTiles</b></a><a class="kFlis" href="https://openfreemap.org" target="_blank" rel="noopener"><span>Bakgrunnskart</span><b>OpenFreeMap</b></a><a class="kFlis" href="https://www.mapzen.com/" target="_blank" rel="noopener"><span>Høydekurver</span><b>© Mapzen</b></a><a class="kFlis" href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener"><span>Høydedata</span><b>AWS Terrain Tiles</b></a></div></div>
     <button id="finnMeg" class="paa" type="button" hidden title="Min posisjon" aria-label="Min posisjon">
       <svg width="20" height="20" viewBox="0 0 24 24"><path d="M12 3.5l8 12V21H4V15.5z" fill="currentColor"/></svg>
     </button>
@@ -1034,15 +1033,15 @@
       // faner, knapper og titler
       "Steder": "Places", "Adresser": "Addresses", "Transport": "Transport", "Kollektiv": "Public transport", "Tog": "Train", "T-bane": "Metro", "Bybane/trikk": "Light rail/tram", "Ferje": "Ferry", "Taubane": "Cable car", "Sykkel og sparkesykkel": "Bike and scooter", "Bysykkel": "City bike", "Sparkesykkel": "E-scooter", "Sykkelverksted": "Bike repair", "Sykkelbutikk": "Bike shop", "Bil og MC": "Car and motorbike", "MC-parkering": "Motorbike parking", "Parkeringsautomat": "Parking meter", "Billettautomat": "Ticket machine", "HC-parkering": "Disabled parking", "Bilutleie": "Car rental", "Bildeling": "Car sharing", "Bilvask": "Car wash", "Bilverksted": "Car repair", "Bomstasjon": "Toll station", "Veirasteplass": "Rest area", "Båt og fly": "Boat and air", "Brygge": "Pier", "Slipp": "Slipway", "Flyplass": "Airport", "Helikopterplass": "Helipad", "Til fots": "On foot", "Fotgjengerfelt": "Crossing", "Lyskryss": "Traffic lights", "Heis": "Lift", "Trapp": "Stairs", "Gangbru": "Footbridge", "Undergang": "Underpass", "Bru": "Bridge", "Tunnel": "Tunnel", "Nødhjelp": "Emergency", "Brannhydrant": "Fire hydrant", "Nødtelefon": "Emergency phone", "Livbøye": "Life ring", "Benk": "Bench", "Utsiktstårn": "Observation tower", "Fyr": "Lighthouse", "Stier": "Paths", "Les": "Read", "Treff": "Hits", "Søk": "Search", "Lagret": "Saved", "Linjal": "Ruler", "Fotspor": "Footprints", "Fullskjerm": "Full screen", "Avslutt fullskjerm": "Exit full screen", "Mørk modus": "Dark mode", "Lys modus": "Light mode", "Visningsmodus": "Map style", "Karttype": "Map type", "Min posisjon": "My location", "Hotspots og interessepunkter": "Hotspots and points of interest", "Interessepunkter": "Points of interest", "Navn, type eller adresse": "Name, type or address", "Søk, meny": "Search, menu", "Zoom inn": "Zoom in", "Zoom ut": "Zoom out", "Lukk": "Close", "Fjern": "Remove", "Prøv igjen": "Try again", "Vis mer": "Show more", "Vis mindre": "Show less", "Les hele artikkelen": "Read the full article", "Vis bare innledningen": "Show only the introduction", "Les på Wikipedia": "Read on Wikipedia", "Åpne på Wikipedia": "Open on Wikipedia", "← Tilbake": "← Back", "← Alle hotspots": "← All hotspots", "← Alle interessepunkter": "← All points of interest", "Last inn leselisten": "Load the reading list", "Skann på nytt": "Scan again", "Lagre min posisjon": "Save my location", "Lagret posisjon": "Saved location", "Mine posisjoner": "My locations", "Turer": "Trips", "● Start tur": "● Start trip", "■ Stopp tur": "■ Stop trip", "Slett turen": "Delete the trip", "Opptaket er i gang.": "Recording.", "Trykk «Start tur» for å ta opp en tur.": "Press «Start trip» to record a trip.", "Ingen turer ennå. Turen logges mens appen er åpen.": "No trips yet. Trips are logged while the app is open.", "Start/stopp selv": "Start/stop manually", "Automatisk": "Automatic", "Fest zoom på meg": "Keep zoom on me", "Vis gjeldende": "Show current", "Vis hele ruten": "Show the whole route", "Vis veibeskrivelse": "Show directions", "Skjul veibeskrivelse": "Hide directions", "Gå hele stien": "Walk the whole path", "Skjul turen langs stien": "Hide the walk along the path", "Gå": "Walk", "Standard": "Standard", "Tur": "Hiking", "By": "City", "3D": "3D", "Av": "Off",
       "Snu telefonen sideveis, som en spillkontroller.": "Turn the phone sideways, like a game controller.", "TEST · dra jeg-ikonet": "TEST · drag the me icon", "Dra jeg-ikonet for å flytte posisjonen": "Drag the me icon to move the position", "Ingen nett – data kan være gamle": "No connection – data may be old", "Appen er ikke tilgjengelig i denne farten.": "The app is not available at this speed.", "Ikke tilgjengelig i fart": "Not available while moving",
-      "Henter leseliste fra Wikipedia …": "Fetching reading list from Wikipedia …", "Ingen Wikipedia-artikler innen 300 m.": "No Wikipedia articles within 300 m.", "Fikk ikke hentet leselisten nå. Trykk på raden igjen for å prøve på nytt.": "Could not fetch the reading list. Tap the row again to retry.", "Bytt fane og tilbake for å prøve på nytt.": "Switch tab and back to retry.", "Trykk på raden igjen for å prøve på nytt.": "Tap the row again to retry.", "Henter artikkelen …": "Fetching the article …", "Henter artikkel …": "Fetching article …", "Henter hele artikkelen …": "Fetching the full article …", "Fikk ikke hentet artikkelen.": "Could not fetch the article.", "Fikk ikke hentet artikkelen nå. Bruk «Åpne på Wikipedia» øverst.": "Could not fetch the article. Use «Open on Wikipedia» at the top.", "Henter stedene i interessepunktet …": "Fetching the places in the point of interest …", "Fikk ikke hentet stedene nå.": "Could not fetch the places right now.", "Ingen i denne fanen.": "None in this tab.", "Klarte ikke å hente steder.": "Could not fetch places.", "Fikk ikke hentet steder.": "Could not fetch places.", "Søket feilet.": "The search failed.", "Søkeresultat": "Search result", "Beregner hotspots …": "Calculating hotspots …", "Henter Wikipedia og kulturminner …": "Fetching Wikipedia and heritage sites …", "Venter på posisjonen din …": "Waiting for your location …", "Finn posisjonen din først.": "Find your location first.", "Nettleseren støtter ikke posisjon.": "The browser does not support location.", "ingen GPS-signal": "no GPS signal", "siste kjente posisjon.": "last known position.", "et sted i Bergen.": "a place in Bergen.",
-      "Neste avganger": "Next departures", "Ingen avganger funnet.": "No departures found.", "Henter sanntid fra Entur …": "Fetching real-time data from Entur …", "Fikk ikke hentet sanntid fra Entur.": "Could not fetch real-time data from Entur.", "Fant ikke stoppestedet hos Entur.": "Could not find the stop at Entur.", "Avviksmelding": "Service alert", "Henter ledige sykler …": "Fetching available bikes …", "Fikk ikke hentet data fra Bergen Bysykkel.": "Could not fetch data from Bergen Bysykkel.", "Dette er ikke en Bergen Bysykkel-stasjon.": "This is not a Bergen Bysykkel station.", "Stasjonen er stengt nå.": "The station is closed now.", "ledige sykler": "bikes available", "ledige låser": "free docks", "Bysykkel": "City bike",
+      "Ingen Wikipedia-artikler innen 300 m.": "No Wikipedia articles within 300 m.", "Fikk ikke hentet leselisten nå. Trykk på raden igjen for å prøve på nytt.": "Could not fetch the reading list. Tap the row again to retry.", "Bytt fane og tilbake for å prøve på nytt.": "Switch tab and back to retry.", "Trykk på raden igjen for å prøve på nytt.": "Tap the row again to retry.", "Fikk ikke hentet artikkelen.": "Could not fetch the article.", "Fikk ikke hentet artikkelen nå. Bruk «Åpne på Wikipedia» øverst.": "Could not fetch the article. Use «Open on Wikipedia» at the top.", "Fikk ikke hentet stedene nå.": "Could not fetch the places right now.", "Ingen i denne fanen.": "None in this tab.", "Klarte ikke å hente steder.": "Could not fetch places.", "Fikk ikke hentet steder.": "Could not fetch places.", "Søket feilet.": "The search failed.", "Søkeresultat": "Search result", "Finn posisjonen din først.": "Find your location first.", "Nettleseren støtter ikke posisjon.": "The browser does not support location.", "ingen GPS-signal": "no GPS signal", "siste kjente posisjon.": "last known position.", "et sted i Bergen.": "a place in Bergen.",
+      "Neste avganger": "Next departures", "Ingen avganger funnet.": "No departures found.", "Fikk ikke hentet sanntid fra Entur.": "Could not fetch real-time data from Entur.", "Fant ikke stoppestedet hos Entur.": "Could not find the stop at Entur.", "Avviksmelding": "Service alert", "Fikk ikke hentet data fra Bergen Bysykkel.": "Could not fetch data from Bergen Bysykkel.", "Dette er ikke en Bergen Bysykkel-stasjon.": "This is not a Bergen Bysykkel station.", "Stasjonen er stengt nå.": "The station is closed now.", "ledige sykler": "bikes available", "ledige låser": "free docks", "Bysykkel": "City bike",
       "Åpningstider": "Opening hours", "I dag": "Today", "Operatør": "Operator", "Også kalt": "Also known as", "Tidligere navn": "Former name", "Sist endret i kartet": "Last edited on the map", "Sist kontrollert": "Last checked", "Om tilgjengelighet": "Accessibility", "Høyde": "Elevation", "Stigning": "Climb", "Fall": "Descent", "Bratteste stigning": "Steepest climb", "Ingen høydedata": "No elevation data", "Avstand nå": "Distance now", "Fredet bygning": "Listed building", "Fredet kulturminne": "Protected heritage site", "Vernet objekt": "Protected object", "Automatisk fredet": "Automatically protected", "Midlertidig fredet": "Temporarily protected", "Områdefredet": "Area protected", "Vedtaksfredet": "Protected by decision", "Forskriftsfredet": "Protected by regulation", "Kulturminner": "Heritage sites", "Har Wikipedia-artikkel": "Has a Wikipedia article", "Gata har Wikipedia-artikkel": "The street has a Wikipedia article", "Merket sti": "Marked trail", "Ingen synlig sti": "No visible path", "Del av turrute": "Part of a hiking route", "Sti eller turvei": "Path or footway", "Ukjent underlag": "Unknown surface", "Uten fast dekke": "Unpaved", "Fast dekke": "Paved", "Starter ved": "Starts at", "Langs veien": "Along the road", "Ved veien": "By the road", "Kryss veien": "Cross the road", "Kryss veien i fotgjengerfeltet": "Cross at the pedestrian crossing", "Fortsett rett fram": "Continue straight ahead", "Mørketid": "Polar night", "Ikke tillatt": "Not allowed", "ikke tillatt": "not allowed", "Tillatt": "Allowed", "Åpen for alle": "Open to all", "Kun kunder": "Customers only", "Kun beboere": "Residents only", "Kun til mål": "Destination only", "Med tillatelse": "With permit", "Privat": "Private", "Ja": "Yes", "Nei": "No", "Delvis": "Partly", "Turvei": "Footway", "Traktorvei": "Track", "Enkel": "Easy", "Middels": "Moderate", "Krevende": "Demanding", "Krevende alpin": "Demanding alpine", "Svært krevende alpin": "Very demanding alpine", "Utmerket": "Excellent", "God": "Good", "Dårlig": "Poor", "Svært dårlig": "Very poor", "Kilde: OpenStreetMap": "Source: OpenStreetMap", "Høydekurver ©": "Contours ©", "Data from": "Data from", "Kart": "Map", "Bydel": "District", "Tettsted": "Town", "Bygd": "Village", "Grend": "Hamlet", "Strøk": "Neighbourhood", "Område": "Area", "Øy": "Island",
       "Hotspots innen 500 m": "Hotspots within 500 m", "Lengde": "Length", "Vanskelighetsgrad": "Difficulty", "Underlag": "Surface", "Belysning": "Lighting", "Hest": "Horse", "Merking": "Waymarking", "Nettside": "Website", "Telefon": "Phone", "Synlighet": "Visibility", "Kobler sammen": "Connects", "Antall": "Count", "Koordinater": "Coordinates", "Navn": "Name", "Artikkel": "Article", "Type": "Type", "Status": "Status", "Mest": "Most", "Alpin": "Alpine", "Hotspot": "Hotspot", "Interessepunkt": "Point of interest", "Sted": "Place", "Ved": "Near", "Rullestol": "Wheelchair", "Uteservering": "Outdoor seating", "Avgift": "Fee", "Merke": "Brand", "Selger": "Sells", "Plasser": "Capacity", "Benk": "Bench", "Internett": "Internet", "Avgangstavle": "Departure board"
     };
     for (const k in E) I18N_EKSAKT.set(k, E[k]);
     // ord og uttrykk inne i lengre tekster (lengste først)
     const O = {
-      "Interessepunkter fra": "Points of interest from", "Interessepunkter": "Points of interest", "Interessepunkt": "Point of interest", "interessepunktet": "the point of interest", "I interessepunktet": "In the point of interest", "trykk på en rad for å vise den": "tap a row to show it", "Hotspots innen": "Hotspots within", "Hotspot for": "Hotspot for", "Interessepunkt for": "Point of interest for", "Sti-hotspots innen": "Path hotspots within", "Adresse-hotspots innen": "Address hotspots within", "Kultur-hotspots innen": "Culture hotspots within", "Ingen hotspot-skann for": "No hotspot scan for", "Fant ingen": "Found no", "Henter steder innen": "Fetching places within", "Fikk ikke hentet steder innen": "Could not fetch places within", "Få steder her – utvider til": "Few places here – expanding to", "I fart – henter innen": "Moving – fetching within", "– viser innen": "– showing within", "fikk ikke utvidet til": "could not expand to", "fikk ikke hentet steder foran": "could not fetch places ahead", "Posisjon er blokkert i nettleseren. Viser": "Location is blocked in the browser. Showing", "Posisjon ikke tillatt. Viser": "Location not allowed. Showing", "Søker etter": "Searching for", "ikke funnet": "not found", "Leseliste": "Reading list", "sammenslåtte punkter": "merged points", "Vis": "Show", "til": "to", "henter": "fetching", "hentet kl.": "fetched at", "Oppdatert": "Updated", "Retning": "Heading", "Soloppgang": "Sunrise", "Solnedgang": "Sunset", "Radius": "Radius", "Ramme": "Frame", "Posisjon": "Location", "nå": "now", "kl.": "at", "Åpen nå · døgnåpent": "Open now · 24/7", "Åpen nå · stenger kl.": "Open now · closes at", "Stengt · åpner": "Closed · opens", "i morgen kl.": "tomorrow at", "døgnåpent": "24/7", "Pågår": "In progress", "Tur som pågår": "Trip in progress", "Fjern fra Lagret": "Remove from Saved", "Lagre": "Save", "min å gå hit": "min walk", "min å gå": "min walk", "m unna i luftlinje": "m away in a straight line", "Du er fremme ved": "You have arrived at", "Du er ved den andre enden av": "You are at the other end of", "fra enden nærmest deg": "from the end nearest you", "og følg ruten i": "and follow the route on", "og kryss veien i fotgjengerfeltet": "and cross at the pedestrian crossing", "Gå rett mot": "Walk straight towards", "Gå mot": "Walk towards", "Ta skarpt til": "Turn sharply", "Ta til": "Turn", "høyre": "right", "venstre": "left", "Følg": "Follow", "Hold": "Keep", "videre": "on", "og straks": "and then", "herfra": "from here", "her du står": "where you stand", "fra deg": "from you", "Ca.": "About", "min siden": "min ago", "mnd. siden": "months ago", "år siden": "years ago", "nærmest": "nearest", "nærmeste": "nearest",
+      "Interessepunkter fra": "Points of interest from", "Interessepunkter": "Points of interest", "Interessepunkt": "Point of interest", "interessepunktet": "the point of interest", "I interessepunktet": "In the point of interest", "trykk på en rad for å vise den": "tap a row to show it", "Hotspots innen": "Hotspots within", "Hotspot for": "Hotspot for", "Interessepunkt for": "Point of interest for", "Sti-hotspots innen": "Path hotspots within", "Adresse-hotspots innen": "Address hotspots within", "Kultur-hotspots innen": "Culture hotspots within", "Ingen hotspot-skann for": "No hotspot scan for", "Fant ingen": "Found no", "Fikk ikke hentet steder innen": "Could not fetch places within", "Få steder her – utvider til": "Few places here – expanding to", "I fart – henter innen": "Moving – fetching within", "– viser innen": "– showing within", "fikk ikke utvidet til": "could not expand to", "fikk ikke hentet steder foran": "could not fetch places ahead", "Posisjon er blokkert i nettleseren. Viser": "Location is blocked in the browser. Showing", "Posisjon ikke tillatt. Viser": "Location not allowed. Showing", "Søker etter": "Searching for", "ikke funnet": "not found", "Leseliste": "Reading list", "sammenslåtte punkter": "merged points", "Vis": "Show", "til": "to", "henter": "fetching", "hentet kl.": "fetched at", "Oppdatert": "Updated", "Retning": "Heading", "Soloppgang": "Sunrise", "Solnedgang": "Sunset", "Radius": "Radius", "Ramme": "Frame", "Posisjon": "Location", "nå": "now", "kl.": "at", "Åpen nå · døgnåpent": "Open now · 24/7", "Åpen nå · stenger kl.": "Open now · closes at", "Stengt · åpner": "Closed · opens", "i morgen kl.": "tomorrow at", "døgnåpent": "24/7", "Pågår": "In progress", "Tur som pågår": "Trip in progress", "Fjern fra Lagret": "Remove from Saved", "Lagre": "Save", "min å gå hit": "min walk", "min å gå": "min walk", "m unna i luftlinje": "m away in a straight line", "Du er fremme ved": "You have arrived at", "Du er ved den andre enden av": "You are at the other end of", "fra enden nærmest deg": "from the end nearest you", "og følg ruten i": "and follow the route on", "og kryss veien i fotgjengerfeltet": "and cross at the pedestrian crossing", "Gå rett mot": "Walk straight towards", "Gå mot": "Walk towards", "Ta skarpt til": "Turn sharply", "Ta til": "Turn", "høyre": "right", "venstre": "left", "Følg": "Follow", "Hold": "Keep", "videre": "on", "og straks": "and then", "herfra": "from here", "her du står": "where you stand", "fra deg": "from you", "Ca.": "About", "min siden": "min ago", "mnd. siden": "months ago", "år siden": "years ago", "nærmest": "nearest", "nærmeste": "nearest",
       "steder": "places", "sted": "place", "adresser": "addresses", "adresse": "address", "stier": "paths", "sti": "path", "stibiter": "path segments", "stibit": "path segment", "treff": "hits", "artikler": "articles", "artikkel": "article", "innen": "within", "ved": "near", "fra": "from", "langs": "along", "ut til": "out to", "og": "and", "av": "of", "uten navn": "unnamed", "ukjent sted": "unknown place", "finner stedsnavn …": "finding place name …", "flyttet": "moved", "(uten navn)": "(unnamed)", "flest": "most", "mest": "most", "nær": "near", "ennå": "yet", "bygget": "built", "moh.": "m a.s.l.", 
       "nord": "north", "nordøst": "northeast", "øst": "east", "sørøst": "southeast", "sør": "south", "sørvest": "southwest", "vest": "west", "nordvest": "northwest",
       "mandag": "Monday", "tirsdag": "Tuesday", "onsdag": "Wednesday", "torsdag": "Thursday", "fredag": "Friday", "lørdag": "Saturday", "søndag": "Sunday", "man": "Mon", "tir": "Tue", "ons": "Wed", "tor": "Thu", "fre": "Fri", "lør": "Sat", "søn": "Sun",
@@ -4172,7 +4171,7 @@
     if (avgangBoks.previousElementSibling !== li) li.after(avgangBoks);
     if (avgangFor === valgt) return;
     avgangFor = valgt;
-    avgangBoks.innerHTML = erBysykkel(s) ? '<h3>Bysykkel</h3><p class="tom">Henter ledige sykler …</p>' : '<h3>Neste avganger</h3><p class="tom">Henter sanntid fra Entur …</p>';
+    avgangBoks.innerHTML = erBysykkel(s) ? '<h3>Bysykkel</h3><p class="tom"></p>' : '<h3>Neste avganger</h3><p class="tom"></p>';
     clearInterval(avgangTimer);
     const hent = erBysykkel(s) ? hentBysykkel : hentAvganger;
     hent(s);
@@ -4260,12 +4259,6 @@
   });
   function nettFeilVis() { oppdaterStatusLys(); }
   setInterval(() => { try { oppdaterStatusLys(); } catch (e) {} }, 15000);
-  function lastStatus(tekst) {
-    const el = document.getElementById("lastInfo"); if (!el) return;
-    el.hidden = !tekst; el.firstChild.textContent = tekst || "";
-    statusKnapp.classList.toggle("laster", !!tekst);
-    if (tekst) statusKnapp.title = tekst; else oppdaterStatusLys();
-  }
   function oppdaterStatusLys() {
     const feil = [];
     if (navigator.onLine === false) feil.push(EN ? "no connection" : "ingen nett");
@@ -4958,7 +4951,6 @@
       // med kartruter her: inntil 10 km; ellers (OpenStreetMap-API-et som reserve) inntil 2 km
       const maks = (await harKartRuter(lat, lon)) ? SOK_MAKS : OSM_MAKS;
       for (const R of RAD_TRINN.filter(x => x >= 500 && x <= maks)) {
-        if (best) lastStatus("Få steder her – utvider til " + avstTekst(R) + " …");
         let st;
         try { st = await hentOsmApi(lat, lon, R); }
         catch (e) { if (!best) throw e; feilR = R; visRadVarsel("fikk ikke utvidet til " + avstTekst(R)); break; }
@@ -4977,10 +4969,8 @@
     if (aktuell()) settSkala(valgt / 500);
     const bp = berik(hurtig);
     if (!oppstartBerik) oppstartBerik = bp;
-    lastStatus("");
     return best;
   }
-  let berikerNa = 0;
   // oppstart: appen vises samlet når lista er tegnet, kartet har lastet og første berikelse er ferdig (høyst 4 s etter lista)
   let oppstartBerik = null, appVist = false;
   function appKlar() {
@@ -4990,7 +4980,6 @@
       .then(() => document.body.classList.add("klar"));
   }
   async function berik(h) {
-    berikerNa++; visBerikStatus();
     wikiStat = null; kmStat = null;
     const { lat, lon } = h.pos, r = 500 * (h.fullSkala || h.skala);
     // én om gangen, viktigst først: Wikipedia (med Wikidata), Kulturminner, Lokalhistoriewiki. Ny posisjon underveis: resten droppes.
@@ -5000,14 +4989,8 @@
       if (hurtig === h) etterBerik();
     }
     h.beriket = true;
-    berikerNa--; visBerikStatus();
     // til slutt, når alt annet er ferdig: Interessepunkter-skann, bare hvis en ny skann trengs (ipSjekk avgjør det)
     if (hurtig === h) ipSjekk(h.pos);
-  }
-  function visBerikStatus() {
-    let el = document.getElementById("berikInfo");
-    if (!el) { const rad = document.getElementById("ferskRad"); if (!rad) return; el = document.createElement("span"); el.id = "berikInfo"; rad.appendChild(el); }
-    el.textContent = berikerNa > 0 ? "Henter Wikipedia og kulturminner …" : "";
   }
   function etterBerik() {
     if (!hurtig || !senter || sokAktiv || avstand(hurtig.pos, senter) > 30 || !status.dataset.klar) { plasserInfo(); return; }
@@ -5139,7 +5122,6 @@
       aktivKat = null;
     aktivIds = null;
       visSok([], "");
-      status.textContent = "Henter steder …";
       visListe([]);
       stederNaa = [];
       oppdaterSteder();
@@ -5148,7 +5130,7 @@
     let ferdig = false;
     try {
       let alle;
-      try { alle = await hentOmrade(lat, lon, null); } finally { if (tur === henter) lastStatus(""); }
+      alle = await hentOmrade(lat, lon, null);
       ferdig = true;
       if (sisteFull) { const sf = sisteFull; sisteFull = null; setTimeout(() => ruteLagre(sf), 50); }
       if (tur !== henter) return;
@@ -5471,7 +5453,7 @@
     };
     const feil = [];
     const hva = new Set();
-    const vis = () => { if (tur === ekkoTur) { ipStatus = "henter " + [...hva].join(", ") + " …"; ipTegnListe(); } };
+    const vis = () => {};
     const jobb = async (navn, fn) => { hva.add(navn); vis(); try { legg(await fn()); } catch (e) { feil.push(navn); } hva.delete(navn); vis(); };
     // raske kilder først (Wikipedia og fredede bygg), parallelt med Overpass.
     // Overpass etter hverandre: nærmeste ring først, steder før adresser og stier.
@@ -5776,7 +5758,7 @@
   }
   function leseHtml(nokkel) {
     const x = leseCache.get(nokkel);
-    if (!x) return '<p class="tom">Henter leseliste fra Wikipedia …</p>';
+    if (!x) return '<p class="tom"></p>';
     if (x.feil) return '<p class="tom">Fikk ikke hentet leselisten nå. Trykk på raden igjen for å prøve på nytt.</p>';
     if (!x.liste.length) return '<p class="tom">Ingen Wikipedia-artikler innen 300 m.</p>';
     const vis = leseAlle.has(nokkel) ? x.liste : x.liste.slice(0, 3);
@@ -5946,7 +5928,7 @@
       if (nn.length >= 4 && !NEVNT_GENERELL.has(nn.toLowerCase())) leserNevntLast(nn, tur);
       return;
     }
-    leserSett(w.tittel.replace(/_/g, " "), '<p class="tom">Henter artikkelen …</p>', w.sp);
+    leserSett(w.tittel.replace(/_/g, " "), '<p class="tom"></p>', w.sp);
     try {
       let html;
       if (w.lhw) {
@@ -6197,7 +6179,7 @@
     }
     const h2 = document.createElement("h2");
     if (!items) {
-      h2.textContent = det.feil ? "Fikk ikke hentet stedene nå." : "Henter stedene i interessepunktet …"; seksjon.appendChild(h2);
+      h2.textContent = det.feil ? "Fikk ikke hentet stedene nå." : ""; seksjon.appendChild(h2);
       if (det.feil) { const b = document.createElement("button"); b.type = "button"; b.className = "leseLast"; b.textContent = "Prøv igjen"; b.addEventListener("click", () => ipApneDetalj(det.v, det.org)); seksjon.appendChild(b); }
       liste.appendChild(seksjon); return;
     }
@@ -6310,7 +6292,7 @@
     const flate = document.getElementById("hotFlate"), rad = document.getElementById("hotRad"), st = document.getElementById("hotStatus");
     const fra = hjemPos || minPos || sisteFix;
     if (!fra) { st.textContent = "Finn posisjonen din først."; rad.replaceChildren(); return false; }
-    st.textContent = "Beregner hotspots …"; rad.replaceChildren();
+    st.textContent = ""; rad.replaceChildren();
     let alle;
     try { alle = await hentOmrade(fra.lat, fra.lon); } catch (e) { if (tur === hotTur) st.textContent = "Fikk ikke hentet steder."; return false; }
     if (tur !== hotTur) return false;
@@ -6340,7 +6322,6 @@
     // stier: hele stiens lengde og stigning (alle bitene i stien), så hver sti har antall, meter og kcal
     let stiInfo = null;
     if (hotModus === "stier") {
-      st.textContent = "Beregner lengde og stigning for stiene …";
       const gs = new Set(pk.map(q => q.g)), biter = stiBiter.filter(b => gs.has(b.gruppe));
       const h = await Promise.all(biter.map(b => linjeHoyde(b.linje, "w" + b.wid)));
       if (tur !== hotTur) return false;
@@ -6522,7 +6503,7 @@
     // like punkter (helt like data) slås sammen til ett kort i lista: si det, så tallene ikke ser feil ut
     const ulike = items.length;
     if (ulike && ulike < ant) { const p = document.createElement("p"); p.className = "tom hotSamlet"; p.textContent = EN ? ant + " points, " + ulike + " different – identical points are shown as one" : ant + " punkter, " + ulike + (ulike === 1 ? " ulikt" : " ulike") + " – like punkter vises som ett"; seksjon.appendChild(p); }
-    if (!items.length) { const p = document.createElement("p"); p.className = "tom"; p.textContent = "Henter stedene i hotspoten …"; seksjon.appendChild(p); }
+    if (!items.length) { const p = document.createElement("p"); p.className = "tom"; p.textContent = ""; seksjon.appendChild(p); }
     else if (hotModus === "adresser") byggGategrupper(seksjon, items, "inne");
     else if (hotModus !== "steder" && hotModus !== "transport") { const grid = document.createElement("div"); grid.className = "under"; grid.style.marginTop = "0"; for (const s of items) grid.appendChild(kortFor(s)); seksjon.appendChild(grid); }
     else byggHovedgrupper(seksjon, items, "inne");
@@ -6811,7 +6792,7 @@
       const pf = document.getElementById("posFersk");
       if (henterPos) return;
       if (!navigator.geolocation) { pf.textContent = "ikke støttet"; return; }
-      henterPos = true; pf.textContent = "henter …"; pf.classList.remove("gammel");
+      henterPos = true;
       navigator.geolocation.getCurrentPosition(
         p => { henterPos = false; fraPosisjon(p); oppdaterFersk(); startVakt(); },
         e => { henterPos = false; pf.textContent = e && e.code === 1 ? "ikke tillatt" : "fikk ikke posisjon"; pf.classList.add("gammel"); },
@@ -6829,7 +6810,6 @@
     }
     const hjem = hjemPos || minPos; hjemPos = null;
     if (hjem) { settHotspots(false); visRundt(hjem.lat, hjem.lon, true); return; }
-    status.textContent = "Venter på posisjonen din …";
     startVakt();
   }
   // ===== UTFORSK: sett meg på et søkt sted (GPS ignoreres), bruk alle funksjonene der, «Ferdig» tar meg tilbake =====
@@ -7492,11 +7472,11 @@
     const sum = wikiCache.get(k);
     const kred = '<small class="wikiKred">Fra Wikipedia (' + (WIKI_NAVN[l] || l) + "): «" + esc(tittel) + "». Tekst under CC BY-SA 4.0.</small>";
     const url = "https://" + l + ".wikipedia.org/wiki/" + encodeURIComponent(String(tittel).replace(/ /g, "_"));
-    if (!sum) { wikiHent(k); return artKort(false, tittel, null, "", "", "", "Henter artikkel …"); }
+    if (!sum) { wikiHent(k); return artKort(false, tittel, null, "", "", "", ""); }
     if (sum.feil) return artKort(false, tittel, null, "", url, kred, "Fikk ikke hentet innledningen.");
     return artKort(false, tittel, sum.bilde, (sum.extract || "").replace(/\s*\n+\s*/g, " ").trim(), url, kred);
     const apen = wikiApen.has(k), hel = wikiHel.get(k);
-    const kropp = apen ? (hel ? '<div class="wikiHel">' + wikiAvsnitt(hel) + "</div>" : '<p class="tom">Henter hele artikkelen …</p>') : '<p class="wikiKort">' + esc((sum.extract || "").replace(/\s*\n+\s*/g, " ").trim()) + "</p>";
+    const kropp = apen ? (hel ? '<div class="wikiHel">' + wikiAvsnitt(hel) + "</div>" : '') : '<p class="wikiKort">' + esc((sum.extract || "").replace(/\s*\n+\s*/g, " ").trim()) + "</p>";
     return '<div class="wikiBoks"><h4>Wikipedia</h4>' + (sum.bilde && !apen ? '<img src="' + esc(sum.bilde) + '" alt="">' : "") + kropp +
       '<button type="button" class="wikiKnapp" data-wiki="' + esc(k) + '">' + (apen ? "Vis bare innledningen" : "Les hele artikkelen") + "</button>" + kred + "</div>";
   }
@@ -7578,7 +7558,7 @@
     const kred = '<small class="wikiKred">Fra Lokalhistoriewiki: «' + esc(t) + '». Tekst under CC BY-SA.</small>';
     const sum = lhwCache.get(t);
     if (sum === undefined) lhwHent(t);
-    if (!sum) return artKort(true, t, null, "", "", "", "Henter artikkel …");
+    if (!sum) return artKort(true, t, null, "", "", "", "");
     if (sum.feil) return artKort(true, t, null, "", url, kred, "Fikk ikke hentet innledningen.");
     return artKort(true, t, sum.bilde, sum.tekst || "", url, kred);
     const lenke = '<a class="lhwLenke" href="' + esc(url) + '" target="_blank" rel="noopener">Les hele artikkelen</a>';
@@ -7805,7 +7785,7 @@
     const h4 = '<h4 class="yrH">' + (EN ? "Weather today (Yr)" : "Været i dag (Yr)") + "</h4>";
     const lenke = '<a href="' + yrLenke(s) + '" target="_blank" rel="noopener">' + (EN ? "Full forecast on Yr" : "Se hele varselet på Yr") + "</a>";
     if (d === undefined) yrHent(s);
-    if (!d) return '<div class="yrBoks">' + '<p class="tom">' + (EN ? "Fetching forecast …" : "Henter værvarsel …") + "</p></div>";
+    if (!d) return '<div class="yrBoks">' + '<p class="tom">' + "" + "</p></div>";
     if (d.feil) return '<div class="yrBoks">' + '<p class="tom">' + (EN ? "Could not fetch the forecast." : "Fikk ikke hentet værvarselet.") + "</p>" + lenke + "</div>";
     const kred = '<small class="wikiKred">' + (d.sim ? (EN ? "SIMULATED data (no connection to MET). " : "SIMULERTE data (fikk ikke kontakt med MET). ") : "") + (EN ? "Data from MET Norway (Yr), CC BY 4.0." : "Data fra Meteorologisk institutt (Yr), CC BY 4.0.") + "</small>";
     // tre tider: nå, +3 t og +6 t
