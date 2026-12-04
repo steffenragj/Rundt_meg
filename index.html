@@ -819,17 +819,17 @@
   #menyListe { display: none; position: absolute; top: calc(100% + 2px); left: -1px; right: -1px; z-index: 21; margin: 0; padding: 0; list-style: none; background: #fff; border: 1px solid #c4c7c5; box-shadow: 0 2px 6px rgba(0,0,0,.15); max-height: min(70vh, 70dvh); overflow-y: auto; }
   body.menyApen.tomtSok #menyListe:not(:empty) { display: block; }
   body.menyApen.tomtSok #forslag { display: none !important; }
-  #menyListe li { height: 46px; box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 5px 10px; font-size: 14px; cursor: pointer; white-space: nowrap; overflow: hidden; }
-  #menyListe li + li { border-top: 1px solid #f1f3f4; }
-  #menyListe li:hover { background: #e8f0fe; }
-  #menyListe li .fTekst { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
-  #menyListe li .fNavn { overflow: hidden; text-overflow: ellipsis; }
-  #menyListe li small { color: #80868b; font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
-  #menyListe li.mSek { height: auto; padding: 8px 10px 3px; font-size: 11px; font-weight: 800; color: #5f6368; letter-spacing: .03em; text-transform: uppercase; cursor: default; background: none !important; }
-  #menyListe li.mSek + li { border-top: 0; }
-  #menyListe .mIk { width: 20px; height: 20px; flex: none; display: grid; place-items: center; }
-  #menyListe .mIk svg { width: 14px; height: 14px; }
-  #menyListe .mTall { flex: none; font-size: 11px; font-weight: 800; padding: 0 5px; line-height: 16px; }
+  :is(#menyListe,.exMeny) li { height: 46px; box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 5px 10px; font-size: 14px; cursor: pointer; white-space: nowrap; overflow: hidden; }
+  :is(#menyListe,.exMeny) li + li { border-top: 1px solid #f1f3f4; }
+  :is(#menyListe,.exMeny) li:hover { background: #e8f0fe; }
+  :is(#menyListe,.exMeny) li .fTekst { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+  :is(#menyListe,.exMeny) li .fNavn { overflow: hidden; text-overflow: ellipsis; }
+  :is(#menyListe,.exMeny) li small { color: #80868b; font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
+  :is(#menyListe,.exMeny) li.mSek { height: auto; padding: 8px 10px 3px; font-size: 11px; font-weight: 800; color: #5f6368; letter-spacing: .03em; text-transform: uppercase; cursor: default; background: none !important; }
+  :is(#menyListe,.exMeny) li.mSek + li { border-top: 0; }
+  :is(#menyListe,.exMeny) .mIk { width: 20px; height: 20px; flex: none; display: grid; place-items: center; }
+  :is(#menyListe,.exMeny) .mIk svg { width: 14px; height: 14px; }
+  :is(#menyListe,.exMeny) .mTall { flex: none; font-size: 11px; font-weight: 800; padding: 0 5px; line-height: 16px; }
   /* menyen erstatter trinnene: fanene og verktøyene vises ikke lenger i menylinjen */
   #topp#topp #faner, #topp#topp > [data-gruppe] { display: none !important; }
   #menyKnapp.iKort { position: relative; }
@@ -838,23 +838,23 @@
   /* menyikonet under søkefeltet skjules, så kanten ikke skinner gjennom ved skjermskalering */
 
   #topp.vedMeny { position: absolute !important; z-index: 30; padding: 0 !important; background: transparent; display: flex !important; flex-wrap: nowrap !important; }
-  #menyListe li.mStatus { height: auto; display: block; white-space: normal; overflow: visible; cursor: default; padding: 4px 10px 10px 40px; background: none !important; }
-  #menyListe li.mStatus #ferskRad { display: flex !important; flex-wrap: wrap; gap: 4px; margin: 0; font-size: 12px; }
-  #menyListe li.mUnder { padding-left: 26px; }
-  #menyListe li.mUnder2 { padding-left: 42px; }
+  :is(#menyListe,.exMeny) li.mStatus { height: auto; display: block; white-space: normal; overflow: visible; cursor: default; padding: 4px 10px 10px 40px; background: none !important; }
+  :is(#menyListe,.exMeny) li.mStatus #ferskRad { display: flex !important; flex-wrap: wrap; gap: 4px; margin: 0; font-size: 12px; }
+  :is(#menyListe,.exMeny) li.mUnder { padding-left: 26px; }
+  :is(#menyListe,.exMeny) li.mUnder2 { padding-left: 42px; }
   /* soloppgang/solnedgang vises ikke */
   #solInfo { display: none !important; }
   /* trippelknapp: én rad delt i tre like deler */
-  #menyListe li.mTrippel { padding: 0 4px; gap: 0; cursor: default; }
-  #menyListe li.mTrippel:hover { background: none; }
-  #menyListe .mDel { flex: 1 1 0; min-width: 0; height: 100%; display: flex; align-items: center; gap: 8px; padding: 0 6px; cursor: pointer; }
-  #menyListe .mDel + .mDel { border-left: 1px solid #f1f3f4; }
-  #menyListe .mDel:hover { background: #e8f0fe; }
-  #menyListe .mDel .fTekst { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
-  #menyListe .mDel .fNavn, #menyListe .mDel small { overflow: hidden; text-overflow: ellipsis; }
-  #menyListe .mDel .fNavn { font-size: 14px; }
-  #menyListe .mDel small { font-size: 12px; }
-  #menyListe .mDel { gap: 10px; padding: 0 6px 0 6px; }
+  :is(#menyListe,.exMeny) li.mTrippel { padding: 0 4px; gap: 0; cursor: default; }
+  :is(#menyListe,.exMeny) li.mTrippel:hover { background: none; }
+  :is(#menyListe,.exMeny) .mDel { flex: 1 1 0; min-width: 0; height: 100%; display: flex; align-items: center; gap: 8px; padding: 0 6px; cursor: pointer; }
+  :is(#menyListe,.exMeny) .mDel + .mDel { border-left: 1px solid #f1f3f4; }
+  :is(#menyListe,.exMeny) .mDel:hover { background: #e8f0fe; }
+  :is(#menyListe,.exMeny) .mDel .fTekst { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+  :is(#menyListe,.exMeny) .mDel .fNavn, :is(#menyListe,.exMeny) .mDel small { overflow: hidden; text-overflow: ellipsis; }
+  :is(#menyListe,.exMeny) .mDel .fNavn { font-size: 14px; }
+  :is(#menyListe,.exMeny) .mDel small { font-size: 12px; }
+  :is(#menyListe,.exMeny) .mDel { gap: 10px; padding: 0 6px 0 6px; }
   /* ===== MOBIL: Hotspots-hodet som «På kartet»: menyikon, tittel + detaljer, skann-ikon, fullskjerm ===== */
   #hotFlate #hotStatus { display: flex !important; align-items: center; gap: 10px; white-space: normal !important; margin: 2px 0 10px; }
   #hotFlate #hotStatus .hTekst { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
@@ -1034,17 +1034,23 @@
   /* ===== EKSTRAMENY ===== */
   #ekstra { position: fixed; inset: 0; z-index: 40; background: #fff; color: #202124; display: flex; flex-direction: column; padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); }
   #ekstra[hidden] { display: none; }
-  #ekstra .exSpalter { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto minmax(0, 1fr); column-gap: 8px; }
-  #ekstra .exSpalter > section { display: contents; }
-  #ekstra .exFaner { grid-row: 1; display: flex; flex-wrap: wrap; gap: 2px; margin: 4px 8px 0; align-content: flex-start; }
-  #ekstra section:last-child .exFaner { margin-right: 48px; }
-  #ekstra .exFaner button { flex: 1 0 auto; width: auto; min-height: 30px; font: 600 12px Manrope, system-ui, sans-serif; border: 0; border-radius: 0; background: #f1f3f4; color: #3c4043; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 4px; padding: 2px 6px; }
-  #ekstra .exFaner button.paa { background: var(--fk, #1a73e8); color: var(--ft, #fff); }
-  #ekstra .exKopi { grid-row: 2; min-height: 0; overflow-y: auto; touch-action: pan-y; padding: 6px 8px 12px; margin: 0; display: flex; flex-direction: column; gap: 10px; }
+  #ekstra .exSpalter { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); column-gap: 8px; }
+  #ekstra .exSpalter > section { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+  #ekstra .exTopp { flex: none; display: flex; align-items: center; gap: 4px; margin: 4px 8px 0; height: 36px; }
+  #ekstra section:last-child .exTopp, #ekstra .exSpalter.ett > section:first-child .exTopp { margin-right: 48px; }
+  #ekstra .exBytt { flex: none; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 0; cursor: pointer; line-height: 0; }
+  #ekstra .exFelt { flex: 1 1 0; min-width: 0; height: 30px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 0; background: #fff; color: #5f6368; display: flex; align-items: center; gap: 8px; padding: 0 8px; font: 400 14px Manrope, system-ui, sans-serif; cursor: pointer; text-align: left; white-space: nowrap; overflow: hidden; }
+  #ekstra .exFelt .mIk { width: 20px; height: 20px; flex: none; display: grid; place-items: center; }
+  #ekstra .exFelt .mIk svg { width: 14px; height: 14px; }
+  #ekstra .exFelt b { color: #202124; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+  #ekstra .exMeny { flex: 1; min-height: 0; overflow-y: auto; margin: 2px 8px 0; padding: 0; list-style: none; }
+  #ekstra .exMeny[hidden], #ekstra .exKopi[hidden] { display: none; }
+  #ekstra .exMeny li.paa { background: #e8f0fe; }
+  #ekstra .exKopi { flex: 1; min-height: 0; overflow-y: auto; touch-action: pan-y; padding: 6px 8px 12px; margin: 0; display: flex; flex-direction: column; gap: 10px; }
   #ekstra .exKopi > * { flex: none; }
-  #ekstra .exSpalter.ett .exKopi { grid-column: 1 / -1; }
-  #ekstra .exSpalter.ett > section:last-child .exKopi { display: none; }
-  #ekstra .exKryss { position: absolute; top: 4px; right: 4px; width: 40px; height: 40px; border: 0; border-radius: 0; background: #f1f3f4; color: #202124; font-size: 18px; cursor: pointer; }
+  #ekstra .exSpalter.ett > section:first-child { grid-column: 1 / -1; }
+  #ekstra .exSpalter.ett > section:last-child { display: none; }
+  #ekstra .exKryss { position: absolute; top: 7px; right: 8px; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 0; background: #f1f3f4; color: #202124; font-size: 18px; cursor: pointer; }
   .exVei { font-size: 18px; padding: 0 16px; }
   .exGa { display: flex; align-items: center; justify-content: center; gap: 32px; font-size: 18px; padding-top: 24px; }
   .exGa strong { font-size: 44px; }
@@ -8535,7 +8541,16 @@
     let timer = 0;
     const flate = lag("div"); flate.id = "ekstra"; flate.hidden = true;
     const spalter = lag("div", "exSpalter");
-    const sider = [0, 1].map(() => { const s = lag("section"), faner = lag("div", "exFaner"), innhold = lag("div", "exKopi"); s.append(faner, innhold); spalter.append(s); return { s, faner, innhold }; });
+    const sider = [0, 1].map(i => {
+      const s = lag("section"), topp = lag("div", "exTopp"), meny = lag("ul", "exMeny"), innhold = lag("div", "exKopi");
+      const bytt = knapp("exBytt", "", () => { const r = rekke(), k = r.indexOf(valg[i]); valg[i] = r[(k + 1) % r.length]; tegn(); });
+      bytt.title = "Neste fane"; bytt.setAttribute("aria-label", "Neste fane");
+      const felt = knapp("exFelt", "", () => { meny.hidden = !meny.hidden; tegn(); });
+      meny.hidden = true; meny.setAttribute("role", "menu");
+      meny.addEventListener("click", e => { const li = e.target.closest("li[data-valg]"); if (!li) return; valg[i] = li.dataset.valg; meny.hidden = true; innhold.scrollTop = 0; tegn(); });
+      topp.append(bytt, felt); s.append(topp, meny, innhold); spalter.append(s);
+      return { s, bytt, felt, meny, innhold };
+    });
     const kryss = knapp("exKryss", "✕", () => lukk()); kryss.setAttribute("aria-label", "Lukk menyen");
     // håndtak: dra i riktig retning eller bare trykk
     const handtak = (id, tekst, retning, gjor) => {
@@ -8593,6 +8608,22 @@
       return boks;
     }
     function oppdaterGa() { for (const x of flate.querySelectorAll(".exGa")) x.replaceWith(gaInnhold()); }
+    // samme utseende som venstre-menyen: fanefarget firkant med ikon, navn, «Valgt» og tallboks
+    const FN = { steder: "Steder", adresser: "Adresser", stier: "Stier", transport: "Transport", lokalhistorie: "Kultur", historie: "Historie", vei: "Veibeskrivelse", ga: "Gå" };
+    const EKSTRA_IK = { vei: '<path d="M12 3l7 18l-7 -4l-7 4z"/>', ga: '<path d="M12 19V5M6 11l6-6l6 6"/>' };
+    const farge = n => FANE_FARGE[n] || ["#1a73e8", "#fff"];
+    const ikon = n => '<span class="mIk" style="background:' + farge(n)[0] + ";color:" + farge(n)[1] + '"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' + ((window.faneIk || {})[n] || EKSTRA_IK[n] || "") + "</svg></span>";
+    const antall = n => listeData.filter(s => iFane(s, n)).length;
+    const rekke = () => FANER.filter(n => antall(n) > 0).concat(Object.keys(EKSTRA));
+    const menyRad = (n, valgt, tall) => '<li role="menuitem" data-valg="' + n + '"' + (valgt ? ' class="paa"' : "") + ">" + ikon(n) + '<span class="fTekst"><span class="fNavn">' + FN[n] + "</span>" + (valgt ? "<small>Valgt</small>" : "") + "</span>" + (tall != null ? '<span class="mTall" style="background:' + farge(n)[0] + ";color:" + farge(n)[1] + '">' + tall + "</span>" : "") + "</li>";
+    function byggMeny(f) {
+      let h = '<li class="mSek" role="presentation">Faner</li>';
+      for (const n of FANER) { const t = antall(n); if (t || n === f) h += menyRad(n, n === f, t); }
+      h += '<li class="mSek" role="presentation">Kort</li>';
+      for (const n of Object.keys(EKSTRA)) h += menyRad(n, n === f, null);
+      return h;
+    }
+    const PIL = '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" fill="FARGE"/><path d="M8 11h13l-3-3M22 19H9l3 3" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="square"/></svg>';
     function tegn() {
       const hel = valg[0] === valg[1];
       spalter.classList.toggle("hel", hel);
@@ -8600,19 +8631,11 @@
       const antFelt = felter.length;
       sider.forEach((side, i) => {
         const f = valg[i], rull = side.innhold.scrollTop;
-        side.faner.replaceChildren();
-        for (const n of FANER.concat(Object.keys(EKSTRA))) {
-          const orig = document.querySelector('#faner button[data-fane="' + n + '"]');
-          const b = knapp(n === f ? "paa" : "", "", () => { valg[i] = n; sider[i].innhold.scrollTop = 0; tegn(); });
-          if (orig) {
-            b.innerHTML = orig.innerHTML; b.title = orig.title; b.style.cssText = orig.style.cssText;
-            // egne tall: venstre-menyens tall kan stå midt i en opptelling
-            const tall = b.querySelector(".tall"); if (tall) tall.textContent = listeData.filter(s => iFane(s, n)).length;
-          }
-          else b.textContent = EKSTRA[n];
-          b.setAttribute("aria-pressed", String(n === f));
-          side.faner.append(b);
-        }
+        side.bytt.innerHTML = PIL.replace("FARGE", farge(f)[0]);
+        side.felt.innerHTML = ikon(f) + "<span>Meny</span><b>" + FN[f] + "</b>";
+        side.felt.setAttribute("aria-expanded", String(!side.meny.hidden));
+        if (!side.meny.hidden) side.meny.innerHTML = byggMeny(f);
+        side.innhold.hidden = !side.meny.hidden;
         side.s.style.setProperty("--faneFarge", (FANE_FARGE[f] || ["#1a73e8"])[0]);
         side.innhold.replaceChildren();
         // hel flate: veibeskrivelse og Gå fyller begge halvdelene; ellers «På kartet» til venstre og «Utenfor» til høyre
@@ -8697,6 +8720,7 @@
       transport: '<path d="M4 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M16 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M4 17h-2v-11a1 1 0 0 1 1 -1h14a5 7 0 0 1 5 7v5h-2m-4 0h-8"/><path d="M16 5l1.5 7l4.5 0"/><path d="M2 10l15 0"/><path d="M7 5l0 5"/><path d="M12 5l0 5"/>',
       lokalhistorie: '<path d="M3 21l18 0"/><path d="M3 10l18 0"/><path d="M5 6l7 -3l7 3"/><path d="M4 10l0 11"/><path d="M20 10l0 11"/><path d="M8 14l0 3"/><path d="M12 14l0 3"/><path d="M16 14l0 3"/>',
       historie: '<path d="M12 8l0 4l2 2"/><path d="M3.05 11a9 9 0 1 1 .5 4m-.5 5v-5h5"/>' };
+    window.faneIk = FANE_IK;
     const FF = { steder: ["#f4511e", "#fff"], adresser: ["#fbbc04", "#fff"], stier: ["#2e7d32", "#fff"], transport: ["#00897b", "#fff"], lokalhistorie: ["#8d5a2b", "#fff"], historie: ["#7b1fa2", "#fff"] };
     const firkant = (bg, fg, inni) => '<span class="mIk" style="background:' + bg + ";color:" + fg + '">' + inni + "</span>";
     const svgIk = d => '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' + d + "</svg>";
