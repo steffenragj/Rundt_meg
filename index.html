@@ -888,8 +888,6 @@
   .wsTreff img, .wsTreff .wsTom { width: 36px; height: 36px; flex: none; object-fit: cover; background: #f1f3f4; }
   .wsTekst { display: flex; flex-direction: column; min-width: 0; }
   .wsTekst small { color: #5f6368; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  /* 3D-visning med 3D-hus: det flate jeg-ikonet (HTML-markøren) vises ikke; retningspekeren beholdes */
-  body.meg3D .megMarkor { background-image: none !important; }
 </style>
 </head>
 <body>
@@ -1224,75 +1222,6 @@
     const src = kart.getSource("meg");
     if (src) src.setData(megData());
     settMegMarkor(kart, minPos, minPos ? megPaaSpor() : false);
-    tegnMeg3D();
-  }
-  // 3D-visning: jeg-ikonet er en ekte 3D-modell – samme femkant som ikonet, løftet opp som en brikke – tegnet med egen WebGL-kode i kartet.
-  // Spissen peker i gåretningen. Det flate ikonet skjules i 3D.
-  let meg3dGeo = null; // Float32Array: x, y, z (meter rundt meg) + r, g, b per hjørne
-  function megHus3D() {
-    if (!minPos || !treD) return null;
-    // brikken bygges i størrelse 1 (bredde); den virkelige størrelsen settes i render ut fra zoomen, så den er like stor på skjermen som det flate ikonet
-    const r = (retning || 0) * Math.PI / 180, cr = Math.cos(r), sr = Math.sin(r);
-    // (u = sideveis, v = framover) → (øst, nord)
-    const P = (u, v, z) => [u * cr + v * sr, -u * sr + v * cr, z];
-    const lys = [-0.45, 0.35, 0.82]; const ll = Math.hypot(...lys); lys[0] /= ll; lys[1] /= ll; lys[2] /= ll;
-    const ut = [];
-    const tri = (a, b, c, farge) => {
-      const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
-      let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl;
-      // fargene er de samme som på ikonet; lyset gir bare en svak forskjell mellom flater som vender ulikt
-      const k = 0.85 + 0.15 * Math.abs(nx * lys[0] + ny * lys[1] + nz * lys[2]);
-      for (const q of [a, b, c]) ut.push(q[0], q[1], q[2], farge[0] * k, farge[1] * k, farge[2] * k);
-    };
-    const kv = (a, b, c, d, f) => { tri(a, b, c, f); tri(a, c, d, f); };
-    // samme femkant som jeg-ikonet, løftet opp som en tykk brikke: spissen peker i gåretningen,
-    // toppen i ikonets lyse grønne, kantene i mørkere grønt (som sideveggen på ikonet)
-    const TOPP = [0, 1, 0.02], KANT = [0, 0.66, 0.01];
-    const form = [[32, 12], [47, 35], [47, 47], [17, 47], [17, 35]].map(([x, y]) => [(x - 32) / 30, (36 - y) / 30]);
-    const h = 0.22;
-    const bunn = form.map(([u, v]) => P(u, v, 0)), opp = form.map(([u, v]) => P(u, v, h));
-    for (let k = 0; k < form.length; k++) { const n = (k + 1) % form.length; kv(bunn[k], bunn[n], opp[n], opp[k], KANT); }
-    for (let k = 1; k < form.length - 1; k++) tri(opp[0], opp[k], opp[k + 1], TOPP);
-    return new Float32Array(ut);
-  }
-  function mul4(a, b) { const o = new Float64Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + r] * b[c * 4 + k]; o[c * 4 + r] = s; } return o; }
-  const megLag3D = {
-    id: "meg-3d", type: "custom", renderingMode: "3d",
-    onAdd(map, gl) {
-      const sh = (t, src) => { const x = gl.createShader(t); gl.shaderSource(x, src); gl.compileShader(x); return x; };
-      const p = gl.createProgram();
-      gl.attachShader(p, sh(gl.VERTEX_SHADER, "attribute vec3 a_pos; attribute vec3 a_farge; uniform mat4 u_matrix; varying vec3 v_farge; void main() { v_farge = a_farge; gl_Position = u_matrix * vec4(a_pos, 1.0); }"));
-      gl.attachShader(p, sh(gl.FRAGMENT_SHADER, "precision mediump float; varying vec3 v_farge; void main() { gl_FragColor = vec4(v_farge, 1.0); }"));
-      gl.linkProgram(p);
-      this.p = p; this.aPos = gl.getAttribLocation(p, "a_pos"); this.aFarge = gl.getAttribLocation(p, "a_farge"); this.uM = gl.getUniformLocation(p, "u_matrix");
-      this.buf = gl.createBuffer(); this.lastet = null; this.kart = map;
-    },
-    render(gl, args) {
-      if (!meg3dGeo || !minPos) return;
-      const hoved = args && args.defaultProjectionData ? args.defaultProjectionData.mainMatrix : args;
-      if (!hoved) return;
-      // modellen ligger i meter rundt min posisjon; flyttes og skaleres til kartets enheter i dobbel presisjon (ingen hopping)
-      // bredden på brikken: omtrent 16 skjermpunkter, som femkanten i det flate ikonet, uansett zoom
-      const mpp = 40075016.686 * Math.cos(minPos.lat * Math.PI / 180) / (512 * Math.pow(2, this.kart.getZoom()));
-      const mc = maplibregl.MercatorCoordinate.fromLngLat([minPos.lon, minPos.lat], 0), sk = mc.meterInMercatorCoordinateUnits() * 16 * mpp;
-      const T = new Float64Array([sk, 0, 0, 0, 0, -sk, 0, 0, 0, 0, sk, 0, mc.x, mc.y, mc.z, 1]);
-      const m = new Float32Array(mul4(hoved, T));
-      gl.useProgram(this.p);
-      gl.bindBuffer(gl.ARRAY_BUFFER, this.buf);
-      if (this.lastet !== meg3dGeo) { gl.bufferData(gl.ARRAY_BUFFER, meg3dGeo, gl.DYNAMIC_DRAW); this.lastet = meg3dGeo; }
-      gl.uniformMatrix4fv(this.uM, false, m);
-      gl.enableVertexAttribArray(this.aPos); gl.vertexAttribPointer(this.aPos, 3, gl.FLOAT, false, 24, 0);
-      gl.enableVertexAttribArray(this.aFarge); gl.vertexAttribPointer(this.aFarge, 3, gl.FLOAT, false, 24, 12);
-      gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.CULL_FACE);
-      gl.drawArrays(gl.TRIANGLES, 0, meg3dGeo.length / 6);
-    }
-  };
-  function tegnMeg3D() {
-    meg3dGeo = megHus3D();
-    const hus3d = !!meg3dGeo;
-    document.body.classList.toggle("meg3D", hus3d);
-    try { if (kart.getLayer("meg-prikk")) kart.setLayoutProperty("meg-prikk", "visibility", hus3d ? "none" : "visible"); } catch (e) {}
-    try { kart.triggerRepaint(); } catch (e) {}
   }
   // jeg-ikonet ligger også som HTML-markør over alt annet (andre markører og kartlag ligger under).
   // Den slipper musen gjennom, så dra-funksjonen i kartlaget virker som før.
@@ -1365,6 +1294,8 @@
     const el = m.getElement(), b = (kant ? "kant" : "vanlig");
     if (el.dataset.b !== b) { el.dataset.b = b; el.style.backgroundImage = "url(" + jegLerret(kant).toDataURL() + ")"; }
     if (!el.dataset.drar) m.setLngLat([pos.lon, pos.lat]); m.setRotation(retning || 0);
+    // 3D-visning: samme ikon, men stående mot deg i stedet for flatt på bakken
+    if (k === kart) { const st = treD ? "viewport" : "map"; if (m.getPitchAlignment() !== st) m.setPitchAlignment(st); }
     // pekeren vises bare når appen vet hvilken vei du går (kompass eller GPS-retning)
     const pk = el.querySelector(".megPeker"); if (pk) pk.style.display = retningHarVerdi && megRetning === "peker" ? "block" : "none";
     const kj = el.querySelector(".megKjegle"); if (kj) kj.style.display = retningHarVerdi && megRetning === "kjegle" ? "block" : "none";
@@ -6115,14 +6046,13 @@
         paint: { "fill-extrusion-color": k.getPaintProperty("valgt-bygg", "fill-color") || "#fbbc04", "fill-extrusion-vertical-gradient": false, "fill-extrusion-height": ["coalesce", ["get", "h"], 8], "fill-extrusion-base": ["coalesce", ["get", "b"], 0], "fill-extrusion-opacity": 0.95 } },
         (k.getStyle().layers.find(l => l.type === "symbol") || {}).id);
       k.setLayoutProperty("valgt-bygg-3d", "visibility", paa ? "visible" : "none");
-      // jeg-huset i 3D (egen WebGL-modell, over byggene)
-      if (!k.getLayer("meg-3d")) { try { k.addLayer(megLag3D); } catch (e) {} }
       for (const id of ["valgt-bygg", "valgt-bygg-linje"]) if (k.getLayer(id)) k.setLayoutProperty(id, "visibility", paa ? "none" : "visible");
       if (typeof oppdaterSteder === "function") oppdaterSteder();
     }
     if (k.getTerrain && k.getTerrain()) k.setTerrain(null);
     k.jumpTo({ pitch: paa ? TRE_VINKEL : 0 });
-    if (k === kart) setTimeout(tegnMeg3D, 0);
+    // 3D: det flate kartlaget med jeg-ikonet skjules; det stående ikonet (markøren) vises i stedet
+    if (k === kart) { try { if (k.getLayer("meg-prikk")) k.setLayoutProperty("meg-prikk", "visibility", paa ? "none" : "visible"); } catch (e) {} setTimeout(oppdaterMeg, 0); }
   }
   function oppdater3D() {
     if (!kartLastet && !kart.isStyleLoaded()) { kart.once("load", oppdater3D); return; }
