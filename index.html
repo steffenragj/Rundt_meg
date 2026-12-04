@@ -809,7 +809,6 @@
   .under > * > button { overflow: hidden; }
   /* Bilder: mosaikk (tre spalter, hele bilder) eller én kolonne med tekst; fullskjerm = bildene over hele skjermen */
   /* fullskjerm-ikonet ligger gjennomsiktig oppå bildene: hvitt med skygge, ingen bakgrunn */
-  .bildeOmr { position: relative; }
   .bildeKol figure { position: relative; }
   .bildeFullKnapp { position: absolute; top: 6px; right: 6px; z-index: 2; width: 28px; height: 28px; display: grid; place-items: center; color: #fff; cursor: pointer; filter: drop-shadow(0 0 2px rgba(0,0,0,.8)); }
   .bildeFullKnapp svg { width: 22px; height: 22px; }
@@ -5068,12 +5067,12 @@
       const p = document.createElement("p"); p.className = "tom"; p.textContent = bilderFeil ? "Fikk ikke hentet bilder fra Wikimedia Commons." : "Ingen bilder fra Wikimedia Commons innen " + avstTekst(SOK_RADIUS) + "."; sek.appendChild(p);
     }
     if (!bilder.length) return;
-    // fullskjerm: gjennomsiktig ikon oppå bildene (øverst til høyre), ingen egen knapp
+    // fullskjerm: gjennomsiktig ikon oppå hvert bilde i kolonnen (øverst til høyre), ingen egen knapp
     const full = document.body.classList.contains("bildeFull");
     const fsIk = '<span role="button" tabindex="0" class="bildeFullKnapp" title="' + (full ? "Vis kartet igjen" : "Bildene i fullskjerm") + '" aria-label="' + (full ? "Vis kartet igjen" : "Bildene i fullskjerm") + '">' + FS_IKON(full) + "</span>";
     if (bildeVisning === "mosaikk") {
       const m = document.createElement("div"); m.className = "bildeMosaikk";
-      const ramme = document.createElement("div"); ramme.className = "bildeOmr"; ramme.innerHTML = fsIk; ramme.appendChild(m); sek.appendChild(ramme);
+      sek.appendChild(m); // ingen fullskjerm-ikon i mosaikken
       m.innerHTML = bilder.map((b, i) => '<button type="button" data-bilde="' + i + '" title="' + esc(b.tittel) + '" style="aspect-ratio:' + (b.forhold || 1.33) + '"><img loading="lazy" src="' + esc(b.liten) + '" alt=""></button>').join("");
       return;
     }
