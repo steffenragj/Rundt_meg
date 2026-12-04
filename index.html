@@ -1040,8 +1040,9 @@
   #ekstra *::-webkit-scrollbar { display: none; }
   #ekstra .exKopi { flex: 1; min-height: 0; overflow-y: auto; touch-action: pan-y; padding: 4px 10px 16px; margin: 0; display: flex; flex-direction: column; gap: 4px; }
   /* menylinjen: samme mål som i venstre-menyen */
-  #ekstra h2.sek.medTopp { flex-wrap: wrap; }
-  #ekstra .exTopp { flex: 0 0 100%; order: -10; display: flex; align-items: center; gap: 4px; height: 30px; margin-bottom: 5px; }
+  #ekstra#ekstra h2.sek.medTopp { flex-wrap: wrap !important; row-gap: 6px; }
+  #ekstra#ekstra h2.sek.medTopp > .sekTekst { flex: 1 1 0 !important; min-width: 0; }
+  #ekstra .exTopp { flex: 0 0 100%; order: -10; display: flex; align-items: center; gap: 4px; height: 30px; margin-bottom: 3px; }
   #ekstra .exTopp > button { flex: none; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 0; cursor: pointer; display: grid; place-items: center; line-height: 0; }
   #ekstra .exFs { color: #fff; }
   #ekstra .exTopp > .exKryss { background: #f1f3f4; color: #3c4043; }
