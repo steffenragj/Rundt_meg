@@ -4904,7 +4904,7 @@
       const ii = p.imageinfo && p.imageinfo[0], k = p.coordinates && p.coordinates[0];
       if (!ii || !k || !/^image\//.test(ii.mime || "") || !ii.thumburl) continue;
       const md = ii.extmetadata || {}, v = f => md[f] && md[f].value;
-      const b = { id: "b:" + p.pageid, lat: k.lat, lon: k.lon, liten: ii.thumburl, stor: ii.thumburl.replace(/\/\d+px-/, "/" + Math.min(1280, ii.width || 1280) + "px-"), side: ii.descriptionurl,
+      const b = { id: "b:" + p.pageid, lat: k.lat, lon: k.lon, liten: ii.thumburl, stor: (ii.width || 0) > 1280 ? ii.thumburl.replace(/\/\d+px-/, "/1280px-") : /^image\/(jpeg|png|gif|webp)$/.test(ii.mime) && ii.url ? ii.url : ii.thumburl, side: ii.descriptionurl,
         tittel: bildeTekst(v("ObjectName")) || String(p.title || "").replace(/^File:/, "").replace(/\.[a-z0-9]+$/i, "").replace(/_/g, " "), fotograf: bildeTekst(v("Artist")), lisens: bildeTekst(v("LicenseShortName")) };
       b.meter = avstand(fra, b);
       if (b.meter > SOK_RADIUS) continue;
@@ -4941,10 +4941,12 @@
       // det åpne bildet: stort øverst i lista
       if (forste && bildeApen >= 0) {
         const b = bilder[bildeApen], vis = document.createElement("div"); vis.className = "bildeVis";
-        vis.innerHTML = '<div class="bildeRamme"><img src="' + esc(b.stor) + '" alt="' + esc(b.tittel) + '"></div>' +
+        vis.innerHTML = '<div class="bildeRamme"><img src="' + esc(b.stor) + '" data-liten="' + esc(b.liten) + '" alt="' + esc(b.tittel) + '"></div>' +
           '<div class="bildeNav"><button type="button" class="bildeForrige" aria-label="Forrige bilde"' + (bildeApen > 0 ? "" : " disabled") + '>‹</button><span class="bildeNr">' + (bildeApen + 1) + " / " + bilder.length + '</span><button type="button" class="bildeNeste" aria-label="Neste bilde"' + (bildeApen < bilder.length - 1 ? "" : " disabled") + '>›</button></div>' +
           '<p class="bildeTittel">' + esc(b.tittel) + '</p><p class="bildeMeta">' + esc([b.fotograf && "Foto: " + b.fotograf, b.lisens, avstTekst(Math.round(b.meter / 10) * 10)].filter(Boolean).join(" · ")) + "</p>" +
           (b.side ? '<p class="bildeMeta"><a href="' + esc(b.side) + '" target="_blank" rel="noopener">Åpne på Wikimedia Commons ↗</a></p>' : "");
+        // stort bilde som ikke lastes: miniatyren brukes i stedet
+        const im = vis.querySelector(".bildeRamme img"); im.addEventListener("error", () => { if (im.src !== im.dataset.liten) im.src = im.dataset.liten; });
         sek.appendChild(vis);
       }
       forste = false;
