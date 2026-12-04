@@ -6388,7 +6388,10 @@
       // sti-hotspot (hele stier): hvilke stier den telte, så den åpne hotspoten viser nøyaktig de samme
       const grupper = hotModus === "stier" ? [...new Set(pk.filter(q => Math.hypot(q.x - v.gx, q.y - v.gy) <= R).map(q => q.g))] : null;
       const pkt = hotModus === "stier" ? null : inne.map(q => ({ name: q.p.name, type: q.p.type, lat: q.p.lat, lon: q.p.lon, tags: q.p.tags || null, poly: q.p.poly }));
-      return { lat, lon, n: v.n, s: grupper ? stiSum(grupper, stiInfo) : null, mest, sone, pkt, grupper, hvor: m < 30 * SKALA ? "her du står" : avstTekst(m) + " " + ret };
+      // stier: selve stiene fra lista lagres med hotspoten, så den åpne hotspoten viser nøyaktig de samme
+      // (ikke slått opp på nytt: stier uten navn får nye nøkler hver gang stedene hentes)
+      const stier = grupper ? grupper.map(g => listeSti.get(g)).filter(Boolean) : null;
+      return { lat, lon, n: v.n, s: grupper ? stiSum(grupper, stiInfo) : null, stier, mest, sone, pkt, grupper, hvor: m < 30 * SKALA ? "her du står" : avstTekst(m) + " " + ret };
     });
     hotInfo = { t: Date.now(), lat: fra.lat, lon: fra.lon, radius: SOK_RADIUS, r: R, mal: hotModus === "stier" ? stiMal : undefined };
     hotLagre();
@@ -6400,7 +6403,7 @@
   function hotLagerLes() { try { return JSON.parse(localStorage.getItem(HOT_LAGER) || "{}") || {}; } catch (e) { return {}; } }
   function hotLagre() {
     const alt = hotLagerLes();
-    alt[hotModus] = { info: hotInfo, liste: hotListe.map(h => ({ lat: h.lat, lon: h.lon, n: h.n, s: h.s, grupper: h.grupper, mest: h.mest, sone: h.sone, pkt: h.pkt })) };
+    alt[hotModus] = { info: hotInfo, liste: hotListe.map(h => ({ lat: h.lat, lon: h.lon, n: h.n, s: h.s, stier: h.stier, grupper: h.grupper, mest: h.mest, sone: h.sone, pkt: h.pkt })) };
     try { localStorage.setItem(HOT_LAGER, JSON.stringify(alt)); } catch (e) {}
   }
   function hotHent() {
@@ -6509,7 +6512,7 @@
     const k = IP_KAT[hotModus] || IP_KAT.steder;
     // de samme punktene som hotspoten telte (like steder slås sammen til ett kort med antall); eldre skann: stedene i sonen
     const fra = hjemPos || minPos || h;
-    const items = (h.pkt && h.pkt.length ? samleSteder(fra, h.pkt, false) : h.grupper && h.grupper.length ? (steder || []).filter(s => s.type === "sti" && s.tags && h.grupper.includes(s.tags["@gruppe"])) : (steder || []).filter(s => iFane(s, hotModus) && hotInne(h, s))).sort((a, b) => a.meter - b.meter);
+    const items = (h.stier ? h.stier.map(s => Object.assign({}, s, { meter: Math.round(avstand(fra, s)), outside: false })) : h.pkt && h.pkt.length ? samleSteder(fra, h.pkt, false) : h.grupper && h.grupper.length ? (steder || []).filter(s => s.type === "sti" && s.tags && h.grupper.includes(s.tags["@gruppe"])) : (steder || []).filter(s => iFane(s, hotModus) && hotInne(h, s))).sort((a, b) => a.meter - b.meter);
     const ant = h.pkt && h.pkt.length ? h.pkt.length : items.reduce((a, s) => a + (s.antall || 1), 0);
     const nk = leseNokkel(h), lc = leseCache.get(nk);
     const tabs = document.querySelector("#hotDetalj .hotTabs");
