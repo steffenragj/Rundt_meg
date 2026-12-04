@@ -824,6 +824,37 @@
   .bildeMeta { margin: 0 0 2px; font-size: 12px; color: #5f6368; overflow-wrap: anywhere; }
   .bildeMeta a { color: #d81b60; }
   body.mork .bildeNr, body.mork .bildeMeta { color: #9aa0a6; }
+  /* guidemodus (Wikivoyage): bare menylinjen og guiden i venstre kort; fullskjerm = guiden over hele skjermen */
+  body.guideModus #kort > :not(#topp):not(#guide) { display: none !important; }
+  body.guideModus #sokLukk, body.guideModus #sokBar > #sokLukk { display: grid !important; }
+  #guide { margin: 4px 10px 10px; padding: 8px; border: 1px solid #dadce0; background: #fff; }
+  #guide[hidden] { display: none; }
+  #guide > .gTit { margin: 0; font-size: 18px; font-weight: 700; }
+  #guide > .gUnder { margin: 2px 0 10px; font-size: 12px; color: #5f6368; }
+  .gInnhold { font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+  .gInnhold h2 { font-size: 17px; margin: 18px 0 6px; } .gInnhold h3 { font-size: 15px; margin: 14px 0 4px; }
+  .gInnhold img { max-width: 100%; height: auto; }
+  .gInnhold table { max-width: 100%; display: block; overflow-x: auto; }
+  .gInnhold figure, .gInnhold .thumb { margin: 8px 0; }
+  .gInnhold a { color: #1a73e8; }
+  .gInnhold .gTreff { background: #fff3a0; }
+  .gKilde { font-size: 12px; color: #5f6368; margin: 12px 0 0; }
+  body.mork #guide { background: #202124; border-color: #3c4043; } body.mork .gInnhold a { color: #8ab4f8; } body.mork .gInnhold .gTreff { background: #5c4b00; }
+  body.guideFull #kort { width: 100% !important; }
+  body.guideFull #hoyre { display: none !important; }
+  body.guideFull #snu { display: none !important; }
+  /* valgkortet: tre nærmeste guider, midt på skjermen */
+  #guideValg { position: fixed; inset: 0; z-index: 62; display: grid; place-items: center; background: rgba(255, 255, 255, .65); }
+  #guideValg[hidden] { display: none; }
+  body.mork #guideValg { background: rgba(32, 33, 36, .65); }
+  .gvKort { width: min(320px, 90vw); background: #fff; border: 1px solid #dadce0; box-shadow: 0 2px 10px rgba(0,0,0,.2); padding: 10px; }
+  body.mork .gvKort { background: #202124; border-color: #3c4043; color: #e8eaed; }
+  .gvTit { margin: 0 0 8px; font-weight: 700; font-size: 15px; }
+  .gvTom { margin: 0; font-size: 13px; color: #5f6368; }
+  .gvKort button { display: flex; width: 100%; align-items: baseline; justify-content: space-between; gap: 8px; padding: 10px 8px; border: 0; border-top: 1px solid #eceff1; background: none; font: inherit; font-size: 14px; color: inherit; cursor: pointer; text-align: left; }
+  .gvKort button:hover { background: #f1f3f4; }
+  .gvKort button small { color: #5f6368; flex: none; }
+  .skuffGuide { border: 0; padding: 0; cursor: pointer; background: #e8eaed; color: #202124; }
 </style>
 </head>
 <body>
@@ -1276,6 +1307,8 @@
   let valgt = null;
   // bildefanen (Wikimedia Commons): deklarert tidlig, siden fanetellingen og kartet leser den fra oppstart
   let bilder = [], bilderTur = 0, bildeApen = -1, bilderFeil = false, bilderHentet = false;
+  // guidemodus (Wikivoyage): egen modus; rammen på kartet følger guidens radius så lenge den er på
+  let guide = null, guideR = 0;
   let stederNaa = [];
   let senter = null;
   let sokAktiv = false;
@@ -1689,6 +1722,12 @@
     kart.addSource("bilder", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
     kart.addLayer({ id: "bilder-ikon", type: "symbol", source: "bilder", layout: { "icon-image": ["case", ["==", ["get", "valgt"], true], "bilde-v", "bilde"], "icon-size": 0.82, "icon-allow-overlap": true, "icon-ignore-placement": true, "symbol-sort-key": ["case", ["==", ["get", "valgt"], true], 1, 0] } });
     kart.on("click", "bilder-ikon", e => apneBilde(+e.features[0].properties.i));
+    // guidemodus: stedene i guiden, farget etter type som på Wikivoyage
+    kart.addSource("guide", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+    kart.addLayer({ id: "guide-punkt", type: "circle", source: "guide", paint: { "circle-radius": ["case", ["==", ["get", "valgt"], true], 10, 7], "circle-color": ["get", "farge"], "circle-stroke-color": ["case", ["==", ["get", "valgt"], true], "#00FF05", "#fff"], "circle-stroke-width": ["case", ["==", ["get", "valgt"], true], 3, 2] } });
+    kart.on("click", "guide-punkt", e => guideVisSted(+e.features[0].properties.i));
+    kart.on("mouseenter", "guide-punkt", () => { kart.getCanvas().style.cursor = "pointer"; });
+    kart.on("mouseleave", "guide-punkt", () => { kart.getCanvas().style.cursor = ""; });
     kart.on("mouseenter", "bilder-ikon", () => { kart.getCanvas().style.cursor = "pointer"; });
     kart.on("mouseleave", "bilder-ikon", () => { kart.getCanvas().style.cursor = ""; });
     kart.on("mouseenter", "steder-ikon", () => { kart.getCanvas().style.cursor = "pointer"; });
@@ -2997,8 +3036,8 @@
     const src = kart.getSource("steder");
     if (!src) return;
     tegnBilderKart();
-    // huskeliste og bilder: ikonene fra min posisjon skjules
-    if (fane === "huske" || fane === "bilder") { src.setData({ type: "FeatureCollection", features: [] }); return; }
+    // huskeliste, bilder og guidemodus: ikonene fra min posisjon skjules
+    if (fane === "huske" || fane === "bilder" || guide) { src.setData({ type: "FeatureCollection", features: [] }); return; }
     const sok = sokAktiv;
     const iSok = new Set(sok ? stederNaa.map(s => s.id) : []);
     const pool = sok ? stederNaa.concat(listeData.filter(s => !iSok.has(s.id))) : stederNaa;
@@ -4162,6 +4201,7 @@
     visListe(stederNaa);
   }
   function tegnBoks(pos, flytt, radius) {
+    radius = radius || guideR || 0;
     boksRadius = radius || HALF;
     // kartet vises når det har et sted å stå, og stedet huskes til neste oppstart
     document.body.classList.remove("utenPos");
@@ -4918,7 +4958,7 @@
   }
   function tegnBilderKart() {
     const src = kart.getSource && kart.getSource("bilder"); if (!src) return;
-    src.setData({ type: "FeatureCollection", features: fane !== "bilder" ? [] : bilder.map((b, i) => ({ type: "Feature", properties: { i, valgt: i === bildeApen }, geometry: { type: "Point", coordinates: [b.lon, b.lat] } })) });
+    src.setData({ type: "FeatureCollection", features: fane !== "bilder" || guide ? [] : bilder.map((b, i) => ({ type: "Feature", properties: { i, valgt: i === bildeApen }, geometry: { type: "Point", coordinates: [b.lon, b.lat] } })) });
   }
   function apneBilde(i) {
     if (!(i >= 0 && i < bilder.length)) return;
@@ -4965,11 +5005,138 @@
     else if (e.target.closest(".bildeForrige")) apneBilde(bildeApen - 1);
     else if (e.target.closest(".bildeNeste")) apneBilde(bildeApen + 1);
   });
+  // ---- Guide (Wikivoyage, engelsk): egen modus. Ikonet i skuffen åpner et lite kort med de tre nærmeste guidene;
+  // valgt guide leses til venstre, og stedene i den (med koordinater) vises på kartet til høyre. Krysset i menylinjen avslutter.
+  // Kartrammen følger samme metode som ellers: rundt deg, så stor at omtrent 20–40 av stedene kommer innenfor. ----
+  const WV_API = "https://en.wikivoyage.org/w/api.php";
+  const GUIDE_FARGE = { see: "#4682b4", do: "#808080", buy: "#008080", eat: "#d2691e", drink: "#000000", sleep: "#000080", go: "#a52a2a" };
+  const guideEl = document.createElement("section"); guideEl.id = "guide"; guideEl.hidden = true; liste.after(guideEl);
+  const guideValg = document.createElement("div"); guideValg.id = "guideValg"; guideValg.hidden = true; document.body.appendChild(guideValg);
+  let guideTur = 0;
+  async function apneGuideValg() {
+    const fra = minPos || senter; if (!fra) return;
+    const tur = ++guideTur;
+    let liste3 = null, feil = false;
+    try {
+      const d = await (await hentMedTid(WV_API + "?action=query&format=json&formatversion=2&origin=*&list=geosearch&gsnamespace=0&gslimit=3&gsradius=10000&gscoord=" + fra.lat.toFixed(6) + "%7C" + fra.lon.toFixed(6), {}, 12000)).json();
+      liste3 = ((d.query && d.query.geosearch) || []).slice(0, 3);
+    } catch (e) { feil = true; }
+    if (tur !== guideTur) return;
+    guideValg.innerHTML = '<div class="gvKort" role="dialog" aria-label="Velg guide"><p class="gvTit">Wikivoyage</p>' +
+      (feil ? '<p class="gvTom">Fikk ikke hentet guider fra Wikivoyage.</p>' : !liste3.length ? '<p class="gvTom">Ingen guider innen 10 km.</p>' :
+        liste3.map(g => '<button type="button" data-guide="' + esc(g.title) + '"><b>' + esc(g.title) + "</b><small>" + avstTekst(Math.round(g.dist / 10) * 10) + "</small></button>").join("")) + "</div>";
+    guideValg.hidden = false;
+  }
+  window.apneGuideValg = apneGuideValg; // skuffen ligger i menykoden
+  guideValg.addEventListener("click", e => {
+    const b = e.target.closest("[data-guide]");
+    if (b) { guideValg.hidden = true; startGuide(b.dataset.guide); return; }
+    if (!e.target.closest(".gvKort")) guideValg.hidden = true; // trykk utenfor kortet lukker det
+  });
+  // stedene i guiden: listing-malene i wikiteksten (see, do, eat … og listing/marker) som har koordinater
+  function guideSteder(wt) {
+    const ut = [], re = /\{\{\s*(see|do|buy|eat|drink|sleep|go|listing|vcard|marker)\s*\|/gi;
+    const rens = t => String(t || "").replace(/\[\[(?:[^|\]]*\|)?([^\]]*)\]\]/g, "$1").replace(/'{2,}/g, "").replace(/<[^>]*>/g, "").trim();
+    let m;
+    while ((m = re.exec(wt))) {
+      let d = 0, k = m.index;
+      for (; k < wt.length; k++) { if (wt.startsWith("{{", k)) { d++; k++; } else if (wt.startsWith("}}", k)) { d--; k++; if (!d) break; } }
+      const indre = wt.slice(m.index + 2, k - 1), deler = []; let dd = 0, cur = "";
+      for (let q = 0; q < indre.length; q++) {
+        const to = indre.substr(q, 2);
+        if (to === "{{" || to === "[[") { dd++; cur += to; q++; continue; }
+        if (to === "}}" || to === "]]") { dd--; cur += to; q++; continue; }
+        if (indre[q] === "|" && !dd) { deler.push(cur); cur = ""; } else cur += indre[q];
+      }
+      deler.push(cur);
+      const mal = deler[0].trim().toLowerCase(), p = {};
+      for (const x of deler.slice(1)) { const e = x.indexOf("="); if (e > 0) p[x.slice(0, e).trim().toLowerCase()] = x.slice(e + 1).trim(); }
+      const lat = parseFloat(p.lat), lon = parseFloat(p.long || p.lon);
+      re.lastIndex = Math.max(re.lastIndex, k);
+      if (!Number.isFinite(lat) || !Number.isFinite(lon) || !rens(p.name)) continue;
+      const type = (/^(listing|vcard|marker)$/.test(mal) ? p.type || "" : mal).toLowerCase();
+      ut.push({ type, navn: rens(p.name), lat, lon });
+    }
+    return ut;
+  }
+  async function startGuide(tittel) {
+    const fra = minPos || senter; if (!fra) return;
+    const tur = ++guideTur;
+    slaaAvAndre("guide");
+    guide = { tittel, steder: [], valgt: -1 };
+    document.body.classList.add("guideModus");
+    guideEl.hidden = false;
+    guideEl.innerHTML = '<h2 class="gTit">' + esc(tittel) + '</h2><p class="gUnder">Wikivoyage</p>';
+    oppdaterSteder();
+    let d;
+    try { d = await (await hentMedTid(WV_API + "?action=parse&format=json&formatversion=2&origin=*&redirects=1&disableeditsection=1&disabletoc=1&prop=text%7Cwikitext&page=" + encodeURIComponent(tittel), {}, 20000)).json(); }
+    catch (e) { d = null; }
+    if (tur !== guideTur || !guide) return;
+    if (!d || !d.parse) { guideEl.insertAdjacentHTML("beforeend", '<p class="tom">Fikk ikke hentet guiden fra Wikivoyage.</p>'); return; }
+    const steder = guideSteder(d.parse.wikitext || "");
+    for (const s of steder) s.meter = avstand(fra, s);
+    guide.steder = steder;
+    // rammen: rundt deg, så stor at omtrent 20–40 av stedene er innenfor (minst den vanlige rammen, høyst 20 km)
+    const sortert = steder.map(s => s.meter).sort((a, b) => a - b);
+    const nte = sortert.length ? sortert[Math.min(sortert.length, 30) - 1] : HALF;
+    guideR = Math.min(20000, Math.max(HALF, nte * 1.1));
+    tegnBoks(fra, true, guideR);
+    const side = "https://en.wikivoyage.org/wiki/" + encodeURIComponent(String(d.parse.title || tittel).replace(/ /g, "_"));
+    const inn = document.createElement("div"); inn.className = "gInnhold"; inn.innerHTML = d.parse.text || "";
+    inn.querySelectorAll("script, style, link, .mw-editsection, .noprint, .mbox, .navbox, .metadata").forEach(x => x.remove());
+    inn.querySelectorAll("img").forEach(im => { for (const a of ["src", "srcset"]) { const v = im.getAttribute(a); if (v) im.setAttribute(a, v.replace(/(^|,\s*)\/\//g, "$1https://")); } im.loading = "lazy"; });
+    inn.querySelectorAll("a[href]").forEach(a => { const h = a.getAttribute("href"); if (h.startsWith("/")) a.setAttribute("href", "https://en.wikivoyage.org" + h); if (!h.startsWith("#")) { a.target = "_blank"; a.rel = "noopener"; } });
+    guideEl.querySelector(".gUnder").textContent = "Wikivoyage · " + steder.length + (steder.length === 1 ? " sted" : " steder") + " på kartet";
+    guideEl.appendChild(inn);
+    guideEl.insertAdjacentHTML("beforeend", '<p class="gKilde">Fra Wikivoyage: <a href="' + esc(side) + '" target="_blank" rel="noopener">«' + esc(d.parse.title || tittel) + '»</a>. Tekst under CC BY-SA 4.0.</p>');
+    tegnGuideKart();
+  }
+  function tegnGuideKart() {
+    const src = kart.getSource && kart.getSource("guide"); if (!src) return;
+    src.setData({ type: "FeatureCollection", features: !guide ? [] : guide.steder.map((s, i) => ({ type: "Feature", properties: { i, farge: GUIDE_FARGE[s.type] || "#228b22", valgt: i === guide.valgt }, geometry: { type: "Point", coordinates: [s.lon, s.lat] } })) });
+  }
+  // trykk på et sted på kartet: markeres, og guiden blar dit stedet er omtalt
+  function guideVisSted(i) {
+    if (!guide || !guide.steder[i]) return;
+    guide.valgt = i; tegnGuideKart();
+    const navn = guide.steder[i].navn.toLowerCase();
+    const el = [...guideEl.querySelectorAll(".listing-name, .vcard b, .vcard strong, b, strong")].find(x => x.textContent.trim().toLowerCase().startsWith(navn));
+    if (el) { guideEl.querySelectorAll(".gTreff").forEach(x => x.classList.remove("gTreff")); el.classList.add("gTreff"); el.scrollIntoView({ block: "center" }); }
+  }
+  function avsluttGuide() {
+    if (!guide) return;
+    guideTur++; guide = null; guideR = 0;
+    document.body.classList.remove("guideModus", "guideFull");
+    if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    guideEl.hidden = true; guideEl.replaceChildren();
+    tegnGuideKart();
+    const p = minPos || senter; if (p) tegnBoks(p, true);
+    oppdaterSteder();
+    try { kart.resize(); } catch (e) {}
+  }
+  window.avsluttGuide = avsluttGuide;
+  // krysset i menylinjen avslutter guidemodus (når menyen ikke er åpen)
+  document.addEventListener("click", e => {
+    if (!guide || !e.target.closest("#sokLukk") || document.body.classList.contains("menyApen")) return;
+    e.preventDefault(); e.stopImmediatePropagation(); avsluttGuide();
+  }, true);
+  // fullskjerm i guidemodus: guiden legger seg over kartet (også stående); kartet kommer tilbake når fullskjerm avsluttes
+  document.addEventListener("click", e => {
+    if (!guide || !e.target.closest("#fullskjerm")) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    const el = document.documentElement;
+    if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    else { document.body.classList.add("guideFull"); const p = (el.requestFullscreen || el.webkitRequestFullscreen).call(el); if (p && p.catch) p.catch(() => {}); }
+  }, true);
+  const guideFsSlutt = () => { if (!(document.fullscreenElement || document.webkitFullscreenElement) && document.body.classList.contains("guideFull")) { document.body.classList.remove("guideFull"); setTimeout(() => { try { kart.resize(); } catch (e) {} const p = minPos || senter; if (p && guide) tegnBoks(p, true, guideR); }, 50); } };
+  document.addEventListener("fullscreenchange", guideFsSlutt);
+  document.addEventListener("webkitfullscreenchange", guideFsSlutt);
   // Bare én verktøyfunksjon om gangen (huskeliste, linjal).
   // Unntak som kan kombineres med alt: fotspor, fullskjerm, mørk modus (og visningsmodus, som er et kartvalg).
   function slaaAvAndre(unntatt) {
     setTimeout(() => { oppdaterMegKnapp(); oppdaterSteder(); }, 0);
     if (unntatt !== "huske" && fane === "huske") byttFane(forFane);
+    if (unntatt !== "guide" && guide) avsluttGuide();
   }
   // ---- Leser: Wikipedia-artikler leses i appen (venstre panel). Kartet står i ro. ----
   const leser = document.getElementById("leser"), leserInnhold = leser.querySelector(".leserInnhold"), leserWiki = leser.querySelector(".leserWiki");
@@ -6937,7 +7104,7 @@
   })();
   // ===== MOBIL: skuffer. Knappen til høyre for «bytt fane» slår skuffene av/på (grå = av, fanefarge = på).
   // På: et håndtak vises der det finnes en skuff; sveip det inn for å dra skuffen fram. Lukkes ved å sveipe tilbake eller trykke utenfor.
-  // Skuff 1: venstre kant, én kolonne med tre ikoner (mock-up foreløpig), ikke høyere enn ikonene trenger. Bare på berøringsskjerm. =====
+  // Skuff 1: venstre kant, én kolonne med tre ikoner (1 = reiseguide, 2–3 mock-up), ikke høyere enn ikonene trenger. Bare på berøringsskjerm. =====
   (function () {
     const mobil = (navigator.maxTouchPoints > 0 && matchMedia("(pointer: coarse)").matches) || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
     // testsiden (github.io) viser skuffene også på PC, så de kan prøves med mus
@@ -6949,7 +7116,9 @@
     const knapp = document.createElement("button"); knapp.type = "button"; knapp.id = "skuffKnapp"; knapp.className = "pilKnapp"; knapp.title = "Skuffer"; knapp.setAttribute("aria-label", "Skuffer");
     window.skuffEl = knapp; // plasseres ved siden av «bytt fane» av koden som flytter knappene inn i kortet
     const skuff = document.createElement("div"); skuff.id = "skuff1"; skuff.className = "skuff"; skuff.hidden = true;
-    skuff.innerHTML = '<span class="skuffIk">1</span><span class="skuffIk">2</span><span class="skuffIk">3</span>'; // mock-up
+    // 1: reiseguide (Wikivoyage); 2 og 3: mock-up foreløpig
+    skuff.innerHTML = '<button type="button" class="skuffIk skuffGuide" data-skuff="guide" title="Reiseguide (Wikivoyage)" aria-label="Reiseguide (Wikivoyage)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 16l2 -6l6 -2l-2 6l-6 2"/><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/></svg></button><span class="skuffIk">2</span><span class="skuffIk">3</span>';
+    skuff.addEventListener("click", e => { if (e.target.closest('[data-skuff="guide"]')) { apen = false; tegn(); if (window.apneGuideValg) window.apneGuideValg(); } });
     const hand = document.createElement("div"); hand.id = "skuffHand1"; hand.className = "skuffHand"; hand.setAttribute("aria-label", "Dra fram skuffen");
     // når en skuff er ute, tones alt annet på flaten ut (et lyst slør over alt, unntatt skuffen)
     const slor = document.createElement("div"); slor.className = "skuffSlor"; slor.hidden = true;
