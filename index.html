@@ -550,13 +550,12 @@
   #ferskRad #solInfo .solIkon { margin: 0 1px 0 0; }
   #ferskRad #solInfo b + .solIkon { margin-left: 6px; }
   #ferskRad #pekerKnapp { cursor: pointer; color: #5f6368; }
-  #ferskRad #ikonKnapp { cursor: pointer; }
   #ferskRad #flyttKnapp { cursor: pointer; }
   #ferskRad #flyttKnapp.paa { background: #1a73e8; color: #fff; }
   .megMarkor.flyttbar { pointer-events: auto !important; cursor: grab; }
   .megMarkor.flyttbar:active { cursor: grabbing; }
   .megMarkor.flyttbar::before { content: ""; position: absolute; inset: -6px; border: 2px dashed #1a73e8; border-radius: 50%; }
-  #ferskRad #pekerKnapp .vIk, #ferskRad #ikonKnapp .vIk { flex: none; color: #1a73e8; }
+  #ferskRad #pekerKnapp .vIk { flex: none; color: #1a73e8; }
   #ferskRad #pekerKnapp.paa { color: #202124; }
   #ferskRad #pekerKnapp:hover b { text-decoration: none; }
   body.mork #ferskRad .sChip { background: #303134; color: #e8eaed; }
@@ -898,7 +897,7 @@
 <div id="snu">Snu telefonen sideveis, som en spillkontroller.</div>
 <aside id="kort">
   <div id="topp">
-    <div id="ferskRad"><span id="nettVarsel" hidden>Ingen nett – data kan være gamle</span><span class="sChip sPos" title="Posisjon – trykk for å hente på nytt"><svg class="sIk" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M12 21s-6-5.5-6-10a6 6 0 0 1 12 0c0 4.5-6 10-6 10z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="11" r="2" fill="currentColor"/></svg><b id="posFersk"></b></span><span class="sChip" title="Når stedene ble hentet"><svg class="sIk" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><b id="stedFersk"></b></span><span class="sChip sFeil" id="feilInfo" hidden title="Problem med tilkoblingen"><b></b></span><span class="sChip" id="ruteInfo" hidden title="Områder appen husker i denne nettleseren"><svg class="sIk" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M3 7l6-3 6 3 6-3v13l-6 3-6-3-6 3z" fill="none" stroke="currentColor" stroke-width="2"/></svg><b></b></span><span class="sChip" id="retnInfo" hidden></span><span class="sChip" title="Søkeradius / kartramme"><svg class="sIk" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><rect x="4" y="4" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"/></svg><b id="radInfo">500 m / 100 m</b> <b id="radVarsel" class="gammel" hidden></b></span><span hidden>Ramme: <button type="button" id="rammeMindre" style="padding:0 7px">−</button> <b id="rammeInfo">100 m</b> <button type="button" id="rammeStorre" style="padding:0 7px">+</button></span><span class="sChip" id="solInfo"></span><button type="button" id="pekerKnapp" class="sChip" title="Bytt mellom peker og kjegle">Peker</button><button type="button" id="ikonKnapp" class="sChip" title="Bytt mellom ikon og Splil">Ikon</button><button type="button" id="flyttKnapp" class="sChip" title="Test: dra jeg-ikonet til et annet sted" aria-pressed="false">Flytt meg</button><button type="button" id="kildeKnapp" class="sChip" title="Kilder og opphavsrett" aria-label="Kilder og opphavsrett" aria-expanded="false" aria-controls="kilder"><b>?</b></button><span id="wikiInfo"></span><span id="kmInfo"></span><div id="kilder" hidden><a class="kFlis" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener"><span>Kartdata</span><b>© OpenStreetMap</b></a><a class="kFlis" href="https://lokalhistoriewiki.no/" target="_blank" rel="noopener"><span>Historie</span><b>Lokalhistoriewiki</b></a><a class="kFlis" href="https://www.openmaptiles.org/" target="_blank" rel="noopener"><span>Kartstil</span><b>© OpenMapTiles</b></a><a class="kFlis" href="https://openfreemap.org" target="_blank" rel="noopener"><span>Bakgrunnskart</span><b>OpenFreeMap</b></a><a class="kFlis" href="https://www.mapzen.com/" target="_blank" rel="noopener"><span>Høydekurver</span><b>© Mapzen</b></a><a class="kFlis" href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener"><span>Høydedata</span><b>AWS Terrain Tiles</b></a></div></div>
+    <div id="ferskRad"><span id="nettVarsel" hidden>Ingen nett – data kan være gamle</span><span class="sChip sPos" title="Posisjon – trykk for å hente på nytt"><svg class="sIk" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M12 21s-6-5.5-6-10a6 6 0 0 1 12 0c0 4.5-6 10-6 10z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="11" r="2" fill="currentColor"/></svg><b id="posFersk"></b></span><span class="sChip" title="Når stedene ble hentet"><svg class="sIk" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><b id="stedFersk"></b></span><span class="sChip sFeil" id="feilInfo" hidden title="Problem med tilkoblingen"><b></b></span><span class="sChip" id="ruteInfo" hidden title="Områder appen husker i denne nettleseren"><svg class="sIk" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M3 7l6-3 6 3 6-3v13l-6 3-6-3-6 3z" fill="none" stroke="currentColor" stroke-width="2"/></svg><b></b></span><span class="sChip" id="retnInfo" hidden></span><span class="sChip" title="Søkeradius / kartramme"><svg class="sIk" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><rect x="4" y="4" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"/></svg><b id="radInfo">500 m / 100 m</b> <b id="radVarsel" class="gammel" hidden></b></span><span hidden>Ramme: <button type="button" id="rammeMindre" style="padding:0 7px">−</button> <b id="rammeInfo">100 m</b> <button type="button" id="rammeStorre" style="padding:0 7px">+</button></span><span class="sChip" id="solInfo"></span><button type="button" id="pekerKnapp" class="sChip" title="Bytt mellom peker og kjegle">Peker</button><button type="button" id="flyttKnapp" class="sChip" title="Test: dra jeg-ikonet til et annet sted" aria-pressed="false">Flytt meg</button><button type="button" id="kildeKnapp" class="sChip" title="Kilder og opphavsrett" aria-label="Kilder og opphavsrett" aria-expanded="false" aria-controls="kilder"><b>?</b></button><span id="wikiInfo"></span><span id="kmInfo"></span><div id="kilder" hidden><a class="kFlis" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener"><span>Kartdata</span><b>© OpenStreetMap</b></a><a class="kFlis" href="https://lokalhistoriewiki.no/" target="_blank" rel="noopener"><span>Historie</span><b>Lokalhistoriewiki</b></a><a class="kFlis" href="https://www.openmaptiles.org/" target="_blank" rel="noopener"><span>Kartstil</span><b>© OpenMapTiles</b></a><a class="kFlis" href="https://openfreemap.org" target="_blank" rel="noopener"><span>Bakgrunnskart</span><b>OpenFreeMap</b></a><a class="kFlis" href="https://www.mapzen.com/" target="_blank" rel="noopener"><span>Høydekurver</span><b>© Mapzen</b></a><a class="kFlis" href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener"><span>Høydedata</span><b>AWS Terrain Tiles</b></a></div></div>
     <button id="finnMeg" class="paa" type="button" hidden title="Min posisjon" aria-label="Min posisjon">
       <svg width="20" height="20" viewBox="0 0 24 24"><path d="M12 3.5l8 12V21H4V15.5z" fill="currentColor"/></svg>
     </button>
@@ -1230,7 +1229,7 @@
   // 3D-visning: jeg-ikonet er et ekte 3D-hus (grønn kropp, mørkere saltak) som står på kartet og snur seg etter retningen.
   // Størrelsen følger kartrammen, så huset er like godt synlig uansett zoom. Det flate ikonet skjules så lenge 3D er på.
   function megHus3D() {
-    if (!minPos || !treD || megForm !== "hus") return { type: "FeatureCollection", features: [] };
+    if (!minPos || !treD) return { type: "FeatureCollection", features: [] };
     const side = Math.max(4, (typeof boksRadius === "number" ? boksRadius : HALF) * 0.07);
     const b2 = side / 2, l2 = side * 0.6, kropp = side * 0.75, tak = side * 0.6, N = 8;
     const cos = Math.cos(minPos.lat * Math.PI / 180), r = (retning || 0) * Math.PI / 180;
@@ -1245,38 +1244,30 @@
   function tegnMeg3D() {
     const src = kart.getSource && kart.getSource("meg-3d");
     if (src) src.setData(megHus3D());
-    const hus3d = treD && megForm === "hus" && !!minPos;
+    const hus3d = treD && !!minPos;
     document.body.classList.toggle("meg3D", hus3d);
     try { if (kart.getLayer("meg-prikk")) kart.setLayoutProperty("meg-prikk", "visibility", hus3d ? "none" : "visible"); } catch (e) {}
   }
   // jeg-ikonet ligger også som HTML-markør over alt annet (andre markører og kartlag ligger under).
   // Den slipper musen gjennom, så dra-funksjonen i kartlaget virker som før.
   var megMarkorer = new WeakMap();
-  // statuslinjen: to knapper (huskes). Retning: peker ↔ kjegle. Ikon: hus ↔ Splil.
-  var megRetning = "peker", megForm = "hus";
+  // statuslinjen: retning (huskes): peker ↔ kjegle ↔ av. Jeg-ikonet er alltid huset.
+  var megRetning = "peker";
   // retning: kjegle, peker eller av (av: verken peker eller kjegle vises)
-  try { megRetning = ({ kjegle: "kjegle", av: "av" })[localStorage.getItem("rundt-meg-retning")] || "peker"; megForm = /^(trekant|splil)$/.test(localStorage.getItem("rundt-meg-ikon") || "") ? "splil" : "hus"; } catch (e) {}
+  try { megRetning = ({ kjegle: "kjegle", av: "av" })[localStorage.getItem("rundt-meg-retning")] || "peker"; localStorage.removeItem("rundt-meg-ikon"); } catch (e) {}
   const V_IK = {
     peker: '<svg class="vIk" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><line x1="7" y1="13" x2="7" y2="1" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 2"/></svg>',
-    kjegle: '<svg class="vIk" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 13 L1 2 A12 12 0 0 1 13 2 Z" fill="currentColor" opacity=".55"/></svg>',
-    hus: '<svg class="vIk" width="14" height="14" viewBox="16 12 32 36" aria-hidden="true"><path d="M32 14 L46 36 L46 46 L18 46 L18 36 Z" fill="currentColor"/></svg>',
-    splil: '<svg class="vIk" width="18" height="12" viewBox="-10 -12 190 94" aria-hidden="true"><path d="M80.35 0H89.65V60.7H170V70H0V60.7H80.35Z" fill="none" stroke="currentColor" stroke-width="16" stroke-linejoin="miter"/></svg>'
+    kjegle: '<svg class="vIk" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 13 L1 2 A12 12 0 0 1 13 2 Z" fill="currentColor" opacity=".55"/></svg>'
   };
   function visPekerKnapp() {
-    const b = document.getElementById("pekerKnapp"), ik = document.getElementById("ikonKnapp");
+    const b = document.getElementById("pekerKnapp");
     if (b) { b.innerHTML = V_IK[megRetning === "av" ? "peker" : megRetning] + (megRetning === "kjegle" ? (EN ? "Cone" : "Kjegle") : megRetning === "av" ? (EN ? "Off" : "Av") : (EN ? "Pointer" : "Peker")); b.classList.toggle("paa", megRetning !== "av"); b.setAttribute("aria-pressed", String(megRetning !== "av")); b.title = EN ? "Direction: cone, pointer or off" : "Retning: kjegle, peker eller av"; }
-    if (ik) { ik.innerHTML = V_IK[megForm] + (megForm === "splil" ? "Splil" : (EN ? "Icon" : "Ikon")); ik.title = EN ? "Switch between icon and Splil" : "Bytt mellom ikon og Splil"; }
   }
   visPekerKnapp();
   document.getElementById("pekerKnapp").addEventListener("click", () => {
     megRetning = ({ kjegle: "peker", peker: "av", av: "kjegle" })[megRetning] || "kjegle";
     try { localStorage.setItem("rundt-meg-retning", megRetning); } catch (e) {}
     visPekerKnapp(); oppdaterMeg();
-  });
-  document.getElementById("ikonKnapp").addEventListener("click", () => {
-    megForm = megForm === "hus" ? "splil" : "hus";
-    try { localStorage.setItem("rundt-meg-ikon", megForm); } catch (e) {}
-    visPekerKnapp(); jegBildeNytt(); oppdaterMeg();
   });
   // TEST «Flytt meg»: jeg-ikonet kan dras til et annet sted. GPS ignoreres så lenge testen er på; appen henter alt på nytt der ikonet slippes.
   let flyttPaa = false;
@@ -1308,17 +1299,6 @@
     // av: tilbake til ekte posisjon
     if (testPos) { testPos = null; finnMeg(); oppdaterFersk(); const pf = document.getElementById("posFersk"); if (pf && !posTid) pf.textContent = EN ? "no GPS position" : "ingen GPS-posisjon"; }
   });
-  // nytt jeg-ikon: kartbildene og markørene tegnes på nytt
-  function jegBildeNytt() {
-    jegUrl = null;
-    for (const k of [kart, typeof miniKart !== "undefined" ? miniKart : null]) {
-      if (!k) continue;
-      try {
-        for (const [navn, kant] of [["jeg", false], ["jeg-kant", true]]) if (k.hasImage(navn)) { const l = jegLerret(kant); k.updateImage(navn, l.getContext("2d").getImageData(0, 0, l.width, l.height)); }
-      } catch (e) {}
-      const m = megMarkorer.get(k); if (m) m.getElement().dataset.b = "";
-    }
-  }
   function settMegMarkor(k, pos, kant) {
     if (!k) return;
     let m = megMarkorer.get(k);
@@ -1336,7 +1316,7 @@
       megMarkorer.set(k, m);
       if (k === kart && typeof flyttPaa !== "undefined" && flyttPaa) setTimeout(flyttOppsett, 0);
     }
-    const el = m.getElement(), b = (kant ? "kant" : "vanlig") + megForm;
+    const el = m.getElement(), b = (kant ? "kant" : "vanlig");
     if (el.dataset.b !== b) { el.dataset.b = b; el.style.backgroundImage = "url(" + jegLerret(kant).toDataURL() + ")"; }
     if (!el.dataset.drar) m.setLngLat([pos.lon, pos.lat]); m.setRotation(retning || 0);
     // pekeren vises bare når appen vet hvilken vei du går (kompass eller GPS-retning)
@@ -1348,15 +1328,6 @@
     c.width = 64; c.height = 64;
     const g = c.getContext("2d");
     const FARGE = "#00FF05";
-    // Splil-ikonet (uten prikken over i-en): stammen peker framover, sentrert i lerretet
-    if (megForm === "splil") {
-      const p = new Path2D("M80.35 0H89.65V60.7H170V70H0V60.7H80.35Z");
-      g.save(); g.translate(32, 32); g.scale(0.28, 0.28); g.translate(-85, -35); g.lineJoin = "miter";
-      g.strokeStyle = "#ffffff"; g.lineWidth = kant ? 44 : 30; g.stroke(p);
-      g.strokeStyle = FARGE; g.lineWidth = 16; g.stroke(p); g.fillStyle = FARGE; g.fill(p);
-      g.restore();
-      return c;
-    }
     // huset som en liten 3D-kloss: front (full grønn), side og takflate i mørkere grønt, lys kant langs gavlen, skygge under
     const omriss = () => { g.beginPath(); g.moveTo(28, 13); g.lineTo(37, 10); g.lineTo(50, 31); g.lineTo(50, 42); g.lineTo(41, 47); g.lineTo(15, 47); g.lineTo(15, 36); g.closePath(); };
     g.save(); g.shadowColor = "rgba(0,0,0,.4)"; g.shadowBlur = 4; g.shadowOffsetX = 2; g.shadowOffsetY = 3;
@@ -7125,18 +7096,16 @@
       const del = (id, navn) => {
         const b = document.getElementById(id); if (!b) return "";
         let under = "";
-        if (id === "ikonKnapp") under = /splil/i.test(b.textContent) ? "Splil" : "Hus";
-        else if (id === "pekerKnapp") under = b.textContent.trim();
+        if (id === "pekerKnapp") under = b.textContent.trim();
         else { const tt = b.getAttribute("title") || "", k = tt.indexOf(":"), tr = b.getAttribute("aria-pressed"); under = k > 0 ? tt.slice(k + 1).split(" (")[0].trim() : tr === "true" ? "På" : tr === "false" ? "Av" : ""; }
-        const paa = id !== "ikonKnapp" && (b.classList.contains("paa") || b.getAttribute("aria-pressed") === "true");
+        const paa = (b.classList.contains("paa") || b.getAttribute("aria-pressed") === "true");
         // fargen bak hullene i ikonet følger knappen
         const sv = b.querySelector("svg"); let inni = "";
         if (sv) { const c = sv.cloneNode(true); c.setAttribute("width", "14"); c.setAttribute("height", "14"); c.removeAttribute("class"); inni = c.outerHTML.replace(/#f1f3f4/gi, paa ? "#1a73e8" : "#5f6368"); }
         return '<span class="mDel' + (paa ? " paa" : "") + '" role="menuitem" data-verktoy="' + id + '">' + firkant(paa ? "#1a73e8" : "#5f6368", "#fff", inni) + '<span class="fTekst"><span class="fNavn">' + esc(navn) + "</span><small>" + esc(under) + "</small></span></span>";
       };
       // dobbeltknapp: jeg-ikonet og retningen hører sammen; fotspor har egen rad
-      return '<li class="mTrippel" role="presentation">' + del("huskKnapp", "Lagret") + "</li>" +
-        '<li class="mTrippel" role="presentation">' + del("ikonKnapp", "Ikon") + del("pekerKnapp", "Retning") + "</li>" +
+      return '<li class="mTrippel" role="presentation">' + del("huskKnapp", "Lagret") + del("pekerKnapp", "Retning") + "</li>" +
         '<li class="mTrippel" role="presentation">' + del("fotsporKnapp", "Fotspor") + del("linjalKnapp", "Linjal") + "</li>" +
         '<li class="mTrippel" role="presentation">' + del("morkKnapp", "Mørk") + del("kartKnapp", "Karttype") + "</li>";
     }
@@ -7169,21 +7138,20 @@
         const b = document.getElementById(id); if (!b) continue;
         let inni = "";
         if (id === "pekerKnapp") inni = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 3l7 18l-7 -4l-7 4z"/></svg>';
-        else if (id === "ikonKnapp") inni = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 4l8 14h-16z"/></svg>';
         else if (id === "sprakKnapp") inni = '<b style="font-size:10px">' + esc(b.textContent.trim()) + "</b>";
         else if (id === "statusKnapp") inni = '<span style="width:9px;height:9px;border-radius:50%;background:' + (b.classList.contains("feil") ? "#ea4335" : "#34a853") + '"></span>';
         else {
           const sv = b.querySelector("svg");
-          const bg = id !== "ikonKnapp" && b.classList.contains("paa") || b.getAttribute("aria-pressed") === "true" ? "#1a73e8" : "#5f6368";
+          const bg = b.classList.contains("paa") || b.getAttribute("aria-pressed") === "true" ? "#1a73e8" : "#5f6368";
           if (sv) { const c = sv.cloneNode(true); c.setAttribute("width", "14"); c.setAttribute("height", "14"); c.removeAttribute("class"); inni = c.outerHTML.replace(/#f1f3f4/gi, bg); }
         }
         const trykket = b.getAttribute("aria-pressed");
         // valgt innstilling: det knappen selv sier etter «:» (f.eks. «Visningsmodus: Tur (trykk for å bytte)» → «Tur»), ellers På/Av
         const tt = b.getAttribute("title") || "", kolon = tt.indexOf(":");
-        const fraTittel = id === "pekerKnapp" || id === "ikonKnapp" ? b.textContent.trim() : id === "sprakKnapp" ? (b.textContent.trim() === "EN" ? "Norsk" : "English") : kolon > 0 ? tt.slice(kolon + 1).split(" (")[0].split(". ")[0].split(" · ")[0].trim() : "";
+        const fraTittel = id === "pekerKnapp" ? b.textContent.trim() : id === "sprakKnapp" ? (b.textContent.trim() === "EN" ? "Norsk" : "English") : kolon > 0 ? tt.slice(kolon + 1).split(" (")[0].split(". ")[0].split(" · ")[0].trim() : "";
         const under = fraTittel ? fraTittel.charAt(0).toUpperCase() + fraTittel.slice(1) : trykket === "true" ? "På" : trykket === "false" ? "Av" : (b.classList.contains("paa") ? "På" : "Av");
         // peker og ikon er valg mellom to varianter, ikke av/på: aldri blå
-        const aktiv = id !== "ikonKnapp" && (b.classList.contains("paa") || trykket === "true" || under === "På");
+        const aktiv = (b.classList.contains("paa") || trykket === "true" || under === "På");
         h += rad(firkant(aktiv ? "#1a73e8" : "#5f6368", "#fff", inni), navn, under, 'data-verktoy="' + id + '"', null, null);
       }
       h += trippelRad();
@@ -7197,7 +7165,7 @@
       let h = "";
       if (!fersk) return h;
       for (const c of fersk.children) {
-        if (["pekerKnapp", "ikonKnapp", "kilder", "solInfo"].includes(c.id) || c.hidden || getComputedStyle(c).display === "none") continue;
+        if (["pekerKnapp", "kilder", "solInfo"].includes(c.id) || c.hidden || getComputedStyle(c).display === "none") continue;
         const tekst = c.textContent.replace(/\s+/g, " ").trim(); if (!tekst) continue;
         const tt = c.getAttribute("title") || "";
         // statusbrikker (span med tittel): tittelen er navnet, verdien står under. Knapper: teksten er navnet, På/Av under.
