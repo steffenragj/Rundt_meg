@@ -6837,7 +6837,9 @@
     let apen = false;
     const tegn = () => {
       const f = paa ? (FYLL[naa()] || "#1a73e8") : "#9aa0a6";
-      knapp.innerHTML = '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" fill="' + f + '"/><rect x="7" y="9" width="16" height="12" fill="none" stroke="#fff" stroke-width="2.2"/><path d="M12 15h6" stroke="#fff" stroke-width="2.2" stroke-linecap="square"/></svg>';
+      const html = '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" fill="' + f + '"/><rect x="7" y="9" width="16" height="12" fill="none" stroke="#fff" stroke-width="2.2"/><path d="M12 15h6" stroke="#fff" stroke-width="2.2" stroke-linecap="square"/></svg>';
+      // tegnes bare på nytt når fargen endres (ellers forsvinner det som ble trykket på, og klikket når ikke fram)
+      if (knapp.dataset.farge !== f) { knapp.innerHTML = html; knapp.dataset.farge = f; }
       knapp.setAttribute("aria-pressed", String(paa));
       if (!paa) apen = false;
       hand.hidden = !paa || apen;
@@ -6859,8 +6861,8 @@
     hand.addEventListener("pointerdown", e => start(e, false));
     skuff.addEventListener("pointerdown", e => start(e, true));
     for (const el of [hand, skuff]) { el.addEventListener("pointermove", flytt); el.addEventListener("pointerup", slipp); el.addEventListener("pointercancel", slipp); }
-    // trykk utenfor skuffen lukker den
-    document.addEventListener("pointerdown", e => { if (apen && !dra && !skuff.contains(e.target) && !hand.contains(e.target)) { apen = false; tegn(); } }, true);
+    // trykk utenfor skuffen lukker den (trykk på skuffknappen håndteres av knappen selv: den slår skuffene av)
+    document.addEventListener("pointerdown", e => { if (apen && !dra && !skuff.contains(e.target) && !hand.contains(e.target) && !knapp.contains(e.target)) { apen = false; tegn(); } }, true);
     tegn();
     document.getElementById("topp").appendChild(knapp);
   })();
