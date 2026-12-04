@@ -2715,7 +2715,7 @@
     const fra = (typeof sisteFix !== "undefined" && sisteFix) || minPos;
     const ut = sek.querySelector(".ingenUt");
     ut.innerHTML = "<p>" + esc(k.navn) + (k.land ? " (" + esc(k.land) + ")" : "") + (fra ? (EN ? " is " : " ligger ") + avstTekst(avstand(fra, k)) + (EN ? " away." : " unna.") : ".") + '</p><button type="button" class="utKnapp">' + (EN ? "Explore " : "Utforsk ") + esc(k.navn) + "</button>";
-    ut.querySelector(".utKnapp").addEventListener("click", () => startUtforsk({ navn: k.navn, lat: k.lat, lon: k.lon, sprak: k.sprak || LAND_SPRAK[k.land] || null }));
+    ut.querySelector(".utKnapp").addEventListener("click", () => startUtforsk({ navn: k.navn, lat: k.lat, lon: k.lon}));
   }
   function visSokFane() {
     const adr = fane === "adresser";
@@ -6841,15 +6841,9 @@
   }
   // en gammel utforsk-økt i nettleseren gjenopptas ikke (ny lasting starter alltid ved posisjonen din)
   try { sessionStorage.removeItem("rundt-meg-utforsk"); } catch (e) {}
-  // språket på Wikipedia ved utforsk utenfor Norge: engelsk først, så landets eget språk (lokal Wikipedia) om det finnes
-  const LAND_SPRAK = { Norge: "no", Svalbard: "no", "Færøyene": "fo", Spania: "es", Frankrike: "fr", Tyskland: "de", Italia: "it", Storbritannia: "en", Irland: "en", Nederland: "nl", Belgia: "nl", "Østerrike": "de", Sveits: "de", Sverige: "sv", Danmark: "da", Finland: "fi", Island: "is", Portugal: "pt", Tsjekkia: "cs", Polen: "pl", Ungarn: "hu", Hellas: "el", Estland: "et", Latvia: "lv", Litauen: "lt", Slovakia: "sk", Slovenia: "sl", Kroatia: "hr", Serbia: "sr", "Bosnia-Hercegovina": "bs", Bulgaria: "bg", Romania: "ro", Ukraina: "uk", Tyrkia: "tr", Malta: "mt", Kypros: "el", Luxembourg: "fr", Monaco: "fr", Russland: "ru", Belarus: "be" };
-  const KODE_SPRAK = { no: "no", sj: "no", fo: "fo", es: "es", fr: "fr", de: "de", it: "it", gb: "en", ie: "en", us: "en", ca: "en", au: "en", nz: "en", nl: "nl", be: "nl", at: "de", ch: "de", se: "sv", dk: "da", fi: "fi", is: "is", pt: "pt", br: "pt", cz: "cs", pl: "pl", hu: "hu", gr: "el", ee: "et", lv: "lv", lt: "lt", sk: "sk", si: "sl", hr: "hr", rs: "sr", ba: "bs", bg: "bg", ro: "ro", ua: "uk", tr: "tr", mt: "mt", cy: "el", lu: "fr", mc: "fr", ru: "ru", by: "be", mx: "es", ar: "es", jp: "ja", cn: "zh", kr: "ko", eg: "ar" };
-  // Wikipedia-språket følger appens språk (NO: norsk, EN: engelsk), også ved utforsk – byttes med Språk-knappen
-  function settWikiSprak() { WIKI_SPRAK = WIKI_STD.slice(); }
   function startUtforsk(u) {
     if (!u || !Number.isFinite(u.lat) || !Number.isFinite(u.lon)) return;
     utforsk = { navn: u.navn, lat: u.lat, lon: u.lon };
-    settWikiSprak();
     try { skjulForslag(); } catch (e) {}
     sokInput.value = ""; sokInput.blur(); document.body.classList.add("tomtSok");
     if (sokAktiv) { sokAktiv = false; document.getElementById("sokFlate").classList.add("skjult"); oppdaterMegKnapp(); }
@@ -6864,7 +6858,6 @@
   function stoppUtforsk() {
     if (!utforsk) return;
     utforsk = null;
-    settWikiSprak();
     nyttStedNullstill();
     try { if (ipPaa) settInteressepunkter(false); } catch (e) {}
     try { if (!document.getElementById("hotFlate").classList.contains("skjult")) settHotspots(false); } catch (e) {}
@@ -6895,7 +6888,7 @@
     sokInput.placeholder = utforsk ? utforsk.navn + " · " + (EN ? "search, menu" : "søk, meny") : (EN ? "Search, menu" : "Søk, meny");
     try { if (kart.getLayer("meg-prikk")) kart.setLayoutProperty("meg-prikk", "visibility", utforsk ? "none" : "visible"); } catch (e) {}
   }
-  window.startUtforsk = startUtforsk; window.stoppUtforsk = stoppUtforsk; window.utforskAktiv = () => !!utforsk;
+  window.stoppUtforsk = stoppUtforsk; // «Ferdig»-knappen lages i menykoden
   const mobil = (navigator.maxTouchPoints > 0 && matchMedia("(pointer: coarse)").matches) || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
   let kompassLytter = false;
   var retningHarVerdi = false;
@@ -7095,7 +7088,7 @@
     const k = utNorm(q); if (verdenCache.has(k)) return verdenCache.get(k);
     try {
       const d = await (await hentMedTid("https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=6&featureType=settlement&accept-language=nb&q=" + encodeURIComponent(q), {}, 8000)).json();
-      const ut = (d || []).map(x => { const del = String(x.display_name || "").split(",").map(t => t.trim()); return { navn: x.name || del[0], land: del[del.length - 1] || "", lat: +x.lat, lon: +x.lon, sprak: KODE_SPRAK[(x.address && x.address.country_code) || ""] || (x.address && x.address.country_code ? "en" : null) }; }).filter(x => x.navn && Number.isFinite(x.lat) && Number.isFinite(x.lon));
+      const ut = (d || []).map(x => { const del = String(x.display_name || "").split(",").map(t => t.trim()); return { navn: x.name || del[0], land: del[del.length - 1] || "", lat: +x.lat, lon: +x.lon || (x.address && x.address.country_code ? "en" : null) }; }).filter(x => x.navn && Number.isFinite(x.lat) && Number.isFinite(x.lon));
       verdenCache.set(k, ut); return ut;
     } catch (e) { return []; }
   }
@@ -7109,7 +7102,7 @@
     const ql = q.toLowerCase(), godeSteder = nomi.filter(x => x.sted && x.navn.toLowerCase().startsWith(ql));
     // Utforsk-steder: innebygde (Norges største steder, store byer i Europa) først, så andre byer/tettsteder fra hele verden
     const fraUt = (typeof sisteFix !== "undefined" && sisteFix) || minPos;
-    const inn = utforskStederFor(q).map(s => ({ navn: s.navn, hva: (EN ? "Place · " : "Sted · ") + s.land, kat: "Annet", m: fraUt ? avstand(fraUt, s) : NaN, ut: { navn: s.navn, lat: s.lat, lon: s.lon, sprak: LAND_SPRAK[s.land] || null }, by: true }));
+    const inn = utforskStederFor(q).map(s => ({ navn: s.navn, hva: (EN ? "Place · " : "Sted · ") + s.land, kat: "Annet", m: fraUt ? avstand(fraUt, s) : NaN, ut: { navn: s.navn, lat: s.lat, lon: s.lon }, by: true }));
     const medPos = inn.concat(nomi).filter(x => x.ut);
     const verden = verdenForslag.filter(v => !medPos.some(x => avstand(x.ut, v) < 5000)).slice(0, 3).map(v => ({ navn: v.navn, hva: (EN ? "Place · " : "Sted · ") + v.land, kat: "Annet", m: fraUt ? avstand(fraUt, v) : NaN, ut: { navn: v.navn, lat: v.lat, lon: v.lon, sprak: v.sprak || null }, by: true }));
     const alle = inn.concat(godeSteder, lok, nomi.filter(x => !godeSteder.includes(x)), verden);
@@ -7335,7 +7328,6 @@
   // ---- TEST: Wikipedia ----
   // bare norsk Wikipedia (bokmål og nynorsk). Engelske artikler byttes til norsk via språklenker, ellers droppes de.
   var WIKI_SPRAK = EN ? ["en"] : ["no", "nn"];
-  const WIKI_STD = WIKI_SPRAK.slice();
   const WIKI_NAVN = { no: "bokmål", nn: "nynorsk", en: "engelsk", es: "spansk", fr: "fransk", de: "tysk", it: "italiensk", nl: "nederlandsk", sv: "svensk", da: "dansk", fi: "finsk", is: "islandsk", pt: "portugisisk", cs: "tsjekkisk", pl: "polsk", hu: "ungarsk", el: "gresk", et: "estisk", lv: "latvisk", lt: "litauisk", sk: "slovakisk", sl: "slovensk", hr: "kroatisk", sr: "serbisk", bs: "bosnisk", bg: "bulgarsk", ro: "rumensk", uk: "ukrainsk", tr: "tyrkisk", mt: "maltesisk", ru: "russisk", be: "belarusisk", fo: "færøysk", ca: "katalansk", ja: "japansk", zh: "kinesisk", ko: "koreansk", ar: "arabisk" };
   const wikiCache = new Map(), wikiHel = new Map(), wikiApen = new Set();
   async function wikiJson(url) { const s = await hentMedTid(url, {}, 12000); return s.json(); }
