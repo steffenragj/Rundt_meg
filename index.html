@@ -4439,7 +4439,8 @@
     boksRadius = radius || HALF;
     // kartet vises når det har et sted å stå, og stedet huskes til neste oppstart
     document.body.classList.remove("utenPos");
-    try { localStorage.setItem("rundt-meg-sist-pos", JSON.stringify({ lat: +pos.lat.toFixed(5), lon: +pos.lon.toFixed(5) })); } catch (e) {}
+    // bare ekte posisjoner huskes (ikke steder du utforsker), så «Ferdig» og neste oppstart kan gå tilbake dit
+    if (!testPos) try { localStorage.setItem("rundt-meg-sist-pos", JSON.stringify({ lat: +pos.lat.toFixed(5), lon: +pos.lon.toFixed(5) })); } catch (e) {}
     if (typeof linjalNullstill === "function") linjalNullstill();
     minPos = pos;
     const { dLat, dLon } = meterTilGrader(pos.lat, radius || HALF);
@@ -6846,6 +6847,8 @@
   function startUtforsk(u) {
     if (!u || !Number.isFinite(u.lat) || !Number.isFinite(u.lon)) return;
     if (!utforsk) utforskHjem = sisteFix ? { lat: sisteFix.lat, lon: sisteFix.lon } : (hjemPos || minPos) ? { lat: (hjemPos || minPos).lat, lon: (hjemPos || minPos).lon } : null;
+    // ingen posisjon ennå: siste ekte posisjon fra nettleseren
+    if (!utforsk && !utforskHjem) { try { const p = JSON.parse(localStorage.getItem("rundt-meg-sist-pos") || "null"); if (p && Number.isFinite(p.lat) && Number.isFinite(p.lon)) utforskHjem = p; } catch (e) {} }
     utforsk = { navn: u.navn, lat: u.lat, lon: u.lon };
     settWikiSprak();
     try { sessionStorage.setItem(UTF_LAGER, JSON.stringify(utforsk)); } catch (e) {}
@@ -6873,7 +6876,8 @@
     utforskVis();
     if (sisteFix) finnMeg();
     else if (utforskHjem) { hjemPos = null; visRundt(utforskHjem.lat, utforskHjem.lon, true); }
-    else finnMeg();
+    // ingen posisjon å gå tilbake til: vent på GPS (ikke bli stående på stedet du utforsket)
+    else { minPos = null; hjemPos = null; finnMeg(); }
     utforskHjem = null;
     oppdaterFersk();
     { const pf = document.getElementById("posFersk"); if (pf && !posTid) { pf.textContent = EN ? "no GPS position" : "ingen GPS-posisjon"; pf.classList.add("gammel"); } }
