@@ -5004,7 +5004,15 @@
       b.outside = tilKant(fra, b, halv).outside;
       ut.push(b);
     }
-    // bilder som «viser» et menneske (strukturerte data på Commons: P180 → Wikidata-element som er et menneske, Q5) tas bort
+    ut.sort((a, b) => a.meter - b.meter);
+    // nesten like bilder: samme fotograf, samme dag og under 30 m fra hverandre (uten dato: under 5 m) – bare det nærmeste beholdes
+    const beholdt = [];
+    for (const b of ut) if (!beholdt.some(x => b.fotograf && x.fotograf === b.fotograf && x.dag === b.dag && avstand(x, b) < (b.dag ? 30 : 5))) beholdt.push(b);
+    ut.length = 0; ut.push(...beholdt);
+    bilder = ut; bildeApen = -1; bilderHentet = true;
+    oppdaterFaner();
+    if (fane === "bilder") { byggBilder(); oppdaterSteder(); }
+    // deretter, i bakgrunnen: bilder som «viser» et menneske (strukturerte data på Commons: P180 → Wikidata-element som er et menneske, Q5) tas bort
     try {
       const viser = new Map(); // pageid → Q-id-er
       for (let i = 0; i < ut.length; i += 50) {
@@ -5019,16 +5027,15 @@
         if (tur !== bilderTur) return;
         for (const [q, e] of Object.entries(d.entities || {})) if (((e.claims || {}).P31 || []).some(x => x.mainsnak && x.mainsnak.datavalue && x.mainsnak.datavalue.value && x.mainsnak.datavalue.value.id === "Q5")) menneske.add(q);
       }
-      for (let i = ut.length - 1; i >= 0; i--) if ((viser.get(ut[i].pageid) || []).some(q => menneske.has(q))) ut.splice(i, 1);
+      const for0 = bilder.length, apenId = bilder[bildeApen] && bilder[bildeApen].id;
+      bilder = bilder.filter(b => !(viser.get(b.pageid) || []).some(q => menneske.has(q)));
+      if (bilder.length !== for0) {
+        bildeApen = apenId ? bilder.findIndex(b => b.id === apenId) : -1;
+        if (bildeVisning === "kolonne" && bildeApen < 0) bildeVisning = "mosaikk";
+        oppdaterFaner();
+        if (fane === "bilder") { const y = window.scrollY; bildeRoTil = Date.now() + 800; byggBilder(); oppdaterSteder(); window.scrollTo(0, y); }
+      }
     } catch (e) { if (tur !== bilderTur) return; }
-    ut.sort((a, b) => a.meter - b.meter);
-    // nesten like bilder: samme fotograf, samme dag og under 30 m fra hverandre (uten dato: under 5 m) – bare det nærmeste beholdes
-    const beholdt = [];
-    for (const b of ut) if (!beholdt.some(x => b.fotograf && x.fotograf === b.fotograf && x.dag === b.dag && avstand(x, b) < (b.dag ? 30 : 5))) beholdt.push(b);
-    ut.length = 0; ut.push(...beholdt);
-    bilder = ut; bildeApen = -1; bilderHentet = true;
-    oppdaterFaner();
-    if (fane === "bilder") { byggBilder(); oppdaterSteder(); }
   }
   function tegnBilderKart() {
     const src = kart.getSource && kart.getSource("bilder"); if (!src) return;
