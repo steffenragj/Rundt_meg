@@ -1248,7 +1248,7 @@
   function avstTekst(m) { if (m >= 100000) return Math.round(m / 1000).toLocaleString(EN ? "en" : "nb").replace(/\u00a0/g, " ") + " km"; return m >= 1000 ? String(+(m / 1000).toFixed(1)).replace(".", EN ? "." : ",") + " km" : Math.round(m) + " m"; }
   const FALLBACK = { lat: 60.392, lon: 5.325 };
   // kartet starter der du var sist (ikke et fast punkt i Bergen sentrum), og er skjult til første posisjon hvis den ikke finnes
-  const SIST_POS = (() => { try { const p = JSON.parse(localStorage.getItem("rundt-meg-sist-pos") || "null"); return p && Number.isFinite(p.lat) && Number.isFinite(p.lon) ? p : null; } catch (e) { return null; } })();
+  const SIST_POS = (() => { try { const p = JSON.parse(localStorage.getItem("rundt-meg-sist-pos-2") || "null"); return p && Number.isFinite(p.lat) && Number.isFinite(p.lon) ? p : null; } catch (e) { return null; } })();
   if (!SIST_POS) document.body.classList.add("utenPos");
   let sist = null;
   try { const v = JSON.parse(localStorage.getItem("rundt-meg-sist") || "null"); if (v && Number.isFinite(v.lat) && Number.isFinite(v.lon)) sist = v; } catch (e) {}
@@ -4440,7 +4440,7 @@
     // kartet vises når det har et sted å stå, og stedet huskes til neste oppstart
     document.body.classList.remove("utenPos");
     // bare ekte posisjoner huskes (ikke steder du utforsker), så «Ferdig» og neste oppstart kan gå tilbake dit
-    if (!testPos) try { localStorage.setItem("rundt-meg-sist-pos", JSON.stringify({ lat: +pos.lat.toFixed(5), lon: +pos.lon.toFixed(5) })); } catch (e) {}
+    if (!testPos) try { localStorage.setItem("rundt-meg-sist-pos-2", JSON.stringify({ lat: +pos.lat.toFixed(5), lon: +pos.lon.toFixed(5) })); } catch (e) {}
     if (typeof linjalNullstill === "function") linjalNullstill();
     minPos = pos;
     const { dLat, dLon } = meterTilGrader(pos.lat, radius || HALF);
@@ -6848,7 +6848,7 @@
     if (!u || !Number.isFinite(u.lat) || !Number.isFinite(u.lon)) return;
     if (!utforsk) utforskHjem = sisteFix ? { lat: sisteFix.lat, lon: sisteFix.lon } : (hjemPos || minPos) ? { lat: (hjemPos || minPos).lat, lon: (hjemPos || minPos).lon } : null;
     // ingen posisjon ennå: siste ekte posisjon fra nettleseren
-    if (!utforsk && !utforskHjem) { try { const p = JSON.parse(localStorage.getItem("rundt-meg-sist-pos") || "null"); if (p && Number.isFinite(p.lat) && Number.isFinite(p.lon)) utforskHjem = p; } catch (e) {} }
+    if (!utforsk && !utforskHjem) { try { const p = JSON.parse(localStorage.getItem("rundt-meg-sist-pos-2") || "null"); if (p && Number.isFinite(p.lat) && Number.isFinite(p.lon)) utforskHjem = p; } catch (e) {} }
     utforsk = { navn: u.navn, lat: u.lat, lon: u.lon };
     settWikiSprak();
     try { sessionStorage.setItem(UTF_LAGER, JSON.stringify(utforsk)); } catch (e) {}
