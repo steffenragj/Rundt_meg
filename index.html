@@ -766,6 +766,20 @@
   body.mork .skuffSlor { background: rgba(32, 33, 36, .65); }
   body.mork .skuff { background: #202124; border-color: #3c4043; }
   .skuffHand { position: absolute; z-index: 60; left: env(safe-area-inset-left); top: 50%; width: 24px; height: 64px; margin-top: -32px; touch-action: none; cursor: grab; }
+  #skuff2 { position: fixed; left: var(--kartV, 50%); height: 56px; margin-top: -28px; padding-left: 0; width: 56px; }
+  #skuffHand2 { position: fixed; left: var(--kartV, 50%); }
+  #terrengRute { position: absolute; z-index: 5; left: 12px; right: 12px; bottom: 28px; max-width: 420px; margin: 0 auto; background: #fff; border-radius: 14px; box-shadow: 0 2px 10px rgba(0,0,0,.25); padding: 10px 12px 4px; box-sizing: border-box; font: 13px Manrope, Arial, sans-serif; color: #3c4043; }
+  #terrengRute[hidden] { display: none; }
+  #terrengRute .trT { font-size: 11px; color: #5f6368; text-transform: uppercase; letter-spacing: .04em; }
+  #terrengRute .trRad { display: flex; flex-wrap: wrap; gap: 6px; margin: 5px 0 9px; }
+  #terrengRute .trChip { border: 0; padding: 5px 11px; border-radius: 14px; background: #f1f3f4; color: #3c4043; font: inherit; cursor: pointer; }
+  #terrengRute .trChip.paa { background: #ef6c00; color: #fff; }
+  #terrengRute .trLukk { position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; border: 0; border-radius: 50%; background: #f1f3f4; color: #3c4043; font-size: 14px; cursor: pointer; }
+  #terrengRute .trFeil { color: #c5221f; margin: -2px 0 8px; }
+  #terrengRute.trRes { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; cursor: pointer; }
+  #terrengRute.trRes .trLukk { position: static; }
+  #terrengRute .trLengde b { font-size: 16px; } #terrengRute .trLengde span { color: #5f6368; }
+  body.mork #terrengRute { background: #202124; color: #e8eaed; } body.mork #terrengRute :is(.trChip:not(.paa), .trLukk) { background: #3c4043; color: #e8eaed; }
   .skuffHand::before { content: ""; position: absolute; left: 0; top: 8px; width: 6px; height: 48px; background: #80868b; }
   #topp#topp > .pilKnapp { width: 30px !important; min-width: 30px !important; height: 30px !important; background: none; margin: 3px 0; }
   #topp#topp > .pilKnapp svg { width: 30px !important; height: 30px !important; }
@@ -950,7 +964,7 @@
       // kategorier og grupper
       "Adresse": "Address", "Apotek": "Pharmacy", "Automat": "Vending machine", "Badeplass": "Swimming spot", "Bakeri": "Bakery", "Bank": "Bank", "Bar og pub": "Bar and pub", "Barnehage": "Kindergarten", "Bensinstasjon": "Petrol station", "Bibliotek": "Library", "Bil": "Car", "Billettsalg": "Tickets", "Blomster": "Flowers", "Brannstasjon": "Fire station", "Bruktbutikk": "Second-hand shop", "Butikk": "Shop", "Butikker": "Shops", "Byggevare": "Hardware", "Båthavn": "Marina", "Bøker": "Books", "Dagligvare": "Groceries", "Diverse": "Miscellaneous", "Kultur": "Culture", "Historie": "History", "Bilder": "Photos",  "Varde": "Cairn", "Brønn": "Well", "Ur": "Scree", "Skar": "Pass", "Torg": "Square", "Parsellhage": "Allotment", "Skiløype": "Ski trail", "Drikkevann": "Drinking water", "Dyr": "Pets", "Elektronikk": "Electronics", "Fjelltopp": "Summit", "Fontene": "Fountain", "Foss": "Waterfall", "Frisør": "Hairdresser", "Fritid og natur": "Leisure and nature", "Gave": "Gifts", "Gjenvinning": "Recycling", "Godteri": "Sweets", "Gravplass": "Cemetery", "Grillplass": "Barbecue spot", "Gudshus": "Place of worship", "Helse": "Health", "Hjertestarter": "Defibrillator", "Hurtigmat": "Fast food", "Håndverk": "Crafts", "Idrett": "Sports", "Informasjon": "Information", "Iskrem": "Ice cream", "Kafé": "Café", "Kilde": "Spring", "Kino": "Cinema", "Kiosk": "Kiosk", "Kjøpesenter": "Shopping centre", "Klær": "Clothes", "Kollektiv": "Public transport", "Kontor": "Office", "Kulturminne": "Heritage site", "Kunst": "Art", "Lading": "Charging", "Lekeplass": "Playground", "Leker": "Toys", "Leskur": "Shelter", "Mat": "Food", "Mat og drikke": "Food and drink", "Minibank": "ATM", "Minnesmerke": "Memorial", "Museum": "Museum", "Møbler": "Furniture", "Natur": "Nature", "Optiker": "Optician", "Overnatting": "Accommodation", "Parfymeri": "Perfumery", "Park": "Park", "Parkering": "Parking", "Politi": "Police", "Post": "Post", "Rasteplass": "Rest area", "Reisebyrå": "Travel agency", "Rens": "Dry cleaning", "Restaurant": "Restaurant", "Rådhus": "Town hall", "Samfunn": "Public services", "Service": "Services", "Severdighet": "Attraction", "Skole": "School", "Smykker": "Jewellery", "Sport": "Sports", "Stedsnavn": "Place name", "Sti": "Path", "Svømmehall": "Swimming pool", "Sykkel": "Bicycle", "Teater": "Theatre", "Toalett": "Toilet", "Transport": "Transport", "Trening": "Fitness", "Utsikt": "Viewpoint", "Vinmonopol": "Liquor store", "Annet": "Other", "Wikipedia": "Wikipedia",
       // faner, knapper og titler
-      "Steder": "Places", "Adresser": "Addresses", "Transport": "Transport", "Kollektiv": "Public transport", "Tog": "Train", "T-bane": "Metro", "Bybane/trikk": "Light rail/tram", "Ferje": "Ferry", "Taubane": "Cable car", "Sykkel og sparkesykkel": "Bike and scooter", "Bysykkel": "City bike", "Sparkesykkel": "E-scooter", "Sykkelverksted": "Bike repair", "Sykkelbutikk": "Bike shop", "Bil og MC": "Car and motorbike", "MC-parkering": "Motorbike parking", "Parkeringsautomat": "Parking meter", "Billettautomat": "Ticket machine", "HC-parkering": "Disabled parking", "Bilutleie": "Car rental", "Bildeling": "Car sharing", "Bilvask": "Car wash", "Bilverksted": "Car repair", "Bomstasjon": "Toll station", "Veirasteplass": "Rest area", "Båt og fly": "Boat and air", "Brygge": "Pier", "Slipp": "Slipway", "Flyplass": "Airport", "Helikopterplass": "Helipad", "Til fots": "On foot", "Fotgjengerfelt": "Crossing", "Lyskryss": "Traffic lights", "Heis": "Lift", "Trapp": "Stairs", "Gangbru": "Footbridge", "Undergang": "Underpass", "Bru": "Bridge", "Tunnel": "Tunnel", "Nødhjelp": "Emergency", "Brannhydrant": "Fire hydrant", "Nødtelefon": "Emergency phone", "Livbøye": "Life ring", "Benk": "Bench", "Utsiktstårn": "Observation tower", "Fyr": "Lighthouse", "Stier": "Paths", "Les": "Read", "Treff": "Hits", "Søk": "Search", "Lagret": "Saved", "Linjal": "Ruler", "Fotspor": "Footprints", "Fullskjerm": "Full screen", "Avslutt fullskjerm": "Exit full screen", "Mørk modus": "Dark mode", "Lys modus": "Light mode", "Visningsmodus": "Map style", "Karttype": "Map type", "Min posisjon": "My location", "Navn, type eller adresse": "Name, type or address", "Søk, meny": "Search, menu", "Zoom inn": "Zoom in", "Zoom ut": "Zoom out", "Lukk": "Close", "Fjern": "Remove", "Prøv igjen": "Try again", "Vis mer": "Show more", "Vis mindre": "Show less", "Les hele artikkelen": "Read the full article", "Vis bare innledningen": "Show only the introduction", "Les på Wikipedia": "Read on Wikipedia", "Åpne på Wikipedia": "Open on Wikipedia", "← Tilbake": "← Back", "Lagre min posisjon": "Save my location", "Lagret posisjon": "Saved location", "Mine posisjoner": "My locations", "Turer": "Trips", "● Start tur": "● Start trip", "■ Stopp tur": "■ Stop trip", "Slett turen": "Delete the trip", "Opptaket er i gang.": "Recording.", "Trykk «Start tur» for å ta opp en tur.": "Press «Start trip» to record a trip.", "Ingen turer ennå. Turen logges mens appen er åpen.": "No trips yet. Trips are logged while the app is open.", "Start/stopp selv": "Start/stop manually", "Automatisk": "Automatic", "Fest zoom på meg": "Keep zoom on me", "Vis gjeldende": "Show current", "Vis hele ruten": "Show the whole route", "Vis veibeskrivelse": "Show directions", "Skjul veibeskrivelse": "Hide directions", "Gå hele stien": "Walk the whole path", "Skjul turen langs stien": "Hide the walk along the path", "Gå": "Walk", "Standard": "Standard", "Detaljert": "Detailed", "Sykkel": "Bicycle", "Tur": "Hiking", "By": "City", "3D": "3D", "Av": "Off",
+      "Steder": "Places", "Adresser": "Addresses", "Transport": "Transport", "Kollektiv": "Public transport", "Tog": "Train", "T-bane": "Metro", "Bybane/trikk": "Light rail/tram", "Ferje": "Ferry", "Taubane": "Cable car", "Sykkel og sparkesykkel": "Bike and scooter", "Bysykkel": "City bike", "Sparkesykkel": "E-scooter", "Sykkelverksted": "Bike repair", "Sykkelbutikk": "Bike shop", "Bil og MC": "Car and motorbike", "MC-parkering": "Motorbike parking", "Parkeringsautomat": "Parking meter", "Billettautomat": "Ticket machine", "HC-parkering": "Disabled parking", "Bilutleie": "Car rental", "Bildeling": "Car sharing", "Bilvask": "Car wash", "Bilverksted": "Car repair", "Bomstasjon": "Toll station", "Veirasteplass": "Rest area", "Båt og fly": "Boat and air", "Brygge": "Pier", "Slipp": "Slipway", "Flyplass": "Airport", "Helikopterplass": "Helipad", "Til fots": "On foot", "Fotgjengerfelt": "Crossing", "Lyskryss": "Traffic lights", "Heis": "Lift", "Trapp": "Stairs", "Gangbru": "Footbridge", "Undergang": "Underpass", "Bru": "Bridge", "Tunnel": "Tunnel", "Nødhjelp": "Emergency", "Brannhydrant": "Fire hydrant", "Nødtelefon": "Emergency phone", "Livbøye": "Life ring", "Benk": "Bench", "Utsiktstårn": "Observation tower", "Fyr": "Lighthouse", "Stier": "Paths", "Les": "Read", "Treff": "Hits", "Søk": "Search", "Lagret": "Saved", "Linjal": "Ruler", "Fotspor": "Footprints", "Fullskjerm": "Full screen", "Avslutt fullskjerm": "Exit full screen", "Mørk modus": "Dark mode", "Lys modus": "Light mode", "Visningsmodus": "Map style", "Karttype": "Map type", "Min posisjon": "My location", "Navn, type eller adresse": "Name, type or address", "Søk, meny": "Search, menu", "Zoom inn": "Zoom in", "Zoom ut": "Zoom out", "Lukk": "Close", "Fjern": "Remove", "Prøv igjen": "Try again", "Vis mer": "Show more", "Vis mindre": "Show less", "Les hele artikkelen": "Read the full article", "Vis bare innledningen": "Show only the introduction", "Les på Wikipedia": "Read on Wikipedia", "Åpne på Wikipedia": "Open on Wikipedia", "← Tilbake": "← Back", "Lagre min posisjon": "Save my location", "Lagret posisjon": "Saved location", "Mine posisjoner": "My locations", "Turer": "Trips", "● Start tur": "● Start trip", "■ Stopp tur": "■ Stop trip", "Slett turen": "Delete the trip", "Opptaket er i gang.": "Recording.", "Trykk «Start tur» for å ta opp en tur.": "Press «Start trip» to record a trip.", "Ingen turer ennå. Turen logges mens appen er åpen.": "No trips yet. Trips are logged while the app is open.", "Start/stopp selv": "Start/stop manually", "Automatisk": "Automatic", "Fest zoom på meg": "Keep zoom on me", "Vis gjeldende": "Show current", "Vis hele ruten": "Show the whole route", "Vis veibeskrivelse": "Show directions", "Skjul veibeskrivelse": "Hide directions", "Gå hele stien": "Walk the whole path", "Skjul turen langs stien": "Hide the walk along the path", "Gå": "Walk", "Standard": "Standard", "Detaljert": "Detailed", "Sykkel": "Bicycle", "Tur": "Hiking", "By": "City", "3D": "3D", "Av": "Off", "Terrengrute": "Terrain route", "Fra – til": "From – to", "Min posisjon → trykk i kartet": "My location → tap the map", "To punkter": "Two points", "Til et sted": "To a place", "Beste rute": "Best route", "Raskest": "Fastest", "Slakest": "Gentlest", "Kortest": "Shortest", "Unngå": "Avoid", "Vann": "Water", "Stup": "Cliffs", "Myr": "Bog", "raskest": "fastest", "slakest": "gentlest", "kortest": "shortest",
       "Snu telefonen sideveis, som en spillkontroller.": "Turn the phone sideways, like a game controller.", "TEST · dra jeg-ikonet": "TEST · drag the me icon", "Dra jeg-ikonet for å flytte posisjonen": "Drag the me icon to move the position", "Ingen nett – data kan være gamle": "No connection – data may be old", "Appen er ikke tilgjengelig i denne farten.": "The app is not available at this speed.",
       "Fikk ikke hentet artikkelen.": "Could not fetch the article.", "Fikk ikke hentet artikkelen nå. Bruk «Åpne på Wikipedia» øverst.": "Could not fetch the article. Use «Open on Wikipedia» at the top.", "Klarte ikke å hente steder.": "Could not fetch places.", "Fikk ikke hentet steder.": "Could not fetch places.", "Søket feilet.": "The search failed.", "Søkeresultat": "Search result", "Finn posisjonen din først.": "Find your location first.", "Nettleseren støtter ikke posisjon.": "The browser does not support location.", "ingen GPS-signal": "no GPS signal", "siste kjente posisjon.": "last known position.", "et sted i Bergen.": "a place in Bergen.",
       "Neste avganger": "Next departures", "Ingen avganger funnet.": "No departures found.", "Fikk ikke hentet sanntid fra Entur.": "Could not fetch real-time data from Entur.", "Fant ikke stoppestedet hos Entur.": "Could not find the stop at Entur.", "Avviksmelding": "Service alert", "Fikk ikke hentet data fra Bergen Bysykkel.": "Could not fetch data from Bergen Bysykkel.", "Dette er ikke en Bergen Bysykkel-stasjon.": "This is not a Bergen Bysykkel station.", "Stasjonen er stengt nå.": "The station is closed now.", "ledige sykler": "bikes available", "ledige låser": "free docks", "Bysykkel": "City bike",
@@ -1747,16 +1761,16 @@
       paint: { "icon-opacity": KART_OPAS() }
     });
     // W-merke på kartikonene er fjernet (unødvendig)
-    kart.on("click", "steder-ikon", e => velgFraKart(e.features[0].properties.pid));
+    kart.on("click", "steder-ikon", e => ruteVelger || velgFraKart(e.features[0].properties.pid));
     // bilder: kamera-ikon der hvert bilde ble tatt; det åpne bildet med valgt-ramme
     if (!kart.hasImage("bilde")) { for (const v of [false, true]) { const l = ikonBilde("#d81b60", "camera", v); kart.addImage(v ? "bilde-v" : "bilde", l.getContext("2d").getImageData(0, 0, l.width, l.height), { pixelRatio: 2 }); } }
     kart.addSource("bilder", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
     kart.addLayer({ id: "bilder-ikon", type: "symbol", source: "bilder", layout: { "icon-image": ["case", ["==", ["get", "valgt"], true], "bilde-v", "bilde"], "icon-size": 0.82, "icon-allow-overlap": true, "icon-ignore-placement": true, "symbol-sort-key": ["case", ["==", ["get", "valgt"], true], 1, 0] } });
-    kart.on("click", "bilder-ikon", e => apneBilde(+e.features[0].properties.i));
+    kart.on("click", "bilder-ikon", e => ruteVelger || apneBilde(+e.features[0].properties.i));
     // guidemodus: stedene i guiden, farget etter type som på Wikivoyage
     kart.addSource("guide", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
     kart.addLayer({ id: "guide-punkt", type: "circle", source: "guide", paint: { "circle-radius": ["case", ["==", ["get", "valgt"], true], 10, 7], "circle-color": ["get", "farge"], "circle-stroke-color": ["case", ["==", ["get", "valgt"], true], "#00FF05", "#fff"], "circle-stroke-width": ["case", ["==", ["get", "valgt"], true], 3, 2] } });
-    kart.on("click", "guide-punkt", e => guideVisSted(+e.features[0].properties.i));
+    kart.on("click", "guide-punkt", e => ruteVelger || guideVisSted(+e.features[0].properties.i));
     kart.on("mouseenter", "guide-punkt", () => { kart.getCanvas().style.cursor = "pointer"; });
     kart.on("mouseleave", "guide-punkt", () => { kart.getCanvas().style.cursor = ""; });
     kart.on("mouseenter", "bilder-ikon", () => { kart.getCanvas().style.cursor = "pointer"; });
@@ -4378,7 +4392,7 @@
     return best && best.ring;
   }
   kart.on("click", e => {
-    if (fane !== "adresser") return;
+    if (fane !== "adresser" || ruteVelger) return;
     // trykk på et ikon håndteres av ikonet selv
     try { if (kart.getLayer("steder-ikon") && kart.queryRenderedFeatures(e.point, { layers: ["steder-ikon"] }).length) return; } catch (err) {}
     const x = e.lngLat.lng, y = e.lngLat.lat;
@@ -7012,6 +7026,275 @@
   }).observe(document.body, { childList: true, subtree: true });
   nedFinn(document.body);
 
+  // ===== TERRENGRUTE (skuff 2 på kartets venstre kant): beste rute ut fra høydedata, via stier og veier der de finnes og ellers i terrenget.
+  // Fra – til: min posisjon → trykk i kartet, to punkter i kartet, eller min posisjon → et sted (ikon) i kartet.
+  // Beste rute: raskest (Toblers gangfunksjon), slakest (bratthet straffes) eller kortest. Unngå: vann, stup og myr (velges av brukeren).
+  // Høydedata: Terrarium-fliser (AWS, åpne). Vann, myr og stier: OpenFreeMap-flisene (dekodes her). Alt regnes ut i nettleseren (A* på et rutenett). =====
+  var ruteVelger = false;
+  (function () {
+    const hoyre = document.getElementById("hoyre");
+    const panel = document.createElement("div"); panel.id = "terrengRute"; panel.hidden = true;
+    hoyre.appendChild(panel);
+    const valg = { fra: "meg", mal: "raskest", vann: true, stup: true, myr: false };
+    try { Object.assign(valg, JSON.parse(localStorage.getItem("rundt-meg-terrengrute") || "{}")); } catch (e) {}
+    const lagre = () => { try { localStorage.setItem("rundt-meg-terrengrute", JSON.stringify(valg)); } catch (e) {} };
+    let punkter = [], resultat = null, feil = "", visValg = true, jobb = 0;
+    const chip = (gr, v, tekst, paa) => '<button type="button" class="trChip' + (paa ? " paa" : "") + '" data-g="' + gr + '" data-v="' + v + '">' + tekst + '</button>';
+    const MAL_NAVN = { raskest: "raskest", slakest: "slakest", kortest: "kortest" };
+    const tegnPanel = () => {
+      if (!visValg && resultat) {
+        panel.className = "trRes";
+        panel.innerHTML = '<span class="trLengde"><b>' + (resultat.m >= 1000 ? (resultat.m / 1000).toFixed(1).replace(".", ",") + " km" : Math.round(resultat.m) + " m") + '</b> <span>· ' + MAL_NAVN[valg.mal] + '</span></span><button type="button" class="trLukk" aria-label="Lukk" title="Lukk">✕</button>';
+        return;
+      }
+      panel.className = "";
+      panel.innerHTML = '<button type="button" class="trLukk" aria-label="Lukk" title="Lukk">✕</button>' +
+        '<div class="trT">Fra – til</div><div class="trRad">' + chip("fra", "meg", "Min posisjon → trykk i kartet", valg.fra === "meg") + chip("fra", "to", "To punkter", valg.fra === "to") + chip("fra", "sted", "Til et sted", valg.fra === "sted") + '</div>' +
+        '<div class="trT">Beste rute</div><div class="trRad">' + chip("mal", "raskest", "Raskest", valg.mal === "raskest") + chip("mal", "slakest", "Slakest", valg.mal === "slakest") + chip("mal", "kortest", "Kortest", valg.mal === "kortest") + '</div>' +
+        '<div class="trT">Unngå</div><div class="trRad">' + chip("unnga", "vann", "Vann" + (valg.vann ? " ✓" : ""), valg.vann) + chip("unnga", "stup", "Stup" + (valg.stup ? " ✓" : ""), valg.stup) + chip("unnga", "myr", "Myr" + (valg.myr ? " ✓" : ""), valg.myr) + '</div>' +
+        (feil ? '<div class="trFeil">' + feil + '</div>' : "");
+    };
+    // ---- kartlag for ruta
+    const tom = { type: "FeatureCollection", features: [] };
+    const sikreLag = () => {
+      if (kart.getSource("terrengrute")) return;
+      kart.addSource("terrengrute", { type: "geojson", data: tom });
+      kart.addLayer({ id: "terrengrute-kant", type: "line", source: "terrengrute", filter: ["==", ["geometry-type"], "LineString"], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#fff", "line-width": 7, "line-opacity": 0.8 } });
+      kart.addLayer({ id: "terrengrute-linje", type: "line", source: "terrengrute", filter: ["==", ["geometry-type"], "LineString"], layout: { "line-join": "round" }, paint: { "line-color": "#ef6c00", "line-width": 4, "line-dasharray": [1.8, 1.3] } });
+      kart.addLayer({ id: "terrengrute-punkt", type: "circle", source: "terrengrute", filter: ["==", ["geometry-type"], "Point"], paint: { "circle-radius": 7, "circle-color": ["case", ["==", ["get", "start"], true], "#00c404", "#ef6c00"], "circle-stroke-color": "#fff", "circle-stroke-width": 2 } });
+    };
+    const tegnKart = () => {
+      if (!kart.isStyleLoaded() && !kart.getSource("terrengrute")) { kart.once("idle", tegnKart); return; }
+      sikreLag();
+      const f = [];
+      if (resultat) f.push({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: resultat.linje } });
+      punkter.forEach((p, i) => { if (p) f.push({ type: "Feature", properties: { start: i === 0 }, geometry: { type: "Point", coordinates: [p.lon, p.lat] } }); });
+      kart.getSource("terrengrute").setData({ type: "FeatureCollection", features: f });
+    };
+    const lukk = () => { panel.hidden = true; ruteVelger = false; punkter = []; resultat = null; feil = ""; jobb++; if (kart.getSource("terrengrute")) tegnKart(); };
+    window.apneTerrengRute = () => { panel.hidden = false; ruteVelger = true; visValg = true; feil = ""; tegnPanel(); };
+    panel.addEventListener("click", e => {
+      if (e.target.closest(".trLukk")) { lukk(); return; }
+      if (panel.classList.contains("trRes")) { visValg = true; tegnPanel(); return; }
+      const b = e.target.closest(".trChip"); if (!b) return;
+      const g = b.dataset.g, v = b.dataset.v;
+      if (g === "fra") { if (valg.fra !== v) { valg.fra = v; punkter = []; resultat = null; feil = ""; tegnKart(); } }
+      else if (g === "mal") valg.mal = v;
+      else valg[v] = !valg[v];
+      lagre(); tegnPanel();
+      if (g !== "fra" && punkter[0] && punkter[1]) beregn();
+    });
+    // ---- trykk i kartet: velger start/mål (ikonenes vanlige trykk er slått av så lenge panelet er åpent)
+    kart.on("click", e => {
+      if (!ruteVelger) return;
+      let p = { lat: e.lngLat.lat, lon: e.lngLat.lng };
+      if (valg.fra === "sted") {
+        let f = [];
+        try { const b = 14; f = kart.queryRenderedFeatures([[e.point.x - b, e.point.y - b], [e.point.x + b, e.point.y + b]], { layers: ["steder-ikon", "x-topp", "x-topp-trekant", "x-vannnavn", "guide-punkt", "bilder-ikon"].filter(l => kart.getLayer(l)) }); } catch (err) {}
+        const pk = f.find(x => x.geometry && x.geometry.type === "Point");
+        if (!pk) return;
+        p = { lat: pk.geometry.coordinates[1], lon: pk.geometry.coordinates[0] };
+      }
+      if (valg.fra === "to") {
+        if (!punkter[0] || punkter[1]) { punkter = [p]; resultat = null; feil = ""; tegnPanel(); tegnKart(); return; }
+        punkter[1] = p;
+      } else {
+        if (!minPos) { feil = "Min posisjon er ikke kjent – velg «To punkter»."; tegnPanel(); return; }
+        punkter = [{ lat: minPos.lat, lon: minPos.lon }, p];
+      }
+      tegnKart(); beregn();
+    });
+    // ---- dekoding av vektorfliser (Mapbox Vector Tile, protobuf)
+    function mvt(buf) {
+      const u = new Uint8Array(buf); let pos = 0;
+      const varint = () => { let r = 0, s = 0, b; do { b = u[pos++]; r += (b & 0x7f) * Math.pow(2, s); s += 7; } while (b & 0x80); return r; };
+      const hopp = t => { if (t === 0) varint(); else if (t === 1) pos += 8; else if (t === 2) { const l = varint(); pos += l; } else if (t === 5) pos += 4; };
+      const lag = {};
+      while (pos < u.length) {
+        const tag = varint(), f = tag >> 3, t = tag & 7;
+        if (f !== 3 || t !== 2) { hopp(t); continue; }
+        const slutt = varint() + pos;
+        let navn = "", ext = 4096; const nokler = [], verdier = [], feat = [];
+        while (pos < slutt) {
+          const tg = varint(), ff = tg >> 3, tt = tg & 7;
+          if (ff === 1 && tt === 2) { const l = varint(); navn = new TextDecoder().decode(u.subarray(pos, pos + l)); pos += l; }
+          else if (ff === 3 && tt === 2) { const l = varint(); nokler.push(new TextDecoder().decode(u.subarray(pos, pos + l))); pos += l; }
+          else if (ff === 4 && tt === 2) {
+            const e = varint() + pos; let v = null;
+            while (pos < e) { const vt = varint(), vf = vt >> 3, vty = vt & 7; if (vf === 1 && vty === 2) { const l = varint(); v = new TextDecoder().decode(u.subarray(pos, pos + l)); pos += l; } else hopp(vty); }
+            verdier.push(v);
+          }
+          else if (ff === 5 && tt === 0) ext = varint();
+          else if (ff === 2 && tt === 2) {
+            const e = varint() + pos; let type = 0, tags = [], geo = [];
+            while (pos < e) {
+              const ft = varint(), fff = ft >> 3, fty = ft & 7;
+              if (fff === 2 && fty === 2) { const e2 = varint() + pos; while (pos < e2) tags.push(varint()); }
+              else if (fff === 3 && fty === 0) type = varint();
+              else if (fff === 4 && fty === 2) { const e2 = varint() + pos; while (pos < e2) geo.push(varint()); }
+              else hopp(fty);
+            }
+            feat.push({ type, tags, geo });
+          }
+          else hopp(tt);
+        }
+        lag[navn] = { ext, feat: feat.map(x => { const p = {}; for (let i = 0; i + 1 < x.tags.length; i += 2) p[nokler[x.tags[i]]] = verdier[x.tags[i + 1]]; return { type: x.type, p, geo: x.geo }; }) };
+      }
+      return lag;
+    }
+    // geometri → ringer/linjer i flisens koordinater
+    function ringer(geo) {
+      const ut = []; let x = 0, y = 0, cur = null, i = 0;
+      const zz = n => (n >> 1) ^ -(n & 1);
+      while (i < geo.length) {
+        const c = geo[i++], id = c & 7, n = c >> 3;
+        if (id === 7) { if (cur) cur.lukket = true; continue; }
+        for (let k = 0; k < n; k++) {
+          x += zz(geo[i++]); y += zz(geo[i++]);
+          if (id === 1) { cur = [[x, y]]; ut.push(cur); } else cur.push([x, y]);
+        }
+      }
+      return ut;
+    }
+    const hent = (url, bilde) => new Promise((ok, nei) => {
+      if (bilde) { const im = new Image(); im.crossOrigin = "anonymous"; im.onload = () => ok(im); im.onerror = () => ok(null); im.src = url; return; }
+      fetch(url).then(r => r.ok ? r.arrayBuffer() : null).then(ok, () => ok(null));
+    });
+    const OMKRETS = 40075016.686;
+    const lon2x = (lon, z) => (lon + 180) / 360 * 256 * Math.pow(2, z);
+    const lat2y = (lat, z) => { const s = Math.sin(lat * Math.PI / 180); return (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * 256 * Math.pow(2, z); };
+    const x2lon = (x, z) => x / (256 * Math.pow(2, z)) * 360 - 180;
+    const y2lat = (y, z) => { const n = Math.PI - 2 * Math.PI * y / (256 * Math.pow(2, z)); return 180 / Math.PI * Math.atan(Math.sinh(n)); };
+    const VEI_OK = new Set(["path", "track", "pedestrian", "footway", "service", "minor", "tertiary", "secondary", "primary", "trunk", "living_street", "residential", "raceway"]);
+    async function beregn() {
+      const nr = ++jobb; feil = ""; resultat = null;
+      const [A, B] = punkter;
+      const D = avstand(A, B);
+      if (D > 15000) { feil = "For langt – maks 15 km i luftlinje."; visValg = true; tegnPanel(); tegnKart(); return; }
+      const latM = (A.lat + B.lat) / 2, cos = Math.cos(latM * Math.PI / 180);
+      const pad = Math.max(300, D * 0.35);
+      // rutenett: én celle = én piksel i høydeflisene på zoomnivå z (8–40 m)
+      const cellOnske = Math.max(8, Math.min(40, D / 250));
+      let z = Math.max(8, Math.min(15, Math.round(Math.log2(OMKRETS * cos / (256 * cellOnske)))));
+      let x0, y0, W, H;
+      const rammer = () => {
+        const padP = pad / (OMKRETS * cos / (256 * Math.pow(2, z)));
+        const xs = [lon2x(A.lon, z), lon2x(B.lon, z)], ys = [lat2y(A.lat, z), lat2y(B.lat, z)];
+        x0 = Math.floor(Math.min(...xs) - padP); y0 = Math.floor(Math.min(...ys) - padP);
+        W = Math.ceil(Math.max(...xs) + padP) - x0; H = Math.ceil(Math.max(...ys) + padP) - y0;
+      };
+      rammer();
+      while (W * H > 700000 && z > 8) { z--; rammer(); }
+      const cellM = OMKRETS * cos / (256 * Math.pow(2, z));
+      // høyde
+      const hc = document.createElement("canvas"); hc.width = W; hc.height = H;
+      const hx = hc.getContext("2d", { willReadFrequently: true });
+      const jobber = [];
+      for (let ty = Math.floor(y0 / 256); ty <= Math.floor((y0 + H) / 256); ty++) for (let tx = Math.floor(x0 / 256); tx <= Math.floor((x0 + W) / 256); tx++)
+        jobber.push(hent("https://s3.amazonaws.com/elevation-tiles-prod/terrarium/" + z + "/" + tx + "/" + ty + ".png", true).then(im => { if (im) hx.drawImage(im, tx * 256 - x0, ty * 256 - y0); }));
+      // vann, myr og stier
+      const src = kart.getSource("openmaptiles"), mal = src && src.tiles && src.tiles[0];
+      let vz = 14; const telle = zz => { const k = Math.pow(2, zz - z); return (Math.floor((x0 + W) * k / 256) - Math.floor(x0 * k / 256) + 1) * (Math.floor((y0 + H) * k / 256) - Math.floor(y0 * k / 256) + 1); };
+      while (vz > 10 && telle(vz) > 36) vz--;
+      const fc = document.createElement("canvas"); fc.width = W; fc.height = H;
+      const fx = fc.getContext("2d", { willReadFrequently: true });
+      const vfliser = [];
+      if (mal) {
+        const k = Math.pow(2, vz - z);
+        for (let ty = Math.floor(y0 * k / 256); ty <= Math.floor((y0 + H) * k / 256); ty++) for (let tx = Math.floor(x0 * k / 256); tx <= Math.floor((x0 + W) * k / 256); tx++)
+          jobber.push(hent(mal.replace("{z}", vz).replace("{x}", tx).replace("{y}", ty)).then(b => { if (b) try { vfliser.push({ tx, ty, lag: mvt(b) }); } catch (e) {} }));
+      }
+      try { await Promise.all(jobber); } catch (e) {}
+      if (nr !== jobb) return;
+      const tegnGeo = (tx, ty, ext, ring, fyll) => {
+        const s = 256 / Math.pow(2, vz - z) / ext;
+        fx.beginPath();
+        for (const r of ring) { r.forEach(([x, y], i) => { const px = tx * 256 / Math.pow(2, vz - z) + x * s - x0, py = ty * 256 / Math.pow(2, vz - z) + y * s - y0; i ? fx.lineTo(px, py) : fx.moveTo(px, py); }); if (fyll) fx.closePath(); }
+        fyll ? fx.fill("evenodd") : fx.stroke();
+      };
+      fx.globalCompositeOperation = "lighter";
+      for (const v of vfliser) {
+        const L = v.lag;
+        if (L.water) { fx.fillStyle = "#ff0000"; for (const f of L.water.feat) if (f.type === 3) tegnGeo(v.tx, v.ty, L.water.ext, ringer(f.geo), true); }
+        if (L.landcover) { fx.fillStyle = "#00ff00"; for (const f of L.landcover.feat) if (f.type === 3 && f.p.class === "wetland") tegnGeo(v.tx, v.ty, L.landcover.ext, ringer(f.geo), true); }
+      }
+      // stier/veier tegnes oppå (i egen kanal: blå) – bruer krysser vann
+      const sc = document.createElement("canvas"); sc.width = W; sc.height = H; const sx = sc.getContext("2d", { willReadFrequently: true });
+      sx.strokeStyle = "#0000ff"; sx.lineWidth = 1.6; sx.lineCap = "round"; sx.lineJoin = "round";
+      for (const v of vfliser) {
+        const L = v.lag.transportation; if (!L) continue;
+        const s = 256 / Math.pow(2, vz - z) / L.ext, ox = v.tx * 256 / Math.pow(2, vz - z) - x0, oy = v.ty * 256 / Math.pow(2, vz - z) - y0;
+        for (const f of L.feat) {
+          if (f.type !== 2 || !VEI_OK.has(f.p.class) || f.p.brunnel === "tunnel") continue;
+          sx.beginPath();
+          for (const r of ringer(f.geo)) r.forEach(([x, y], i) => i ? sx.lineTo(ox + x * s, oy + y * s) : sx.moveTo(ox + x * s, oy + y * s));
+          sx.stroke();
+        }
+      }
+      const hd = hx.getImageData(0, 0, W, H).data, fd = fx.getImageData(0, 0, W, H).data, sd = sx.getImageData(0, 0, W, H).data;
+      const N = W * H, hoyde = new Float32Array(N), flagg = new Uint8Array(N);
+      let harHoyde = false;
+      for (let i = 0; i < N; i++) {
+        const j = i * 4;
+        if (hd[j + 3]) { hoyde[i] = hd[j] * 256 + hd[j + 1] + hd[j + 2] / 256 - 32768; harHoyde = true; } else hoyde[i] = NaN;
+        flagg[i] = (fd[j] > 127 ? 1 : 0) | (fd[j + 1] > 127 ? 2 : 0) | (sd[j + 3] > 100 ? 4 : 0);
+      }
+      if (!harHoyde) { feil = "Fant ikke høydedata for området."; visValg = true; tegnPanel(); return; }
+      // ---- A*
+      const terr = { raskest: 1.7, slakest: 1.5, kortest: 1.15 }[valg.mal];
+      const minPerM = valg.mal === "raskest" ? 1 / (6 / 3.6) : 1;
+      const STUP = 0.84; // ca. 40°
+      const kost = (a, b, d) => {
+        const fb = flagg[b], sti = fb & 4;
+        if ((fb & 1) && !sti && valg.vann) return Infinity;
+        const ha = hoyde[a], hb = hoyde[b];
+        const dh = (ha === ha && hb === hb) ? hb - ha : 0, s = dh / d;
+        if (!sti && valg.stup && Math.abs(s) > STUP) return Infinity;
+        let f = sti ? 1 : terr;
+        if (!sti && (fb & 1)) f *= 8;
+        if (!sti && (fb & 2) && valg.myr) f *= 4;
+        const d3 = Math.sqrt(d * d + dh * dh);
+        if (valg.mal === "raskest") return d3 / (6 / 3.6 * Math.exp(-3.5 * Math.abs(s + 0.05))) * f;
+        if (valg.mal === "slakest") return d3 * (1 + (s / 0.08) * (s / 0.08)) * f;
+        return d3 * f;
+      };
+      const cx = p => Math.max(0, Math.min(W - 1, Math.floor(lon2x(p.lon, z) - x0))), cy = p => Math.max(0, Math.min(H - 1, Math.floor(lat2y(p.lat, z) - y0)));
+      const s0 = cy(A) * W + cx(A), m0 = cy(B) * W + cx(B), mx = m0 % W, my = (m0 / W) | 0;
+      const g = new Float64Array(N).fill(Infinity), fra = new Int32Array(N).fill(-1), lukket = new Uint8Array(N);
+      const hp = [], hk = [];
+      const push = (i, k) => { let n = hp.length; hp.push(i); hk.push(k); while (n) { const p = (n - 1) >> 1; if (hk[p] <= k) break; hp[n] = hp[p]; hk[n] = hk[p]; n = p; } hp[n] = i; hk[n] = k; };
+      const pop = () => { const top = hp[0], li = hp.pop(), lk = hk.pop(); if (hp.length) { let n = 0; const L = hp.length; for (;;) { let c = 2 * n + 1; if (c >= L) break; if (c + 1 < L && hk[c + 1] < hk[c]) c++; if (hk[c] >= lk) break; hp[n] = hp[c]; hk[n] = hk[c]; n = c; } hp[n] = li; hk[n] = lk; } return top; };
+      const heur = i => Math.hypot(i % W - mx, ((i / W) | 0) - my) * cellM * minPerM;
+      const NB = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, Math.SQRT2], [1, -1, Math.SQRT2], [-1, 1, Math.SQRT2], [-1, -1, Math.SQRT2]];
+      g[s0] = 0; push(s0, heur(s0));
+      let funnet = false, teller = 0;
+      while (hp.length) {
+        const i = pop();
+        if (lukket[i]) continue; lukket[i] = 1;
+        if (i === m0) { funnet = true; break; }
+        if (++teller % 40000 === 0) { await new Promise(r => setTimeout(r, 0)); if (nr !== jobb) return; }
+        const x = i % W, y = (i / W) | 0;
+        for (const [dx, dy, l] of NB) {
+          const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+          const j = ny * W + nx; if (lukket[j]) continue;
+          const c = kost(i, j, l * cellM); if (c === Infinity) continue;
+          const ng = g[i] + c; if (ng < g[j]) { g[j] = ng; fra[j] = i; push(j, ng + heur(j)); }
+        }
+      }
+      if (nr !== jobb) return;
+      if (!funnet) { feil = "Fant ingen rute med disse valgene."; visValg = true; tegnPanel(); tegnKart(); return; }
+      let celler = []; for (let i = m0; i !== -1; i = fra[i]) celler.push(i); celler.reverse();
+      // forenkling (Douglas–Peucker, 0,7 celle) og glatt linje i lengdegrad/breddegrad
+      const pts = celler.map(i => [i % W + 0.5, ((i / W) | 0) + 0.5]);
+      const dp = (a, b, ut) => { let mxd = 0, mi = -1; const [x1, y1] = pts[a], [x2, y2] = pts[b], L = Math.hypot(x2 - x1, y2 - y1) || 1; for (let k = a + 1; k < b; k++) { const d = Math.abs((x2 - x1) * (y1 - pts[k][1]) - (x1 - pts[k][0]) * (y2 - y1)) / L; if (d > mxd) { mxd = d; mi = k; } } if (mxd > 0.7) { dp(a, mi, ut); dp(mi, b, ut); } else ut.push(b); };
+      const idx = [0]; if (pts.length > 1) dp(0, pts.length - 1, idx);
+      const linje = [[A.lon, A.lat]].concat(idx.slice(1, -1).map(k => [x2lon(pts[k][0] + x0, z), y2lat(pts[k][1] + y0, z)])).concat([[B.lon, B.lat]]);
+      let m = 0; for (let k = 1; k < linje.length; k++) m += Math.hypot((linje[k][0] - linje[k - 1][0]) * 111320 * cos, (linje[k][1] - linje[k - 1][1]) * 111320);
+      resultat = { linje, m }; visValg = false; tegnPanel(); tegnKart();
+      // ruta vises i sin helhet hvis den går utenfor kartet
+      const bb = kart.getBounds(); if (!linje.every(([lo, la]) => bb.contains([lo, la]))) { const xs = linje.map(p => p[0]), ys = linje.map(p => p[1]); kart.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: 60, duration: 0 }); }
+    }
+  })();
 }
 
   // ===== MOBIL: menylinje. Fullskjerm fast til venstre, menyknapp som blar (start → 1 faner → 2, 3 … verktøy → start), lupe som åpner søkefeltet, fanene som ikon + tall. =====
@@ -7299,14 +7582,26 @@
     // 1: reiseguide (Wikivoyage); 2: Wikipedia-søk; 3: mock-up foreløpig
     skuff.innerHTML = '<button type="button" class="skuffIk skuffGuide" data-skuff="guide" title="Reiseguide (Wikivoyage)" aria-label="Reiseguide (Wikivoyage)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 16l2 -6l6 -2l-2 6l-6 2"/><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/></svg></button><button type="button" class="skuffIk skuffGuide" data-skuff="wiki" title="Søk i Wikipedia" aria-label="Søk i Wikipedia"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19a9 9 0 0 1 9 0a9 9 0 0 1 9 0"/><path d="M3 6a9 9 0 0 1 9 0a9 9 0 0 1 9 0"/><path d="M3 6l0 13"/><path d="M12 6l0 13"/><path d="M21 6l0 13"/></svg></button><span class="skuffIk">3</span>';
     skuff.addEventListener("click", e => {
-      if (e.target.closest('[data-skuff="guide"]')) { apen = false; tegn(); if (window.apneGuideValg) window.apneGuideValg(); }
-      else if (e.target.closest('[data-skuff="wiki"]')) { apen = false; tegn(); if (window.apneWikiSok) window.apneWikiSok(); }
+      if (e.target.closest('[data-skuff="guide"]')) { apen = false; S1.apen = false; tegn(); if (window.apneGuideValg) window.apneGuideValg(); }
+      else if (e.target.closest('[data-skuff="wiki"]')) { apen = false; S1.apen = false; tegn(); if (window.apneWikiSok) window.apneWikiSok(); }
     });
     const hand = document.createElement("div"); hand.id = "skuffHand1"; hand.className = "skuffHand"; hand.setAttribute("aria-label", "Dra fram skuffen");
     // når en skuff er ute, tones alt annet på flaten ut (et lyst slør over alt, unntatt skuffen og håndtaket)
     const slor = document.createElement("div"); slor.className = "skuffSlor"; slor.hidden = true;
     document.body.append(slor, skuff, hand);
+    // skuff 2: kartets venstre kant, ett ikon (terrengrute)
+    const skuff2 = document.createElement("div"); skuff2.id = "skuff2"; skuff2.className = "skuff"; skuff2.hidden = true;
+    skuff2.innerHTML = '<button type="button" class="skuffIk skuffGuide" data-skuff="terreng" title="Terrengrute" aria-label="Terrengrute"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20l6 -11l4 6l3 -4l5 9z"/><path d="M5 7c3 -1 5 -4 9 -3s4 3 7 2" stroke-dasharray="2 2.5"/></svg></button>';
+    skuff2.addEventListener("click", e => { if (e.target.closest('[data-skuff="terreng"]')) { S2.apen = false; tegn(); if (window.apneTerrengRute) window.apneTerrengRute(); } });
+    const hand2 = document.createElement("div"); hand2.id = "skuffHand2"; hand2.className = "skuffHand"; hand2.setAttribute("aria-label", "Dra fram skuffen");
+    document.body.append(skuff2, hand2);
+    const hoyreEl = document.getElementById("hoyre");
+    // skuff 2 følger kartets venstre kant (kartet er høyre halvdel)
+    const kartKant = () => { const v = Math.round(hoyreEl.getBoundingClientRect().left) + "px"; if (document.body.style.getPropertyValue("--kartV") !== v) document.body.style.setProperty("--kartV", v); };
+    new ResizeObserver(kartKant).observe(hoyreEl); addEventListener("resize", kartKant);
     const BREDDE = 56;
+    const S1 = { skuff, hand, apen: false }, S2 = { skuff: skuff2, hand: hand2, apen: false };
+    const ALLE = [S1, S2];
     let apen = false;
     const tegn = () => {
       const f = paa ? (FYLL[naa()] || "#1a73e8") : "#9aa0a6";
@@ -7314,32 +7609,45 @@
       // tegnes bare på nytt når fargen endres (ellers forsvinner det som ble trykket på, og klikket når ikke fram)
       if (knapp.dataset.farge !== f) { knapp.innerHTML = html; knapp.dataset.farge = f; }
       knapp.setAttribute("aria-pressed", String(paa));
-      if (!paa) apen = false;
+      if (!paa) { apen = false; S2.apen = false; }
+      S1.apen = apen;
       // håndtaket følger skuffens ytterkant: inne ved kanten når skuffen er lukket, utenfor skuffen når den er ute
-      hand.hidden = !paa;
-      hand.style.transform = apen ? "translateX(" + BREDDE + "px)" : "";
-      skuff.hidden = !apen;
-      slor.hidden = !apen;
-      skuff.style.transform = "";
+      const kartSkjult = document.body.classList.contains("bildeFull") || document.body.classList.contains("guideFull");
+      for (const D of ALLE) {
+        D.hand.hidden = !paa || (D === S2 && kartSkjult);
+        D.hand.style.transform = D.apen ? "translateX(" + BREDDE + "px)" : "";
+        D.skuff.hidden = !D.apen;
+        D.skuff.style.transform = "";
+      }
+      slor.hidden = !(S1.apen || S2.apen);
+      if (paa) kartKant();
     };
     knapp.addEventListener("click", () => { paa = !paa; tegn(); });
     document.getElementById("faner").addEventListener("click", () => setTimeout(tegn, 0));
     // dra: skuffen følger fingeren og står helt åpen eller helt lukket når du slipper
     let dra = null;
-    const start = (e, fra) => { if (!paa) return; e.preventDefault(); dra = { x: e.clientX, fra, id: e.pointerId }; skuff.hidden = false; slor.hidden = false; e.target.setPointerCapture(e.pointerId); flytt(e); };
+    const start = (e, D, fra) => { if (!paa) return; e.preventDefault(); dra = { x: e.clientX, fra, id: e.pointerId, D }; D.skuff.hidden = false; slor.hidden = false; e.target.setPointerCapture(e.pointerId); flytt(e); };
     const flytt = e => {
       if (!dra || e.pointerId !== dra.id) return;
       const dx = e.clientX - dra.x, vist = Math.max(0, Math.min(BREDDE, (dra.fra ? BREDDE : 0) + dx));
-      skuff.style.transform = "translateX(" + (vist - BREDDE) + "px)";
-      hand.style.transform = "translateX(" + vist + "px)";
+      dra.D.skuff.style.transform = "translateX(" + (vist - BREDDE) + "px)";
+      dra.D.hand.style.transform = "translateX(" + vist + "px)";
       dra.vist = vist;
     };
-    const slipp = e => { if (!dra || e.pointerId !== dra.id) return; apen = (dra.vist != null ? dra.vist : (dra.fra ? BREDDE : 0)) > BREDDE / 2; dra = null; tegn(); };
-    hand.addEventListener("pointerdown", e => start(e, apen));
-    skuff.addEventListener("pointerdown", e => start(e, true));
-    for (const el of [hand, skuff]) { el.addEventListener("pointermove", flytt); el.addEventListener("pointerup", slipp); el.addEventListener("pointercancel", slipp); }
+    const slipp = e => {
+      if (!dra || e.pointerId !== dra.id) return;
+      const ap = (dra.vist != null ? dra.vist : (dra.fra ? BREDDE : 0)) > BREDDE / 2;
+      // bare én skuff ute om gangen
+      for (const D of ALLE) D.apen = D === dra.D ? ap : (ap ? false : D.apen);
+      apen = S1.apen; dra = null; tegn();
+    };
+    for (const D of ALLE) {
+      D.hand.addEventListener("pointerdown", e => start(e, D, D.apen));
+      D.skuff.addEventListener("pointerdown", e => start(e, D, true));
+      for (const el of [D.hand, D.skuff]) { el.addEventListener("pointermove", flytt); el.addEventListener("pointerup", slipp); el.addEventListener("pointercancel", slipp); }
+    }
     // trykk utenfor skuffen lukker den (trykk på skuffknappen håndteres av knappen selv: den slår skuffene av)
-    document.addEventListener("pointerdown", e => { if (apen && !dra && !skuff.contains(e.target) && !hand.contains(e.target) && !knapp.contains(e.target)) { apen = false; tegn(); } }, true);
+    document.addEventListener("pointerdown", e => { const D = ALLE.find(x => x.apen); if (D && !dra && !D.skuff.contains(e.target) && !D.hand.contains(e.target) && !knapp.contains(e.target)) { S1.apen = S2.apen = apen = false; tegn(); } }, true);
     tegn();
     document.getElementById("topp").appendChild(knapp);
   })();
