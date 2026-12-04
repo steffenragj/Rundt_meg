@@ -873,6 +873,16 @@
   .glKnapp { display: inline-block; padding: 7px 12px; border: 0; background: #1a73e8; color: #fff !important; font: inherit; font-size: 14px; font-weight: 600; text-decoration: none; cursor: pointer; }
   .glKilde { margin: 10px 0 0; font-size: 12px; color: #5f6368; }
   .glKilde a { color: #1a73e8; }
+  #wikiSok { position: fixed; inset: 0; z-index: 62; display: grid; place-items: start center; padding-top: 12vh; background: rgba(255, 255, 255, .65); }
+  #wikiSok[hidden] { display: none; }
+  body.mork #wikiSok { background: rgba(32, 33, 36, .65); }
+  .wsKort { width: min(380px, 90vw); max-height: 76vh; overflow-y: auto; }
+  .wsFelt { width: 100%; box-sizing: border-box; height: 34px; padding: 0 10px; margin: 0 0 6px; border: 1px solid #c4c7c5; font: inherit; font-size: 15px; background: #fff; color: inherit; }
+  body.mork .wsFelt { background: #303134; border-color: #5f6368; }
+  .wsTreff button { align-items: center; justify-content: flex-start; }
+  .wsTreff img, .wsTreff .wsTom { width: 36px; height: 36px; flex: none; object-fit: cover; background: #f1f3f4; }
+  .wsTekst { display: flex; flex-direction: column; min-width: 0; }
+  .wsTekst small { color: #5f6368; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -5214,6 +5224,39 @@
     b.innerHTML = guideFsHtml(paa); b.title = paa ? "Vis kartet igjen" : "Guiden i fullskjerm"; b.setAttribute("aria-label", b.title);
     if (!paa) setTimeout(() => { try { kart.resize(); } catch (err) {} const p = minPos || senter; if (p && guide) tegnBoks(p, true, guideR); }, 50);
   });
+  // ---- Wikipedia-søk (norsk): ikon 2 i skuffen åpner et kort midt på skjermen med søkefelt; treffene kommer mens du skriver,
+  // og et treff åpnes i appens Wikipedia-leser. Trykk utenfor kortet lukker det. ----
+  const wikiSokEl = document.createElement("div"); wikiSokEl.id = "wikiSok"; wikiSokEl.hidden = true; document.body.appendChild(wikiSokEl);
+  wikiSokEl.innerHTML = '<div class="gvKort wsKort" role="dialog" aria-label="Søk i Wikipedia"><p class="gvTit">Wikipedia</p><input type="search" class="wsFelt" placeholder="Søk i norsk Wikipedia" autocomplete="off"><div class="wsTreff"></div></div>';
+  const wsFelt = wikiSokEl.querySelector(".wsFelt"), wsTreff = wikiSokEl.querySelector(".wsTreff");
+  let wsTur = 0, wsTimer = null;
+  window.apneWikiSok = () => { wikiSokEl.hidden = false; wsFelt.focus(); wsFelt.select(); };
+  wikiSokEl.addEventListener("click", e => {
+    const b = e.target.closest("[data-ws]");
+    if (b) { wikiSokEl.hidden = true; leserApne("https://no.wikipedia.org/wiki/" + encodeURIComponent(b.dataset.ws.replace(/ /g, "_")), true); return; }
+    if (!e.target.closest(".gvKort")) wikiSokEl.hidden = true;
+  });
+  wsFelt.addEventListener("keydown", e => { if (e.key === "Escape") wikiSokEl.hidden = true; if (e.key === "Enter") { e.preventDefault(); const f = wsTreff.querySelector("[data-ws]"); if (f) f.click(); } });
+  wsFelt.addEventListener("input", () => {
+    clearTimeout(wsTimer);
+    const q = wsFelt.value.trim(), tur = ++wsTur;
+    if (!q) { wsTreff.replaceChildren(); return; }
+    wsTimer = setTimeout(async () => {
+      let sider = null;
+      try {
+        const d = await (await hentMedTid("https://no.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&generator=prefixsearch&gpslimit=8&prop=description%7Cpageimages&piprop=thumbnail&pithumbsize=80&gpssearch=" + encodeURIComponent(q), {}, 8000)).json();
+        sider = ((d.query && d.query.pages) || []).sort((a, b) => (a.index || 0) - (b.index || 0));
+        // ingen treff på begynnelsen av titler: vanlig fritekstsøk
+        if (!sider.length) {
+          const d2 = await (await hentMedTid("https://no.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&list=search&srlimit=8&srprop=&srsearch=" + encodeURIComponent(q), {}, 8000)).json();
+          sider = ((d2.query && d2.query.search) || []).map(x => ({ title: x.title }));
+        }
+      } catch (e) {}
+      if (tur !== wsTur) return;
+      wsTreff.innerHTML = sider === null ? '<p class="gvTom">Fikk ikke søkt i Wikipedia nå.</p>' : !sider.length ? '<p class="gvTom">Ingen treff.</p>' :
+        sider.map(x => '<button type="button" data-ws="' + esc(x.title) + '">' + (x.thumbnail ? '<img src="' + esc(x.thumbnail.source) + '" alt="">' : '<span class="wsTom"></span>') + '<span class="wsTekst"><b>' + esc(x.title) + "</b>" + (x.description ? "<small>" + esc(x.description) + "</small>" : "") + "</span></button>").join("");
+    }, 250);
+  });
   // Bare én verktøyfunksjon om gangen (huskeliste, linjal).
   // Unntak som kan kombineres med alt: fotspor, fullskjerm, mørk modus (og visningsmodus, som er et kartvalg).
   function slaaAvAndre(unntatt) {
@@ -7187,7 +7230,7 @@
   })();
   // ===== MOBIL: skuffer. Knappen til høyre for «bytt fane» slår skuffene av/på (grå = av, fanefarge = på; alltid av ved oppstart).
   // På: et håndtak vises der det finnes en skuff; sveip det inn for å dra skuffen fram. Lukkes ved å sveipe tilbake eller trykke utenfor.
-  // Skuff 1: venstre kant, én kolonne med tre ikoner (1 = reiseguide, 2–3 mock-up), ikke høyere enn ikonene trenger. Bare på berøringsskjerm. =====
+  // Skuff 1: venstre kant, én kolonne med tre ikoner (1 = reiseguide, 2 = Wikipedia-søk, 3 mock-up), ikke høyere enn ikonene trenger. Bare på berøringsskjerm. =====
   (function () {
     const mobil = (navigator.maxTouchPoints > 0 && matchMedia("(pointer: coarse)").matches) || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
     // testsiden (github.io) viser skuffene også på PC, så de kan prøves med mus
@@ -7200,9 +7243,12 @@
     const knapp = document.createElement("button"); knapp.type = "button"; knapp.id = "skuffKnapp"; knapp.className = "pilKnapp"; knapp.title = "Skuffer"; knapp.setAttribute("aria-label", "Skuffer");
     window.skuffEl = knapp; // plasseres ved siden av «bytt fane» av koden som flytter knappene inn i kortet
     const skuff = document.createElement("div"); skuff.id = "skuff1"; skuff.className = "skuff"; skuff.hidden = true;
-    // 1: reiseguide (Wikivoyage); 2 og 3: mock-up foreløpig
-    skuff.innerHTML = '<button type="button" class="skuffIk skuffGuide" data-skuff="guide" title="Reiseguide (Wikivoyage)" aria-label="Reiseguide (Wikivoyage)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 16l2 -6l6 -2l-2 6l-6 2"/><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/></svg></button><span class="skuffIk">2</span><span class="skuffIk">3</span>';
-    skuff.addEventListener("click", e => { if (e.target.closest('[data-skuff="guide"]')) { apen = false; tegn(); if (window.apneGuideValg) window.apneGuideValg(); } });
+    // 1: reiseguide (Wikivoyage); 2: Wikipedia-søk; 3: mock-up foreløpig
+    skuff.innerHTML = '<button type="button" class="skuffIk skuffGuide" data-skuff="guide" title="Reiseguide (Wikivoyage)" aria-label="Reiseguide (Wikivoyage)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 16l2 -6l6 -2l-2 6l-6 2"/><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/></svg></button><button type="button" class="skuffIk skuffGuide" data-skuff="wiki" title="Søk i Wikipedia" aria-label="Søk i Wikipedia"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19a9 9 0 0 1 9 0a9 9 0 0 1 9 0"/><path d="M3 6a9 9 0 0 1 9 0a9 9 0 0 1 9 0"/><path d="M3 6l0 13"/><path d="M12 6l0 13"/><path d="M21 6l0 13"/></svg></button><span class="skuffIk">3</span>';
+    skuff.addEventListener("click", e => {
+      if (e.target.closest('[data-skuff="guide"]')) { apen = false; tegn(); if (window.apneGuideValg) window.apneGuideValg(); }
+      else if (e.target.closest('[data-skuff="wiki"]')) { apen = false; tegn(); if (window.apneWikiSok) window.apneWikiSok(); }
+    });
     const hand = document.createElement("div"); hand.id = "skuffHand1"; hand.className = "skuffHand"; hand.setAttribute("aria-label", "Dra fram skuffen");
     // når en skuff er ute, tones alt annet på flaten ut (et lyst slør over alt, unntatt skuffen og håndtaket)
     const slor = document.createElement("div"); slor.className = "skuffSlor"; slor.hidden = true;
