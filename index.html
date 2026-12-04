@@ -1183,7 +1183,7 @@
     // ekstra innhold fra de samme vektorkartene, ulikt per visningsmodus (Standard viser ingenting av dette)
     turX: ["x-terreng", "x-ur", "x-taubane", "x-taubane-prikk", "x-elvnavn", "x-vannnavn", "x-vannnavn-linje", "x-parknavn-tur", "x-topp", "x-topp-trekant"],
     byX: ["x-husnr", "x-parknavn-by", "x-sted-by"],
-    detX: ["x-d-arealbruk", "x-d-markdekke", "x-d-sykkel", "x-d-trapp", "x-d-traktorvei", "x-d-grense", "x-d-poi-prikk", "x-d-poi", "x-d-byggnavn", "x-d-sted"],
+    detX: ["x-d-arealbruk", "x-d-markdekke", "x-d-trapp", "x-d-traktorvei", "x-d-grense", "x-d-poi-prikk", "x-d-poi", "x-d-byggnavn", "x-d-sted"],
     trX: ["x-flyplass", "x-rullebane", "x-tunnel", "x-ferje", "x-bane-kant", "x-bane", "x-taubane-tr", "x-taubane-prikk-tr", "x-flynavn", "x-sted-tr"]
   };
 
@@ -1337,7 +1337,7 @@
   let boks = null;
   const MODUS = {
     standard: { lag: {}, farge: {}, k: 1, sti: 1.5, byggLinje: "#d0d0d0", veiKant: "#d4d4d4", hoydeBredde: 1, navnStr: 12 },
-    // Detaljert: som Standard, pluss alle kartdetaljer som ingen annen modus viser (arealbruk, markdekke, sykkelveier, trapper,
+    // Detaljert: som Standard, pluss alle kartdetaljer som ingen annen modus viser (arealbruk, markdekke, trapper,
     // traktorveier, grenser, alle steder fra kartet med navn, navn på bygg og alle småsteder)
     detaljert: { lag: { detX: true }, farge: {}, k: 1, sti: 1.5, byggLinje: "#c4c4c4", veiKant: "#d4d4d4", hoydeBredde: 1, navnStr: 12 },
     tur: { lag: { turX: true }, farge: { bakgrunn: "#f4f1e8", vann: "#a8d4f5", gront: "#cfe8c0", bygg: "#ebe8e2", vei: "#ffffff", sti: "#a0522d", tekst: "#6b5b45", hoyde: "#b08458" }, k: 0.9, sti: 2.6, byggLinje: "#dcd8d0", veiKant: "#cfc9bd", hoydeBredde: 1.5, navnStr: 12 },
@@ -1392,8 +1392,7 @@
         { id: "x-taubane-prikk", type: "line", source: "openmaptiles", "source-layer": "transportation", filter: ["==", ["get", "class"], "aerialway"], layout: { visibility: vis("turX") }, paint: { "line-color": "#795548", "line-width": 7, "line-dasharray": [0.3, 6] } },
         { id: "x-taubane-tr", type: "line", source: "openmaptiles", "source-layer": "transportation", filter: ["==", ["get", "class"], "aerialway"], layout: { visibility: vis("trX") }, paint: { "line-color": "#795548", "line-width": 2.5 } },
         { id: "x-taubane-prikk-tr", type: "line", source: "openmaptiles", "source-layer": "transportation", filter: ["==", ["get", "class"], "aerialway"], layout: { visibility: vis("trX") }, paint: { "line-color": "#795548", "line-width": 7, "line-dasharray": [0.3, 6] } },
-        // Detaljert: sykkelveier, trapper, traktorveier og administrative grenser
-        { id: "x-d-sykkel", type: "line", source: "openmaptiles", "source-layer": "transportation", minzoom: 13, filter: ["any", ["==", ["get", "subclass"], "cycleway"], ["==", ["get", "class"], "cycleway"]], layout: { visibility: vis("detX"), "line-cap": "round" }, paint: { "line-color": "#4a8fe0", "line-width": 1.4, "line-dasharray": [2, 1.5] } },
+        // Detaljert: trapper, traktorveier og administrative grenser
         { id: "x-d-trapp", type: "line", source: "openmaptiles", "source-layer": "transportation", minzoom: 15, filter: ["==", ["get", "subclass"], "steps"], layout: { visibility: vis("detX") }, paint: { "line-color": "#8a6d55", "line-width": 3, "line-dasharray": [0.4, 0.4] } },
         { id: "x-d-traktorvei", type: "line", source: "openmaptiles", "source-layer": "transportation", minzoom: 12, filter: ["==", ["get", "class"], "track"], layout: { visibility: vis("detX") }, paint: { "line-color": "#a07850", "line-width": 1.2, "line-dasharray": [3, 2] } },
         { id: "x-d-grense", type: "line", source: "openmaptiles", "source-layer": "boundary", filter: ["<=", ["get", "admin_level"], 8], layout: { visibility: vis("detX") }, paint: { "line-color": "#9b7fb6", "line-width": 1.2, "line-dasharray": [4, 2, 1, 2], "line-opacity": 0.8 } },
