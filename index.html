@@ -6324,7 +6324,9 @@
   document.addEventListener("click", e => {
     if (!e.target.closest(".stiTelling")) return;
     e.stopPropagation();
-    stiMal = stiMal === "antall" ? "lengde" : stiMal === "lengde" ? "kcal" : "antall";
+    // hotspots: neste etter den rangeringen skannen som vises ble gjort med
+    const fra = (e.target.closest("#hotFlate") && hotInfo && hotInfo.mal) || stiMal;
+    stiMal = fra === "antall" ? "lengde" : fra === "lengde" ? "kcal" : "antall";
     try { localStorage.setItem("rundt-meg-sti-mal", stiMal); } catch (err) {}
     if (e.target.closest("#hotFlate")) { if (!iFart()) hotSkann(); }
     else if (ipOmrang) ipOmrang(); else ipTegnListe();
@@ -6406,7 +6408,7 @@
       const pkt = hotModus === "stier" ? null : inne.map(q => ({ name: q.p.name, type: q.p.type, lat: q.p.lat, lon: q.p.lon, tags: q.p.tags || null, poly: q.p.poly }));
       return { lat, lon, n: v.n, s: grupper ? stiSum(grupper, stiInfo) : null, mest, sone, pkt, grupper, hvor: m < 30 * SKALA ? "her du står" : avstTekst(m) + " " + ret };
     });
-    hotInfo = { t: Date.now(), lat: fra.lat, lon: fra.lon, radius: SOK_RADIUS, r: R };
+    hotInfo = { t: Date.now(), lat: fra.lat, lon: fra.lon, radius: SOK_RADIUS, r: R, mal: hotModus === "stier" ? stiMal : undefined };
     hotLagre();
     hotVisListe();
   }
@@ -6444,7 +6446,7 @@
     const unna = avstand(her, hotInfo), dag = new Date().toDateString() === d.toDateString() ? "kl. " + kl : d.getDate() + "." + (d.getMonth() + 1) + " kl. " + kl;
     // hode som «På kartet»: tittel med antall, detaljene på én liten linje under
     const hNavn = hotModus === "adresser" ? "Adresse-hotspots" : hotModus === "stier" ? "Sti-hotspots" : hotModus === "lokalhistorie" ? "Kultur-hotspots" : hotModus === "transport" ? "Transport-hotspots" : "Hotspots";
-    st.innerHTML = '<span class="hTekst"><span class="hTitRad"><span class="hTit">' + esc(hNavn) + " (" + hotListe.length + ")</span>" + knapp + '</span><small>' + esc("innen " + avstTekst(hotInfo.radius) + " · ") + (hotModus === "stier" ? '<span class="stiTelling" role="button" title="Bytt mellom flest stier, lengst sti og flest kalorier">' + STI_MAL[stiMal] + " ▾</span>" : esc("flest" + ordN)) + "</small><small>" + esc("skannet " + dag + (unna >= 30 ? ", " + avstTekst(unna) + " herfra" : "")) + "</small></span>";
+    st.innerHTML = '<span class="hTekst"><span class="hTitRad"><span class="hTit">' + esc(hNavn) + " (" + hotListe.length + ")</span>" + knapp + '</span><small>' + esc("innen " + avstTekst(hotInfo.radius) + " · ") + (hotModus === "stier" ? '<span class="stiTelling" role="button" title="Bytt mellom flest stier, lengst sti og flest kalorier">' + STI_MAL[hotInfo.mal || stiMal] + " ▾</span>" : esc("flest" + ordN)) + "</small><small>" + esc("skannet " + dag + (unna >= 30 ? ", " + avstTekst(unna) + " herfra" : "")) + "</small></span>";
     if (!hotListe.length) { rad.replaceChildren(); hotSteder = []; return; }
     hotSteder = hotListe.map((h, i) => ({ id: "hot:" + i, name: "hotspot " + (i + 1), type: "hotspot", lat: h.lat, lon: h.lon }));
     rad.innerHTML = hotListe.map((h, i) => '<li data-i="' + i + '" data-id="hot:' + i + '"' + (i === hotValgt ? ' class="valgt"' : "") + '><span class="nr" style="color:' + hotNrFarge() + '">' + (i + 1) + '</span><span class="ipTekst"><span><b>' + antTekst(h) + '</b><span class="hotHvor"><span class="hotPrikk">·</span>' + esc(h.hvor) + '</span>' + huskStjerne({ id: "h:" + hotModus + ":" + h.lat.toFixed(4) + "," + h.lon.toFixed(4), art: "hotspot", navn: "Hotspot · " + antTekst(h), info: (h.mest.length ? "mest " + h.mest.join(" og ") + " · " : "") + h.hvor, lat: h.lat, lon: h.lon, hot: { modus: hotModus, n: h.n, mest: h.mest, ord: antTekst(h), sone: h.sone, nr: i + 1 } }) + '</span>' + (h.mest.length ? '<span class="ipPos">' + (hotModus === "steder" || hotModus === "lokalhistorie" ? "Mest " : hotModus === "stier" ? "Mest langs " : "Mest i ") + h.mest.map(esc).join(" og ") + '</span>' : "") + '</span><span class="hotRute" role="button" tabindex="0" title="Vis veibeskrivelse" aria-label="Vis veibeskrivelse">' + ruteKnapp.innerHTML + "</span></li>").join("");
