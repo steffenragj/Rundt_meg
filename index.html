@@ -1337,8 +1337,8 @@
   let SOK_RADIUS = 500;
   let SKALA = 1;
   const TETT_MIN = 100, MAKS_DOBLINGER = 12;
-  // søkeradius: minst 250 m, høyst 10 km; kartrammen er alltid 1/5 (50 m – 2 km)
-  const SOK_MIN = 250, SOK_MAKS = 10000;  // maks 10 km der kartrutene finnes; 2 km med OpenStreetMap-API-et (OSM_MAKS)
+  // søkeradius: minst 150 m, høyst 10 km; kartrammen er alltid 1/5 (50 m – 2 km)
+  const SOK_MIN = 150, SOK_MAKS = 10000;  // maks 10 km der kartrutene finnes; 2 km med OpenStreetMap-API-et (OSM_MAKS)
   const OSM_MAKS = 2000;
   function avstTekst(m) { if (m >= 100000) return Math.round(m / 1000).toLocaleString(EN ? "en" : "nb").replace(/\u00a0/g, " ") + " km"; return m >= 1000 ? String(+(m / 1000).toFixed(1)).replace(".", EN ? "." : ",") + " km" : Math.round(m) + " m"; }
   const FALLBACK = { lat: 60.392, lon: 5.325 };
@@ -5050,18 +5050,14 @@
     }
     return [...m.values()].sort((a, b) => a - b);
   }
-  function tellSteder(lat, lon, steder, radius) {
-    const sett = new Set();
-    for (const s of steder) {
-      if (s.type === "adresse" || s.type === "sti" || avstand({ lat, lon }, s) > radius) continue;
-      sett.add((s.name || s.type) + s.lat.toFixed(5) + s.lon.toFixed(5));
-    }
-    return sett.size;
-  }
-  // steder innenfor kartrammen (kvadratet) ved søkeradius R – samme ramme som settSkala gir
-  function tellPaaKart(lat, lon, steder, R) {
-    const h = Math.max(R / 5, RAMME_M[rammeTrinn]);
-    return tellSteder(lat, lon, steder.filter(s => !tilKant({ lat, lon }, s, h).outside), Math.max(R, h * 1.5));
+  // teller det lista faktisk viser i Steder-fanen ved søkeradius R: samme sammenslåing og samme kartramme.
+  // N = totalt, K = på kartet
+  function tellVist(lat, lon, steder, R) {
+    const forR = SOK_RADIUS, forHalv = halv, h = Math.max(R / 5, RAMME_M[rammeTrinn]);
+    let vist;
+    try { halv = { x: h, y: h }; SOK_RADIUS = Math.max(R, h); vist = samleSteder({ lat, lon }, steder, false).filter(s => iFane(s, "steder")); }
+    finally { SOK_RADIUS = forR; halv = forHalv; }
+    return { R, N: vist.length, K: vist.filter(s => !s.outside).length };
   }
   function settSkala(sk) {
     sk = Math.min(Math.max(sk, SOK_MIN / 500), SOK_MAKS / 500);
@@ -5104,7 +5100,7 @@
   // ingen: minste trinn). Adresser og stier telles ikke. Kartrammen er en femtedel av søkeradiusen.
   const RAD_TRINN = [250, 500, 1000, 2000, 4000, 8000, 10000], KART_MIN = 20, KART_MAKS = 40, UTE_MIN = 80, UTE_MAKS = 100;
   // finere trinn å velge mellom (hentingen går fortsatt i RAD_TRINN)
-  const RAD_VALG = [250, 300, 350, 400, 500, 650, 800, 1000, 1300, 1600, 2000, 2500, 3200, 4000, 5000, 6500, 8000, 10000];
+  const RAD_VALG = [150, 200, 250, 300, 350, 400, 500, 650, 800, 1000, 1300, 1600, 2000, 2500, 3200, 4000, 5000, 6500, 8000, 10000];
   const avvik = (n, min, maks) => Math.max(0, min - n, n - maks);
   const velgRadius = telling => {
     let best = null, minst = Infinity;
@@ -5161,12 +5157,12 @@
         best = st; rH = R;
         // vis det som er hentet så langt mens appen henter videre utover
         if (delVis) { try { delVis(best); } catch (e) {} }
-        const K = tellPaaKart(lat, lon, best, R); if (K > KART_MAKS || tellSteder(lat, lon, best, R) - K > UTE_MAKS) break;
+        const t = tellVist(lat, lon, best, R); if (t.K > KART_MAKS || t.N - t.K > UTE_MAKS) break;
       }
       // velg trinnet nærmest intervallene (alle trinn opp til rH er dekket av dataene)
-      for (const R of RAD_VALG) if (R <= rH) telling.push({ R, N: tellSteder(lat, lon, best, R), K: tellPaaKart(lat, lon, best, R) });
+      for (const R of RAD_VALG) if (R <= rH) telling.push(tellVist(lat, lon, best, R));
       valgt = velgRadius(telling);
-      if (aktuell()) { radSist = { r: valgt, N: tellSteder(lat, lon, best, valgt), K: tellPaaKart(lat, lon, best, valgt), telling, feil: feilR }; radVis(); }
+      if (aktuell()) { const v = tellVist(lat, lon, best, valgt); radSist = { r: valgt, N: v.N, K: v.K, telling, feil: feilR }; radVis(); }
     }
     hurtig = { pos: { lat, lon }, steder: best, skala: valgt / 500, fullSkala: rH / 500, beriket: false };
     sisteFull = { lat, lon, meter: rH, alle: best };
