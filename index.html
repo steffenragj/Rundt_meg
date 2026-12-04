@@ -535,6 +535,15 @@
   .meter { flex: none; font-size: 11.5px; color: #5f6368; font-variant-numeric: tabular-nums; }
   #status { margin: 0; padding: 6px 12px 0; color: #525252; font-size: 12px; }
   #status:empty { display: none; }
+  /* interessepunkt som lastes: tre prikker (i fanen og midt på kartet) */
+  .ipPrikker { display: inline-flex; gap: 6px; padding: 6px 0; }
+  .ipPrikker i { width: 8px; height: 8px; border-radius: 50%; background: var(--faneFarge, #1a73e8); opacity: .25; animation: ipPrikk 1.2s infinite; }
+  .ipPrikker i:nth-child(2) { animation-delay: .2s; }
+  .ipPrikker i:nth-child(3) { animation-delay: .4s; }
+  @keyframes ipPrikk { 0%, 60%, 100% { opacity: .25; } 30% { opacity: 1; } }
+  #kartPrikker { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 5; padding: 6px 14px; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.25); pointer-events: none; }
+  #kartPrikker[hidden] { display: none; }
+  body.mork #kartPrikker { background: #303134; }
   /* statusteksten (f.eks. feilmeldinger) står i et kort som «På kartet», ikke løst under menyen */
   #kort > #status { margin: 4px 10px 0; padding: 10px 8px !important; border: 1px solid #dadce0; background: #fff; color: #3c4043; font-size: 13px; }
   body.mork #kort > #status { background: transparent; border-color: #3c4043; color: #bdc1c6; }
@@ -3144,7 +3153,7 @@
     if (ny === "huske") forFane = fane;
     fane = ny;
     // en åpen interessepunkt-detalj hører til fanen den ble åpnet fra: lukkes ved fanebytte
-    if (ipDet) { ipDet = null; document.getElementById("ekkoRad").hidden = false; document.getElementById("ekkoFlate").classList.remove("ipDetalj"); liste.replaceChildren(); felter.length = 0; }
+    if (ipDet) { ipDet = null; kartPrikker(false); document.getElementById("ekkoRad").hidden = false; document.getElementById("ekkoFlate").classList.remove("ipDetalj"); liste.replaceChildren(); felter.length = 0; }
     setTimeout(() => { oppdaterMegKnapp(); oppdaterSteder(); }, 0);
     const hk = document.getElementById("huskKnapp"); hk.classList.toggle("paa", fane === "huske"); document.body.classList.toggle("huskPaa", fane === "huske"); hk.setAttribute("aria-pressed", String(fane === "huske"));
     if (fane !== "huske") { huskFjernMarkor(); huskKartTom(); if (turVist) turTegn(null); if (huskApen) { huskApen = null; infoBoks.remove(); fjernUtsnitt(); ruteApen = false; gaModus = false; } }
@@ -5588,6 +5597,7 @@
   }
   function settInteressepunkter(paa) {
     if (IP_AV && paa) return;
+    if (!paa) kartPrikker(false);
     if (paa) slaaAvAndre("ip");
     setTimeout(() => { oppdaterMegKnapp(); oppdaterSteder(); }, 0);
     ipPaa = paa;
@@ -5600,7 +5610,7 @@
     // skannen fortsetter i bakgrunnen; knappen viser bare resultatet
     setTimeout(ipHistKart, 0);
     if (paa) { if (fane !== "huske") ipVisOmrade(); oppdaterFaner(); ipTegnListe(); ekkoKart(null, ipAlle()); ipSjekk(minPos || senter); return; }
-    ipValgt = null; ipDet = null; document.getElementById("ekkoRad").hidden = false;
+    ipValgt = null; ipDet = null; kartPrikker(false); document.getElementById("ekkoRad").hidden = false;
     oppdaterFaner();
     ekkoKart(null, []);
     settFri(false);
@@ -5615,7 +5625,7 @@
   try { localStorage.removeItem("rundt-meg-ip-historikk-v1"); localStorage.removeItem("rundt-meg-interessepunkter-v2"); localStorage.removeItem("rundt-meg-interessepunkter-v3"); localStorage.removeItem("rundt-meg-interessepunkter-v4"); localStorage.removeItem("rundt-meg-interessepunkter-v4-en"); localStorage.removeItem("rundt-meg-interessepunkter-v5"); localStorage.removeItem("rundt-meg-interessepunkter-v5-en"); } catch (e) {}
   const ipVist = () => ipValgt ? ipValgt.res : ipRes, ipVistFra = () => ipValgt ? ipValgt.fra : ipFra, ipVistSkann = () => ipValgt || ipSkann;
   function ipVisValgt(sk) {
-    ipValgt = sk; ipDet = null;
+    ipValgt = sk; ipDet = null; kartPrikker(false);
     leseApen = null;
     oppdaterFaner(); ipTegnListe(); ekkoKart(null, ipAlle());
   }
@@ -5749,7 +5759,7 @@
   }
   function leseHtml(nokkel) {
     const x = leseCache.get(nokkel);
-    if (!x) return '<p class="tom"></p>';
+    if (!x) return PRIKKER;
     if (x.feil) return '<p class="tom">Fikk ikke hentet leselisten nå. Trykk på raden igjen for å prøve på nytt.</p>';
     if (!x.liste.length) return '<p class="tom">Ingen Wikipedia-artikler innen 300 m.</p>';
     const vis = leseAlle.has(nokkel) ? x.liste : x.liste.slice(0, 3);
@@ -6149,8 +6159,15 @@
     const m = avstand(fra, v), ret = ["nord", "nordøst", "øst", "sørøst", "sør", "sørvest", "vest", "nordvest"][Math.round(retningMellom(fra, v) / 45) % 8];
     return (navn ? navn + " · " : "") + avstTekst(Math.round(m / 10) * 10) + " " + ret;
   }
+  const PRIKKER = '<span class="ipPrikker" aria-label="Laster"><i></i><i></i><i></i></span>';
+  function kartPrikker(vis) {
+    let el = document.getElementById("kartPrikker");
+    if (!el) { const h = document.getElementById("hoyre"); if (!h) return; el = document.createElement("div"); el.id = "kartPrikker"; el.innerHTML = PRIKKER; h.appendChild(el); }
+    el.hidden = !vis;
+  }
   function ipDetaljTegn() {
-    const det = ipDet; if (!det || !ipPaa) return;
+    const det = ipDet; if (!det || !ipPaa) { kartPrikker(false); return; }
+    kartPrikker(!det.steder && !det.feil);
     const st = document.getElementById("ekkoStatus"), rad = document.getElementById("ekkoRad"), v = det.v, k = IP_KAT[v.f] || IP_KAT.steder;
     rad.hidden = true; document.getElementById("ekkoFlate").classList.add("ipDetalj");
     const nk = leseNokkel(v), lc = leseCache.get(nk);
@@ -6171,7 +6188,8 @@
     }
     const h2 = document.createElement("h2");
     if (!items) {
-      h2.textContent = det.feil ? "Fikk ikke hentet stedene nå." : ""; seksjon.appendChild(h2);
+      if (det.feil) { h2.textContent = "Fikk ikke hentet stedene nå."; seksjon.appendChild(h2); }
+      else seksjon.insertAdjacentHTML("beforeend", PRIKKER);
       if (det.feil) { const b = document.createElement("button"); b.type = "button"; b.className = "leseLast"; b.textContent = "Prøv igjen"; b.addEventListener("click", () => ipApneDetalj(det.v, det.org)); seksjon.appendChild(b); }
       liste.appendChild(seksjon); return;
     }
@@ -6185,7 +6203,7 @@
     if (valgt) merkValgt();
   }
   function ipLukkDetalj() {
-    ipDet = null;
+    ipDet = null; kartPrikker(false);
     ekkoKart(null, ipAlle());
     liste.replaceChildren(); felter.length = 0; liste.style.display = ipPaa && fane !== "huske" ? "none" : "";
     document.getElementById("ekkoRad").hidden = false;
