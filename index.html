@@ -1231,7 +1231,8 @@
   let meg3dGeo = null; // Float32Array: x, y, z (meter rundt meg) + r, g, b per hjørne
   function megHus3D() {
     if (!minPos || !treD) return null;
-    const side = Math.max(3, (typeof boksRadius === "number" ? boksRadius : HALF) * 0.035);
+    // huset bygges i størrelse 1 (bredde); den virkelige størrelsen settes i render ut fra zoomen, så huset er like stort på skjermen som det flate ikonet
+    const side = 1;
     const b2 = side / 2, l2 = side * 0.6, kropp = side * 0.7, topp = kropp + side * 0.55, over = side * 0.08;
     const r = (retning || 0) * Math.PI / 180, cr = Math.cos(r), sr = Math.sin(r);
     // (u = sideveis, v = framover) → (øst, nord)
@@ -1241,17 +1242,19 @@
     const tri = (a, b, c, farge) => {
       const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
       let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl;
-      const k = 0.55 + 0.45 * Math.abs(nx * lys[0] + ny * lys[1] + nz * lys[2]);
+      // fargene er de samme som på ikonet; lyset gir bare en svak forskjell mellom flater som vender ulikt
+      const k = 0.85 + 0.15 * Math.abs(nx * lys[0] + ny * lys[1] + nz * lys[2]);
       for (const q of [a, b, c]) ut.push(q[0], q[1], q[2], farge[0] * k, farge[1] * k, farge[2] * k);
     };
     const kv = (a, b, c, d, f) => { tri(a, b, c, f); tri(a, c, d, f); };
-    const VEGG = [0, 1, 0.02], TAK = [0, 0.62, 0.01];
+    // samme farger som jeg-ikonet (slank kloss): lys grønn front og bakvegg, mørkere sidevegger, grønt tak
+    const FRONT = [0, 1, 0.02], SIDE = [0, 0.66, 0.01], TAK = [0, 0.82, 0.016];
     const A = P(-b2, -l2, 0), B = P(b2, -l2, 0), C = P(b2, l2, 0), D = P(-b2, l2, 0);
     const A1 = P(-b2, -l2, kropp), B1 = P(b2, -l2, kropp), C1 = P(b2, l2, kropp), D1 = P(-b2, l2, kropp);
-    kv(A, B, B1, A1, VEGG); kv(B, C, C1, B1, VEGG); kv(C, D, D1, C1, VEGG); kv(D, A, A1, D1, VEGG);
+    kv(A, B, B1, A1, FRONT); kv(B, C, C1, B1, SIDE); kv(C, D, D1, C1, FRONT); kv(D, A, A1, D1, SIDE);
     // gavlene (trekanter foran og bak)
     const Mf = P(0, l2, topp), Mb = P(0, -l2, topp);
-    tri(D1, C1, Mf, VEGG); tri(B1, A1, Mb, VEGG);
+    tri(D1, C1, Mf, FRONT); tri(B1, A1, Mb, FRONT);
     // takflatene med litt utstikk
     const Ta = P(-b2 - over, -l2 - over, kropp - over * 0.8), Td = P(-b2 - over, l2 + over, kropp - over * 0.8);
     const Tb = P(b2 + over, -l2 - over, kropp - over * 0.8), Tc = P(b2 + over, l2 + over, kropp - over * 0.8);
@@ -1269,14 +1272,16 @@
       gl.attachShader(p, sh(gl.FRAGMENT_SHADER, "precision mediump float; varying vec3 v_farge; void main() { gl_FragColor = vec4(v_farge, 1.0); }"));
       gl.linkProgram(p);
       this.p = p; this.aPos = gl.getAttribLocation(p, "a_pos"); this.aFarge = gl.getAttribLocation(p, "a_farge"); this.uM = gl.getUniformLocation(p, "u_matrix");
-      this.buf = gl.createBuffer(); this.lastet = null;
+      this.buf = gl.createBuffer(); this.lastet = null; this.kart = map;
     },
     render(gl, args) {
       if (!meg3dGeo || !minPos) return;
       const hoved = args && args.defaultProjectionData ? args.defaultProjectionData.mainMatrix : args;
       if (!hoved) return;
       // modellen ligger i meter rundt min posisjon; flyttes og skaleres til kartets enheter i dobbel presisjon (ingen hopping)
-      const mc = maplibregl.MercatorCoordinate.fromLngLat([minPos.lon, minPos.lat], 0), sk = mc.meterInMercatorCoordinateUnits();
+      // bredden på huset: omtrent 26 skjermpunkter, uansett zoom
+      const mpp = 40075016.686 * Math.cos(minPos.lat * Math.PI / 180) / (512 * Math.pow(2, this.kart.getZoom()));
+      const mc = maplibregl.MercatorCoordinate.fromLngLat([minPos.lon, minPos.lat], 0), sk = mc.meterInMercatorCoordinateUnits() * 26 * mpp;
       const T = new Float64Array([sk, 0, 0, 0, 0, -sk, 0, 0, 0, 0, sk, 0, mc.x, mc.y, mc.z, 1]);
       const m = new Float32Array(mul4(hoved, T));
       gl.useProgram(this.p);
