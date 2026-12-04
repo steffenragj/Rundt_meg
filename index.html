@@ -1332,10 +1332,17 @@
       g.restore();
       return c;
     }
-    const sti = () => { g.beginPath(); g.moveTo(32, 14); { g.lineTo(46, 36); g.lineTo(46, 46); g.lineTo(18, 46); g.lineTo(18, 36); } g.closePath(); };
-    if (kant) { g.strokeStyle = "#ffffff"; g.lineWidth = 7; g.lineJoin = "round"; sti(); g.stroke(); }
-    g.fillStyle = FARGE; g.strokeStyle = FARGE; g.lineWidth = 2; g.lineJoin = "round";
-    sti(); g.fill(); g.stroke();
+    // huset som en liten 3D-kloss: front (full grønn), side og takflate i mørkere grønt, lys kant langs gavlen, skygge under
+    const omriss = () => { g.beginPath(); g.moveTo(28, 13); g.lineTo(37, 10); g.lineTo(50, 31); g.lineTo(50, 42); g.lineTo(41, 47); g.lineTo(15, 47); g.lineTo(15, 36); g.closePath(); };
+    g.save(); g.shadowColor = "rgba(0,0,0,.4)"; g.shadowBlur = 4; g.shadowOffsetX = 2; g.shadowOffsetY = 3;
+    if (kant) { g.strokeStyle = "#ffffff"; g.lineWidth = 6; g.lineJoin = "round"; omriss(); g.stroke(); }
+    else { g.fillStyle = "#00a803"; omriss(); g.fill(); }
+    g.restore();
+    const flate = (pts, farge) => { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (const q of pts.slice(1)) g.lineTo(q[0], q[1]); g.closePath(); g.fillStyle = farge; g.fill(); };
+    flate([[37, 10], [50, 31], [50, 42], [41, 47], [41, 36], [28, 13]], "#00a803");
+    flate([[28, 13], [41, 36], [41, 47], [15, 47], [15, 36]], FARGE);
+    flate([[28, 13], [37, 10], [50, 31], [41, 36]], "#00d204");
+    g.strokeStyle = "rgba(255,255,255,.7)"; g.lineWidth = 1.2; g.beginPath(); g.moveTo(15, 36); g.lineTo(28, 13); g.lineTo(41, 36); g.stroke();
     return c;
   }
   let valgt = null;
