@@ -751,9 +751,15 @@
   .pilKnapp:disabled { cursor: default; }
   #liste h2:has(> #menyKnapp) { gap: 4px !important; }
   #liste h2:has(> #menyKnapp) > .sekTekst, #liste h2:has(> #menyKnapp) > .hTekst { margin-left: 6px; }
-  #menyKnapp.iKort { order: -5 !important; } #byttKnapp.iKort { order: -3 !important; }
+  #menyKnapp.iKort { order: -5 !important; } #byttKnapp.iKort, #skuffKnapp.iKort { order: -3 !important; }
   /* uten kort (menylinjen øverst): samme rekkefølge og størrelse */
-  #topp#topp > #byttKnapp { order: 2 !important; }
+  #topp#topp > #byttKnapp, #topp#topp > #skuffKnapp { order: 2 !important; }
+  /* skuffer (bare mobil): skuffen ligger helt til venstre, én kolonne ikoner; håndtaket er en strek i fanefargen midt på kanten */
+  .skuff { position: fixed; z-index: 60; left: 0; top: 0; bottom: 0; width: calc(56px + env(safe-area-inset-left)); padding-left: env(safe-area-inset-left); box-sizing: border-box; background: #fff; border-right: 1px solid #dadce0; touch-action: none; }
+  .skuff[hidden], .skuffHand[hidden] { display: none; }
+  body.mork .skuff { background: #202124; border-right-color: #3c4043; }
+  .skuffHand { position: fixed; z-index: 60; left: env(safe-area-inset-left); top: 50%; width: 24px; height: 64px; margin-top: -32px; touch-action: none; cursor: grab; }
+  .skuffHand::before { content: ""; position: absolute; left: 0; top: 8px; width: 6px; height: 48px; background: var(--faneFyll, #f4511e); }
   #topp#topp > .pilKnapp { width: 30px !important; min-width: 30px !important; height: 30px !important; background: none; margin: 3px 0; }
   #topp#topp > .pilKnapp svg { width: 30px !important; height: 30px !important; }
   #topp#topp > #menyKnapp:not(.iKort) { order: 0 !important; }
@@ -6807,6 +6813,52 @@
     tegn();
     document.getElementById("topp").appendChild(bytt);
   })();
+  // ===== MOBIL: skuffer. Knappen til høyre for «bytt fane» slår skuffene av/på (grå = av, fanefarge = på).
+  // På: et håndtak vises der det finnes en skuff; sveip det inn for å dra skuffen fram. Lukkes ved å sveipe tilbake eller trykke utenfor.
+  // Skuff 1: venstre kant, én kolonne ikoner (tom foreløpig). Bare på berøringsskjerm. =====
+  (function () {
+    const mobil = (navigator.maxTouchPoints > 0 && matchMedia("(pointer: coarse)").matches) || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    if (!mobil) return;
+    const FYLL = { steder: "#f4511e", adresser: "#fbbc04", stier: "#2e7d32", transport: "#00897b", lokalhistorie: "#8d5a2b", historie: "#7b1fa2" };
+    const naa = () => { const b = document.querySelector("#faner button.paa"); return (b && b.dataset.fane) || "steder"; };
+    let paa = false;
+    try { paa = localStorage.getItem("rundt-meg-skuffer") === "1"; } catch (e) {}
+    const knapp = document.createElement("button"); knapp.type = "button"; knapp.id = "skuffKnapp"; knapp.className = "pilKnapp"; knapp.title = "Skuffer"; knapp.setAttribute("aria-label", "Skuffer");
+    window.skuffEl = knapp; // plasseres ved siden av «bytt fane» av koden som flytter knappene inn i kortet
+    const skuff = document.createElement("div"); skuff.id = "skuff1"; skuff.className = "skuff"; skuff.hidden = true;
+    const hand = document.createElement("div"); hand.id = "skuffHand1"; hand.className = "skuffHand"; hand.setAttribute("aria-label", "Dra fram skuffen");
+    document.body.append(skuff, hand);
+    const BREDDE = 56;
+    let apen = false;
+    const tegn = () => {
+      const f = paa ? (FYLL[naa()] || "#1a73e8") : "#9aa0a6";
+      knapp.innerHTML = '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" fill="' + f + '"/><rect x="7" y="9" width="16" height="12" fill="none" stroke="#fff" stroke-width="2.2"/><path d="M12 15h6" stroke="#fff" stroke-width="2.2" stroke-linecap="square"/></svg>';
+      knapp.setAttribute("aria-pressed", String(paa));
+      if (!paa) apen = false;
+      hand.hidden = !paa || apen;
+      skuff.hidden = !apen;
+      skuff.style.transform = "";
+    };
+    knapp.addEventListener("click", () => { paa = !paa; try { localStorage.setItem("rundt-meg-skuffer", paa ? "1" : "0"); } catch (e) {} tegn(); });
+    document.getElementById("faner").addEventListener("click", () => setTimeout(tegn, 0));
+    // dra: skuffen følger fingeren og står helt åpen eller helt lukket når du slipper
+    let dra = null;
+    const start = (e, fra) => { if (!paa) return; e.preventDefault(); dra = { x: e.clientX, fra, id: e.pointerId }; skuff.hidden = false; e.target.setPointerCapture(e.pointerId); flytt(e); };
+    const flytt = e => {
+      if (!dra || e.pointerId !== dra.id) return;
+      const dx = e.clientX - dra.x, vist = Math.max(0, Math.min(BREDDE, (dra.fra ? BREDDE : 0) + dx));
+      skuff.style.transform = "translateX(" + (vist - BREDDE) + "px)";
+      dra.vist = vist;
+    };
+    const slipp = e => { if (!dra || e.pointerId !== dra.id) return; apen = (dra.vist != null ? dra.vist : (dra.fra ? BREDDE : 0)) > BREDDE / 2; dra = null; tegn(); };
+    hand.addEventListener("pointerdown", e => start(e, false));
+    skuff.addEventListener("pointerdown", e => start(e, true));
+    for (const el of [hand, skuff]) { el.addEventListener("pointermove", flytt); el.addEventListener("pointerup", slipp); el.addEventListener("pointercancel", slipp); }
+    // trykk utenfor skuffen lukker den
+    document.addEventListener("pointerdown", e => { if (apen && !dra && !skuff.contains(e.target) && !hand.contains(e.target)) { apen = false; tegn(); } }, true);
+    tegn();
+    document.getElementById("topp").appendChild(knapp);
+  })();
   // ===== MOBIL: fullskjerm flyttes inn i kortet under menyen (øverst til høyre). Finnes ikke noe kort, står den i menylinjen. =====
   (function () {
     const fs = document.getElementById("fullskjerm"), topp = document.getElementById("topp"), meny = document.getElementById("menyKnapp");
@@ -6839,9 +6891,9 @@
       if (h2) {
         if (!meny.classList.contains("iKort")) meny.classList.add("iKort");
         // rekkefølge først i overskriften: meny, tilbake, bytt fane, søkefeltet
-        const tb = null, by = window.byttEl, sb = window.sokBarEl;
+        const tb = null, by = window.byttEl, sk = window.skuffEl, sb = window.sokBarEl;
         // fullskjerm helt til venstre i menylinjen
-        const onsket = [fs, meny, tb, by, sb].filter(Boolean);
+        const onsket = [fs, meny, tb, by, sk, sb].filter(Boolean);
         if (onsket.some((el, i) => h2.children[i] !== el)) h2.prepend(...onsket);
         onsket.forEach(el => { if (!el.classList.contains("iKort")) el.classList.add("iKort"); });
         // overskrifter uten egen struktur: resten av innholdet samles i én blokk under knappene
@@ -6858,7 +6910,8 @@
         if (meny.classList.contains("iKort")) meny.classList.remove("iKort"); if (meny.parentNode !== topp) topp.prepend(meny);
         const tb = null, by = window.byttEl;
         if (by && by.parentNode !== topp) { by.classList.remove("iKort"); (tb || meny).after(by); }
-        const sb = window.sokBarEl; if (sb && sb.parentNode !== topp) { sb.classList.remove("iKort"); (by || tb || meny).after(sb); }
+        const sk = window.skuffEl; if (sk && sk.parentNode !== topp) { sk.classList.remove("iKort"); (by || tb || meny).after(sk); }
+        const sb = window.sokBarEl; if (sb && sb.parentNode !== topp) { sb.classList.remove("iKort"); (sk || by || tb || meny).after(sb); }
 
       }
       // åpen meny følger menyikonet dit det flyttes (f.eks. når lista bygges på nytt etter fanebytte)
