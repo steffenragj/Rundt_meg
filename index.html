@@ -8424,7 +8424,7 @@
   // søkefeltet: firkantene vises mens kartdata (fliser, stil) lastes
   try {
     let kartLaster = false;
-    const kartVis = v => { if (v === kartLaster) return; kartLaster = v; const el = document.getElementById("sokBar"); if (v) el.appendChild(kartStripe); else kartStripe.remove(); };
+    const kartVis = v => { if (v === kartLaster) return; kartLaster = v; const el = document.getElementById("sokBar"); if (v) { if (el) el.appendChild(kartStripe); } else kartStripe.remove(); };
     kart.on("dataloading", () => kartVis(true));
     kart.on("idle", () => kartVis(false));
   } catch (e) {}
