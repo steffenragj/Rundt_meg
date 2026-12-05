@@ -794,8 +794,10 @@
   body.heltKart #kort .infoBoks.boble.lang { -webkit-mask-image: linear-gradient(#000 78%, transparent 98%); mask-image: linear-gradient(#000 78%, transparent 98%); }
   /* begge skuffhåndtakene står da på venstre kant: skuff 2 flyttes lenger ned */
   body.heltKart :is(#skuff2, #skuffHand2) { top: 78%; }
-  #skuff2 { position: fixed; left: var(--kartV, 50%); height: 56px; margin-top: -28px; padding-left: 0; width: 56px; }
-  #skuffHand2 { position: fixed; left: var(--kartV, 50%); }
+  /* skuff 2 står på kartets venstre kant: kartet (#hoyre) er fast plassert på høyre halvdel, så kanten er alltid 50 % (0 i «Helt kart») */
+  #skuff2 { position: fixed; left: 50%; height: 56px; margin-top: -28px; padding-left: 0; width: 56px; }
+  #skuffHand2 { position: fixed; left: 50%; }
+  body.heltKart :is(#skuff2, #skuffHand2) { left: 0; }
   /* skuffene på kartsiden er blå, som rammen rundt kartet */
   #skuffHand2::before { background: #1a73e8 !important; }
   #skuff2 { border-color: #1a73e8 !important; }
@@ -7978,11 +7980,6 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     skuff2.addEventListener("click", e => { if (e.target.closest('[data-skuff="terreng"]')) { S2.apen = false; tegn(); if (window.apneTerrengRute) window.apneTerrengRute(); } });
     const hand2 = document.createElement("div"); hand2.id = "skuffHand2"; hand2.className = "skuffHand"; hand2.setAttribute("aria-label", "Dra fram skuffen");
     document.body.append(skuff2, hand2);
-    const hoyreEl = document.getElementById("hoyre");
-    // skuff 2 følger kartets venstre kant (kartet er høyre halvdel)
-    // selve kartflaten (ikke #hoyre, som kan ha luft rundt kartet)
-    const kartKant = () => { const el = hoyreEl.querySelector(".maplibregl-map") || hoyreEl; const v = Math.round(el.getBoundingClientRect().left) + "px"; if (document.body.style.getPropertyValue("--kartV") !== v) document.body.style.setProperty("--kartV", v); };
-    new ResizeObserver(kartKant).observe(hoyreEl); addEventListener("resize", kartKant);
     const BREDDE = 56;
     const S1 = { skuff, hand, apen: false }, S2 = { skuff: skuff2, hand: hand2, apen: false };
     const ALLE = [S1, S2];
@@ -8004,7 +8001,6 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         D.skuff.style.transform = "";
       }
       slor.hidden = !(S1.apen || S2.apen);
-      if (paa) kartKant();
     };
     knapp.addEventListener("click", () => { paa = !paa; tegn(); });
     document.getElementById("faner").addEventListener("click", () => setTimeout(tegn, 0));
