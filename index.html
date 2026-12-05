@@ -7932,14 +7932,14 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       return '<div class="trTall"><span class="trLengde"><b>' + km(r.m) + "</b> · ca. " + varighet(r.min) + "</span>" +
         (Math.round(r.opp) ? '<span>Stigning <b class="opp">' + Math.round(r.opp) + " m</b></span>" : "") + (Math.round(r.ned) ? '<span>Fall <b class="ned">' + Math.round(r.ned) + " m</b></span>" : "") +
         (hs.length ? '<span class="trMoh">' + Math.round(Math.min(...hs)) + "–" + Math.round(Math.max(...hs)) + " moh.</span>" : "") +
-        (r.sideMaks >= 10 ? '<span>Sidehelling <b class="side">' + Math.round(r.sideMaks) + "°</b></span>" : "") + "</div>";
+        (r.sideMaks >= 10 ? '<span>Helling <b class="side">' + Math.round(r.sideMaks) + "°</b></span>" : "") + "</div>";
     };
     // høydeprofil: området og kurven er røde i oppoverbakker og blå i nedoverbakker; kurven heltrukket på sti/vei og prikket i terrenget;
     // det bratteste stykket hver vei er tykk strek i samme farge
     // profilen viser én kurve om gangen: høyde (viser også brattheten), sidehelling eller nivå (byttes med knappene over)
     let profVis = "hoyde";
     const profil = (r, m) => {
-      const knapper = '<div class="trProfValg"><span class="trSeg">' + [["hoyde", "Høyde"], ["side", "Sidehelling"], ["helling", "Nivå"]].map(([k, t]) => '<button type="button" class="trChip' + (profVis === k ? " paa" : "") + '" data-prof="' + k + '">' + t + "</button>").join("") + "</span></div>";
+      const knapper = '<div class="trProfValg"><span class="trSeg">' + [["hoyde", "Høyde"], ["side", "Helling"], ["helling", "Nivå"]].map(([k, t]) => '<button type="button" class="trChip' + (profVis === k ? " paa" : "") + '" data-prof="' + k + '">' + t + "</button>").join("") + "</span></div>";
       if (profVis !== "hoyde") return knapper + gradProfil(r, m, profVis);
       return knapper + hoydeProfil(r, m);
     };
@@ -8003,7 +8003,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const sammenlign = (r, m) => {
       const brattest = x => { const o = x.brattOpp ? grader(x.brattOpp.st) : 0, n = x.brattNed ? grader(x.brattNed.st) : 0; return !o && !n ? "–" : o >= n ? o + "° opp" : n + "° ned"; };
       const kol = x => x ? [km(x.m), "ca. " + varighet(x.min), Math.round(x.opp) + " m", Math.round(x.ned) + " m", brattest(x), Math.round(x.sideMaks || 0) + "°"] : ["–", "–", "–", "–", "–", "–"];
-      const a = kol(r), b = kol(m), navn = ["Lengde", "Gangtid", "Stigning", "Fall", "Brattest", "Sidehelling"];
+      const a = kol(r), b = kol(m), navn = ["Lengde", "Gangtid", "Stigning", "Fall", "Brattest", "Helling"];
       return '<table class="trSml"><tr><th></th><th class="app">Appens rute</th><th class="din">Din rute</th></tr>' + navn.map((n, i) => "<tr><td>" + n + "</td><td>" + a[i] + "</td><td>" + b[i] + "</td></tr>").join("") + "</table>";
     };
     const tegnPanel = () => {
