@@ -928,7 +928,9 @@
   .glKort::-webkit-scrollbar { display: none; }
   .glTekst { margin: 0 0 10px; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
   .glUrl { color: #5f6368; font-size: 12px; }
-  .glBilde { display: block; max-width: 100%; max-height: 200px; margin: 0 0 8px; object-fit: cover; }
+  /* bildet til venstre, teksten til høyre for det (og under, hvis den er lengre enn bildet) */
+  .glRad { display: flow-root; }
+  .glBilde { float: left; max-width: 42%; max-height: 170px; margin: 3px 12px 6px 0; object-fit: cover; }
   .glKnapp { display: inline-block; padding: 7px 12px; border: 0; background: #1a73e8; color: #fff !important; font: inherit; font-size: 14px; font-weight: 600; text-decoration: none; cursor: pointer; }
   .glKilde { margin: 10px 0 0; font-size: 12px; color: #5f6368; }
   .glKilde a { color: #1a73e8; }
@@ -5738,8 +5740,8 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
       try { d = await (await hentMedTid("https://" + sp + "." + wiki + ".org/api/rest_v1/page/summary/" + side, {}, 10000)).json(); } catch (err) {}
       if (tur !== lenkeTur) return;
       const bilde = d && d.thumbnail && d.thumbnail.source;
-      kort('<p class="gvTit">' + esc((d && d.title) || navn) + '</p>' + (bilde ? '<img class="glBilde" src="' + esc(bilde) + '" alt="">' : "") +
-        '<p class="glTekst">' + esc((d && d.extract) || "Fikk ikke hentet innledningen.") + "</p>" +
+      kort('<p class="gvTit">' + esc((d && d.title) || navn) + '</p>' + '<div class="glRad">' + (bilde ? '<img class="glBilde" src="' + esc(bilde) + '" alt="">' : "") +
+        '<p class="glTekst">' + esc((d && d.extract) || "Fikk ikke hentet innledningen.") + "</p></div>" +
         (wiki === "wikivoyage" && sp === "en" ? '<button type="button" class="glKnapp" data-guide-apne="' + esc((d && d.title) || navn) + '">Åpne guiden</button>' : "") +
         '<p class="glKilde">Fra ' + (wiki === "wikivoyage" ? "Wikivoyage" : "Wikipedia") + ' · <a href="' + esc(url) + '" target="_blank" rel="noopener">åpne nettsiden ↗</a></p>');
       return;
