@@ -897,6 +897,21 @@
   .gInnhold h2 { font-size: 17px; margin: 18px 0 6px; } .gInnhold h3 { font-size: 15px; margin: 14px 0 4px; }
   .gInnhold img { max-width: 100%; height: auto; }
   .gInnhold table { max-width: 100%; display: block; overflow-x: auto; }
+  /* tabeller: ord brytes aldri midt i (bare et ord som er for langt til å få plass) */
+  .gInnhold table :is(td, th, caption) { overflow-wrap: break-word; word-break: normal; }
+  /* smal skjerm: hver rad blir et eget kort, med kolonnens overskrift over verdien */
+  @container kort (max-width: 700px) {
+    .gInnhold table.gStabel { display: block; overflow: visible; border: 0; }
+    .gInnhold table.gStabel :is(tbody, thead, tfoot, caption) { display: block; }
+    .gInnhold table.gStabel caption { font-weight: 700; padding: 4px 0; text-align: left; }
+    .gInnhold table.gStabel tr.gHode { display: none; }
+    .gInnhold table.gStabel tr { display: block; padding: 8px 0; border-top: 1px solid #dadce0; }
+    .gInnhold table.gStabel :is(td, th) { display: block; border: 0; padding: 2px 0; text-align: left; }
+    .gInnhold table.gStabel :is(td, th):empty { display: none; }
+    .gInnhold table.gStabel [data-l]::before { content: attr(data-l); display: block; font-size: 12px; font-weight: 700; color: #5f6368; }
+    body.mork .gInnhold table.gStabel tr { border-top-color: #3c4043; }
+    body.mork .gInnhold table.gStabel [data-l]::before { color: #9aa0a6; }
+  }
   .gInnhold figure, .gInnhold .thumb { margin: 8px 0; }
   .gInnhold a { color: #1a73e8; }
   .gInnhold .gTreff { background: #fff3a0; }
@@ -5612,6 +5627,17 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
     inn.querySelectorAll("script, style, link, .mw-editsection, .noprint, .mbox, .navbox, .metadata").forEach(x => x.remove());
     inn.querySelectorAll("img").forEach(im => { for (const a of ["src", "srcset"]) { const v = im.getAttribute(a); if (v) im.setAttribute(a, v.replace(/(^|,\s*)\/\//g, "$1https://")); } im.loading = "lazy"; });
     inn.querySelectorAll("a[href]").forEach(a => { const h = a.getAttribute("href"); if (h.startsWith("/")) a.setAttribute("href", "https://en.wikivoyage.org" + h); if (!h.startsWith("#")) { a.target = "_blank"; a.rel = "noopener"; } });
+    // tabeller: overskriften i første rad blir etikett på hver celle, så radene kan vises som kort på smal skjerm.
+    // Tabeller uten overskriftsrad, eller med celler som går over flere rader, beholdes som tabell (rulles sideveis).
+    inn.querySelectorAll("table").forEach(t => {
+      const rader = [...t.rows]; if (rader.length < 2) return;
+      const hode = rader[0];
+      if (![...hode.cells].every(c => c.tagName === "TH") || rader.some(r => [...r.cells].some(c => c.rowSpan > 1))) return;
+      const navn = []; for (const c of hode.cells) for (let k = 0; k < c.colSpan; k++) navn.push(c.textContent.replace(/\s+/g, " ").trim());
+      hode.classList.add("gHode");
+      for (const r of rader.slice(1)) { let i = 0; for (const c of r.cells) { if (navn[i]) c.dataset.l = navn[i]; i += c.colSpan; } }
+      t.classList.add("gStabel");
+    });
     guideEl.querySelector(".gUnder").textContent = "Wikivoyage · " + steder.length + (steder.length === 1 ? " sted" : " steder") + " på kartet";
     guideEl.appendChild(inn);
     guide.steder.forEach((s, i) => { const el = guideNavnEl(i); if (el) { el.dataset.gi = i; el.classList.add("gSted"); } });
