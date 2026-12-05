@@ -7970,7 +7970,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     document.body.append(skuff2, hand2);
     const hoyreEl = document.getElementById("hoyre");
     // skuff 2 følger kartets venstre kant (kartet er høyre halvdel)
-    const kartKant = () => { const v = Math.round(hoyreEl.getBoundingClientRect().left) + "px"; if (document.body.style.getPropertyValue("--kartV") !== v) document.body.style.setProperty("--kartV", v); };
+    // selve kartflaten (ikke #hoyre, som kan ha luft rundt kartet)
+    const kartKant = () => { const el = hoyreEl.querySelector(".maplibregl-map") || hoyreEl; const v = Math.round(el.getBoundingClientRect().left) + "px"; if (document.body.style.getPropertyValue("--kartV") !== v) document.body.style.setProperty("--kartV", v); };
     new ResizeObserver(kartKant).observe(hoyreEl); addEventListener("resize", kartKant);
     const BREDDE = 56;
     const S1 = { skuff, hand, apen: false }, S2 = { skuff: skuff2, hand: hand2, apen: false };
