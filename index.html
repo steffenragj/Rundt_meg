@@ -1409,7 +1409,21 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
   // tilkoblingsfeil huskes per tjeneste og vises som rød brikke i statusmenyen til tjenesten svarer igjen (eller etter 3 min)
   const nettFeil = new Map();
   const NETT_NAVN = [[/openstreetmap\.org/, "OpenStreetMap"], [/overpass|kumi\.systems|private\.coffee|maps\.mail\.ru/, "Overpass"], [/entur\.io/, "Entur"], [/api\.met\.no/, "Yr"], [/wikipedia\.org|wikimedia\.org|wikidata\.org/, "Wikipedia"], [/api\.ra\.no/, "Kulturminner"], [/geonorge\.no|kartverket/, "Kartverket"], [/gbfs|urbansharing|bysykkel/, "Bysykkel"]];
-  function nettNavn(u) { for (const [r, n] of NETT_NAVN) if (r.test(u)) return n; return null; }
+  function nettNavn(u) { for (const [r, n] of NETT_NAVN) if (r.test(u)) return n; try { const v = new URL(u).hostname; return v && v !== location.hostname ? v : null; } catch (e) { return null; } }
+  // andre feil (feil i appen, kart, kilder som svarer med feil): vises som egne røde rader i status, i 10 minutter
+  const appFeil = new Map();
+  function appFeilSett(hva) {
+    if (!hva) return;
+    hva = String(hva).slice(0, 160);
+    appFeil.set(hva, Date.now());
+    try { nettFeilVis(); } catch (e) {}
+  }
+  function appFeilListe() { const naa = Date.now(); for (const [h, t] of appFeil) if (naa - t > 600000) appFeil.delete(h); return [...appFeil.keys()]; }
+  window.appFeilListe = appFeilListe;
+  // forventede avbrudd (ny posisjon, frist, pause hos Overpass) er ikke feil
+  const forventet = e => !e || e.name === "AbortError" || /^(sperret|overpass-pause)$/.test(e.message || "");
+  addEventListener("error", e => { if (e.message) appFeilSett("Feil i appen: " + e.message); });
+  addEventListener("unhandledrejection", e => { const r = e.reason; if (!forventet(r) && !(r instanceof TypeError)) appFeilSett("Feil i appen: " + ((r && r.message) || r)); });
   function nettFeilSett(n, hva) {
     if (!n) return;
     const had = nettFeil.has(n);
@@ -2154,6 +2168,8 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
     if (!kart._etikettLytter) { kart._etikettLytter = true; kart.on("moveend", oppdaterSteder); kart.once("idle", oppdaterSteder); }
   }
   kart.on("load", leggKilder);
+  // feil i kartet (kartfliser, høydedata, stil) vises i status; avbrutte fliser (du flyttet kartet) er ikke feil
+  kart.on("error", e => { const m = (e && e.error && e.error.message) || ""; if (m && !/abort/i.test(m)) appFeilSett("Kart: " + m); });
   // målestokk nede til høyre: en strek med rund lengde (1, 2 eller 5 × 10ⁿ m) som følger zoomen
   function oppdaterMalestokk() {
     const el = document.getElementById("radiusMerke"); if (!el) return;
@@ -4513,6 +4529,7 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
     // tilkoblingsfeil (tjenester som ikke svarer) får egen rød brikke i statusmenyen
     const nf = nettFeilListe();
     for (const x of nf) feil.push(x);
+    for (const x of appFeilListe()) feil.push(x);
     const fi = document.getElementById("feilInfo");
     if (fi) { fi.hidden = !nf.length; fi.firstChild.textContent = nf.length ? (EN ? "Connection problem – " : "Problem med tilkoblingen – ") + nf.join(" · ") : ""; }
     statusKnapp.classList.toggle("feil", feil.length > 0);
@@ -5242,7 +5259,7 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
     // én om gangen, viktigst først: Wikipedia (med Wikidata), Kulturminner (Kultur er da ferdig), Lokalhistoriewiki (Historie). Ny posisjon underveis: resten droppes.
     for (const [steg, ferdig] of [[() => hentWiki(lat, lon, r, h.steder), null], [() => hentKulturminner(lat, lon, r, h.steder), "lokalhistorie"], [() => hentLokalhistorie(lat, lon, r, h.steder), "historie"]]) {
       if (hurtig !== h) break;
-      try { await steg(); } catch (e) {}
+      try { await steg(); } catch (e) { if (!forventet(e) && !(e instanceof TypeError)) appFeilSett((ferdig === "historie" ? "Historie" : "Kultur") + ": " + (e.message || e)); }
       if (hurtig === h) { etterBerik(); if (ferdig) laster(ferdig, false); }
     }
     h.beriket = true;
@@ -5439,6 +5456,7 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
       bilderFeil = false;
     } catch (e) {
       if (tur !== bilderTur) return; bilderFeil = true;
+      if (!forventet(e)) appFeilSett("Bilder: fikk ikke hentet bilder fra Commons (" + (e.message || e) + ")" + (sider.size ? "" : " – prøver igjen om 30 s"));
       // fikk ingen bilder i det hele tatt: ett nytt forsøk om 30 s, hvis du fortsatt er på samme sted
       if (!sider.size) setTimeout(() => { if (tur === bilderTur) hentBilder(lat, lon); }, 30000);
     }
@@ -8003,6 +8021,8 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
           for (const a of document.querySelectorAll("#kilder a.kFlis")) h += '<li role="menuitem" class="mUnder mUnder2" data-lenke="' + esc(a.href) + '">' + firkant(STATUS_F[0], "#fff", '<span style="width:5px;height:5px;background:#fff"></span>') + '<span class="fTekst"><span class="fNavn">' + esc((a.querySelector("b") || a).textContent.trim()) + "</span><small>" + esc((a.querySelector("span") || {}).textContent || "") + "</small></span></li>";
         }
       }
+      // andre feil: én rød rad per feil
+      for (const x of (window.appFeilListe ? window.appFeilListe() : [])) { const k = x.indexOf(": "); h += rad(firkant(FEIL_F[0], "#fff", '<b style="font-size:12px">!</b>'), k > 0 ? x.slice(0, k) : "Feil", k > 0 ? x.slice(k + 2) : x, 'class="mUnder"', null, null); }
       // språk ligger under status
       const sp = document.getElementById("sprakKnapp");
       if (sp) { const i = statusKilde.push(sp) - 1; h += rad(firkant(STATUS_F[0], "#fff", '<b style="font-size:10px">' + esc(sp.textContent.trim()) + "</b>"), "Språk", sp.textContent.trim() === "EN" ? "Norsk" : "English", 'data-statusdel="' + i + '" class="mUnder"', null, null); }
