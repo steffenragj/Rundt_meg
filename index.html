@@ -1166,7 +1166,7 @@ body.mork #zoomPanel button:hover, body.mork .ruteBoks .miniKnapper button:not(.
 body.mork #hoyreHand::before { background: #8ab4f8; }
 #hoyreHand[hidden] { display: none; }
 /* skuffknappen er tonet ut og virker ikke før høyre meny er ferdig lastet */
-#skuffKnapp.venter { opacity: .35 !important; pointer-events: none !important; }
+#skuffKnapp.venter, body:not(.fanerKlar) #byttKnapp { opacity: .35 !important; pointer-events: none !important; }
 /* skjult meny er usynlig, men har størrelse: kopien inni kan lastes ferdig i bakgrunnen */
 #hoyreMeny[hidden] { visibility: hidden; pointer-events: none; }
 #hoyreMeny { position: fixed; z-index: 58; top: 0; right: 0; width: 50%; height: 100vh; height: 100dvh; padding-right: env(safe-area-inset-right); box-sizing: border-box; background: #fff; transform: translateY(-100%); box-shadow: 0 2px 12px rgba(0,0,0,.25); border-radius: 0 0 12px 12px; overflow: hidden; will-change: transform; contain: strict; }
@@ -5223,6 +5223,11 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
     Promise.race([Promise.all([oppstartBerik || null, kartFerdig]), new Promise(ok => setTimeout(ok, 4000))])
       .then(() => document.body.classList.add("klar"));
   }
+  // bytt fane-knappen er tonet ut til alle fanene har fått innhold første gang (Wikipedia, kulturminner, Lokalhistoriewiki og bilder);
+  // som sikring blir den aktiv uansett etter 45 s, i tilfelle en kilde henger
+  const fanerFerdig = { berik: false, bilder: false };
+  function fanerSjekk() { if (fanerFerdig.berik && fanerFerdig.bilder) document.body.classList.add("fanerKlar"); }
+  setTimeout(() => document.body.classList.add("fanerKlar"), 45000);
   async function berik(h) {
     wikiStat = null; kmStat = null;
     const { lat, lon } = h.pos, r = 500 * (h.fullSkala || h.skala);
@@ -5233,6 +5238,7 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
       if (hurtig === h) etterBerik();
     }
     h.beriket = true;
+    if (hurtig === h) { fanerFerdig.berik = true; fanerSjekk(); }
   }
   function etterBerik() {
     if (!hurtig || !senter || sokAktiv || avstand(hurtig.pos, senter) > 30 || !status.dataset.klar) { plasserInfo(); return; }
@@ -5384,7 +5390,7 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
       visListe(steder);
       wikiDekning(steder);
       kmDekning(steder);
-      hentBilder(lat, lon);
+      const bt = bilderTur + 1; hentBilder(lat, lon).finally(() => { if (bilderTur === bt) { fanerFerdig.bilder = true; fanerSjekk(); } });
       status.textContent = "";
       status.dataset.klar = "1";
       appKlar();
