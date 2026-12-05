@@ -1165,7 +1165,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454l0 .008"/></svg>
     </button>
     <button id="kartKnapp" type="button" title="Karttype" aria-label="Karttype"></button>
-    <button id="heltKartKnapp" type="button" title="Helt kart" aria-label="Helt kart" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14"/><path d="M3 14l5 -4l4 3l3 -2l6 4" stroke-linecap="round"/></svg></button>
+    <button id="heltKartKnapp" type="button" title="Helt kart" aria-label="Helt kart" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 14l5 -4l4 3l3 -2l6 4" stroke-linecap="round"/></svg></button>
     <button id="linjalKnapp" type="button" title="Linjal" aria-label="Linjal" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l4 4l-14 14l-4 -4l14 -14"/><path d="M16 7l-1.5 -1.5"/><path d="M13 10l-1.5 -1.5"/><path d="M10 13l-1.5 -1.5"/><path d="M7 16l-1.5 -1.5"/></svg></button>
     <button id="huskKnapp" type="button" title="Lagret" aria-label="Lagret" aria-pressed="false"><svg width="28" height="18" viewBox="-4 -32 178 106" fill="none" stroke="currentColor" stroke-width="6.35" stroke-linejoin="miter" aria-hidden="true"><path d="M80.35 0H89.65V60.7H170V70H0V60.7H80.35Z"/><circle cx="85" cy="-21" r="7"/></svg></button>
     <button id="sprakKnapp" type="button" title="Language: English. Bytt til norsk" aria-label="Bytt språk">NO</button>
@@ -2915,10 +2915,10 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     // «utenfor kartet»: ramme og ikon i fanens farge; luften inni er gjennomsiktig, så kortets blå bakgrunn synes
     const f = faneNaa(), farge = FANE_STREK[f] || "#1a73e8";
     // som PC-versjonen: «på kartet» = tom ramme, «utenfor kartet» = ramme med fylt firkant inni
-    return '<svg viewBox="0 0 30 30" shape-rendering="crispEdges" aria-hidden="true"><rect x="1.5" y="1.5" width="27" height="27" fill="none" stroke="' + farge + '" stroke-width="3"/>' + (klasse === "ute" ? '<rect x="10.5" y="10.5" width="9" height="9" fill="none" stroke="' + farge + '" stroke-width="3"/>' : "") + "</svg>";
+    return '<svg viewBox="0 0 30 30" aria-hidden="true"><rect x="1.5" y="1.5" width="27" height="27" rx="5" fill="none" stroke="' + farge + '" stroke-width="3"/>' + (klasse === "ute" ? '<rect x="10.5" y="10.5" width="9" height="9" rx="2" fill="none" stroke="' + farge + '" stroke-width="3"/>' : "") + "</svg>";
   }
   const FANE_FYLL = { steder: "#f4511e", adresser: "#fbbc04", stier: "#2e7d32", transport: "#00897b", lokalhistorie: "#8d5a2b", historie: "#7b1fa2", bilder: "#d81b60" };
-  window.menyFaneIkon = () => { const farge = FANE_FYLL[faneNaa()] || "#1a73e8"; return '<svg width="30" height="30" viewBox="0 0 30 30" shape-rendering="crispEdges" aria-hidden="true"><rect width="30" height="30" fill="' + farge + '"/><path d="M8 9.5h14M8 15h14M8 20.5h14" stroke="#fff" stroke-width="2.6"/></svg>'; };
+  window.menyFaneIkon = () => { const farge = FANE_FYLL[faneNaa()] || "#1a73e8"; return '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="7" fill="' + farge + '"/><path d="M8 9.5h14M8 15h14M8 20.5h14" stroke="#fff" stroke-width="2.6"/></svg>'; };
   function sekTittel(h2, tittel, under, klasse) {
     h2.className = "sek";
     h2.innerHTML = (sekIkonFor(klasse) ? '<span class="sekIkon">' + sekIkonFor(klasse) + "</span>" : "") + '<span class="sekTekst"><span class="sekTit">' + esc(tittel) + "</span>" + (under ? '<span class="sekSub">' + esc(under) + "</span>" : "") + "</span>";
@@ -7685,7 +7685,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const GRUPPER = { morkKnapp: 2, kartKnapp: 2, heltKartKnapp: 2, fotsporKnapp: 2, linjalKnapp: 2, huskKnapp: 2, sprakKnapp: 2 };
     for (const id in GRUPPER) { const b = document.getElementById(id); if (b) b.dataset.gruppe = GRUPPER[id]; }
     // menyikonet: samme blå ramme som «På kartet»-ikonet, med tre blå streker (eller trinnets nummer) i midten
-    const RAMME = '<rect x="1.5" y="1.5" width="27" height="27" fill="#fff" stroke="#1a73e8" stroke-width="3"/>';
+    const RAMME = '<rect x="1.5" y="1.5" width="27" height="27" rx="5" fill="#fff" stroke="#1a73e8" stroke-width="3"/>';
     const menyNr = n => '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">' + RAMME + '<text x="15" y="15.5" text-anchor="middle" dominant-baseline="central" font-family="Manrope, Arial, sans-serif" font-weight="800" font-size="15" fill="#1a73e8">' + n + "</text></svg>";
     const lag = (id, tittel, html) => { const b = document.createElement("button"); b.type = "button"; b.id = id; b.title = tittel; b.setAttribute("aria-label", tittel); b.innerHTML = html; return b; };
     const meny = lag("menyKnapp", "Meny", window.menyFaneIkon());
@@ -7930,7 +7930,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   (function () {
     const FYLL = { steder: "#f4511e", adresser: "#fbbc04", stier: "#2e7d32", transport: "#00897b", lokalhistorie: "#8d5a2b", historie: "#7b1fa2", bilder: "#d81b60" };
     const naa = () => { const b = document.querySelector("#faner button.paa"); return (b && b.dataset.fane) || "steder"; };
-    const svg = (farge, sti) => '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" fill="' + farge + '"/><path d="' + sti + '" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="square"/></svg>';
+    const svg = (farge, sti) => '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="7" fill="' + farge + '"/><path d="' + sti + '" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="square"/></svg>';
     const bytt = document.createElement("button"); bytt.type = "button"; bytt.id = "byttKnapp"; bytt.className = "pilKnapp"; bytt.title = "Neste fane"; bytt.setAttribute("aria-label", "Neste fane");
     window.byttEl = bytt; // holdes her, siden lista (og overskriften den står i) bygges på nytt
     const tegn = () => {
@@ -7989,7 +7989,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     let apen = false;
     const tegn = () => {
       const f = paa ? (FYLL[naa()] || "#1a73e8") : "#9aa0a6";
-      const html = '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" fill="' + f + '"/><rect x="7" y="9" width="16" height="12" fill="none" stroke="#fff" stroke-width="2.2"/><path d="M12 15h6" stroke="#fff" stroke-width="2.2" stroke-linecap="square"/></svg>';
+      const html = '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="7" fill="' + f + '"/><rect x="7" y="9" width="16" height="12" rx="2" fill="none" stroke="#fff" stroke-width="2.2"/><path d="M12 15h6" stroke="#fff" stroke-width="2.2" stroke-linecap="square"/></svg>';
       // tegnes bare på nytt når fargen endres (ellers forsvinner det som ble trykket på, og klikket når ikke fram)
       if (knapp.dataset.farge !== f) { knapp.innerHTML = html; knapp.dataset.farge = f; }
       knapp.setAttribute("aria-pressed", String(paa));
