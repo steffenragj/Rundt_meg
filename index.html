@@ -8194,7 +8194,16 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
               sg.beginPath(); for (const r of ringer(f.geo)) { r.forEach(([x, y], i) => i ? sg.lineTo(ox + x * sk, oy + y * sk) : sg.moveTo(ox + x * sk, oy + y * sk)); sg.closePath(); } sg.fill("evenodd");
             }
           }
-          const sd = sg.getImageData(0, 0, W, H).data; for (let i = 0; i < N; i++) sperr[i] = sd[i * 4 + 3] > 100 ? 1 : 0;
+          // elver og bekker (kartets streker, uten bredde) hører til «Vann»: de tegnes minst 3 celler brede, så ruta ikke smetter over på skrå.
+          // Bekker i rør eller kulvert (under vei) er ikke med, så ruta kan krysse der.
+          if (U.has("vann")) {
+            sg.lineWidth = 3; sg.lineCap = "round"; sg.lineJoin = "round";
+            for (const v of fl) { const L = v.lag.waterway; if (!L) continue;
+              const sk = 256 / k / L.ext, ox = v.tx * 256 / k - x0, oy = v.ty * 256 / k - y0;
+              for (const f of L.feat) { if (f.type !== 2 || !/^(river|stream|canal)$/.test(f.p.class || "") || f.p.brunnel === "tunnel") continue;
+                sg.beginPath(); for (const r of ringer(f.geo)) r.forEach(([x, y], i) => i ? sg.lineTo(ox + x * sk, oy + y * sk) : sg.moveTo(ox + x * sk, oy + y * sk)); sg.stroke(); } }
+          }
+          const sd = sg.getImageData(0, 0, W, H).data; for (let i = 0; i < N; i++) sperr[i] = sd[i * 4 + 3] > 60 ? 1 : 0;
         }
       }
       // helningen (gradienten) i hver celle regnes fra nabocellene; brukes til sidehellingen
