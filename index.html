@@ -8386,6 +8386,7 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
     document.addEventListener("pointerdown", () => { sistRort = Date.now(); }, true);
     document.addEventListener("pointermove", e => { if (e.buttons) sistRort = Date.now(); }, true);
     document.addEventListener("keydown", () => { sistRort = Date.now(); }, true);
+    document.addEventListener("wheel", () => { sistRort = Date.now(); }, { capture: true, passive: true });
     const forhand = () => {
       if (venter || ramme) return; venter = true;
       const prov = () => {
@@ -8404,6 +8405,15 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
       if (document.body.classList.contains("klar")) forhand();
       else { const mo = new MutationObserver(() => { if (document.body.classList.contains("klar")) { mo.disconnect(); forhand(); } }); mo.observe(document.body, { attributes: true, attributeFilter: ["class"] }); }
     }
+    // går du til en annen fane i nettleseren mens høyre meny er lukket, fjernes kopien helt (den har eget kart, egen GPS og egne lister som
+    // ellers våkner samtidig med appen og får alt til å hakke når du kommer tilbake). Den lastes inn igjen på samme stille måte som ved oppstart.
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        if (!ramme || apen || dra) return;
+        ramme.remove(); ramme = null; document.body.classList.remove("forhandsLaster", "dobbel");
+        if (skuffK) skuffK.classList.add("venter");
+      } else if (!ramme && skuffK) forhand();
+    });
     // stående telefon og appens fullskjerm (låst liggende): med høyre meny nede eller «Helt kart» kan skjermen snus
     const retning = () => {
       try {
