@@ -2411,7 +2411,9 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       for (const i of omr) tatt[i] = 1;
       // marching squares på feltet (h − L), bare innenfor området: gir den lukkede kurven rundt toppen
       let minx = W, miny = H, maxx = 0, maxy = 0; for (const i of omr) { const x = i % W, y = (i / W) | 0; if (x < minx) minx = x; if (x > maxx) maxx = x; if (y < miny) miny = y; if (y > maxy) maxy = y; }
-      const inn = new Set(omr), f = (x, y) => { const i = y * W + x; return inn.has(i) ? h[i] - L : -1; };
+      // feltet utenfor området har sin ekte verdi (under kurven), så kanten legges der kurven faktisk går mellom pikslene – ikke langs pikselkantene.
+      // Piksler utenfor området som likevel er over kurven (bare hjørne mot hjørne), regnes som så vidt under.
+      const inn = new Set(omr), f = (x, y) => { if (x < 0 || y < 0 || x >= W || y >= H) return -1; const i = y * W + x, v = h[i] - L; return inn.has(i) ? v : Math.min(v, -0.001); };
       const segs = new Map(), nk = (x, y) => x.toFixed(3) + "," + y.toFixed(3);
       const leggTil = (p, q) => { const a1 = nk(p[0], p[1]), b1 = nk(q[0], q[1]); (segs.get(a1) || segs.set(a1, []).get(a1)).push(q); (segs.get(b1) || segs.set(b1, []).get(b1)).push(p); };
       for (let y = miny - 1; y <= maxy; y++) for (let x = minx - 1; x <= maxx; x++) {
