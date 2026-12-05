@@ -1155,11 +1155,13 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
 body.mork #zoomPanel button, body.mork .ruteBoks .miniKnapper button:not(.paa) { background: rgba(43, 47, 48, .6) !important; }
 body.mork #zoomPanel button:hover, body.mork .ruteBoks .miniKnapper button:not(.paa):hover { background: rgba(60, 64, 67, .8) !important; }
 /* ===== HØYRE MENY: dras ned over kartsiden fra et håndtak på kartets toppkant. Inni ligger en egen kopi av appen (panel-modus). ===== */
-#hoyreHand { position: fixed; z-index: 61; top: 0; left: 75%; width: 64px; height: 24px; margin-left: -32px; touch-action: none; cursor: grab; }
+#hoyreHand { position: fixed; z-index: 61; top: 0; left: 75%; will-change: transform; width: 64px; height: 24px; margin-left: -32px; touch-action: none; cursor: grab; }
 #hoyreHand::before { content: ""; position: absolute; left: 8px; top: 0; width: 48px; height: 6px; background: #1a73e8; border-radius: 0 0 4px 4px; }
 body.mork #hoyreHand::before { background: #8ab4f8; }
-#hoyreHand[hidden], #hoyreMeny[hidden] { display: none; }
-#hoyreMeny { position: fixed; z-index: 58; top: 0; right: 0; width: 50%; height: 100vh; height: 100dvh; padding-right: env(safe-area-inset-right); box-sizing: border-box; background: #fff; transform: translateY(-100%); box-shadow: 0 2px 12px rgba(0,0,0,.25); border-radius: 0 0 12px 12px; overflow: hidden; }
+#hoyreHand[hidden] { display: none; }
+/* skjult meny er usynlig, men har størrelse: kopien inni kan lastes ferdig i bakgrunnen */
+#hoyreMeny[hidden] { visibility: hidden; pointer-events: none; }
+#hoyreMeny { position: fixed; z-index: 58; top: 0; right: 0; width: 50%; height: 100vh; height: 100dvh; padding-right: env(safe-area-inset-right); box-sizing: border-box; background: #fff; transform: translateY(-100%); box-shadow: 0 2px 12px rgba(0,0,0,.25); border-radius: 0 0 12px 12px; overflow: hidden; will-change: transform; contain: strict; }
 #hoyreMeny.glir { transition: transform .22s ease-out; }
 #hoyreMeny iframe { display: block; width: 100%; height: 100%; border: 0; background: transparent; }
 #hoyreMeny .hmLaster { position: absolute; inset: 0; display: grid; place-items: center; color: #5f6368; font-size: 14px; pointer-events: none; }
@@ -8205,10 +8207,12 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
       meny.appendChild(ramme);
     };
     const hoyde = () => meny.getBoundingClientRect().height || window.innerHeight;
-    const sett = (y, glir) => { meny.classList.toggle("glir", !!glir); meny.style.transform = "translateY(" + (y - hoyde()) + "px)"; hand.style.transform = "translateY(" + y + "px)"; };
+    const sett = (y, glir, h) => { meny.classList.toggle("glir", !!glir); meny.style.transform = "translateY(" + (y - (h || hoyde())) + "px)"; hand.style.transform = "translateY(" + y + "px)"; };
     const skuffPaa = () => { const k = document.getElementById("skuffKnapp"); return !!(k && k.getAttribute("aria-pressed") === "true"); };
     const kartSkjult = () => ["heltKart", "bildeFull", "guideFull", "panel"].some(c => document.body.classList.contains(c));
-    const tegn = () => { hand.hidden = apen || !skuffPaa() || kartSkjult(); if (!dra && !apen) meny.hidden = true; };
+    const tegn = () => { hand.hidden = apen || !skuffPaa() || kartSkjult(); if (!dra && !apen) meny.hidden = true;
+      // høyre side lastes i bakgrunnen så snart håndtaket vises, så den er klar før du drar
+      if (!hand.hidden && !ramme) setTimeout(lag, 400); };
     // stående telefon og appens fullskjerm (låst liggende): med høyre meny nede eller «Helt kart» kan skjermen snus
     const retning = () => {
       try {
@@ -8266,15 +8270,16 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
     hand.addEventListener("pointerdown", e => {
       if (hand.hidden) return;
       e.preventDefault(); lag(); meny.hidden = false;
-      dra = { y0: e.clientY, id: e.pointerId, y: 0 }; hand.setPointerCapture(e.pointerId); sett(0, false);
+      dra = { y0: e.clientY, id: e.pointerId, y: 0, h: hoyde(), raf: 0 }; hand.setPointerCapture(e.pointerId); sett(0, false);
     });
     hand.addEventListener("pointermove", e => {
       if (!dra || e.pointerId !== dra.id) return;
-      dra.y = Math.max(0, Math.min(hoyde(), e.clientY - dra.y0)); sett(dra.y, false);
+      dra.y = Math.max(0, Math.min(dra.h, e.clientY - dra.y0));
+      if (!dra.raf) dra.raf = requestAnimationFrame(() => { if (dra) { dra.raf = 0; sett(dra.y, false, dra.h); } });
     });
     const slipp = e => {
       if (!dra || e.pointerId !== dra.id) return;
-      const ned = dra.y > hoyde() / 3; dra = null;
+      if (dra.raf) cancelAnimationFrame(dra.raf); const ned = dra.y > dra.h / 3; dra = null;
       if (ned) apne(); else lukk();
     };
     hand.addEventListener("pointerup", slipp); hand.addEventListener("pointercancel", slipp);
