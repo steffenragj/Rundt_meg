@@ -5269,13 +5269,14 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   };
   try { localStorage.removeItem("rundt-meg-radius-laering"); localStorage.removeItem("rundt-meg-trening"); } catch (e) {}   // gammel læring/trening
   let radSist = null;
+  // radiusvalget (hvor mange steder per trinn) står i loggen, ikke som egen rad i status; skrives når det endres
+  let radLoggSist = "";
   function radVis() {
-    let el = document.getElementById("radGjett");
-    if (!el) { const rad = document.getElementById("ferskRad"); if (!rad) return; el = document.createElement("span"); el.id = "radGjett"; el.className = "sChip"; el.title = "Radius: hvor mange steder appen fant per trinn (mål: 20–40 på kartet og 80–100 utenfor)"; rad.appendChild(el); }
-    if (!radSist) { el.hidden = true; return; }
-    el.hidden = false;
+    const gml = document.getElementById("radGjett"); if (gml) gml.remove();
+    if (!radSist) return;
     const ok = !avvik(radSist.K, KART_MIN, KART_MAKS) && !avvik(radSist.N - radSist.K, UTE_MIN, UTE_MAKS) ? " ✓" : "";
-    el.textContent = "Radius " + avstTekst(radSist.r) + ": " + radSist.K + " på kartet, " + (radSist.N - radSist.K) + " utenfor" + ok + " · telt: " + radSist.telling.map(t => avstTekst(t.R) + " " + t.K + "+" + (t.N - t.K)).join(", ") + (radSist.feil ? " · fikk ikke hentet " + avstTekst(radSist.feil) : "");
+    const t = "Radius " + avstTekst(radSist.r) + " valgt: " + radSist.K + " på kartet, " + (radSist.N - radSist.K) + " utenfor" + ok + " · telt: " + radSist.telling.map(t => avstTekst(t.R) + " " + t.K + "+" + (t.N - t.K)).join(", ") + (radSist.feil ? " · fikk ikke hentet " + avstTekst(radSist.feil) : "");
+    if (t !== radLoggSist) { radLoggSist = t; logg(t, !!radSist.feil); }
   }
   let hentPagar = null, hentNr = 0;
   function hentOmrade(lat, lon, delVis) {
