@@ -1165,7 +1165,8 @@ body.mork #zoomPanel button:hover, body.mork .ruteBoks .miniKnapper button:not(.
 #hoyreHand::before { content: ""; position: absolute; left: 8px; top: 0; width: 48px; height: 6px; background: #1a73e8; border-radius: 0 0 4px 4px; }
 body.mork #hoyreHand::before { background: #8ab4f8; }
 #hoyreHand[hidden] { display: none; }
-#skuffKnapp.venter { display: none !important; }
+/* skuffknappen er tonet ut og virker ikke før høyre meny er ferdig lastet */
+#skuffKnapp.venter { opacity: .35 !important; pointer-events: none !important; }
 /* skjult meny er usynlig, men har størrelse: kopien inni kan lastes ferdig i bakgrunnen */
 #hoyreMeny[hidden] { visibility: hidden; pointer-events: none; }
 #hoyreMeny { position: fixed; z-index: 58; top: 0; right: 0; width: 50%; height: 100vh; height: 100dvh; padding-right: env(safe-area-inset-right); box-sizing: border-box; background: #fff; transform: translateY(-100%); box-shadow: 0 2px 12px rgba(0,0,0,.25); border-radius: 0 0 12px 12px; overflow: hidden; will-change: transform; contain: strict; }
@@ -8304,7 +8305,7 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
       };
       setTimeout(prov, 2000);
     };
-    // skuffknappen vises først når høyre meny er ferdig lastet. Lastingen starter av seg selv etter at appen er klar,
+    // skuffknappen er tonet ut til høyre meny er ferdig lastet. Lastingen starter av seg selv etter at appen er klar,
     // når nettleseren er ledig og du ikke har rørt skjermen på 2 sekunder, så den ikke stjeler tid mens du bruker appen.
     const skuffK = document.getElementById("skuffKnapp");
     if (skuffK) {
