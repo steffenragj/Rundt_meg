@@ -7936,10 +7936,10 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     };
     // høydeprofil: området og kurven er røde i oppoverbakker og blå i nedoverbakker; kurven heltrukket på sti/vei og prikket i terrenget;
     // det bratteste stykket hver vei er tykk strek i samme farge
-    // profilen viser én kurve om gangen: høyde, bratthet eller sidehelling (byttes med knappene over)
+    // profilen viser én kurve om gangen: høyde (viser også brattheten), sidehelling eller nivå (byttes med knappene over)
     let profVis = "hoyde";
     const profil = (r, m) => {
-      const knapper = '<div class="trProfValg"><span class="trSeg">' + [["hoyde", "Høyde"], ["bratt", "Bratthet"], ["side", "Sidehelling"], ["helling", "Nivå"]].map(([k, t]) => '<button type="button" class="trChip' + (profVis === k ? " paa" : "") + '" data-prof="' + k + '">' + t + "</button>").join("") + "</span></div>";
+      const knapper = '<div class="trProfValg"><span class="trSeg">' + [["hoyde", "Høyde"], ["side", "Sidehelling"], ["helling", "Nivå"]].map(([k, t]) => '<button type="button" class="trChip' + (profVis === k ? " paa" : "") + '" data-prof="' + k + '">' + t + "</button>").join("") + "</span></div>";
       if (profVis !== "hoyde") return knapper + gradProfil(r, m, profVis);
       return knapper + hoydeProfil(r, m);
     };
