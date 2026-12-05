@@ -291,12 +291,11 @@
   #radiusMerke { position: absolute; left: calc(10px + env(safe-area-inset-left)); bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 3; color: #202124; font-size: 9px; font-weight: 700; text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff; pointer-events: none; text-align: left; }
   #radiusMerke { display: flex; align-items: flex-end; gap: 5px; }
   #radiusMerke .skala { position: relative; display: block; height: 16px; margin-top: 0; margin-right: auto; border: 1.5px solid #202124; border-top: 0; box-shadow: 0 1px 0 #fff, 1px 0 0 #fff, -1px 0 0 #fff; }
-  /* mørk modus snur alle farger (filter: invert): mørk tekst her blir lys tekst på skjermen, uten kant */ body.mork #radiusMerke { color: #202124; text-shadow: none; } body.mork #radiusMerke .skala { border-color: #e8eaed; box-shadow: none; }
-  /* filteret ligger på html, ikke body: filter på body gjør at det faste kartet (position: fixed) ruller med siden */
-  html:has(body.mork) { filter: invert(1); background: #fff; }
-  body.mork { background: #fff; }
-  /* bilder snus tilbake, så de vises i riktige farger i mørk modus (kartet beholder mørke farger) */
-  body.mork img, body.mork video, body.mork picture { filter: invert(1); }
+  /* mørk modus: nøytral mørkegrå. De fleste fargene kommer fra <style id="morkAuto"> (generert); her står det som må håndlages */
+  html:has(body.mork) { background: #202124; color-scheme: dark; }
+  body.mork { background: #202124; color: #e8eaed; }
+  body.mork .maplibregl-ctrl-attrib { background: rgba(32, 33, 36, .7); color: #bdc1c6; } body.mork .maplibregl-ctrl-attrib a { color: #bdc1c6; }
+  body.mork .maplibregl-popup-content { background: #303134; color: #e8eaed; } body.mork .maplibregl-popup-tip { border-top-color: #303134; border-bottom-color: #303134; }
   #morkKnapp { width: 40px; height: 40px; flex: none; border: 0; border-radius: 0; background: #f1f3f4; color: #202124; cursor: pointer; padding: 0; display: grid; place-items: center; }
   #fullskjerm { width: 40px; height: 40px; flex: none; border: 0; border-radius: 0; background: #f1f3f4; color: #202124; cursor: pointer; padding: 0; display: grid; place-items: center; }
   #sokFlate { margin: 8px 10px 0; padding: 8px; border: 1px solid #e6c56a; border-radius: 0; background: #fff6d8; flex: none; }
@@ -919,6 +918,194 @@
   .wsTekst { display: flex; flex-direction: column; min-width: 0; }
   .wsTekst small { color: #5f6368; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>
+<style id="morkAuto">
+/* Mørk modus (nøytral mørkegrå), generert fra hovedstilarket av verktoy/lag_mork.py – ikke rediger for hånd */
+body:where(.mork) { background: #202020; }
+:where(body.mork) #kort { background: #202020; }
+:where(body.mork) #topp { background: #202020; }
+:where(body.mork) #ferskRad { color: #b0b1b3; }
+:where(body.mork) #ferskRad b { color: #d4d5d7; }
+:where(body.mork) #ferskRad b.gammel, :where(body.mork) .fersk.gammel { background: #493e1a; color: #ffbe70; box-shadow: 0 0 0 2px #493e1a; }
+:where(body.mork) .fersk { color: #b0b1b3; }
+:where(body.mork) #kilder .kFlis { background: #182742; }
+:where(body.mork) #kilder .kFlis span { color: #b0b1b3; }
+:where(body.mork) #kilder .kFlis:hover { background: #1f2f47; }
+:where(body.mork) #fotsporKnapp { background: #2b2f30; color: #d4d5d7; }
+:where(body.mork) .fotBokstav { box-shadow: 0 0 0 1px #202020; }
+:where(body.mork) #finnMeg, :where(body.mork) #kartKnapp { background: #2b2f30; color: #d4d5d7; }
+:where(body.mork) #sokBar { border: 1px solid #616161; background: #202020; }
+:where(body.mork) #forslag { background: #202020; border: 1px solid #656766; }
+:where(body.mork) #forslag li + li { border-top: 1px solid #3e4346; }
+:where(body.mork) #forslag li.aktiv, :where(body.mork) #forslag li:hover { background: #182742; }
+:where(body.mork) #forslag li small { color: #9c9fa1; }
+:where(body.mork) #kort h2 > #forslag { color: #d4d5d7; }
+:where(body.mork) .gaKnapp { color: #97d99a; }
+:where(body.mork) .gaKnapp:hover { background: #2a3c2f; }
+:where(body.mork) .ruteKnapp:hover { background: #182742; }
+:where(body.mork) .ruteBoks { background: #202020; }
+:where(body.mork) .infoBoks { background: #202020; }
+:where(body.mork) .infoBoks .huskKart { background: #2b2f30; }
+:where(body.mork) .infoBoks dl:not(:last-child) { border-bottom: 1px solid #44484d; }
+:where(body.mork) .infoBoks dt, :where(body.mork) .stiFakta dt { color: #9c9fa1 !important; }
+:where(body.mork) .infoBoks dd.aapen { color: #87e8a5; }
+:where(body.mork) .infoBoks .kilde { color: #9c9fa1; }
+:where(body.mork) .infoBoks .diskret { color: #9c9fa1; }
+:where(body.mork) .wikiW { color: #b0b1b3; }
+:where(body.mork) .yrBoks { border-bottom: 1px solid #44484d; }
+:where(body.mork) .yrMin .yrTopp a { color: #b0b1b3; }
+:where(body.mork) .yrMin .yrNaa { color: #d4d5d7; }
+:where(body.mork) .yrLinjer .yrKl { color: #b0b1b3; }
+:where(body.mork) .yrLinjer .yrSvak { color: #b0b1b3; }
+:where(body.mork) .sortKnapp { background: #202020; color: #c4c5c7; }
+:where(body.mork) .wikiBoks { border-bottom: 1px solid #44484d; }
+:where(body.mork) .artKilde { color: #b0b1b3; }
+:where(body.mork) a.artRadB:hover { background: #23262a; }
+:where(body.mork) .artRadB .artIngress { color: #c4c5c7; }
+:where(body.mork) .artRadB .artIngress.tom { color: #9c9fa1; }
+:where(body.mork) .artRadB .artTittel { color: #d4d5d7; }
+:where(body.mork) .wikiBoks p.artIngress { color: #c4c5c7; }
+:where(body.mork) .nevntListe li { border-bottom: 1px solid #40464b; }
+:where(body.mork) .nevntListe li p { color: #c4c5c7; }
+:where(body.mork) .nevntListe li p b { color: #d4d5d7; background: #493e1a; }
+:where(body.mork) .wikiKred { color: #9c9fa1; }
+:where(body.mork) .avgangBoks { background: #202020; }
+:where(body.mork) .avgangBoks h3 small { color: #9c9fa1; }
+:where(body.mork) .avgangBoks li + li { border-top: 1px solid #3e4346; }
+:where(body.mork) .avgangBoks .tid.sanntid { color: #7cf4b5; }
+:where(body.mork) .avgangBoks .varsel { color: #d4d5d7; }
+:where(body.mork) .avgangBoks .avvik { background: #493e1a; }
+:where(body.mork) .avgangBoks .avvik span { color: #c4c5c7; }
+:where(body.mork) .avgangBoks .tom { color: #b0b1b3; }
+:where(body.mork) .avgangBoks .gangtid { color: #b0b1b3; }
+:where(body.mork) .avgangBoks .gaa { color: #b0b1b3; }
+:where(body.mork) .hoydeProfil { color: #9c9fa1; }
+:where(body.mork) .hoydeProfil .hp-topp { color: #c4c5c7; }
+:where(body.mork) .hoydeProfil .hp-topp b { color: #d4d5d7; }
+:where(body.mork) .hoydeProfil .hp-topp span:last-child { color: #9c9fa1; }
+:where(body.mork) .hoydeProfil .hp-forkl { color: #b0b1b3; }
+:where(body.mork) .ruteBoks.ga .hp-forkl path { stroke: #97d99a; }
+:where(body.mork) .hoydeProfil .hp-flate > svg { border-bottom: 1px solid #505257; }
+:where(body.mork) .ruteBoks.ga .hp-strek { stroke: #97d99a; }
+:where(body.mork) .ruteBoks.ga .hp-m:not(.forste):not(.mal) { color: #97d99a; }
+:where(body.mork) .miniKnapper { background: #424448; border: 1px solid #505257; }
+:where(body.mork) .ruteBoks .miniKnapper button { background: #202020; color: #d4d5d7; }
+:where(body.mork) .ruteBoks .miniKnapper button:hover { background: #2b2f30; }
+:where(body.mork) .ruteBoks .miniKnapper button { background: #202020; }
+:where(body.mork) .ruteBoks .miniKnapper button:hover { background: #182742; }
+:where(body.mork) .ruteBoks.ga .miniKnapper button { color: #97d99a !important; }
+:where(body.mork) .ruteBoks.ga .miniKnapper button:hover { background: #2a3c2f; }
+:where(body.mork) .ruteIngen { color: #b0b1b3; }
+:where(body.mork) #hoyre { background: #332f26; }
+:where(body.mork) #linjalKnapp { background: #2b2f30; color: #d4d5d7; }
+:where(body.mork) #radiusMerke { color: #d4d5d7; text-shadow: 0 0 2px #202020, 0 0 2px #202020, 0 0 3px #202020; }
+:where(body.mork) #radiusMerke .skala { border: 1.5px solid #e0e0e1; box-shadow: 0 1px 0 #202020, 1px 0 0 #202020, -1px 0 0 #202020; }
+:where(body.mork) #fullskjerm { background: #2b2f30; color: #d4d5d7; }
+:where(body.mork) #sokFlate { background: #4a3f1c; }
+:where(body.mork) #sprakKnapp { background: #2b2f30; color: #d4d5d7; }
+:where(body.mork) #sprakKnapp:hover { background: #33363a; }
+:where(body.mork) #huskKnapp { background: #2b2f30; color: #d4d5d7; }
+:where(body.mork) #liste .lagrePos:disabled { background: #85888c; }
+:where(body.mork) #turRad li { border-top: 1px solid #3e4346; }
+:where(body.mork) #turRad li:hover { background: #2b2f30; }
+:where(body.mork) #turRad .turValg button { border: 1px solid #505257; background: #202020; color: #d4d5d7; }
+:where(body.mork) #turRad .tom { color: #b0b1b3; }
+:where(body.mork) :is(#huskRad, #posRad) > li { border-top: 1px solid #3e4346; }
+:where(body.mork) :is(#huskRad, #posRad) > li:hover { background: #2b2f30; }
+:where(body.mork) :is(#huskRad, #posRad) .huskNavn span, :where(body.mork) #turRad .huskNavn span { color: #b0b1b3; }
+:where(body.mork) :is(#huskRad, #posRad) .hvor { color: #b0b1b3; }
+:where(body.mork) :is(#huskRad, #posRad) .huskFjern, :where(body.mork) #turRad .huskFjern { color: #9c9fa1; }
+:where(body.mork) #leser { background: #202020; }
+:where(body.mork) .solIkon.ned { border: 1px solid #e0e0e1; }
+:where(body.mork) .leserTopp { background: #202020; border-bottom: 1px solid #40464b; }
+:where(body.mork) .kMerke.w { background: #202020; color: #d4d5d7; box-shadow: inset 0 0 0 1px #54575b; }
+:where(body.mork) .leserInnhold { color: #d5d6d7; }
+:where(body.mork) .leseArt { border-top: 1px solid #3e4346; }
+:where(body.mork) .leseArt img { background: #2b2f30; }
+:where(body.mork) #liste .inne { background: #202020; border: 1px solid #505257; }
+:where(body.mork) #liste .ute { background: #192943; }
+:where(body.mork) .visSeg button { background: #202020; }
+:where(body.mork) #liste h2.sek .sekTit { color: #d4d5d7; }
+:where(body.mork) #liste h2.sek .sekSub { color: #a6b3c9; }
+:where(body.mork) .under { background: rgba(32, 32, 32, 0.55); }
+:where(body.mork) .samlere button, :where(body.mork) .under button { color: #d4d5d7; }
+:where(body.mork) .samlere button:hover, :where(body.mork) .under button:hover { background: rgba(32, 32, 32, 0.7); }
+:where(body.mork) .samlere > button.paa { background: #202020; }
+:where(body.mork) #liste [data-id].valgt button, :where(body.mork) #sokFlate [data-id].valgt button { background: #202020; }
+:where(body.mork) .antall { color: #b0b1b3; }
+:where(body.mork) .samlere > button.paa .antall { background: #182742; }
+:where(body.mork) .meter { color: #b0b1b3; }
+:where(body.mork) #status { color: #bbbbbb; }
+:where(body.mork) #kort > #status { border: 1px solid #505257; background: #202020; color: #c4c5c7; }
+:where(body.mork) #faner { background: #2d3034; }
+:where(body.mork) #faner button { color: #b0b1b3; }
+:where(body.mork) #faner button:hover:not(.paa) { color: #d4d5d7; }
+:where(body.mork) #faner button.paa { background: #202020; }
+:where(body.mork) #faner .tall { background: #424448; color: #c4c5c7; }
+:where(body.mork) #faner button.paa .tall { background: #182742; }
+:where(body.mork) .hoved { border-top: 1px solid rgba(224, 224, 224, 0.08); }
+:where(body.mork) .hoved > summary small { color: #b0b1b3; }
+@media (orientation: portrait) and (pointer: coarse) { :where(body.mork) #snu { background: rgba(32, 32, 32, 0.96); } }
+:where(body.mork) #ferskRad .sChip.sFeil { background: #42201d; }
+:where(body.mork) #faner.stablet button:not(.paa) { background: #2d3034; box-shadow: -1px 0 0 #595c60, 1px 0 0 #595c60; }
+:where(body.mork) #ferskRad .sChip { background: #2b2f30; color: #d4d5d7; }
+:where(body.mork) #ferskRad .sChip .sIk { color: #b0b1b3; }
+:where(body.mork) #ferskRad .sPos:hover { background: #182742; }
+:where(body.mork) #ferskRad #pekerKnapp { color: #b0b1b3; }
+:where(body.mork) #ferskRad #pekerKnapp.paa { color: #d4d5d7; }
+:where(body.mork) #menyKnapp, :where(body.mork) #lupeKnapp, :where(body.mork) #sokLukk { background: #2b2f30; color: #d4d5d7; }
+:where(body.mork) #topp .menySkille { background: #424448; }
+:where(body.mork) #topp #faner button { background: #2d3034; }
+:where(body.mork) #topp #faner button.paa { background: #202020; }
+:where(body.mork) #liste [data-id].valgt + .infoBoks { border-top: 1px solid #44484d; }
+:where(body.mork) :is(#huskRad, #posRad) > li.valgt + .infoBoks { border-top: 1px solid #44484d; }
+:where(body.mork) #menyListe { background: #202020; border: 1px solid #656766; }
+:where(body.mork) #menyListe li + li { border-top: 1px solid #3e4346; }
+:where(body.mork) #menyListe li:hover { background: #182742; }
+:where(body.mork) #menyListe li small { color: #9c9fa1; }
+:where(body.mork) #menyListe li.mSek { color: #b0b1b3; }
+:where(body.mork) #menyListe .mDel + .mDel { border-left: 1px solid #3e4346; }
+:where(body.mork) #menyListe .mDel:hover { background: #182742; }
+:where(body.mork) #liste p.tom { color: #b0b1b3; }
+:where(body.mork) #liste .ute { background: #202020 !important; }
+:where(body.mork) .samlere > button.paa .antall { color: #b0b1b3 !important; }
+body:where(.mork).menyApen :is(#menyListe, #forslag) { border: 1px solid #505257 !important; background: #202020; }
+:where(body.mork) #sokBar > #sokLukk { background: #2b2f30 !important; color: #c4c5c7 !important; }
+body:where(.mork).menyApen h2 > #menyListe { color: #d4d5d7; }
+:where(body.mork) .skuff { background: #202020; border: 1px solid #505257; }
+:where(body.mork) .skuffIk { background: #33363a; color: #b0b1b3; }
+:where(body.mork) .skuffSlor { background: rgba(32, 32, 32, 0.65); }
+body:where(.mork).heltKart #kort #sokBar { background: rgba(43, 47, 48, 0.6) !important; }
+body:where(.mork).heltKart #kort :is(#menyListe, #forslag) { background: rgba(43, 47, 48, 0.6) !important; }
+:where(body.mork) #terrengRute { background: #202020; color: #c4c5c7; }
+:where(body.mork) #terrengRute .trT { color: #b0b1b3; }
+:where(body.mork) #terrengRute .trChip { background: #2b2f30; color: #c4c5c7; }
+:where(body.mork) #terrengRute .trLukk { background: #2b2f30; color: #c4c5c7; }
+:where(body.mork) #terrengRute .trLengde span { color: #b0b1b3; }
+:where(body.mork) .skuffHand::before { background: #a3a6a8; }
+:where(body.mork) .bildeMosaikk button { background: #2b2f30; }
+:where(body.mork) .bildeMosaikk button::after { background: linear-gradient(135deg, rgba(65, 65, 65, 0.68), rgba(147, 147, 147, 0.7)); }
+:where(body.mork) .bildeKol img { background: #2b2f30; }
+:where(body.mork) .bildeKol figcaption { color: #b0b1b3; }
+:where(body.mork) .bildeKol figcaption b { color: #d4d5d7; }
+:where(body.mork) #guide { border: 1px solid #505257; background: #202020; }
+:where(body.mork) #guide .gFull { background: #2b2f30; color: #c4c5c7; }
+:where(body.mork) #guide > .gUnder { color: #b0b1b3; }
+:where(body.mork) .gKilde { color: #b0b1b3; }
+:where(body.mork) #guideValg { background: rgba(32, 32, 32, 0.65); }
+:where(body.mork) .gvKort { background: #202020; border: 1px solid #505257; }
+:where(body.mork) .gvTom { color: #b0b1b3; }
+:where(body.mork) .gvKort button { border-top: 1px solid #40464b; }
+:where(body.mork) .gvKort button:hover { background: #2b2f30; }
+:where(body.mork) .gvKort button small { color: #b0b1b3; }
+:where(body.mork) .skuffGuide { background: #33363a; color: #d4d5d7; }
+:where(body.mork) #guideLenke { background: rgba(32, 32, 32, 0.65); }
+:where(body.mork) .glUrl { color: #b0b1b3; }
+:where(body.mork) .glKilde { color: #b0b1b3; }
+:where(body.mork) #wikiSok { background: rgba(32, 32, 32, 0.65); }
+:where(body.mork) .wsFelt { border: 1px solid #656766; background: #202020; }
+:where(body.mork) .wsTreff img, :where(body.mork) .wsTreff .wsTom { background: #2b2f30; }
+:where(body.mork) .wsTekst small { color: #b0b1b3; }
+</style>
 </head>
 <body>
 <script>setTimeout(() => document.body.classList.add("klar"), 12000); /* reserve hvis noe feiler under oppstart */</script>
@@ -1388,11 +1575,91 @@
     return { lag: Object.assign({}, LAG_STANDARD, m.lag), farge: Object.assign({}, FARGE_STANDARD, m.farge), m };
   }
   let inn = lesInn();
+  // ---- mørk modus for kartet: nøytral mørkegrå. Standardfargene har skreddersydde mørke verdier; farger en karttype setter selv
+  // (og alle andre kartlag) gjøres mørke med samme fargetone, slik at lyst-mot-lyst-forhold beholdes (veier lysere enn bakgrunnen osv.).
+  const MORK_STANDARD = { bakgrunn: "#262626", vann: "#1f2c36", gront: "#28322b", bygg: "#333333", vei: "#3d3d3d", sti: "#555555", tekst: "#b4b4b4", hoyde: "#3a3a3a", adresse: "#8a6d1f" };
+  const MORK_M = { byggLinje: "#3f3f3f", veiKant: "#2f2f2f" };
+  const erMork = () => document.body.classList.contains("mork");
+  function hexRgb(c) {
+    if (typeof c !== "string") return null;
+    let m = c.trim().toLowerCase();
+    if (m === "white") m = "#ffffff"; else if (m === "black") m = "#000000";
+    let r;
+    if ((r = /^#([0-9a-f]{3})$/.exec(m))) { const h = r[1]; return [parseInt(h[0] + h[0], 16), parseInt(h[1] + h[1], 16), parseInt(h[2] + h[2], 16), 1]; }
+    if ((r = /^#([0-9a-f]{6})([0-9a-f]{2})?$/.exec(m))) return [parseInt(r[1].slice(0, 2), 16), parseInt(r[1].slice(2, 4), 16), parseInt(r[1].slice(4, 6), 16), r[2] ? parseInt(r[2], 16) / 255 : 1];
+    if ((r = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:[\s,/]+([\d.]+))?\s*\)$/.exec(m))) return [+r[1], +r[2], +r[3], r[4] != null ? +r[4] : 1];
+    return null;
+  }
+  function hsl(r, g, b) { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2; let h = 0, s = 0; if (mx !== mn) { const d = mx - mn; s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h /= 6; } return [h, s, l]; }
+  function rgbFra(h, s, l, a) {
+    const f = (p, q, t) => { if (t < 0) t += 1; if (t > 1) t -= 1; return t < 1 / 6 ? p + (q - p) * 6 * t : t < 1 / 2 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p; };
+    let r, g, b; if (!s) r = g = b = l; else { const q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q; r = f(p, q, h + 1 / 3); g = f(p, q, h); b = f(p, q, h - 1 / 3); }
+    const x = v => Math.round(Math.max(0, Math.min(1, v)) * 255);
+    return a < 1 ? "rgba(" + x(r) + ", " + x(g) + ", " + x(b) + ", " + +a.toFixed(2) + ")" : "#" + [r, g, b].map(v => x(v).toString(16).padStart(2, "0")).join("");
+  }
+  // rolle: "flate" (fyll, linjer, bakgrunn: lyst blir mørkt, rekkefølgen beholdes) eller "tekst" (mørk tekst blir lys)
+  function morkKartFarge(c, rolle) {
+    const v = hexRgb(c); if (!v) return c;
+    const [h, s, l] = hsl(v[0], v[1], v[2]);
+    if (rolle === "tekst") {
+      if (l >= 0.6) return c;
+      return rgbFra(h, s * 0.6, s < 0.2 ? 0.86 - l * 0.5 : 0.72, v[3]);
+    }
+    // lyse flater blir mørke (hvitt → ca. #404040, nesten hvitt → ca. #2f2f2f); sterke farger beholder mer farge og lyshet så de skiller seg ut
+    if (l >= 0.6) return s > 0.4 ? rgbFra(h, s * 0.6, 0.2 + (l - 0.6) * 0.3, v[3]) : rgbFra(h, s * 0.4, 0.09 + Math.pow((l - 0.6) / 0.4, 5) * 0.16, v[3]);
+    return rgbFra(h, s * 0.85, l * 0.75, v[3]);
+  }
+  // linjer som er mørkere enn bakgrunnen på det lyse kartet (stier, kanter, høydekurver) blir lysere enn bakgrunnen på det mørke,
+  // med samme avstand i lyshet: det som stod tydelig fram, gjør det fortsatt
+  function morkLinje(c, lysBak) {
+    const v = hexRgb(c), b = hexRgb(lysBak); if (!v || !b) return morkKartFarge(c, "flate");
+    const [h, s, l] = hsl(v[0], v[1], v[2]), lb = hsl(b[0], b[1], b[2])[2];
+    if (l >= lb || s > 0.4) return morkKartFarge(c, "flate");
+    const mb = hsl(...hexRgb(morkKartFarge(lysBak, "flate")).slice(0, 3))[2];
+    return rgbFra(h, s * 0.8, Math.min(0.6, mb + (lb - l) * 0.9), v[3]);
+  }
+  // gjør alle farger i en verdi (også inni uttrykk) mørke
+  const morkVerdi = (v, rolle) => typeof v === "string" ? morkKartFarge(v, rolle) : Array.isArray(v) ? v.map(x => morkVerdi(x, rolle)) : v;
+  // fargene karttypen bruker nå (mørke i mørk modus)
+  function kartFarger() {
+    if (!erMork()) return { f: inn.farge, m: inn.m };
+    const egen = inn.m.farge || {}, f = {};
+    const lysBak = inn.farge.bakgrunn;
+    for (const k in inn.farge) f[k] = k in egen ? (k === "tekst" ? morkKartFarge(inn.farge[k], "tekst") : (k === "sti" || k === "hoyde") ? morkLinje(inn.farge[k], lysBak) : morkKartFarge(inn.farge[k], "flate")) : (MORK_STANDARD[k] || morkKartFarge(inn.farge[k], "flate"));
+    const m = Object.assign({}, inn.m);
+    // standardkartet (og 3D, som bygger på det) får de skreddersydde kantene; andre karttyper får sine egne gjort mørke
+    for (const k of ["byggLinje", "veiKant"]) m[k] = (modus === "standard" || modus === "tre") ? MORK_M[k] : morkLinje(inn.m[k], inn.farge.bakgrunn);
+    return { f, m };
+  }
+  // alle andre kartlag (fra kartflisene og høydekurvene): originalfargene huskes første gang, og byttes til mørke i mørk modus
+  const KART_ORIG = new Map();
+  const STYRT = new Set(["bakgrunn|background-color", "vann|fill-color", "elv|line-color", "gront|fill-color", "gront-park|fill-color", "gront-skog|fill-color", "bygg|fill-color", "vei|line-color", "sti|line-color", "bygg-linje|line-color", "vei-kant|line-color", "veinavn|text-color", "veinavn|text-halo-color", "hoyde-linje|line-color", "hoyde-tall|text-color", "hoyde-tall|text-halo-color"]);
+  const FARGE_EGENSKAPER = ["background-color", "fill-color", "fill-outline-color", "line-color", "fill-extrusion-color", "text-color", "text-halo-color"];
+  function morkeKartlag(bak) {
+    const mk = erMork(), st = kart.getStyle();
+    if (!st || !st.layers) return;
+    for (const L of st.layers) {
+      if (!(L.source === "openmaptiles" || L.source === "hoyde")) continue;
+      for (const e of FARGE_EGENSKAPER) {
+        const nokkel = L.id + "|" + e;
+        if (STYRT.has(nokkel)) continue;
+        if (!KART_ORIG.has(nokkel)) { if (!L.paint || L.paint[e] == null) continue; KART_ORIG.set(nokkel, L.paint[e]); }
+        const o = KART_ORIG.get(nokkel);
+        const ny = !mk ? o : e === "text-halo-color" ? bak : morkVerdi(o, e === "text-color" ? "tekst" : "flate");
+        try { kart.setPaintProperty(L.id, e, ny); } catch (err) {}
+      }
+    }
+    // Detaljert (OpenStreetMaps ferdige bilder): lysheten snus, men fargetonen beholdes, og fargene dempes
+    if (kart.getLayer("x-d-osm")) {
+      const P = mk ? { "raster-brightness-min": 0.84, "raster-brightness-max": 0.1, "raster-hue-rotate": 180, "raster-saturation": -0.3, "raster-contrast": 0.05 } : { "raster-brightness-min": 0, "raster-brightness-max": 1, "raster-hue-rotate": 0, "raster-saturation": 0, "raster-contrast": 0 };
+      for (const k in P) kart.setPaintProperty("x-d-osm", k, P[k]);
+    }
+  }
   let visAllePrikker = false;
   function lagre() { try { localStorage.setItem("rundt-meg-modus", modus); } catch (e) {} }
   function vis(gruppe) { return inn.lag[gruppe] ? "visible" : "none"; }
   function lagStil() {
-    const f = inn.farge;
+    const f = kartFarger().f;
     return {
       version: 8,
       glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
@@ -1470,7 +1737,7 @@
   var treD = modus === "tre"; const TRE_VINKEL = 55;
   document.body.classList.toggle("treD", treD);
   kart.touchPitch.disable(); kart.keyboard.disableRotation();
-  let kartLastet = false; kart.once("load", () => { kartLastet = true; });
+  let kartLastet = false; kart.once("load", () => { kartLastet = true; if (document.body.classList.contains("mork")) setTimeout(() => { try { brukUtseende(); } catch (e) {} }, 0); });
   ["scrollZoom", "boxZoom", "doubleClickZoom", "touchZoomRotate", "dragPan", "keyboard"].forEach(n => kart[n].disable());
 
   const KAT_IKON = {
@@ -1827,7 +2094,7 @@
       const v = vis(key);
       for (const id of LAG_IDS[key]) if (kart.getLayer(id)) kart.setLayoutProperty(id, "visibility", v);
     }
-    const f = inn.farge;
+    const { f, m: mF } = kartFarger();
     const veiKl = ["match", ["get", "class"], ["motorway","trunk","primary","secondary","tertiary","minor","service"], true, false];
     for (const id of ["vei-kant", "vei"]) kart.setFilter(id, modus === "transport" ? ["all", veiKl, ["!=", ["get", "brunnel"], "tunnel"]] : veiKl);
     for (const id of ["x-sted-tur", "x-sted-by", "x-sted-tr", "x-vannnavn", "x-vannnavn-linje", "x-elvnavn", "x-parknavn-tur", "x-parknavn-by", "x-topp", "x-flynavn"]) if (kart.getLayer(id)) kart.setPaintProperty(id, "text-halo-color", f.bakgrunn);
@@ -1840,7 +2107,7 @@
     if (kart.getLayer("bygg-linje")) kart.setLayoutProperty("bygg-linje", "visibility", modus === "detaljert" ? "none" : vis("bygg"));
     kart.setPaintProperty("vei", "line-color", f.vei);
     kart.setPaintProperty("sti", "line-color", f.sti);
-    const m = inn.m;
+    const m = mF;
     kart.setPaintProperty("sti", "line-width", m.sti);
     kart.setPaintProperty("bygg-linje", "line-color", m.byggLinje);
     kart.setPaintProperty("vei-kant", "line-color", m.veiKant);
@@ -1860,6 +2127,7 @@
       kart.setPaintProperty("hoyde-tall", "text-halo-color", f.bakgrunn);
       kart.setPaintProperty("hoyde-linje", "line-width", ["match", ["get", "level"], 1, 1.3 * m.hoydeBredde, 0.6 * m.hoydeBredde]);
     }
+    morkeKartlag(f.bakgrunn);
     lagre();
   }
   const MODUS_REKKE = ["standard", "detaljert", "tur", "by", "transport", "sykkel", "tre"];
@@ -5356,7 +5624,9 @@
   const leserRot = leserInnhold.attachShadow({ mode: "open" });
   const LESER_CSS = `
     :host { display: block; }
-    :host(.mork) img, :host(.mork) video, :host(.mork) picture { filter: invert(1); }
+    /* mørk modus i artikkelen (Wikipedias egne farger): lysheten snus med fargetonen beholdt; bilder snus tilbake */
+    :host(.mork) { filter: invert(.88) hue-rotate(180deg); }
+    :host(.mork) img, :host(.mork) video, :host(.mork) picture { filter: hue-rotate(180deg) invert(1); }
     .wp-tittel { font: 1.8em/1.375 "Linux Libertine", Georgia, Times, serif; margin: 16px 0 .25em; padding-bottom: 2px; border-bottom: 1px solid #a2a9b1; color: #202122; }
     .tom { color: #5f6368; }
     .mw-parser-output { font-size: 16px; line-height: 1.6; color: #202122; }
@@ -6119,6 +6389,7 @@
   const morkKnapp = document.getElementById("morkKnapp");
   function settMork(paa) {
     document.body.classList.toggle("mork", paa);
+    try { brukUtseende(); } catch (e) {}
     { const li = document.querySelector("#leser .leserInnhold"); if (li) li.classList.toggle("mork", paa); }
     morkKnapp.setAttribute("aria-pressed", String(paa));
     morkKnapp.title = paa ? "Lys modus" : "Mørk modus";
