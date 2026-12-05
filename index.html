@@ -7663,6 +7663,8 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
     // høydeprofil: stigning (rød) og fall (blå) bare når over 0, og høydespenn. Kurven og området under er røde i oppoverbakker og blå
     // i nedoverbakker; det bratteste stykket hver vei er tykk strek i samme farge. Bare når det blir mørkt underveis: en linje med
     // når du er fremme, og en stiplet strek i profilen der sola går ned.
+    // helning vises i grader (lettere å forstå enn prosent): 16 % ≈ 9°
+    const grader = st => Math.round(Math.atan(st) * 180 / Math.PI);
     const profil = r => {
       const P = r.prof, S = P[P.length - 1].s || 1, hs = P.map(x => x.h).filter(h => h === h);
       if (!hs.length) return "";
@@ -7690,7 +7692,7 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
         (r.morkt && r.morkt.s != null ? '<line class="trSol" x1="' + X(r.morkt.s) + '" y1="0" x2="' + X(r.morkt.s) + '" y2="' + H + '"/>' : "") + "</svg>";
       const merke = (k, tekst) => '<span><i class="trM ' + k + '"></i>' + tekst + "</span>";
       return '<div class="trTall">' + (Math.round(r.opp) ? '<span>Stigning <b class="opp">' + Math.round(r.opp) + " m</b></span>" : "") + (Math.round(r.ned) ? '<span>Fall <b class="ned">' + Math.round(r.ned) + " m</b></span>" : "") + "<span>" + Math.round(lo) + "–" + Math.round(hi) + " moh.</span></div>" + svg +
-        '<div class="trForkl">' + (r.retning.includes("opp") ? merke("opp", "opp") : "") + (r.retning.slice(1).includes("ned") ? merke("ned", "ned") : "") + (r.brattOpp ? merke("opp fet", "brattest opp (" + Math.round(r.brattOpp.st * 100) + " %)") : "") + (r.brattNed ? merke("ned fet", "brattest ned (" + Math.round(r.brattNed.st * 100) + " %)") : "") + (harSti && harTerreng ? merke("sti", "sti/vei") + merke("terreng", "terreng") : "") + (r.morkt && r.morkt.s != null ? merke("sol", "sola går ned") : "") + "</div>" +
+        '<div class="trForkl">' + (r.retning.includes("opp") ? merke("opp", "opp") : "") + (r.retning.slice(1).includes("ned") ? merke("ned", "ned") : "") + (r.brattOpp ? merke("opp fet", "brattest opp (" + grader(r.brattOpp.st) + "°)") : "") + (r.brattNed ? merke("ned fet", "brattest ned (" + grader(r.brattNed.st) + "°)") : "") + (harSti && harTerreng ? merke("sti", "sti/vei") + merke("terreng", "terreng") : "") + (r.morkt && r.morkt.s != null ? merke("sol", "sola går ned") : "") + "</div>" +
         (r.morkt ? '<div class="trMorkt">Fremme ca. ' + klokke(r.fremme) + " · " + r.morkt.tekst + "</div>" : "");
     };
     const tegnPanel = () => {
