@@ -7934,7 +7934,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     // profilen viser én kurve om gangen: høyde, bratthet eller sidehelling (byttes med knappene over)
     let profVis = "hoyde";
     const profil = (r, m) => {
-      const knapper = '<div class="trProfValg"><span class="trSeg">' + [["hoyde", "Høyde"], ["bratt", "Bratthet"], ["side", "Sidehelling"], ["helling", "Helling"]].map(([k, t]) => '<button type="button" class="trChip' + (profVis === k ? " paa" : "") + '" data-prof="' + k + '">' + t + "</button>").join("") + "</span></div>";
+      const knapper = '<div class="trProfValg"><span class="trSeg">' + [["hoyde", "Høyde"], ["bratt", "Bratthet"], ["side", "Sidehelling"], ["helling", "Nivå"]].map(([k, t]) => '<button type="button" class="trChip' + (profVis === k ? " paa" : "") + '" data-prof="' + k + '">' + t + "</button>").join("") + "</span></div>";
       if (profVis !== "hoyde") return knapper + gradProfil(r, m, profVis);
       return knapper + hoydeProfil(r, m);
     };
@@ -7958,7 +7958,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       const toppV = Math.round(Math.max(...v.map(Math.abs)));
       const merke = (kl, tekst) => '<span><i class="trM ' + kl + '"></i>' + tekst + "</span>";
       return '<svg class="trProfil" viewBox="0 0 ' + B + " " + H + '" preserveAspectRatio="none" aria-hidden="true">' + hjelp + linjer + din + "</svg>" +
-        '<div class="trForkl">' + (m ? merke("din", "din rute") : "") + (k === "bratt" ? merke("opp", "opp") + merke("ned", "ned") : k === "helling" ? merke("hell", "helling (bratthet og sidehelling sammen)") : merke("side", "sidehelling")) +
+        '<div class="trForkl">' + (m ? merke("din", "din rute") : "") + (k === "bratt" ? merke("opp", "opp") + merke("ned", "ned") : k === "helling" ? merke("hell", "nivå (bratthet og sidehelling sammen)") : merke("side", "sidehelling")) +
         "<span>0–" + maks + "°, stiplet hver 10° · maks " + toppV + "°</span></div>";
     };
     const hoydeProfil = (r, m) => {
@@ -8378,7 +8378,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       const sideDeler = [];
       for (let a = 0; a < n; a++) { if (side[a] <= 10) continue; let b = a; while (b + 1 < n && side[b + 1] > 10) b++; if (b > a) sideDeler.push({ i: a, j: b, maks: Math.max(...side.slice(a, b + 1)), linje: bit(a, b) }); a = b; }
       return { deler, m: L, min: sek / 60, opp, ned, prof, retning, paSti, brattOpp, brattNed, linje, side, sideMaks, sideDeler, bratt,
-        // helling: bratthet og sidehelling slått sammen (den samme lia målt i to retninger på tvers av hverandre)
+        // nivå (vist som «Nivå»): bratthet og sidehelling slått sammen (den samme lia målt i to retninger på tvers av hverandre)
         helling: bratt.map((b, i) => Math.atan(Math.hypot(Math.tan(b * Math.PI / 180), Math.tan((side[i] || 0) * Math.PI / 180))) * 180 / Math.PI) };
     }
     // ---- utregningen
