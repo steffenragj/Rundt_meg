@@ -7865,8 +7865,9 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     let til = "punkt";
     // brukerens valg: hva ruta skal unngå
     const UNNGA = [["vann", "Vann"], ["myr", "Myr"], ["ur", "Ur og berg"], ["bre", "Bre"], ["skog", "Skog"], ["dyrket", "Dyrket mark"], ["bygg", "Bygninger"]];
-    const valg = { unnga: ["vann", "myr"] };
-    try { const v = JSON.parse(localStorage.getItem("rundt-meg-terrengrute") || "{}"); if (Array.isArray(v.unnga)) valg.unnga = v.unnga; } catch (e) {}
+    // mal: «slakest» (minst bratt og minst sidehelling) eller «raskest» (kortest gangtid)
+    const valg = { unnga: ["vann", "myr"], mal: "slakest" };
+    try { const v = JSON.parse(localStorage.getItem("rundt-meg-terrengrute") || "{}"); if (Array.isArray(v.unnga)) valg.unnga = v.unnga; if (v.mal === "raskest") valg.mal = "raskest"; } catch (e) {}
     try { if (JSON.parse(localStorage.getItem("rundt-meg-terrengrute") || "{}").til === "naer") til = "naer"; } catch (e) {}
     // «Sted»: alt med navn som er tegnet på kartet (appens steder og kartets egne navn), sortert etter avstand fra deg
     let naere = [], naerVis = 5, naerValgt = null;
@@ -7899,7 +7900,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       }
       naere = [...sett.values()].sort((a, b) => a.m - b.m);
     };
-    const lagre = () => { try { localStorage.setItem("rundt-meg-terrengrute", JSON.stringify({ til, unnga: valg.unnga })); } catch (e) {} };
+    const lagre = () => { try { localStorage.setItem("rundt-meg-terrengrute", JSON.stringify({ til, unnga: valg.unnga, mal: valg.mal })); } catch (e) {} };
     let punkter = [], resultat = null, feil = "", jobb = 0, regner = false;
     // kontroll: «Tegn» – du tegner en egen rute (hold inne og dra på kartet), som regnes ut på samme måte og vises side om side med appens
     let tegnPaa = false, mine = null, tegnJobb = 0;
@@ -7976,6 +7977,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       panel.innerHTML = '<div class="trHode"><span class="trIk">' + IKON + '</span><b>Terrengrute</b></div>' + info +
         '<div class="trRad"><span class="trT">Mål</span><span class="trSeg">' + chip("punkt", "Kart", til === "punkt") + chip("naer", "Sted", til === "naer") + '</span>' +
         '<button type="button" class="trTegn' + (tegnPaa ? " paa" : "") + '" aria-pressed="' + tegnPaa + '">✎ Tegn</button>' + (tegnPaa ? '<span class="trHint trTegnHint">Hold inne og dra på kartet</span>' : "") + "</div>" +
+        '<div class="trRad"><span class="trT">Rute</span><span class="trSeg"><button type="button" class="trChip' + (valg.mal === "slakest" ? " paa" : "") + '" data-mal="slakest">Slakest</button><button type="button" class="trChip' + (valg.mal === "raskest" ? " paa" : "") + '" data-mal="raskest">Raskest</button></span></div>' +
         '<div class="trRad trUnngaRad"><span class="trT">Unngå</span><span class="trUnnga">' + UNNGA.map(([k, n]) => '<button type="button" class="trU' + (valg.unnga.includes(k) ? " paa" : "") + '" data-unnga="' + k + '">' + n + "</button>").join("") + "</span></div>" + liste;
     };
     // ---- kartlag for ruta: rød i oppoverbakker, blå i nedoverbakker; heltrukket på sti/vei, prikket i terrenget; bratteste stykke hver vei tykt
@@ -8035,9 +8037,10 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     panel.addEventListener("click", e => {
       if (e.target.closest(".trTegn")) { settTegn(!tegnPaa); tegnPanel(); return; }
       // nye unngå-valg: ruta regnes ut på nytt (din tegnede rute beholdes, men regnes ikke om)
-      const vb = e.target.closest("[data-unnga]");
+      const vb = e.target.closest("[data-unnga], [data-mal]");
       if (vb) {
-        { const k = vb.dataset.unnga; valg.unnga = valg.unnga.includes(k) ? valg.unnga.filter(x => x !== k) : valg.unnga.concat(k); }
+        if (vb.dataset.mal) { if (valg.mal === vb.dataset.mal) return; valg.mal = vb.dataset.mal; }
+        else { const k = vb.dataset.unnga; valg.unnga = valg.unnga.includes(k) ? valg.unnga.filter(x => x !== k) : valg.unnga.concat(k); }
         lagre(); tegnPanel(); if (punkter[0] && punkter[1]) { const m0 = mine; beregn().then(() => { if (m0 && !mine) { mine = m0; tegnPanel(); tegnKart(); } }); } return;
       }
       if (e.target.closest(".trFlere")) { naerVis += 5; tegnPanel(); return; }
@@ -8195,11 +8198,14 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       // helningen (gradienten) i hver celle regnes fra nabocellene; brukes til sidehellingen
       const gx = new Float32Array(N), gy = new Float32Array(N);
       for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x; gx[i] = (h[i + 1] - h[i - 1]) / (2 * cm); gy[i] = (h[i + W] - h[i - W]) / (2 * cm); if (gx[i] !== gx[i]) gx[i] = 0; if (gy[i] !== gy[i]) gy[i] = 0; }
-      // ruta som er minst bratt og har minst sidehelling: hvert steg koster lengden ganget med en straff for bratthet i gangretningen og en
+      // «Raskest»: kortest gangtid etter Toblers gangfunksjon (6 km/t på flatt, mye tregere i bratt terreng), uten sidehelling.
+      // «Slakest»: ruta som er minst bratt og har minst sidehelling: hvert steg koster lengden ganget med en straff for bratthet i gangretningen og en
       // for sidehelling (hvor mye terrenget heller til siden). Straffen vokser med kvadratet, så slake omveier lønner seg (12 % ≈ 7° dobler kostnaden).
       const sideFaktor = (i, dx, dy) => { const L = Math.hypot(dx, dy), al = (dx * gx[i] + dy * gy[i]) / L, s2 = gx[i] * gx[i] + gy[i] * gy[i], side = Math.sqrt(Math.max(0, s2 - al * al)); return 1 + (side / 0.12) ** 2; };
-      const VMAKS = 1;   // nedre grense for kostnad per meter (flatt), til A*-anslaget
-      const kost = (a, b, dist) => { if (sperr[b]) return Infinity; const ha = h[a], hb = h[b]; const dh = ha === ha && hb === hb ? hb - ha : 0, sl = dh / dist; return Math.hypot(dist, dh) * (1 + (sl / 0.12) ** 2); };
+      const RASK = valg.mal === "raskest";
+      const VMAKS = RASK ? 6 / 3.6 : 1;   // nedre grense for kostnad per meter, til A*-anslaget
+      const kost = (a, b, dist) => { if (sperr[b]) return Infinity; const ha = h[a], hb = h[b]; const dh = ha === ha && hb === hb ? hb - ha : 0, sl = dh / dist;
+        return RASK ? Math.hypot(dist, dh) / (6 / 3.6 * Math.exp(-3.5 * Math.abs(sl + 0.05))) : Math.hypot(dist, dh) * (1 + (sl / 0.12) ** 2); };
       const cx = p => Math.max(0, Math.min(W - 1, Math.floor(lon2x(p.lon, z) - x0))), cy = p => Math.max(0, Math.min(H - 1, Math.floor(lat2y(p.lat, z) - y0)));
       const s0 = cy(A) * W + cx(A), m0 = cy(B) * W + cx(B), mx = m0 % W, my = (m0 / W) | 0;
       // start og mål kan ligge i noe som skal unngås (du står i et bygg, målet er en holme): innenfor 30 m fra dem gjelder ikke Unngå
@@ -8223,7 +8229,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
           let cst;
           if (l > 2) { const mid = (y + Math.round(dy / 2)) * W + (x + Math.round(dx / 2)); cst = kost(i, mid, l * cm / 2) + kost(mid, j, l * cm / 2); }
           else cst = kost(i, j, l * cm);
-          cst *= (sideFaktor(i, dx, dy) + sideFaktor(j, dx, dy)) / 2;
+          if (!RASK) cst *= (sideFaktor(i, dx, dy) + sideFaktor(j, dx, dy)) / 2;
           if (cst === Infinity) continue;
           const ng = gk[i] + cst; if (ng < gk[j]) { gk[j] = ng; fra[j] = i; push(j, ng + heur(j)); }
         }
