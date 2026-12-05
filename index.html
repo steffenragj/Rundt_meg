@@ -7721,7 +7721,7 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
           (naere.length > naerVis ? '<button type="button" class="trFlere">Vis flere</button>' : "") + "</div>";
       }
       panel.innerHTML = '<div class="trHode"><span class="trIk">' + IKON + '</span><b>Terrengrute</b></div>' +
-        '<div class="trRad"><span class="trSeg">' + chip("til", "punkt", "Punkt i kartet", valg.til === "punkt") + chip("til", "naer", "Nærmeste", valg.til === "naer") + '</span></div>' + info + liste +
+        '<div class="trRad"><span class="trT">Mål</span><span class="trSeg">' + chip("til", "punkt", "Punkt i kartet", valg.til === "punkt") + chip("til", "naer", "Nærmeste", valg.til === "naer") + '</span></div>' + info + liste +
         '<div class="trRad"><span class="trT">Rute</span><span class="trSeg">' + chip("mal", "raskest", "Raskest", valg.mal === "raskest") + chip("mal", "slakest", "Slakest", valg.mal === "slakest") + '</span></div>' +
         '<div class="trRad"><span class="trT">Unngå</span><span class="trSeg">' + chip("unnga", "vann", "Vann", valg.vann) + chip("unnga", "stup", "Stup", valg.stup) + chip("unnga", "bratt", "Bratt", valg.bratt) + chip("unnga", "myr", "Myr", valg.myr) + '</span></div>';
     };
