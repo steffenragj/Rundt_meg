@@ -779,6 +779,11 @@
   /* menyen og forslagene: samme gjennomsiktige grå som søkefeltet */
   body.heltKart #kort :is(#menyListe, #forslag) { background: rgba(241, 243, 244, .6) !important; -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); max-height: calc(100dvh - 60px) !important; overflow-y: auto !important; }
   body.mork.heltKart #kort :is(#menyListe, #forslag) { background: rgba(48, 49, 52, .6) !important; }
+  /* boblen med kortet for valgt sted (plassert ved ikonet fra skriptet); kortet ellers er skjult */
+  body.heltKart #kort { container-type: normal; overflow: visible; }
+  body.heltKart #kort .infoBoks.boble { position: fixed; z-index: 30; width: 300px; height: 210px; margin: 0 !important; overflow: hidden; box-sizing: border-box; padding: 10px 12px; background: #fff; border-radius: 10px; box-shadow: 0 2px 14px rgba(0,0,0,.3) !important; visibility: visible; pointer-events: auto; }
+  body.heltKart #kort .infoBoks.boble * { visibility: visible; pointer-events: auto; }
+  body.heltKart #kort .infoBoks.boble.lang { -webkit-mask-image: linear-gradient(#000 78%, transparent 98%); mask-image: linear-gradient(#000 78%, transparent 98%); }
   /* begge skuffhåndtakene står da på venstre kant: skuff 2 flyttes lenger ned */
   body.heltKart :is(#skuff2, #skuffHand2) { top: 78%; }
   #skuff2 { position: fixed; left: var(--kartV, 50%); height: 56px; margin-top: -28px; padding-left: 0; width: 56px; }
@@ -1076,6 +1081,7 @@ body:where(.mork).menyApen h2 > #menyListe { color: #d4d5d7; }
 :where(body.mork) .skuffSlor { background: rgba(32, 32, 32, 0.65); }
 body:where(.mork).heltKart #kort #sokBar { background: rgba(43, 47, 48, 0.6) !important; }
 body:where(.mork).heltKart #kort :is(#menyListe, #forslag) { background: rgba(43, 47, 48, 0.6) !important; }
+body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
 :where(body.mork) #terrengRute { background: #202020; color: #c4c5c7; }
 :where(body.mork) #terrengRute .trT { color: #b0b1b3; }
 :where(body.mork) #terrengRute .trChip { background: #2b2f30; color: #c4c5c7; }
@@ -2045,7 +2051,7 @@ body:where(.mork).heltKart #kort :is(#menyListe, #forslag) { background: rgba(43
       paint: { "icon-opacity": KART_OPAS() }
     });
     // W-merke på kartikonene er fjernet (unødvendig)
-    kart.on("click", "steder-ikon", e => ruteVelger || velgFraKart(e.features[0].properties.pid));
+    kart.on("click", "steder-ikon", e => { if (ruteVelger) return; const f = e.features[0]; bobleLL = f.geometry.coordinates.slice(); bobleFor = f.properties.pid; velgFraKart(f.properties.pid); });
     // bilder: kamera-ikon der hvert bilde ble tatt; det åpne bildet med valgt-ramme
     if (!kart.hasImage("bilde")) { for (const v of [false, true]) { const l = ikonBilde("#d81b60", "camera", v); kart.addImage(v ? "bilde-v" : "bilde", l.getContext("2d").getImageData(0, 0, l.width, l.height), { pixelRatio: 2 }); } }
     kart.addSource("bilder", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
@@ -4263,7 +4269,7 @@ body:where(.mork).heltKart #kort :is(#menyListe, #forslag) { background: rgba(43
     const li = s ? [...document.querySelectorAll("#sokFlate [data-id], #liste [data-id]")].find(x => x.dataset.id === valgt && x.offsetParent !== null) : null;
     const felt = s && s.type === "sti" ? stiKortFelt(s) : s && s.type !== "adresse" ? infoFelt(s) : [];
     const wiki = s ? wikiHtml(s) + lhwHtml(s) : "", km = s ? kmHtml(s) : "";
-    if (!li || (ruteApen && valgt)) { infoBoks.remove(); return; }
+    if (!li || (ruteApen && valgt)) { infoBoks.remove(); boblePlasser(); return; }
     // faktalisten står alltid øverst, deretter Wikipedia og kulturminne
     // fullt navn som første rad, siden det kan bli kuttet i ruten
     const nb = li.querySelector("b"), navn = (nb && nb.textContent) || visningsnavn(s);
@@ -4276,7 +4282,35 @@ body:where(.mork).heltKart #kort :is(#menyListe, #forslag) { background: rgba(43
     const i = fakta.indexOf("</dd>");
     infoBoks.innerHTML = (i >= 0 ? fakta.slice(0, i) + " " + stjerne + fakta.slice(i) : stjerne + fakta) + wiki + km;
     if (infoBoks.previousElementSibling !== li) li.after(infoBoks);
+    boblePlasser();
   }
+  // ===== HELT KART: kortet for stedet vises som en boble ved ikonet. Boblen har alltid samme størrelse;
+  // blir innholdet for stort, vises det som står øverst (sammendrag) med en myk overgang nederst. Lukkes ved trykk på samme ikon
+  // eller hvor som helst ellers på kartet. =====
+  let bobleLL = null, bobleFor = null;
+  function boblePlasser() {
+    const paa = document.body.classList.contains("heltKart") && valgt && infoBoks.isConnected && infoBoks.innerHTML && fane !== "huske";
+    infoBoks.classList.toggle("boble", !!paa);
+    if (!paa) { infoBoks.style.left = infoBoks.style.top = ""; infoBoks.classList.remove("lang"); return; }
+    const s = stederNaa.concat(listeData).find(x => x.id === valgt);
+    const ll = bobleFor === valgt && bobleLL ? bobleLL : s ? [s.lon, s.lat] : null;
+    if (!ll) return;
+    const p = kart.project(ll), r = kart.getContainer().getBoundingClientRect();
+    const x = r.left + p.x, y = r.top + p.y, B = infoBoks.offsetWidth, H = infoBoks.offsetHeight;
+    let left = x + 24; if (left + B > innerWidth - 8) left = x - 24 - B;
+    left = Math.max(8, Math.min(left, innerWidth - B - 8));
+    const top = Math.max(8, Math.min(y - H / 2, innerHeight - H - 8));
+    infoBoks.style.left = Math.round(left) + "px"; infoBoks.style.top = Math.round(top) + "px";
+    infoBoks.classList.toggle("lang", infoBoks.scrollHeight > infoBoks.clientHeight + 2);
+  }
+  kart.on("move", () => { if (infoBoks.classList.contains("boble")) boblePlasser(); });
+  addEventListener("resize", () => setTimeout(boblePlasser, 0));
+  // trykk på kartet utenfor et ikon lukker boblen
+  kart.on("click", e => {
+    if (!document.body.classList.contains("heltKart") || !valgt || ruteVelger || fane === "adresser") return;
+    let f = []; try { f = kart.queryRenderedFeatures(e.point, { layers: ["steder-ikon"].filter(l => kart.getLayer(l)) }); } catch (err) {}
+    if (!f.length) velgFraKart(valgt);
+  });
   function plasserAvganger() {
     const s = valgt ? stederNaa.concat(listeData).find(x => x.id === valgt) : null;
     const li = s ? [...document.querySelectorAll("#sokFlate [data-id], #liste [data-id]")].find(x => x.dataset.id === valgt && x.offsetParent !== null) : null;
