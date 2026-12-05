@@ -5545,6 +5545,15 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
     table.kTab :is(td, th) img { max-height: 1.3em; width: auto; vertical-align: middle; }
     table.kTab .kKutt { cursor: pointer; }`;
   document.head.insertAdjacentHTML("beforeend", "<style>" + KORT_TAB_CSS + "</style>");
+  // bilder som bare lenker til sin egen bildefil (veiskilt, flagg, ikoner) er ikke lenker: lenken fjernes, bildet blir stående
+  function fjernFillenker(rot) {
+    if (!rot) return;
+    rot.querySelectorAll("a[href]").forEach(a => {
+      if (!a.querySelector("img") || a.textContent.trim()) return;
+      let side = ""; try { side = decodeURIComponent(new URL(a.getAttribute("href"), "https://x.org/").pathname.split("/").pop()); } catch (e) { return; }
+      if (/^(File|Fil|Image|Bilde|Datei)\s*:/i.test(side) || a.classList.contains("mw-file-description") || a.classList.contains("image")) a.replaceWith(...a.childNodes);
+    });
+  }
   function kortTabeller(rot) {
     if (!rot) return;
     rot.querySelectorAll("table.wikitable").forEach(t => {
@@ -5670,7 +5679,7 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
     inn.querySelectorAll("script, style, link, .mw-editsection, .noprint, .mbox, .navbox, .metadata").forEach(x => x.remove());
     inn.querySelectorAll("img").forEach(im => { for (const a of ["src", "srcset"]) { const v = im.getAttribute(a); if (v) im.setAttribute(a, v.replace(/(^|,\s*)\/\//g, "$1https://")); } im.loading = "lazy"; });
     inn.querySelectorAll("a[href]").forEach(a => { const h = a.getAttribute("href"); if (h.startsWith("/")) a.setAttribute("href", "https://en.wikivoyage.org" + h); if (!h.startsWith("#")) { a.target = "_blank"; a.rel = "noopener"; } });
-    kortTabeller(inn);
+    fjernFillenker(inn); kortTabeller(inn);
     guideEl.querySelector(".gUnder").textContent = "Wikivoyage · " + steder.length + (steder.length === 1 ? " sted" : " steder") + " på kartet";
     guideEl.appendChild(inn);
     guide.steder.forEach((s, i) => { const el = guideNavnEl(i); if (el) { el.dataset.gi = i; el.classList.add("gSted"); } });
@@ -5898,7 +5907,7 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
     const css = sp ? '<link rel="stylesheet" href="https://' + sp + '.wikipedia.org/w/load.php?lang=' + sp + '&modules=site.styles%7Cext.cite.styles%7Cmediawiki.page.gallery.styles&only=styles&skin=vector">' : "";
     leserRot.innerHTML = css + "<style>" + LESER_CSS + KORT_TAB_CSS + "</style>" + (tittel ? '<h1 class="wp-tittel">' + esc(tittel) + '</h1><p class="lMeta">' + kildeMerke(leserKildeLhw) + "<span>" + esc([leserKildeNavn, leserMeta].filter(Boolean).join(" · ")) + "</span></p>" : "") + '<div class="mw-parser-output">' + (kropp || "") + "</div>" +
       (tittel && leserUrl ? '<p class="lAapne"><a href="' + esc(leserUrl) + '" target="_blank" rel="noopener">Åpne på ' + esc(leserAapne) + " ↗</a></p>" : "") + (tittel && leserLisens ? '<p class="lKred">' + esc(leserLisens) + "</p>" : "");
-    kortTabeller(leserRot.querySelector(".mw-parser-output"));
+    const artikkel = leserRot.querySelector(".mw-parser-output"); fjernFillenker(artikkel); kortTabeller(artikkel);
   }
   let leserListeY = 0;
   document.getElementById("kort").appendChild(leser);
