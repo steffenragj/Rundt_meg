@@ -834,7 +834,7 @@
   details.yrValg > summary::-webkit-details-marker { display: none; }
   details.yrValg > summary::after { content: " ▸"; }
   details.yrValg[open] > summary::after { content: " ▾"; }
-  /* ===== MOBIL: merkene E, W, K i faste plasser helt til høyre (etter avstanden) ===== */
+  /* ===== MOBIL: merkene W, E, K helt til høyre (etter avstanden); E står etter W ===== */
   .merkeKol { flex: none; display: flex; gap: 2px; margin-left: 6px; }
   .merkeKol > * { width: 16px; height: 16px; flex: none; margin: 0 !important; display: grid; place-items: center; }
   .merkeKol svg { max-width: 16px; max-height: 16px; }
@@ -2678,7 +2678,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const mE = erKollektiv(s) ? '<span class="wikiW enturE" title="Sanntid fra Entur (Skyss m.fl.)">' + EN_IKON + '</span>' : '<span class="tomMerke"></span>';
     const mW = harW ? '<span class="wikiW" title="Har Wikipedia-artikkel">' + W_IKON + '</span>' : '<span class="tomMerke"></span>';
     const mK = kmAv(s) ? '<span class="kmK" title="Fredet kulturminne">' + K_IKON + '</span>' : '<span class="tomMerke"></span>';
-    btn.innerHTML = '<span class="merke">' + ikonHtml(kat, 48) + '</span><span class="navnMerk"><b>' + esc(etikett || tittelKort) + "</b></span><span class=\"meter\">" + avstTekst(s.meter) + (s.type === "sti" && s.tags && s.tags["@hoved"] ? " (" + avstTekst(Math.round(s.tags["@hoved"] / 10) * 10) + ")" : "") + '</span><span class="merkeKol">' + mE + mW + mK + "</span>";
+    btn.innerHTML = '<span class="merke">' + ikonHtml(kat, 48) + '</span><span class="navnMerk"><b>' + esc(etikett || tittelKort) + "</b></span><span class=\"meter\">" + avstTekst(s.meter) + (s.type === "sti" && s.tags && s.tags["@hoved"] ? " (" + avstTekst(Math.round(s.tags["@hoved"] / 10) * 10) + ")" : "") + '</span><span class="merkeKol">' + mW + mE + mK + "</span>";
     btn.addEventListener("click", () => { sistKlikket = li; velg(s.id); });
     li.appendChild(btn);
     return li;
