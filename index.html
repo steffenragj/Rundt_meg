@@ -787,6 +787,10 @@
   body.heltKart #kort .infoBoks.boble dl { display: grid; grid-template-columns: auto 1fr !important; gap: 2px 8px !important; margin: 0; }
   body.heltKart #kort .infoBoks.boble :is(dt, dd) { margin: 0; padding: 0; font-size: 12px; line-height: 1.3; }
   body.heltKart #kort .infoBoks.boble :is(p, h3) { margin: 6px 0 0; font-size: 12px; }
+  /* boblen kan rulles: dra med finger eller mus (trykk, hold og dra); den myke overgangen vises så lenge det er mer nedenfor */
+  body.heltKart #kort .infoBoks.boble { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; touch-action: pan-y; cursor: grab; -webkit-user-select: none; user-select: none; }
+  body.heltKart #kort .infoBoks.boble::-webkit-scrollbar { display: none; }
+  body.heltKart #kort .infoBoks.boble.dras { cursor: grabbing; }
   body.heltKart #kort .infoBoks.boble.lang { -webkit-mask-image: linear-gradient(#000 78%, transparent 98%); mask-image: linear-gradient(#000 78%, transparent 98%); }
   /* begge skuffhåndtakene står da på venstre kant: skuff 2 flyttes lenger ned */
   body.heltKart :is(#skuff2, #skuffHand2) { top: 78%; }
@@ -4305,7 +4309,22 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     left = Math.max(8, Math.min(left, innerWidth - B - 8));
     const top = Math.max(8, Math.min(y - H / 2, innerHeight - H - 8));
     infoBoks.style.left = Math.round(left) + "px"; infoBoks.style.top = Math.round(top) + "px";
-    infoBoks.classList.toggle("lang", infoBoks.scrollHeight > infoBoks.clientHeight + 2);
+    bobleLang();
+  }
+  const bobleLang = () => infoBoks.classList.toggle("lang", infoBoks.classList.contains("boble") && infoBoks.scrollTop + infoBoks.clientHeight < infoBoks.scrollHeight - 2);
+  infoBoks.addEventListener("scroll", bobleLang, { passive: true });
+  // mus: trykk, hold og dra for å rulle (fingre ruller av seg selv); et kort trykk virker som vanlig (lenker, stjerne)
+  { let d = null;
+    infoBoks.addEventListener("pointerdown", e => { if (!infoBoks.classList.contains("boble") || e.pointerType !== "mouse" || e.button) return; d = { y: e.clientY, top: infoBoks.scrollTop, id: e.pointerId, flyttet: false }; });
+    addEventListener("pointermove", e => {
+      if (!d || e.pointerId !== d.id) return;
+      const dy = e.clientY - d.y;
+      if (!d.flyttet && Math.abs(dy) < 4) return;
+      if (!d.flyttet) { d.flyttet = true; infoBoks.classList.add("dras"); try { infoBoks.setPointerCapture(d.id); } catch (err) {} }
+      infoBoks.scrollTop = d.top - dy;
+    });
+    const slipp = e => { if (!d || e.pointerId !== d.id) return; const f = d.flyttet; d = null; infoBoks.classList.remove("dras"); if (f) { const stopp = ev => { ev.stopPropagation(); ev.preventDefault(); }; infoBoks.addEventListener("click", stopp, { capture: true, once: true }); setTimeout(() => infoBoks.removeEventListener("click", stopp, true), 0); } };
+    addEventListener("pointerup", slipp); addEventListener("pointercancel", slipp);
   }
   kart.on("move", () => { if (infoBoks.classList.contains("boble")) boblePlasser(); });
   addEventListener("resize", () => setTimeout(boblePlasser, 0));
