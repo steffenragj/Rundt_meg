@@ -4582,7 +4582,12 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       const bw = c.clientWidth, bh = c.clientHeight, inn = 1.5;
       const nv = kart.unproject([inn, inn]), so = kart.unproject([bw - inn, bh - inn]);
       const src = kart.getSource("boks");
-      if (src) src.setData({ type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [[[nv.lng, so.lat], [so.lng, so.lat], [so.lng, nv.lat], [nv.lng, nv.lat], [nv.lng, so.lat]]] } }] });
+      // rammen følger kartets avrundede hjørner (12 px): buer i skjermkoordinater, gjort om til kartkoordinater
+      const RH = 12, ring = [];
+      for (const [cx, cy, a0] of [[RH, RH, 180], [bw - RH, RH, 270], [bw - RH, bh - RH, 0], [RH, bh - RH, 90]])
+        for (let g = 0; g <= 90; g += 15) { const v = (a0 + g) * Math.PI / 180, q = kart.unproject([cx + (RH - inn) * Math.cos(v), cy + (RH - inn) * Math.sin(v)]); ring.push([q.lng, q.lat]); }
+      ring.push(ring[0]);
+      if (src) src.setData({ type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [ring] } }] });
       // fritt kart (Lagret, 3D med zoom): zoom og flytting endrer bare visningen, ikke hva som telles «innen 100 m»
       if (boksRadius === HALF && minPos && !fri) {
         const midt = kart.getCenter();
