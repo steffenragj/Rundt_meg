@@ -846,7 +846,9 @@
   #terrengRute .trU.paa { background: #455a64; border-color: #455a64; color: #fff; }
   body.mork #terrengRute .trU:not(.paa) { background: transparent; color: #c4c5c7; border-color: #505257; } body.mork #terrengRute .trU.paa { background: #78909c; border-color: #78909c; color: #202124; }
   /* sidehelling: oransje (stripe i profilen, bred bakgrunnsstrek på kartet) */
-  #terrengRute .trSide { fill: #fb8c00; } #terrengRute .trM.side { height: 5px; background: #fb8c00; } #terrengRute b.side { color: #ef6c00; }
+  #terrengRute .trSideK { fill: none; stroke: #fb8c00; stroke-width: 1.6; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+  #terrengRute .trSideRef { fill: none; stroke: #fb8c00; stroke-width: 1; stroke-dasharray: 2 3; opacity: .5; vector-effect: non-scaling-stroke; }
+  #terrengRute .trM.side { height: 2px; background: #fb8c00; } #terrengRute b.side { color: #ef6c00; }
   /* kontroll: «Tegn» og din rute (lilla) */
   #terrengRute .trTegn { margin-left: 10px; border: 1px solid #7b1fa2; background: #fff; color: #7b1fa2; border-radius: 8px; padding: 4px 11px; font: inherit; cursor: pointer; }
   #terrengRute .trTegn.paa { background: #7b1fa2; color: #fff; }
@@ -7949,16 +7951,20 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       const harSti = r.paSti.slice(1).includes(true), harTerreng = r.paSti.slice(1).includes(false);
       const fet = (x, ret) => x ? '<path class="trK fet ' + ret + '" d="' + kurve(x.i, x.j) + '"/>' : "";
       const merke = (k, tekst) => '<span><i class="trM ' + k + '"></i>' + tekst + "</span>";
-      // sidehelling over 10°: oransje stripe nederst i profilen under strekningen
+      // sidehelling som egen kurve (oransje) på egen skala: 0° nederst, 40° øverst; tynn stiplet linje ved 10°
       let sideSt = "";
-      for (const x of r.sideDeler || []) sideSt += '<rect class="trSide" x="' + X(P[x.i].s) + '" y="' + (H - 4) + '" width="' + Math.max(1, X(P[x.j].s) - X(P[x.i].s)).toFixed(1) + '" height="4"/>';
+      if (r.side && r.side.length === P.length) {
+        const YS = g => (H - 3 - Math.min(40, g) / 40 * (H - 8)).toFixed(1);
+        let d = ""; for (let k = 0; k < P.length; k++) d += (d ? "L" : "M") + X(P[k].s) + " " + YS(r.side[k]) + " ";
+        sideSt = '<path class="trSideRef" d="M0 ' + YS(10) + " L" + B + " " + YS(10) + '"/><path class="trSideK" d="' + d + '"/>';
+      }
       let din = "";
       if (m) { let d = ""; for (const x of m.prof) if (x.h === x.h) d += (d ? "L" : "M") + X(x.s) + " " + Y(x.h) + " "; din = '<path class="trDin" d="' + d + '"/>'; }
       return '<svg class="trProfil" viewBox="0 0 ' + B + " " + H + '" preserveAspectRatio="none" aria-hidden="true">' + flater + linjer + fet(r.brattOpp, "opp") + fet(r.brattNed, "ned") + sideSt + din + "</svg>" +
         '<div class="trForkl">' + (m ? '<span><i class="trM din"></i>din rute</span>' : "") + (r.retning.slice(1).includes("opp") ? merke("opp", "opp") : "") + (r.retning.slice(1).includes("ned") ? merke("ned", "ned") : "") +
         (r.brattOpp ? merke("opp fet", "brattest opp (" + grader(r.brattOpp.st) + "°)") : "") + (r.brattNed ? merke("ned fet", "brattest ned (" + grader(r.brattNed.st) + "°)") : "") +
         (harSti && harTerreng ? merke("sti", "sti/vei") + merke("terreng", "terreng") : "") +
-        ((r.sideDeler || []).length ? merke("side", "sidehelling over 10° (maks " + Math.round(r.sideMaks) + "°)") : "") + "</div>";
+        (r.side ? merke("side", "sidehelling (0–40°, maks " + Math.round(r.sideMaks) + "°)") : "") + "</div>";
     };
     // appens rute og din rute side om side
     const sammenlign = (r, m) => {
