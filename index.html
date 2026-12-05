@@ -7641,7 +7641,7 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
         (r.morkt && r.morkt.s != null ? '<line class="trSol" x1="' + X(r.morkt.s) + '" y1="0" x2="' + X(r.morkt.s) + '" y2="' + H + '"/>' : "") + "</svg>";
       const merke = (k, tekst) => '<span><i class="trM ' + k + '"></i>' + tekst + "</span>";
       return '<div class="trTall">' + (Math.round(r.opp) ? '<span>Stigning <b class="opp">' + Math.round(r.opp) + " m</b></span>" : "") + (Math.round(r.ned) ? '<span>Fall <b class="ned">' + Math.round(r.ned) + " m</b></span>" : "") + "<span>" + Math.round(lo) + "–" + Math.round(hi) + " moh.</span></div>" + svg +
-        '<div class="trForkl">' + merke("opp", "opp") + merke("ned", "ned") + (r.brattOpp ? merke("opp fet", "brattest opp (" + Math.round(r.brattOpp.st * 100) + " %)") : "") + (r.brattNed ? merke("ned fet", "brattest ned (" + Math.round(r.brattNed.st * 100) + " %)") : "") + (r.morkt && r.morkt.s != null ? merke("sol", "sola går ned") : "") + "</div>" +
+        '<div class="trForkl">' + (r.retning.includes("opp") ? merke("opp", "opp") : "") + (r.retning.slice(1).includes("ned") ? merke("ned", "ned") : "") + (r.brattOpp ? merke("opp fet", "brattest opp (" + Math.round(r.brattOpp.st * 100) + " %)") : "") + (r.brattNed ? merke("ned fet", "brattest ned (" + Math.round(r.brattNed.st * 100) + " %)") : "") + (r.morkt && r.morkt.s != null ? merke("sol", "sola går ned") : "") + "</div>" +
         (r.morkt ? '<div class="trMorkt">Fremme ca. ' + klokke(r.fremme) + " · " + r.morkt.tekst + "</div>" : "");
     };
     const tegnPanel = () => {
@@ -7892,12 +7892,22 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
       // retning (opp/ned) for hvert steg ut fra glattet høyde (ca. 30 m), så små humper ikke gir flimrende farger;
       // korte biter (under 1,5 % av ruta, minst 20 m) slås sammen med biten før. Samme retning brukes i profilen og på kartet.
       const n = prof.length, r0 = Math.max(1, Math.round(15 / cellM)), glatt = prof.map((x, i) => { let sum = 0, ant = 0; for (let k = Math.max(0, i - r0); k <= Math.min(n - 1, i + r0); k++) { sum += prof[k].h; ant++; } return sum / ant; });
+      // retningen skifter først når bakken har gått minst 2 m motsatt vei fra toppen/bunnen (flate partier beholder retningen før)
       const retning = new Array(n).fill("opp");
-      for (let k = 1; k < n; k++) retning[k] = glatt[k] > glatt[k - 1] ? "opp" : glatt[k] < glatt[k - 1] ? "ned" : retning[k - 1];
-      retning[0] = retning[1] || "opp";
+      let ret = null, ext = 0;
+      for (let k = 1; k < n; k++) {
+        if (ret === null) {
+          if (Math.abs(glatt[k] - glatt[0]) >= 2) { ret = glatt[k] > glatt[0] ? "opp" : "ned"; ext = k; for (let j = 0; j <= k; j++) retning[j] = ret; }
+          continue;
+        }
+        const nyRet = ret === "opp" ? "ned" : "opp", bedre = ret === "opp" ? glatt[k] >= glatt[ext] : glatt[k] <= glatt[ext];
+        if (bedre) ext = k;
+        else if (Math.abs(glatt[ext] - glatt[k]) >= 2) { for (let j = ext + 1; j <= k; j++) retning[j] = nyRet; ret = nyRet; ext = k; continue; }
+        retning[k] = ret;
+      }
       const kortest = Math.max(20, sAkk * 0.015);
       for (let a = 1; a < n;) { let b = a; while (b + 1 < n && retning[b + 1] === retning[a]) b++; if (a > 1 && prof[b].s - prof[a - 1].s < kortest) for (let k = a; k <= b; k++) retning[k] = retning[a - 1]; a = b + 1; }
-      // brattest opp og brattest ned: den bratteste strekningen hver vei på minst 10 % av ruta (minst 40 m)
+      // brattest opp og brattest ned: den bratteste strekningen hver vei på minst 10 % av ruta (minst 40 m), bare når helningen er minst 3 %
       let brattOpp = null, brattNed = null;
       const vindu = Math.max(40, sAkk * 0.1);
       for (let i = 0, j = 0; i < n; i++) {
@@ -7907,6 +7917,8 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
         if (st > 0 && (!brattOpp || st > brattOpp.st)) brattOpp = { fra: prof[i].s, til: prof[j].s, st, i, j };
         if (st < 0 && (!brattNed || -st > brattNed.st)) brattNed = { fra: prof[i].s, til: prof[j].s, st: -st, i, j };
       }
+      if (brattOpp && brattOpp.st < 0.03) brattOpp = null;
+      if (brattNed && brattNed.st < 0.03) brattNed = null;
       // ruta på kartet deles i biter etter sti/vei (heltrukket) eller terreng (prikket) og retning (rød opp, blå ned); hver bit forenkles for seg
       const deler = [];
       for (let a = 0; a < n - 1;) {
