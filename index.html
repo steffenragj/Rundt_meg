@@ -795,9 +795,10 @@
   /* begge skuffhåndtakene står da på venstre kant: skuff 2 flyttes lenger ned */
   body.heltKart :is(#skuff2, #skuffHand2) { top: 78%; }
   /* skuff 2 står på kartets venstre kant: kartet (#hoyre) er fast plassert på høyre halvdel, så kanten er alltid 50 % (0 i «Helt kart») */
-  #skuff2 { position: fixed; left: 50%; height: 56px; margin-top: -28px; padding-left: 0; width: 56px; }
-  #skuffHand2 { position: fixed; left: 50%; }
-  body.heltKart :is(#skuff2, #skuffHand2) { left: 0; }
+  /* + 3 px: skuffen og håndtaket begynner innenfor den blå kartrammen, så rammen alltid synes */
+  #skuff2 { position: fixed; left: calc(50% + 3px); height: 56px; margin-top: -28px; padding-left: 0; width: 56px; }
+  #skuffHand2 { position: fixed; left: calc(50% + 3px); }
+  body.heltKart :is(#skuff2, #skuffHand2) { left: 3px; }
   /* skuffene på kartsiden er blå, som rammen rundt kartet */
   #skuffHand2::before { background: #1a73e8 !important; }
   #skuff2 { border-color: #1a73e8 !important; }
