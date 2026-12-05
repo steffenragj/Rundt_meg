@@ -811,6 +811,8 @@
   #terrengRute { --tr: #90a4ae; margin: 0 0 8px; padding: 10px 12px; background: #fff; border: 2px solid var(--tr); border-radius: 12px; font-size: 13px; }
   #terrengRute[hidden] { display: none; }
   section > #terrengRute { margin: 8px 0 6px; border-width: 1px; }
+  /* inne i overskriften: egen linje mellom menylinjen (knappene) og ikonet/tittelen, med vanlig tekst */
+  #liste h2.sek > #terrengRute { flex: 0 0 100%; order: 0; margin: 2px 0 0; border-width: 1px; box-sizing: border-box; white-space: normal; font-size: 13px; font-weight: 400; letter-spacing: normal; line-height: 1.4; color: #202124; }
   #terrengRute .trHode { display: flex; align-items: center; gap: 8px; }
   #terrengRute .trHode b { flex: 1; font-size: 14px; }
   #terrengRute .trIk { color: var(--tr); display: grid; }
@@ -7608,13 +7610,14 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
   var ruteVelger = false;
   (function () {
     const panel = document.createElement("div"); panel.id = "terrengRute"; panel.hidden = true;
-    // kortet står rett under menylinjen (i kortet der menylinjen er); finnes ikke et slikt kort, øverst over lista
+    // kortet står rett under menylinjen og over overskriften («På kartet»), i kortet der menylinjen er; finnes ikke et slikt kort, øverst over lista
     const liste = document.getElementById("liste");
     liste.before(panel);
     const plasser = () => {
       if (panel.hidden) return;
       const fs = document.getElementById("fullskjerm"), h2 = fs && fs.closest("#liste h2, #sokFlate h2");
-      if (h2) { if (panel.previousElementSibling !== h2) h2.after(panel); }
+      if (h2 && h2.classList.contains("sek")) { if (panel.parentElement !== h2) h2.appendChild(panel); }
+      else if (h2) { if (panel.previousElementSibling !== h2) h2.after(panel); }
       else if (panel.nextElementSibling !== liste) liste.before(panel);
     };
     let plasserVent = 0;
