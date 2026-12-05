@@ -7612,7 +7612,7 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
 
   // ===== TERRENGRUTE (skuff 2 på kartets høyre kant): beste rute fra din posisjon til et punkt eller et valgt objekt, via stier og veier
   // der de finnes og ellers i terrenget. Kortet ligger øverst i lista til venstre og viser lengde, tid og høydeprofil (med det bratteste
-  // stykket), og varsler bare når det blir mørkt underveis. Ruta bruker alltid sti/vei først og går bare i terrenget når omveien blir for lang. Rute: raskest (Toblers gangfunksjon) eller slakest
+  // stykket), og varsler bare når det blir mørkt underveis. Ruta bruker alltid sti/vei først og går bare i terrenget når omveien blir for lang; på sti/vei teller bare lengden (ikke bakkene), unntatt i «slakest». Rute: raskest (Toblers gangfunksjon) eller slakest
   // (bratthet straffes). Unngå: vann, stup (over ca. 40°), bratt (over 30°) og myr. Partier brattere enn 30° markeres gult. Mål: «Kart» (punkt du trykker i kartet) eller «Sted» (liste over det nærmeste med navn
   // som er tegnet på kartet, du velger selv). Kortet har fast lysegrå farge. Ruta er rød i oppoverbakker og blå i nedoverbakker,
   // både i profilen og på kartet; det bratteste stykket hver vei er tykk strek. På kartet: heltrukket på sti/vei, prikket i terrenget.
@@ -7866,8 +7866,8 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
       if (D > 15000) { feil = "For langt – maks 15 km i luftlinje."; regner = false; tegnPanel(); tegnKart(); return; }
       const latM = (A.lat + B.lat) / 2, cos = Math.cos(latM * Math.PI / 180);
       const pad = Math.max(300, D * 0.35);
-      // rutenett: én celle = én piksel i høydeflisene på zoomnivå z (8–40 m)
-      const cellOnske = Math.max(8, Math.min(40, D / 250));
+      // rutenett: én celle = én piksel i høydeflisene på zoomnivå z (ca. 4–40 m; fint nok til at ruta følger stier og veier i tett by)
+      const cellOnske = Math.max(4, Math.min(40, D / 250));
       let z = Math.max(8, Math.min(15, Math.round(Math.log2(OMKRETS * cos / (256 * cellOnske)))));
       let x0, y0, W, H;
       const rammer = () => {
@@ -7951,6 +7951,8 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
         if (!sti && (fb & 1)) f *= 8;
         if (!sti && (fb & 2) && valg.myr) f *= 4;
         const d3 = Math.sqrt(d * d + dh * dh);
+        // på sti/vei (raskest) teller bare lengden, ikke bakkene: ruta følger den korteste stien/veien, ikke en omvei rundt en bakke
+        if (sti && valg.mal !== "slakest") return d3 / (6 / 3.6);
         if (valg.mal === "slakest") return d3 * (1 + (s / 0.08) * (s / 0.08)) * f;
         return d3 / (6 / 3.6 * Math.exp(-3.5 * Math.abs(s + 0.05))) * f;
       };
