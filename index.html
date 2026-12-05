@@ -840,6 +840,17 @@
   #terrengRute .trForkl { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 11px; color: #80868b; margin-top: 2px; }
   #terrengRute .trForkl span { white-space: nowrap; }
   #terrengRute .trM { display: inline-block; width: 12px; height: 2px; vertical-align: middle; margin-right: 4px; } #terrengRute .trM.fet { height: 5px; }
+  /* kontroll: «Tegn» og din rute (lilla) */
+  #terrengRute .trTegn { margin-left: 10px; border: 1px solid #7b1fa2; background: #fff; color: #7b1fa2; border-radius: 8px; padding: 4px 11px; font: inherit; cursor: pointer; }
+  #terrengRute .trTegn.paa { background: #7b1fa2; color: #fff; }
+  #terrengRute .trTegnHint { margin: 0 0 0 8px; }
+  #terrengRute .trDin { fill: none; stroke: #7b1fa2; stroke-width: 2; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; }
+  #terrengRute .trM.din { height: 0; border-top: 2px dashed #7b1fa2; background: none; }
+  #terrengRute .trSml { border-collapse: collapse; width: 100%; margin: 2px 0 8px; font-size: 13px; }
+  #terrengRute .trSml :is(td, th) { padding: 3px 6px; text-align: left; font-weight: 400; }
+  #terrengRute .trSml th { font-weight: 600; } #terrengRute .trSml th.app { color: #455a64; } #terrengRute .trSml th.din { color: #7b1fa2; }
+  #terrengRute .trSml td:first-child { color: #5f6368; } #terrengRute .trSml tr + tr td { border-top: 1px solid #eceff1; }
+  body.mork #terrengRute .trTegn:not(.paa) { background: transparent; color: #ce93d8; border-color: #ce93d8; } body.mork #terrengRute .trSml th.din { color: #ce93d8; } body.mork #terrengRute .trSml th.app { color: #b0bec5; }
   #terrengRute .trRad { display: flex; align-items: flex-start; gap: 8px; margin-top: 8px; }
   #terrengRute .trRad > .trT { padding-top: 5px; }
   #terrengRute .trT { width: 44px; flex: none; font-size: 12px; font-weight: 600; color: #5f6368; }
@@ -1222,6 +1233,12 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
 :where(body.mork) #terrengRute .trTall .trLengde b { color: #d4d5d7; }
 :where(body.mork) #terrengRute .trTall .trMoh { color: #9c9fa1; }
 :where(body.mork) #terrengRute .trForkl { color: #9c9fa1; }
+:where(body.mork) #terrengRute .trTegn { background: #202020; color: #cb87e8; }
+:where(body.mork) #terrengRute .trDin { stroke: #cb87e8; }
+:where(body.mork) #terrengRute .trSml th.app { color: #abbcc5; }
+:where(body.mork) #terrengRute .trSml th.din { color: #cb87e8; }
+:where(body.mork) #terrengRute .trSml td:first-child { color: #b0b1b3; }
+:where(body.mork) #terrengRute .trSml tr + tr td { border-top: 1px solid #40464b; }
 :where(body.mork) #terrengRute .trT { color: #b0b1b3; }
 :where(body.mork) #terrengRute .trSeg { border: 1px solid #505257; }
 :where(body.mork) #terrengRute .trChip { border-left: 1px solid #505257; color: #c4c5c7; }
@@ -7776,6 +7793,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     };
     const lagre = () => { try { localStorage.setItem("rundt-meg-terrengrute", JSON.stringify({ til })); } catch (e) {} };
     let punkter = [], resultat = null, feil = "", jobb = 0, regner = false;
+    // kontroll: «Tegn» – du tegner en egen rute (hold inne og dra på kartet), som regnes ut på samme måte og vises side om side med appens
+    let tegnPaa = false, mine = null, tegnJobb = 0;
     const chip = (v, tekst, paa) => '<button type="button" class="trChip' + (paa ? " paa" : "") + '" data-v="' + v + '">' + tekst + '</button>';
     const IKON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20l6 -11l4 6l3 -4l5 9z"/></svg>';
     const km = m => m >= 1000 ? (m / 1000).toFixed(1).replace(".", ",") + " km" : Math.round(m) + " m";
@@ -7791,10 +7810,13 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     };
     // høydeprofil: området og kurven er røde i oppoverbakker og blå i nedoverbakker; kurven heltrukket på sti/vei og prikket i terrenget;
     // det bratteste stykket hver vei er tykk strek i samme farge
-    const profil = r => {
-      const P = r.prof, S = P[P.length - 1].s || 1, hs = P.map(x => x.h).filter(h => h === h);
+    const profil = (r, m) => {
+      const P = r.prof, hs = P.map(x => x.h).filter(h => h === h);
       if (!hs.length) return "";
-      const lo = Math.min(...hs), hi = Math.max(...hs), sp = Math.max(10, hi - lo), B = 300, H = 54;
+      // med din tegnede rute: felles akser for begge (lengste rute, laveste og høyeste punkt)
+      const mh = m ? m.prof.map(x => x.h).filter(h => h === h) : [];
+      const S = Math.max(P[P.length - 1].s, m ? m.prof[m.prof.length - 1].s : 0) || 1;
+      const lo = Math.min(...hs, ...mh), hi = Math.max(...hs, ...mh), sp = Math.max(10, hi - lo), B = 300, H = 54;
       const X = s => (s / S * B).toFixed(1), Y = h => (H - 3 - (h - lo) / sp * (H - 8)).toFixed(1);
       const kurve = (a, b) => { let d = ""; for (let k = a; k <= b; k++) d += (d ? "L" : "M") + X(P[k].s) + " " + Y(P[k].h) + " "; return d; };
       let flater = "", linjer = "";
@@ -7813,16 +7835,25 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       const harSti = r.paSti.slice(1).includes(true), harTerreng = r.paSti.slice(1).includes(false);
       const fet = (x, ret) => x ? '<path class="trK fet ' + ret + '" d="' + kurve(x.i, x.j) + '"/>' : "";
       const merke = (k, tekst) => '<span><i class="trM ' + k + '"></i>' + tekst + "</span>";
-      return '<svg class="trProfil" viewBox="0 0 ' + B + " " + H + '" preserveAspectRatio="none" aria-hidden="true">' + flater + linjer + fet(r.brattOpp, "opp") + fet(r.brattNed, "ned") + "</svg>" +
-        '<div class="trForkl">' + (r.retning.slice(1).includes("opp") ? merke("opp", "opp") : "") + (r.retning.slice(1).includes("ned") ? merke("ned", "ned") : "") +
+      let din = "";
+      if (m) { let d = ""; for (const x of m.prof) if (x.h === x.h) d += (d ? "L" : "M") + X(x.s) + " " + Y(x.h) + " "; din = '<path class="trDin" d="' + d + '"/>'; }
+      return '<svg class="trProfil" viewBox="0 0 ' + B + " " + H + '" preserveAspectRatio="none" aria-hidden="true">' + flater + linjer + fet(r.brattOpp, "opp") + fet(r.brattNed, "ned") + din + "</svg>" +
+        '<div class="trForkl">' + (m ? '<span><i class="trM din"></i>din rute</span>' : "") + (r.retning.slice(1).includes("opp") ? merke("opp", "opp") : "") + (r.retning.slice(1).includes("ned") ? merke("ned", "ned") : "") +
         (r.brattOpp ? merke("opp fet", "brattest opp (" + grader(r.brattOpp.st) + "°)") : "") + (r.brattNed ? merke("ned fet", "brattest ned (" + grader(r.brattNed.st) + "°)") : "") +
         (harSti && harTerreng ? merke("sti", "sti/vei") + merke("terreng", "terreng") : "") + "</div>";
+    };
+    // appens rute og din rute side om side
+    const sammenlign = (r, m) => {
+      const brattest = x => { const o = x.brattOpp ? grader(x.brattOpp.st) : 0, n = x.brattNed ? grader(x.brattNed.st) : 0; return !o && !n ? "–" : o >= n ? o + "° opp" : n + "° ned"; };
+      const kol = x => x ? [km(x.m), "ca. " + varighet(x.min), Math.round(x.opp) + " m", Math.round(x.ned) + " m", brattest(x)] : ["–", "–", "–", "–", "–"];
+      const a = kol(r), b = kol(m), navn = ["Lengde", "Gangtid", "Stigning", "Fall", "Brattest"];
+      return '<table class="trSml"><tr><th></th><th class="app">Appens rute</th><th class="din">Din rute</th></tr>' + navn.map((n, i) => "<tr><td>" + n + "</td><td>" + a[i] + "</td><td>" + b[i] + "</td></tr>").join("") + "</table>";
     };
     const tegnPanel = () => {
       let info = "";
       if (feil) info = '<div class="trFeil">' + esc(feil) + '</div>';
       else if (regner) info = '<div class="trHint">Regner ut ruta …</div>';
-      else if (resultat) info = svarLinje(resultat) + profil(resultat);
+      else if (mine || resultat) info = (mine ? sammenlign(resultat, mine) : svarLinje(resultat)) + (resultat ? profil(resultat, mine) : profil(mine));
       let liste = "";
       if (til === "naer") {
         liste = !minPos ? '<div class="trHint">Din posisjon er ikke kjent ennå.</div>' : !naere.length ? '<div class="trHint">Fant ingenting med navn på kartet.</div>' :
@@ -7830,7 +7861,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
           (naere.length > naerVis ? '<button type="button" class="trFlere">Vis flere</button>' : "") + "</div>";
       }
       panel.innerHTML = '<div class="trHode"><span class="trIk">' + IKON + '</span><b>Terrengrute</b></div>' + info +
-        '<div class="trRad"><span class="trT">Mål</span><span class="trSeg">' + chip("punkt", "Kart", til === "punkt") + chip("naer", "Sted", til === "naer") + '</span></div>' + liste;
+        '<div class="trRad"><span class="trT">Mål</span><span class="trSeg">' + chip("punkt", "Kart", til === "punkt") + chip("naer", "Sted", til === "naer") + '</span>' +
+        '<button type="button" class="trTegn' + (tegnPaa ? " paa" : "") + '" aria-pressed="' + tegnPaa + '">✎ Tegn</button>' + (tegnPaa ? '<span class="trHint trTegnHint">Hold inne og dra på kartet</span>' : "") + "</div>" + liste;
     };
     // ---- kartlag for ruta: rød i oppoverbakker, blå i nedoverbakker; heltrukket på sti/vei, prikket i terrenget; bratteste stykke hver vei tykt
     const tom = { type: "FeatureCollection", features: [] };
@@ -7842,6 +7874,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       kart.addLayer({ id: "terrengrute-sti", type: "line", source: "terrengrute", filter: ["all", linje, ikkeFet, ["==", ["get", "sti"], true]], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": farge, "line-width": 3 } });
       kart.addLayer({ id: "terrengrute-terreng", type: "line", source: "terrengrute", filter: ["all", linje, ikkeFet, ["!=", ["get", "sti"], true]], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": farge, "line-width": 3.5, "line-dasharray": [0.1, 2] } });
       kart.addLayer({ id: "terrengrute-fet", type: "line", source: "terrengrute", filter: ["all", linje, ["==", ["get", "fet"], true]], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": farge, "line-width": 6 } });
+      kart.addSource("terrengrute-tegnet", { type: "geojson", data: tom });
+      kart.addLayer({ id: "terrengrute-tegnet", type: "line", source: "terrengrute-tegnet", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#7b1fa2", "line-width": 3.5 } });
       kart.addLayer({ id: "terrengrute-punkt", type: "circle", source: "terrengrute", filter: ["==", ["geometry-type"], "Point"], paint: { "circle-radius": 6, "circle-color": ["case", ["==", ["get", "start"], true], "#00c404", "#78909c"], "circle-stroke-color": "#fff", "circle-stroke-width": 2 } });
     };
     const tegnKart = () => {
@@ -7854,10 +7888,36 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       }
       punkter.forEach((p, i) => { if (p) f.push({ type: "Feature", properties: { start: i === 0 }, geometry: { type: "Point", coordinates: [p.lon, p.lat] } }); });
       kart.getSource("terrengrute").setData({ type: "FeatureCollection", features: f });
+      tegnDin(mine ? mine.linje : null);
     };
-    const lukk = () => { document.body.classList.remove("terrengModus"); panel.hidden = true; ruteVelger = false; punkter = []; resultat = null; feil = ""; regner = false; jobb++; if (kart.getSource("terrengrute")) tegnKart(); };
+    const tegnDin = c => { const src = kart.getSource("terrengrute-tegnet"); if (src) src.setData(c && c.length > 1 ? { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: c } } : tom); };
+    // ---- tegning: kartet flytter seg ikke mens «Tegn» er på; hold inne og dra tegner, slipp regner ut
+    const settTegn = paa => { tegnPaa = paa; try { if (paa) kart.dragPan.disable(); else kart.dragPan.enable(); } catch (e) {} kart.getCanvas().style.cursor = paa ? "crosshair" : ""; };
+    { let strek = null;
+      const cont = kart.getCanvasContainer();
+      const ll = e => { const r = cont.getBoundingClientRect(), q = kart.unproject([e.clientX - r.left, e.clientY - r.top]); return [q.lng, q.lat]; };
+      cont.addEventListener("pointerdown", e => { if (!tegnPaa || panel.hidden || (e.pointerType === "mouse" && e.button)) return; strek = [ll(e)]; try { cont.setPointerCapture(e.pointerId); } catch (err) {} e.preventDefault(); });
+      cont.addEventListener("pointermove", e => { if (!strek) return; const q = ll(e), s0 = strek[strek.length - 1]; if (avstandPresis({ lon: s0[0], lat: s0[1] }, { lon: q[0], lat: q[1] }) < 3) return; strek.push(q); tegnDin(strek); });
+      const slipp = () => { if (!strek) return; const c = strek; strek = null; if (c.length < 2) { tegnDin(mine ? mine.linje : null); return; } beregnDin(c); };
+      cont.addEventListener("pointerup", slipp); cont.addEventListener("pointercancel", slipp);
+    }
+    // din rute regnes ut som appens: samme høydedata og samme gangtid; starter/slutter den et stykke fra deg eller målet, kobles den på med en rett linje
+    async function beregnDin(c) {
+      const nr = ++tegnJobb;
+      if (punkter[0] && punkter[1]) {
+        const A = [punkter[0].lon, punkter[0].lat], B = [punkter[1].lon, punkter[1].lat], d = (a, b) => avstandPresis({ lon: a[0], lat: a[1] }, { lon: b[0], lat: b[1] });
+        if (d(c[0], A) > 15) c = [A].concat(c); else c[0] = A;
+        if (d(c[c.length - 1], B) > 15) c = c.concat([B]); else c[c.length - 1] = B;
+      }
+      tegnDin(c);
+      const r = await analyser([{ sti: false, linje: c }]);
+      if (nr !== tegnJobb || !r || r.feil) return;
+      mine = r; mine.linje = c; tegnPanel(); tegnKart();
+    }
+    const lukk = () => { document.body.classList.remove("terrengModus"); panel.hidden = true; ruteVelger = false; punkter = []; resultat = null; mine = null; tegnJobb++; if (tegnPaa) settTegn(false); feil = ""; regner = false; jobb++; if (kart.getSource("terrengrute")) tegnKart(); };
     window.apneTerrengRute = () => { document.body.classList.add("terrengModus"); panel.hidden = false; ruteVelger = true; feil = ""; if (til === "naer") finnNaere(); tegnPanel(); plasser(); window.scrollTo(0, 0); };
     panel.addEventListener("click", e => {
+      if (e.target.closest(".trTegn")) { settTegn(!tegnPaa); tegnPanel(); return; }
       if (e.target.closest(".trFlere")) { naerVis += 5; tegnPanel(); return; }
       const o = e.target.closest(".trObj");
       if (o) {
@@ -7878,7 +7938,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     }, true);
     // ---- trykk i kartet: ruta går fra din posisjon til punktet (ikonenes vanlige trykk er slått av så lenge kortet er åpent)
     kart.on("click", e => {
-      if (!ruteVelger || til !== "punkt") return;
+      if (!ruteVelger || til !== "punkt" || tegnPaa) return;
       if (!minPos) { feil = "Din posisjon er ikke kjent ennå."; tegnPanel(); return; }
       punkter = [{ lat: minPos.lat, lon: minPos.lon }, { lat: e.lngLat.lat, lon: e.lngLat.lng }];
       tegnKart(); beregn();
@@ -7966,16 +8026,9 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       if (pts.length > 1) dp(0, pts.length - 1);
       return [[A.lon, A.lat]].concat(idx.slice(1, -1).map(k => [x2lon(pts[k][0] + x0, z), y2lat(pts[k][1] + y0, z)])).concat([[B.lon, B.lat]]);
     }
-    // ---- utregningen
-    async function beregn() {
-      const nr = ++jobb; feil = ""; resultat = null; regner = true; tegnPanel();
-      const [A, B] = punkter, ll = p => [p.lon, p.lat];
-      // 1) ruta ut fra høydekurvene alene (stier og veier ses bort fra)
-      if (avstandPresis(A, B) > 10000) { feil = "For langt – høyst 10 km i luftlinje."; regner = false; tegnPanel(); tegnKart(); return; }
-      const tl = await terrengSti(A, B, nr);
-      if (nr !== jobb) return;
-      if (!tl) { feil = "Fant ikke høydedata for området."; regner = false; tegnPanel(); tegnKart(); return; }
-      const biter = [{ sti: false, linje: tl }];
+    // ---- utregning av en ferdig rute (biter med linje): lengde, gangtid, stigning, fall, høydeprofil, retning og bratteste stykke.
+    // Brukes både for appens rute og for ruta du tegner, så tallene kan sammenlignes direkte.
+    async function analyser(biter) {
       const lm = (a, b) => avstandPresis({ lon: a[0], lat: a[1] }, { lon: b[0], lat: b[1] });
       // 2) ruta som én linje; vAkk = avstand fram til hvert punkt, vSti = om stykket inn til punktet er sti/vei
       const linje = [], vAkk = [0], vSti = [false];
@@ -7984,15 +8037,14 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         const d = lm(linje[linje.length - 1], q); if (d < 0.5) continue;
         linje.push(q); vAkk.push(vAkk[vAkk.length - 1] + d); vSti.push(b.sti);
       }
-      if (linje.length < 2) { feil = "Du er allerede der."; regner = false; tegnPanel(); tegnKart(); return; }
+      if (linje.length < 2) return { feil: "Du er allerede der." };
       const L = vAkk[vAkk.length - 1];
       const punktVed = s => { let k = 1; while (k < vAkk.length - 1 && vAkk[k] < s) k++; const a = linje[k - 1], b = linje[k], f = Math.max(0, Math.min(1, (s - vAkk[k - 1]) / (vAkk[k] - vAkk[k - 1]))); return { p: [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f], k }; };
       // 3) høydeprofil med jevne steg (10 m, færre på lange ruter)
       const steg = Math.max(10, L / 500), n = Math.max(2, Math.ceil(L / steg) + 1);
       const ss = Array.from({ length: n }, (_, i) => L * i / (n - 1));
       const hs = await hoyder(ss.map(s => punktVed(s).p));
-      if (nr !== jobb) return;
-      if (!hs.some(h => h === h)) { feil = "Fant ikke høydedata for området."; regner = false; tegnPanel(); tegnKart(); return; }
+      if (!hs.some(h => h === h)) return { feil: "Fant ikke høydedata for området." };
       const forste = hs.find(h => h === h); let hf = forste;
       const prof = ss.map((s, i) => { if (hs[i] === hs[i]) hf = hs[i]; return { s, h: hf }; });
       const paSti = ss.map((s, i) => i ? !!vSti[punktVed(s - (s - ss[i - 1]) / 2).k] : !!vSti[1]);
@@ -8042,7 +8094,23 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         a = b;
       }
       for (const x of [brattOpp, brattNed]) if (x) x.linje = bit(x.i, x.j);
-      resultat = { deler, m: L, min: sek / 60, opp, ned, prof, retning, paSti, brattOpp, brattNed }; regner = false; tegnPanel(); tegnKart();
+      return { deler, m: L, min: sek / 60, opp, ned, prof, retning, paSti, brattOpp, brattNed, linje };
+    }
+    // ---- utregningen
+    async function beregn() {
+      const nr = ++jobb; feil = ""; resultat = null; mine = null; tegnJobb++; regner = true; tegnPanel();
+      const [A, B] = punkter, ll = p => [p.lon, p.lat];
+      // 1) ruta ut fra høydekurvene alene (stier og veier ses bort fra)
+      if (avstandPresis(A, B) > 10000) { feil = "For langt – høyst 10 km i luftlinje."; regner = false; tegnPanel(); tegnKart(); return; }
+      const tl = await terrengSti(A, B, nr);
+      if (nr !== jobb) return;
+      if (!tl) { feil = "Fant ikke høydedata for området."; regner = false; tegnPanel(); tegnKart(); return; }
+      const biter = [{ sti: false, linje: tl }];
+      const r = await analyser(biter);
+      if (nr !== jobb) return;
+      if (r.feil) { feil = r.feil; regner = false; tegnPanel(); tegnKart(); return; }
+      resultat = r; regner = false; tegnPanel(); tegnKart();
+      const linje = r.linje;
       // ruta vises i sin helhet hvis den går utenfor kartet
       const bb = kart.getBounds(); if (!linje.every(p => bb.contains(p))) { const xs = linje.map(p => p[0]), ys = linje.map(p => p[1]); kart.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: 60, duration: 0 }); }
     }
