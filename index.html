@@ -825,6 +825,8 @@
   #terrengRute .trProfil { display: block; width: 100%; height: 54px; margin-top: 4px; }
   #terrengRute .trF.opp { fill: #e53935; fill-opacity: .16; } #terrengRute .trF.ned { fill: #1a73e8; fill-opacity: .18; }
   #terrengRute .trK { fill: none; stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; } #terrengRute .trK.fet { stroke-width: 4.5; }
+  #terrengRute .trK.terreng { stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 0.1 5; }
+  #terrengRute .trM.sti { background: #5f6368; } #terrengRute .trM.terreng { height: 0; border-top: 2.5px dotted #5f6368; background: none; }
   #terrengRute .trK.opp, #terrengRute .trM.opp { stroke: #e53935; background: #e53935; } #terrengRute .trK.ned, #terrengRute .trM.ned { stroke: #1a73e8; background: #1a73e8; }
   #terrengRute .trTall b.opp { color: #e53935; } #terrengRute .trTall b.ned { color: #1a73e8; }
   #terrengRute .trSol { stroke: #5f6368; stroke-width: 1.5; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
@@ -7627,21 +7629,27 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
       const X = s => (s / S * B).toFixed(1), Y = h => (H - 3 - (h - lo) / sp * (H - 8)).toFixed(1);
       const steg = Math.max(1, Math.floor(P.length / 200));
       const sti = (a, b) => { let d = ""; for (let k = a; k <= b; k += (k + steg > b && k !== b ? b - k : steg)) d += (d ? "L" : "M") + X(P[k].s) + " " + Y(P[k].h) + " "; return d; };
+      // området farges etter retning; kurven deles også etter sti/vei (heltrukket) og terreng (prikket), som på kartet
       let flater = "", linjer = "";
       for (let a = 0; a < P.length - 1;) {
         const ret = r.retning[a + 1]; let b = a + 1;
         while (b < P.length - 1 && r.retning[b + 1] === ret) b++;
-        const d = sti(a, b);
-        flater += '<path class="trF ' + ret + '" d="' + d + "L" + X(P[b].s) + " " + H + " L" + X(P[a].s) + " " + H + 'Z"/>';
-        linjer += '<path class="trK ' + ret + '" d="' + d + '"/>';
+        flater += '<path class="trF ' + ret + '" d="' + sti(a, b) + "L" + X(P[b].s) + " " + H + " L" + X(P[a].s) + " " + H + 'Z"/>';
         a = b;
       }
+      for (let a = 0; a < P.length - 1;) {
+        const ret = r.retning[a + 1], ps = r.paSti[a + 1]; let b = a + 1;
+        while (b < P.length - 1 && r.retning[b + 1] === ret && r.paSti[b + 1] === ps) b++;
+        linjer += '<path class="trK ' + ret + (ps ? "" : " terreng") + '" d="' + sti(a, b) + '"/>';
+        a = b;
+      }
+      const harSti = r.paSti.slice(1).includes(true), harTerreng = r.paSti.slice(1).includes(false);
       const fet = (x, ret) => x ? '<path class="trK fet ' + ret + '" d="' + sti(x.i, x.j) + '"/>' : "";
       const svg = '<svg class="trProfil" viewBox="0 0 ' + B + " " + H + '" preserveAspectRatio="none" aria-hidden="true">' + flater + linjer + fet(r.brattOpp, "opp") + fet(r.brattNed, "ned") +
         (r.morkt && r.morkt.s != null ? '<line class="trSol" x1="' + X(r.morkt.s) + '" y1="0" x2="' + X(r.morkt.s) + '" y2="' + H + '"/>' : "") + "</svg>";
       const merke = (k, tekst) => '<span><i class="trM ' + k + '"></i>' + tekst + "</span>";
       return '<div class="trTall">' + (Math.round(r.opp) ? '<span>Stigning <b class="opp">' + Math.round(r.opp) + " m</b></span>" : "") + (Math.round(r.ned) ? '<span>Fall <b class="ned">' + Math.round(r.ned) + " m</b></span>" : "") + "<span>" + Math.round(lo) + "–" + Math.round(hi) + " moh.</span></div>" + svg +
-        '<div class="trForkl">' + (r.retning.includes("opp") ? merke("opp", "opp") : "") + (r.retning.slice(1).includes("ned") ? merke("ned", "ned") : "") + (r.brattOpp ? merke("opp fet", "brattest opp (" + Math.round(r.brattOpp.st * 100) + " %)") : "") + (r.brattNed ? merke("ned fet", "brattest ned (" + Math.round(r.brattNed.st * 100) + " %)") : "") + (r.morkt && r.morkt.s != null ? merke("sol", "sola går ned") : "") + "</div>" +
+        '<div class="trForkl">' + (r.retning.includes("opp") ? merke("opp", "opp") : "") + (r.retning.slice(1).includes("ned") ? merke("ned", "ned") : "") + (r.brattOpp ? merke("opp fet", "brattest opp (" + Math.round(r.brattOpp.st * 100) + " %)") : "") + (r.brattNed ? merke("ned fet", "brattest ned (" + Math.round(r.brattNed.st * 100) + " %)") : "") + (harSti && harTerreng ? merke("sti", "sti/vei") + merke("terreng", "terreng") : "") + (r.morkt && r.morkt.s != null ? merke("sol", "sola går ned") : "") + "</div>" +
         (r.morkt ? '<div class="trMorkt">Fremme ca. ' + klokke(r.fremme) + " · " + r.morkt.tekst + "</div>" : "");
     };
     const tegnPanel = () => {
@@ -7942,7 +7950,8 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
         else if (naa >= nedT) morkt = { tekst: "mørkt nå" };
         else if (fremme > nedT) { const tNed = (nedT - naa) / 1000, p = prof.find(x => x.t >= tNed); morkt = { tekst: "mørkt fra " + klokke(nedT), s: p ? p.s : null }; }
       }
-      resultat = { deler, m, min: sek / 60, opp, ned, prof, retning, brattOpp, brattNed, morkt, fremme }; regner = false; tegnPanel(); tegnKart();
+      const paSti = celler.map(c => !!(flagg[c] & 4));
+      resultat = { deler, m, min: sek / 60, opp, ned, prof, retning, paSti, brattOpp, brattNed, morkt, fremme }; regner = false; tegnPanel(); tegnKart();
       // ruta vises i sin helhet hvis den går utenfor kartet
       const bb = kart.getBounds(); if (!linje.every(([lo, la]) => bb.contains([lo, la]))) { const xs = linje.map(p => p[0]), ys = linje.map(p => p[1]); kart.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: 60, duration: 0 }); }
     }
