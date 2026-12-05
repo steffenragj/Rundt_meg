@@ -1911,7 +1911,7 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
     "MC-parkering": ["#1967d2", "motorbike"], "Parkeringsautomat": ["#1967d2", "parking-circle"], "Billettautomat": ["#1a73e8", "ticket"], "HC-parkering": ["#1967d2", "wheelchair"], "Bilutleie": ["#5f6368", "car-suv"], "Bildeling": ["#0b8043", "car-suv"], "Bilvask": ["#1a73e8", "wash"], "Bilverksted": ["#5f6368", "car-garage"], "Bomstasjon": ["#e37400", "road"], "Veirasteplass": ["#795548", "road"],
     "Brygge": ["#174ea6", "anchor"], "Slipp": ["#174ea6", "sailboat"], "Flyplass": ["#1a73e8", "plane-departure"], "Helikopterplass": ["#d93025", "helicopter-landing"],
     "Fotgjengerfelt": ["#3c4043", "walk"], "Lyskryss": ["#3c4043", "traffic-lights"], "Heis": ["#3c4043", "elevator"], "Trapp": ["#3c4043", "stairs"], "Gangbru": ["#3c4043", "building-bridge"], "Undergang": ["#3c4043", "building-tunnel"], "Bru": ["#5f6368", "building-bridge"], "Tunnel": ["#5f6368", "building-tunnel"],
-    "Benk": ["#795548", "armchair"], "Utsiktstårn": ["#5f6368", "tower"], "Fyr": ["#c5221f", "building-lighthouse"], "Brannhydrant": ["#d93025", "fire-hydrant"], "Nødtelefon": ["#d93025", "phone"], "Livbøye": ["#e8710a", "lifebuoy"], "Stedsnavn": ["#5f6368", "map-pin"], "Annet": ["#5f6368", "point"]
+    "Benk": ["#795548", "armchair"], "Utsiktstårn": ["#5f6368", "tower"], "Fyr": ["#c5221f", "building-lighthouse"], "Brannhydrant": ["#d93025", "fire-hydrant"], "Nødtelefon": ["#d93025", "phone"], "Livbøye": ["#e8710a", "lifebuoy"], "Stedsnavn": ["#5f6368", "map-pin"], "Vei": ["#5f6368", "road"], "Vann": ["#1a73e8", "ripple"], "Annet": ["#5f6368", "point"]
   };
   const ikonUrl = {};
   const ikonLerret = {};
@@ -7626,6 +7626,8 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
     // «Nærmeste»: alt med navn som er tegnet på kartet (appens steder og kartets egne navn), sortert etter avstand fra deg
     let naere = [], naerVis = 5, naerValgt = null;
     const KART_TYPE = { mountain_peak: "Fjelltopp", water_name: "Vann", place: "Stedsnavn", transportation_name: "Vei", poi: "Sted", park: "Park", aerodrome_label: "Flyplass" };
+    // ikonet i lista: appens egne steder bruker kategoriens ikon (som i lista), kartets egne navn et ikon for typen
+    const KART_IKON = { mountain_peak: "Fjelltopp", water_name: "Vann", place: "Stedsnavn", transportation_name: "Vei", park: "Park", aerodrome_label: "Flyplass" };
     const finnNaere = () => {
       naere = []; naerVis = 5; naerValgt = null;
       if (!minPos) return;
@@ -7634,11 +7636,12 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
       try { f = kart.queryRenderedFeatures(); } catch (e) {}
       for (const x of f) {
         if (!x.geometry || (x.source && /^(meg|mini-meg|utsnitt|utsnitt-meg|terrengrute|boks|fotspor|tur|rute|rute-nr|hoyde|valgt-bygg)$/.test(x.source))) continue;
-        let navn = "", type = "", lat, lon;
+        let navn = "", type = "", ikon = "Annet", lat, lon;
         const pr = x.properties || {};
-        if (pr.pid != null) { const st = pool.find(q => q.id === pr.pid); if (!st) continue; navn = visningsnavn(st); type = st.type === "adresse" ? "Adresse" : kategoriAv(st.type); lat = st.lat; lon = st.lon; }
+        if (pr.pid != null) { const st = pool.find(q => q.id === pr.pid); if (!st) continue; navn = visningsnavn(st); type = st.type === "adresse" ? "Adresse" : kategoriAv(st.type); ikon = type; lat = st.lat; lon = st.lon; }
         else {
           navn = pr["name:nb"] || pr["name:no"] || pr.name || ""; if (!navn) continue;
+          ikon = KART_IKON[x.sourceLayer] || "Annet";
           type = (KART_TYPE[x.sourceLayer] || "Kart") + (x.sourceLayer === "mountain_peak" && pr.ele ? " · " + Math.round(pr.ele) + " moh." : "");
           // linjer og flater: punktet nærmest deg
           let best = null, bm = Infinity;
@@ -7647,7 +7650,7 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
           gaa(x.geometry.coordinates); if (!best) continue; lon = best[0]; lat = best[1];
         }
         const m = avstand(minPos, { lat, lon }), nokkel = navn.toLowerCase() + "|" + type;
-        const før = sett.get(nokkel); if (!før || m < før.m) sett.set(nokkel, { navn, type, lat, lon, m });
+        const før = sett.get(nokkel); if (!før || m < før.m) sett.set(nokkel, { navn, type, ikon, lat, lon, m });
       }
       naere = [...sett.values()].sort((a, b) => a.m - b.m);
     };
@@ -7699,7 +7702,7 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
       let liste = "";
       if (valg.til === "naer") {
         liste = !minPos ? '<div class="trHint">Din posisjon er ikke kjent ennå.</div>' : !naere.length ? '<div class="trHint">Fant ingenting med navn på kartet.</div>' :
-          '<div class="trHint">Velg hvor du vil gå:</div><div class="trNaer">' + naere.slice(0, naerVis).map((o, i) => '<button type="button" class="trObj' + (naerValgt === i ? " paa" : "") + '" data-i="' + i + '"><span class="trObjN"><span>' + esc(o.navn) + "</span><small>" + esc(o.type) + '</small></span><span class="trObjM">' + km(o.m) + "</span></button>").join("") +
+          '<div class="trHint">Velg hvor du vil gå:</div><div class="trNaer">' + naere.slice(0, naerVis).map((o, i) => '<button type="button" class="trObj' + (naerValgt === i ? " paa" : "") + '" data-i="' + i + '"><span class="merke">' + ikonHtml(o.ikon, 28) + '</span><span class="trObjN"><span>' + esc(o.navn) + "</span><small>" + esc(o.type) + '</small></span><span class="trObjM">' + km(o.m) + "</span></button>").join("") +
           (naere.length > naerVis ? '<button type="button" class="trFlere">Vis flere</button>' : "") + "</div>";
       }
       panel.innerHTML = '<div class="trHode"><span class="trIk">' + IKON + '</span><b>Terrengrute</b><button type="button" class="trLukk" aria-label="Lukk" title="Lukk">✕</button></div>' +
