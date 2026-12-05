@@ -1165,14 +1165,13 @@ body.mork #zoomPanel button:hover, body.mork .ruteBoks .miniKnapper button:not(.
 #hoyreHand::before { content: ""; position: absolute; left: 8px; top: 0; width: 48px; height: 6px; background: #1a73e8; border-radius: 0 0 4px 4px; }
 body.mork #hoyreHand::before { background: #8ab4f8; }
 #hoyreHand[hidden] { display: none; }
+#skuffKnapp.venter { display: none !important; }
 /* skjult meny er usynlig, men har størrelse: kopien inni kan lastes ferdig i bakgrunnen */
 #hoyreMeny[hidden] { visibility: hidden; pointer-events: none; }
 #hoyreMeny { position: fixed; z-index: 58; top: 0; right: 0; width: 50%; height: 100vh; height: 100dvh; padding-right: env(safe-area-inset-right); box-sizing: border-box; background: #fff; transform: translateY(-100%); box-shadow: 0 2px 12px rgba(0,0,0,.25); border-radius: 0 0 12px 12px; overflow: hidden; will-change: transform; contain: strict; }
 #hoyreMeny.glir { transition: transform .22s ease-out; }
 #hoyreMeny iframe { display: block; width: 100%; height: 100%; border: 0; background: transparent; }
-#hoyreMeny .hmLaster { position: absolute; inset: 0; display: grid; place-items: center; color: #5f6368; font-size: 14px; pointer-events: none; }
 body.mork #hoyreMeny { background: #202020; }
-body.mork #hoyreMeny .hmLaster { color: #9aa0a6; }
 body.hoyreApen :is(#skuff2, #skuffHand2, #zoomPanel) { display: none !important; }
 /* samme fane på begge sider («dobbel»): venstre viser «På kartet», høyre viser «Utenfor kartet» (ikke mens et søk vises) */
 @media (orientation: landscape) { body.dobbel:not(.panel) #sokFlate.skjult ~ #liste > section.ute { display: none !important; } }
@@ -8275,7 +8274,6 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
     // ---- hovedappen: håndtak og meny
     const hand = document.createElement("div"); hand.id = "hoyreHand"; hand.hidden = true; hand.setAttribute("aria-label", "Dra ned menyen");
     const meny = document.createElement("div"); meny.id = "hoyreMeny"; meny.hidden = true;
-    meny.innerHTML = '<div class="hmLaster">Laster …</div>';
     document.body.append(meny, hand);
     let ramme = null, apen = false, dra = null;
     const barnDok = () => { try { return ramme && ramme.contentDocument && ramme.contentDocument.body && ramme.contentDocument.getElementById("faner") ? ramme.contentDocument : null; } catch (e) { return null; } };
@@ -8284,7 +8282,7 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
       ramme = document.createElement("iframe");
       ramme.title = "Høyre meny"; ramme.setAttribute("allow", "geolocation; fullscreen");
       ramme.src = location.pathname + "?panel=1";
-      ramme.addEventListener("load", () => { const l = meny.querySelector(".hmLaster"); if (l) l.remove(); koble(); synk(true); });
+      ramme.addEventListener("load", () => { koble(); synk(true); if (skuffK) skuffK.classList.remove("venter"); });
       meny.appendChild(ramme);
     };
     const hoyde = () => meny.getBoundingClientRect().height || window.innerHeight;
@@ -8292,9 +8290,7 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
     const skuffPaa = () => { const k = document.getElementById("skuffKnapp"); return !!(k && k.getAttribute("aria-pressed") === "true"); };
     const kartSkjult = () => ["heltKart", "bildeFull", "guideFull"].some(c => document.body.classList.contains(c));
     const tegn = () => { hand.hidden = apen || !skuffPaa() || kartSkjult(); if (!dra && !apen) meny.hidden = true;
-      // høyre side lastes i bakgrunnen når nettleseren er ledig og du ikke har rørt skjermen på 2 sekunder,
-      // så lastingen ikke stjeler tid mens du drar i en skuff
-      if (!hand.hidden && !ramme) forhand(); };
+    };
     let sistRort = 0, venter = false;
     document.addEventListener("pointerdown", () => { sistRort = Date.now(); }, true);
     document.addEventListener("pointermove", e => { if (e.buttons) sistRort = Date.now(); }, true);
@@ -8308,6 +8304,14 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
       };
       setTimeout(prov, 2000);
     };
+    // skuffknappen vises først når høyre meny er ferdig lastet. Lastingen starter av seg selv etter at appen er klar,
+    // når nettleseren er ledig og du ikke har rørt skjermen på 2 sekunder, så den ikke stjeler tid mens du bruker appen.
+    const skuffK = document.getElementById("skuffKnapp");
+    if (skuffK) {
+      skuffK.classList.add("venter");
+      if (document.body.classList.contains("klar")) forhand();
+      else { const mo = new MutationObserver(() => { if (document.body.classList.contains("klar")) { mo.disconnect(); forhand(); } }); mo.observe(document.body, { attributes: true, attributeFilter: ["class"] }); }
+    }
     // stående telefon og appens fullskjerm (låst liggende): med høyre meny nede eller «Helt kart» kan skjermen snus
     const retning = () => {
       try {
@@ -8364,7 +8368,7 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
     // dra: menyen følger fingeren fra første berøring
     hand.addEventListener("pointerdown", e => {
       if (hand.hidden) return;
-      e.preventDefault(); lag(); meny.hidden = false;
+      e.preventDefault(); meny.hidden = false;
       dra = { y0: e.clientY, id: e.pointerId, y: 0, h: hoyde(), raf: 0 }; hand.setPointerCapture(e.pointerId); sett(0, false);
     });
     hand.addEventListener("pointermove", e => {
