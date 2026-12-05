@@ -87,7 +87,7 @@
   #kort h2 > :is(#forslag, #menyListe) { min-width: 0 !important; max-width: 100% !important; box-sizing: border-box; }
   #kort h2 > #forslag li { height: auto !important; min-height: 46px; white-space: normal !important; }
   #kort h2 > #forslag li .fNavn, #kort h2 > #forslag li .fTekst small { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; overflow-wrap: anywhere; }
-  body:not(.finnKort) h2:has(> #forslag > li) > :is(.sekIkon, .sekTekst, .hTekst, .hHode) { display: none !important; }
+  body:not(.finnKort) h2:has(> #forslag > li) > :is(.sekIkon, .sekTekst, .hTekst, .hHode, #terrengRute) { display: none !important; }
   body:not(.finnKort) h2:has(> #forslag > li)::after { display: none !important; }
   body:not(.finnKort) :has(> h2 > #forslag > li) > :not(h2):not(#fullskjerm) { display: none !important; }
   body:not(.finnKort) #liste:has(#forslag > li) > :not(:has(#forslag)), body:not(.finnKort) #kort:has(h2 #forslag > li) > :not(#topp):not(:has(#forslag)) { display: none !important; }
@@ -737,7 +737,9 @@
   body.mork.menyApen h2 > #menyListe { color: #e8eaed; }
   /* uten kort (f.eks. i guidemodus): lista står under menylinjen i #topp, ikke over den */
   body.menyApen #topp > #menyListe { order: 50 !important; flex: 0 0 100% !important; }
-  body.menyApen h2:has(> #menyListe) > :is(.sekIkon, .sekTekst, .hTekst, .hHode) { display: none !important; }
+  body.menyApen h2:has(> #menyListe) > :is(.sekIkon, .sekTekst, .hTekst, .hHode, #terrengRute) { display: none !important; }
+  /* funksjonskort (terrengrute) skjules også når menyen ligger utenfor overskriften */
+  body.menyApen #terrengRute { display: none !important; }
   body.menyApen h2:has(> #menyListe)::after { display: none !important; }
   body.menyApen h2 > #menyListe { display: block !important; position: static !important; overflow: visible !important; width: auto !important; height: auto !important; max-height: none !important; margin: 0 !important; padding: 0 !important; border: 0 !important; box-shadow: none !important; background: transparent !important; }
   body.menyApen :has(> h2 > #menyListe) > :not(h2):not(#fullskjerm) { display: none !important; }
