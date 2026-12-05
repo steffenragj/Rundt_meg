@@ -1149,6 +1149,11 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
 :where(body.mork) .wsFelt { border: 1px solid #656766; background: #202020; }
 :where(body.mork) .wsTreff img, :where(body.mork) .wsTreff .wsTom { background: #2b2f30; }
 :where(body.mork) .wsTekst small { color: #b0b1b3; }
+/* ===== kartknappene (zoom inn/ut, ramme, trekant) er alltid gjennomsiktige, i samme stil som menyen i «Helt kart» ===== */
+#zoomPanel button, .ruteBoks .miniKnapper button:not(.paa) { background: rgba(241, 243, 244, .6) !important; -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); box-shadow: 0 1px 2px rgba(0,0,0,.15) !important; }
+#zoomPanel button:hover, .ruteBoks .miniKnapper button:not(.paa):hover { background: rgba(232, 234, 237, .8) !important; }
+body.mork #zoomPanel button, body.mork .ruteBoks .miniKnapper button:not(.paa) { background: rgba(43, 47, 48, .6) !important; }
+body.mork #zoomPanel button:hover, body.mork .ruteBoks .miniKnapper button:not(.paa):hover { background: rgba(60, 64, 67, .8) !important; }
 </style>
 </head>
 <body>
