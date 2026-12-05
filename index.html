@@ -816,7 +816,6 @@
   #terrengRute .trHode { display: flex; align-items: center; gap: 8px; }
   #terrengRute .trHode b { flex: 1; font-size: 14px; }
   #terrengRute .trIk { color: var(--tr); display: grid; }
-  #terrengRute .trLukk { width: 28px; height: 28px; border: 0; background: #f1f3f4; color: #3c4043; font-size: 14px; cursor: pointer; }
   #terrengRute .trHint { color: #5f6368; margin: 6px 0 2px; }
   #terrengRute .trFeil { color: #e53935; margin: 6px 0 2px; }
   /* tallene brytes til ny linje når det er for smalt (hver verdi holdes samlet), aldri utenfor kortet */
@@ -840,9 +839,9 @@
   #terrengRute .trM.fare { height: 8px; background: #f9ab00; opacity: .6; }
   #terrengRute .trFareTekst { margin-top: 8px; padding: 6px 8px; border-radius: 8px; background: #fef7e0; color: #8a5300; font-size: 12px; }
   #terrengRute .trMorkt { margin-top: 8px; padding: 6px 8px; border-radius: 8px; background: #fce8e6; color: #c5221f; font-size: 12px; }
-  #terrengRute .trRad { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 8px; }
+  #terrengRute .trRad { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
   #terrengRute .trT { width: 44px; flex: none; font-size: 12px; font-weight: 600; color: #5f6368; }
-  #terrengRute .trSeg { display: inline-flex; border: 1px solid #dadce0; border-radius: 8px; overflow: hidden; }
+  #terrengRute .trSeg { display: inline-flex; flex-wrap: wrap; min-width: 0; border: 1px solid #dadce0; border-radius: 8px; overflow: hidden; }
   #terrengRute .trChip { border: 0; border-left: 1px solid #dadce0; border-radius: 0 !important; padding: 4px 10px; background: transparent; color: #3c4043; font: inherit; cursor: pointer; }
   #terrengRute .trChip:first-child { border-left: 0; }
   #terrengRute .trChip.paa { background: #e3e8eb; color: #263238; font-weight: 600; }
@@ -919,7 +918,7 @@
   body.bildeFull .bildeKol { max-width: 1000px; margin: 0 auto; }
   /* guidemodus (Wikivoyage): bare menylinjen og guiden i venstre kort; fullskjerm = guiden over hele skjermen */
   body.guideModus #kort > :not(#topp):not(#guide) { display: none !important; }
-  body.guideModus #sokLukk, body.guideModus #sokBar > #sokLukk { display: grid !important; }
+  body.guideModus #sokLukk, body.guideModus #sokBar > #sokLukk, body.terrengModus #sokBar > #sokLukk { display: grid !important; }
   #guide { position: relative; margin: 4px 6px 10px; padding: 8px; border: 1px solid #dadce0; background: #fff; }
   #guide[hidden] { display: none; }
   #guide .gHode { display: flex; align-items: center; gap: 8px; }
@@ -1166,7 +1165,6 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
 :where(body.mork) #terrengRute :is(.trHint, .trT, .trTall, .trTall .trLengde, .trForkl) { color: #b0b1b3; } :where(body.mork) #terrengRute .trTall .trLengde b { color: #e8eaed; }
 :where(body.mork) #terrengRute .trMorkt { background: #3c1f1e; color: #f28b82; }
 :where(body.mork) #terrengRute .trFareTekst { background: #3d3415; color: #fdd663; }
-:where(body.mork) #terrengRute .trLukk { background: #2b2f30; color: #c4c5c7; }
 :where(body.mork) #terrengRute :is(.trSeg, .trChip) { border-color: #505257; }
 :where(body.mork) #terrengRute .trChip:not(.paa) { color: #c4c5c7; }
 :where(body.mork) #terrengRute .trChip.paa { background: #3c4449; color: #e8eaed; }
@@ -7716,15 +7714,15 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
       if (feil) info = '<div class="trFeil">' + esc(feil) + '</div>';
       else if (regner) info = '<div class="trHint">Regner ut ruta …</div>';
       else if (resultat) info = svarLinje(resultat) + profil(resultat) + (valg.til === "naer" ? "" : '<div class="trHint">Trykk et annet sted i kartet for ny rute.</div>');
-      else info = valg.til === "naer" ? "" : '<div class="trHint">Trykk i kartet der du vil gå.</div>';
+      else info = "";
       let liste = "";
       if (valg.til === "naer") {
         liste = !minPos ? '<div class="trHint">Din posisjon er ikke kjent ennå.</div>' : !naere.length ? '<div class="trHint">Fant ingenting med navn på kartet.</div>' :
           '<div class="trHint">Velg hvor du vil gå:</div><div class="trNaer">' + naere.slice(0, naerVis).map((o, i) => '<button type="button" class="trObj' + (naerValgt === i ? " paa" : "") + '" data-i="' + i + '"><span class="merke">' + ikonHtml(o.ikon, 28) + '</span><span class="trObjN"><span>' + esc(o.navn) + "</span><small>" + esc(o.type) + '</small></span><span class="trObjM">' + km(o.m) + "</span></button>").join("") +
           (naere.length > naerVis ? '<button type="button" class="trFlere">Vis flere</button>' : "") + "</div>";
       }
-      panel.innerHTML = '<div class="trHode"><span class="trIk">' + IKON + '</span><b>Terrengrute</b><button type="button" class="trLukk" aria-label="Lukk" title="Lukk">✕</button></div>' +
-        '<div class="trRad"><span class="trT">Til</span><span class="trSeg">' + chip("til", "punkt", "Punkt i kartet", valg.til === "punkt") + chip("til", "naer", "Nærmeste", valg.til === "naer") + '</span></div>' + info + liste +
+      panel.innerHTML = '<div class="trHode"><span class="trIk">' + IKON + '</span><b>Terrengrute</b></div>' +
+        '<div class="trRad"><span class="trSeg">' + chip("til", "punkt", "Punkt i kartet", valg.til === "punkt") + chip("til", "naer", "Nærmeste", valg.til === "naer") + '</span></div>' + info + liste +
         '<div class="trRad"><span class="trT">Rute</span><span class="trSeg">' + chip("mal", "raskest", "Raskest", valg.mal === "raskest") + chip("mal", "slakest", "Slakest", valg.mal === "slakest") + '</span></div>' +
         '<div class="trRad"><span class="trT">Unngå</span><span class="trSeg">' + chip("unnga", "vann", "Vann", valg.vann) + chip("unnga", "stup", "Stup", valg.stup) + chip("unnga", "bratt", "Bratt", valg.bratt) + chip("unnga", "myr", "Myr", valg.myr) + '</span></div>';
     };
@@ -7754,10 +7752,9 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
       punkter.forEach((p, i) => { if (p) f.push({ type: "Feature", properties: { start: i === 0 }, geometry: { type: "Point", coordinates: [p.lon, p.lat] } }); });
       kart.getSource("terrengrute").setData({ type: "FeatureCollection", features: f });
     };
-    const lukk = () => { panel.hidden = true; ruteVelger = false; punkter = []; resultat = null; feil = ""; regner = false; jobb++; if (kart.getSource("terrengrute")) tegnKart(); };
-    window.apneTerrengRute = () => { panel.hidden = false; ruteVelger = true; feil = ""; if (valg.til === "naer") finnNaere(); tegnPanel(); plasser(); window.scrollTo(0, 0); };
+    const lukk = () => { document.body.classList.remove("terrengModus"); panel.hidden = true; ruteVelger = false; punkter = []; resultat = null; feil = ""; regner = false; jobb++; if (kart.getSource("terrengrute")) tegnKart(); };
+    window.apneTerrengRute = () => { document.body.classList.add("terrengModus"); panel.hidden = false; ruteVelger = true; feil = ""; if (valg.til === "naer") finnNaere(); tegnPanel(); plasser(); window.scrollTo(0, 0); };
     panel.addEventListener("click", e => {
-      if (e.target.closest(".trLukk")) { lukk(); return; }
       if (e.target.closest(".trFlere")) { naerVis += 5; tegnPanel(); return; }
       const o = e.target.closest(".trObj");
       if (o) {
@@ -7776,6 +7773,12 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
       lagre(); tegnPanel();
       if (punkter[0] && punkter[1]) beregn();
     });
+    // krysset i søkefeltet avslutter terrengruta (standard avslutning for en funksjon), når det ikke er tekst å tømme eller meny å lukke
+    document.addEventListener("click", e => {
+      if (panel.hidden || !e.target.closest || !e.target.closest("#sokLukk") || document.body.classList.contains("menyApen")) return;
+      const inp = document.getElementById("sok"); if (inp && inp.value) return;
+      e.preventDefault(); e.stopImmediatePropagation(); lukk();
+    }, true);
     // ---- trykk i kartet: ruta går fra din posisjon til punktet (ikonenes vanlige trykk er slått av så lenge kortet er åpent)
     kart.on("click", e => {
       if (!ruteVelger || valg.til !== "punkt") return;
