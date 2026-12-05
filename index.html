@@ -7612,7 +7612,7 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
 
   // ===== TERRENGRUTE (skuff 2 på kartets høyre kant): beste rute fra din posisjon til et punkt eller et valgt objekt, via stier og veier
   // der de finnes og ellers i terrenget. Kortet ligger øverst i lista til venstre og viser lengde, tid og høydeprofil (med det bratteste
-  // stykket), og varsler bare når det blir mørkt underveis. Rute: raskest (Toblers gangfunksjon) eller slakest
+  // stykket), og varsler bare når det blir mørkt underveis. Ruta bruker alltid sti/vei først og går bare i terrenget når omveien blir for lang. Rute: raskest (Toblers gangfunksjon) eller slakest
   // (bratthet straffes). Unngå: vann, stup (over ca. 40°), bratt (over 30°) og myr. Partier brattere enn 30° markeres gult. Mål: «Kart» (punkt du trykker i kartet) eller «Sted» (liste over det nærmeste med navn
   // som er tegnet på kartet, du velger selv). Kortet har fast lysegrå farge. Ruta er rød i oppoverbakker og blå i nedoverbakker,
   // både i profilen og på kartet; det bratteste stykket hver vei er tykk strek. På kartet: heltrukket på sti/vei, prikket i terrenget.
@@ -7934,7 +7934,9 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
       }
       if (!harHoyde) { feil = "Fant ikke høydedata for området."; regner = false; tegnPanel(); return; }
       // ---- A*
-      const terr = valg.mal === "slakest" ? 1.5 : 1.7;
+      // sti/vei først: et steg i terrenget koster 6 ganger så mye som på sti, så ruta går bare utenfor sti der omveien langs sti/vei blir
+      // mer enn ca. 6 ganger så lang (og selvsagt første/siste stykke når du eller målet står utenfor). Tida i kortet regnes for seg (60 % fart).
+      const terr = 6;
       const minPerM = valg.mal === "raskest" ? 1 / (6 / 3.6) : 1;
       const STUP = 0.84; // ca. 40°
       const BRATT = Math.tan(30 * Math.PI / 180); // 30°: farlig ved glatt føre; «Unngå bratt» sperrer brattere steg utenfor sti
