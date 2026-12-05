@@ -153,6 +153,13 @@ def lag(t):
 
 regler = lag(css_nc)
 blokk = '\n<style id="morkAuto">\n/* Mørk modus (nøytral mørkegrå), generert fra hovedstilarket av verktoy/lag_mork.py – ikke rediger for hånd */\n' + '\n'.join(regler) + '\n</style>'
+# vern 2: linjer i det gamle blokket som ikke lages på nytt, kan være håndlagde (også i :where(body.mork)-form).
+# Da stopper skriptet og viser dem; kjør med --tving når det er sjekket at de bare er utdaterte genererte regler.
+if gml and '--tving' not in sys.argv:
+    nye = set(regler)
+    borte = [l for l in gml.group(1).split('\n') if l.strip() and not l.startswith('/* Mørk modus') and l not in nye]
+    if borte:
+        sys.exit('Stopp: %d linjer i det gamle blokket lages ikke på nytt (sjekk at de ikke er håndlagde, kjør så med --tving):\n' % len(borte) + '\n'.join(b[:140] for b in borte[:20]))
 s = s.replace('</style>', '</style>' + blokk, 1)
 open(p, 'w', encoding="utf-8").write(s)
 print(len(regler), 'regler')

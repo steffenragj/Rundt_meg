@@ -1044,6 +1044,13 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
 @media (orientation: portrait) and (pointer: coarse) {
   body.hoyreApen #snu, body.heltKart #snu { display: none !important; }
 }
+  /* Terrengrute i mørk modus (håndlaget av den andre økten; gjenopprettet) */
+  body.mork #terrengRute { --tr: #90a4ae; background: #202020; color: #c4c5c7; }
+  body.mork #terrengRute :is(.trHint, .trT, .trTall, .trTall .trLengde, .trForkl) { color: #b0b1b3; } body.mork #terrengRute .trTall .trLengde b { color: #e8eaed; }
+  body.mork #terrengRute :is(.trSeg, .trChip) { border-color: #505257; }
+  body.mork #terrengRute .trChip:not(.paa) { color: #c4c5c7; }
+  body.mork #terrengRute .trChip.paa { background: #3c4449; color: #e8eaed; }
+  body.mork #terrengRute :is(.trObj, .trFlere) { border-top-color: #3c4043; } body.mork #terrengRute .trObj.paa { background: #2b2f30; }
 </style>
 <style id="morkAuto">
 /* Mørk modus (nøytral mørkegrå), generert fra hovedstilarket av verktoy/lag_mork.py – ikke rediger for hånd */
