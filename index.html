@@ -1174,7 +1174,7 @@ body.dobbel.panel #sokFlate.skjult ~ #liste > section.inne { display: none !impo
 /* panel-modus (kopien inne i høyre meny): bare lista, over hele bredden; kartet finnes, men vises ikke */
 body.panel #kort { width: 100% !important; }
 body.panel #hoyre { visibility: hidden !important; pointer-events: none !important; }
-body.panel :is(#snu, .skuff, .skuffHand, .skuffSlor, #skuffKnapp, #hoyreHand, #hoyreMeny) { display: none !important; }
+body.panel #snu { display: none !important; }
 body.panel #sokBar > #sokLukk { display: grid !important; }
 /* stående telefon: med høyre meny nede blir det én liste over hele skjermen (samme fane, «På kartet» og «Utenfor kartet» under hverandre),
    med ett kryss som alltid står og lukker ekstramenyen; «Helt kart» fyller skjermen */
@@ -8000,6 +8000,8 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
     const mobil = (navigator.maxTouchPoints > 0 && matchMedia("(pointer: coarse)").matches) || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
     // testsiden (github.io) viser skuffene også på PC, så de kan prøves med mus
     if (!mobil && !/\.github\.io$/.test(location.hostname)) return;
+    // kopien inne i høyre meny har ingen skuffer
+    if (document.body.classList.contains("panel")) return;
     const FYLL = { steder: "#f4511e", adresser: "#fbbc04", stier: "#2e7d32", transport: "#00897b", lokalhistorie: "#8d5a2b", historie: "#7b1fa2", bilder: "#d81b60" };
     const naa = () => { const b = document.querySelector("#faner button.paa"); return (b && b.dataset.fane) || "steder"; };
     // skuffene er alltid av ved oppstart (huskes ikke mellom lasting)
@@ -8209,7 +8211,7 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
     const hoyde = () => meny.getBoundingClientRect().height || window.innerHeight;
     const sett = (y, glir, h) => { meny.classList.toggle("glir", !!glir); meny.style.transform = "translateY(" + (y - (h || hoyde())) + "px)"; hand.style.transform = "translateY(" + y + "px)"; };
     const skuffPaa = () => { const k = document.getElementById("skuffKnapp"); return !!(k && k.getAttribute("aria-pressed") === "true"); };
-    const kartSkjult = () => ["heltKart", "bildeFull", "guideFull", "panel"].some(c => document.body.classList.contains(c));
+    const kartSkjult = () => ["heltKart", "bildeFull", "guideFull"].some(c => document.body.classList.contains(c));
     const tegn = () => { hand.hidden = apen || !skuffPaa() || kartSkjult(); if (!dra && !apen) meny.hidden = true;
       // høyre side lastes i bakgrunnen så snart håndtaket vises, så den er klar før du drar
       if (!hand.hidden && !ramme) setTimeout(lag, 400); };
