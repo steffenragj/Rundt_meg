@@ -777,8 +777,9 @@
   body.heltKart #kort #sokBar { background: rgba(241, 243, 244, .6) !important; border-color: transparent !important; -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
   body.heltKart #kort #sok { background: transparent !important; }
   body.mork.heltKart #kort #sokBar { background: rgba(48, 49, 52, .6) !important; }
-  body.heltKart #kort :is(#menyListe, #forslag) { background: #fff !important; max-height: calc(100dvh - 60px) !important; overflow-y: auto !important; box-shadow: 0 2px 8px rgba(0,0,0,.2); }
-  body.mork.heltKart #kort :is(#menyListe, #forslag) { background: #202124 !important; }
+  /* menyen og forslagene: samme gjennomsiktige grå som søkefeltet */
+  body.heltKart #kort :is(#menyListe, #forslag) { background: rgba(241, 243, 244, .6) !important; -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); max-height: calc(100dvh - 60px) !important; overflow-y: auto !important; }
+  body.mork.heltKart #kort :is(#menyListe, #forslag) { background: rgba(48, 49, 52, .6) !important; }
   /* begge skuffhåndtakene står da på venstre kant: skuff 2 flyttes lenger ned */
   body.heltKart :is(#skuff2, #skuffHand2) { top: 78%; }
   #skuff2 { position: fixed; left: var(--kartV, 50%); height: 56px; margin-top: -28px; padding-left: 0; width: 56px; }
