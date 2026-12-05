@@ -8001,7 +8001,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         D.hand.hidden = !paa || (D === S2 && kartSkjult);
         D.hand.style.transform = D.apen ? "translateX(" + BREDDE + "px)" : "";
         D.skuff.hidden = !D.apen;
-        D.skuff.style.transform = "";
+        D.skuff.style.transform = ""; D.skuff.style.clipPath = "";
       }
       slor.hidden = !(S1.apen || S2.apen);
     };
@@ -8014,6 +8014,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       if (!dra || e.pointerId !== dra.id) return;
       const dx = e.clientX - dra.x, vist = Math.max(0, Math.min(BREDDE, (dra.fra ? BREDDE : 0) + dx));
       dra.D.skuff.style.transform = "translateX(" + (vist - BREDDE) + "px)";
+      // skuffen kommer ut av kanten håndtaket sitter på: delen som ennå er «inne i veggen» vises ikke
+      dra.D.skuff.style.clipPath = vist < BREDDE ? "inset(-20px -20px -20px " + (BREDDE - vist) + "px)" : "";
       dra.D.hand.style.transform = "translateX(" + vist + "px)";
       dra.vist = vist;
     };
