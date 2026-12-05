@@ -7586,7 +7586,8 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
   // ===== TERRENGRUTE (skuff 2 på kartets høyre kant): beste rute fra din posisjon til punktet du trykker på i kartet, via stier og veier
   // der de finnes og ellers i terrenget. Kortet ligger øverst i lista til venstre og viser lengde, tid og høydeprofil (med det bratteste
   // stykket), og varsler bare når det blir mørkt underveis. Rute: raskest (Toblers gangfunksjon) eller slakest
-  // (bratthet straffes). Unngå: vann, stup og myr. På kartet er ruta heltrukket der den følger sti eller vei, og prikket i terrenget.
+  // (bratthet straffes). Unngå: vann, stup og myr. På kartet er ruta heltrukket der den følger sti eller vei, og prikket i terrenget;
+  // det bratteste stykket er rødt, både i profilen og på kartet.
   // Høydedata: Terrarium-fliser (AWS, åpne). Vann, myr og stier: OpenFreeMap-flisene (dekodes her). Alt regnes ut i nettleseren (A* på et rutenett). =====
   var ruteVelger = false;
   (function () {
@@ -7645,7 +7646,8 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
       if (kart.getSource("terrengrute")) return;
       kart.addSource("terrengrute", { type: "geojson", data: tom });
       kart.addLayer({ id: "terrengrute-sti", type: "line", source: "terrengrute", filter: ["all", ["==", ["geometry-type"], "LineString"], ["==", ["get", "sti"], true]], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": FARGE, "line-width": 3 } });
-      kart.addLayer({ id: "terrengrute-terreng", type: "line", source: "terrengrute", filter: ["all", ["==", ["geometry-type"], "LineString"], ["!=", ["get", "sti"], true]], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": FARGE, "line-width": 3.5, "line-dasharray": [0.1, 2] } });
+      kart.addLayer({ id: "terrengrute-terreng", type: "line", source: "terrengrute", filter: ["all", ["==", ["geometry-type"], "LineString"], ["!=", ["get", "sti"], true], ["!=", ["get", "bratt"], true]], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": FARGE, "line-width": 3.5, "line-dasharray": [0.1, 2] } });
+      kart.addLayer({ id: "terrengrute-bratt", type: "line", source: "terrengrute", filter: ["all", ["==", ["geometry-type"], "LineString"], ["==", ["get", "bratt"], true]], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#c5221f", "line-width": 4 } });
       kart.addLayer({ id: "terrengrute-punkt", type: "circle", source: "terrengrute", filter: ["==", ["geometry-type"], "Point"], paint: { "circle-radius": 6, "circle-color": ["case", ["==", ["get", "start"], true], "#00c404", FARGE], "circle-stroke-color": "#fff", "circle-stroke-width": 2 } });
     };
     const tegnKart = () => {
@@ -7653,6 +7655,7 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
       sikreLag();
       const f = [];
       if (resultat) for (const d of resultat.deler) f.push({ type: "Feature", properties: { sti: d.sti }, geometry: { type: "LineString", coordinates: d.linje } });
+      if (resultat && resultat.bratt && resultat.bratt.linje.length > 1) f.push({ type: "Feature", properties: { bratt: true }, geometry: { type: "LineString", coordinates: resultat.bratt.linje } });
       punkter.forEach((p, i) => { if (p) f.push({ type: "Feature", properties: { start: i === 0 }, geometry: { type: "Point", coordinates: [p.lon, p.lat] } }); });
       kart.getSource("terrengrute").setData({ type: "FeatureCollection", features: f });
     };
@@ -7869,14 +7872,14 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
       let m = 0; for (let k = 1; k < linje.length; k++) m += Math.hypot((linje[k][0] - linje[k - 1][0]) * 111320 * cos, (linje[k][1] - linje[k - 1][1]) * 111320);
       // langs ruta: avstand, høyde og tid (Toblers gangfunksjon, 60 % fart utenfor sti) for hver celle; samlet stigning og fall
       let sek = 0, opp = 0, ned = 0, sAkk = 0, hForrige = hoyde[celler[0]];
-      const prof = [{ s: 0, h: hForrige, t: 0 }];
+      const prof = [{ s: 0, h: hForrige, t: 0, c: celler[0] }];
       for (let k = 1; k < celler.length; k++) {
         const c1 = celler[k - 1], c2 = celler[k], d = (c1 % W !== c2 % W && ((c1 / W) | 0) !== ((c2 / W) | 0) ? Math.SQRT2 : 1) * cellM;
         const h1 = hoyde[c1], h2 = hoyde[c2], dh = (h1 === h1 && h2 === h2) ? h2 - h1 : 0;
         if (dh > 0) opp += dh; else ned -= dh;
         sek += Math.hypot(d, dh) / (6 / 3.6 * Math.exp(-3.5 * Math.abs(dh / d + 0.05)) * ((flagg[c2] & 4) ? 1 : 0.6));
         sAkk += d; if (h2 === h2) hForrige = h2;
-        prof.push({ s: sAkk, h: hForrige, t: sek });
+        prof.push({ s: sAkk, h: hForrige, t: sek, c: c2 });
       }
       // brattest stykke: den bratteste strekningen på minst 10 % av ruta (minst 40 m)
       let bratt = null;
@@ -7885,7 +7888,7 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
         while (j < prof.length && prof[j].s - prof[i].s < vindu) j++;
         if (j >= prof.length) break;
         const st = Math.abs(prof[j].h - prof[i].h) / (prof[j].s - prof[i].s);
-        if (st === st && (!bratt || st > bratt.st)) bratt = { fra: prof[i].s, til: prof[j].s, st };
+        if (st === st && (!bratt || st > bratt.st)) bratt = { fra: prof[i].s, til: prof[j].s, st, i, j };
       }
       // mørkt underveis? (solnedgang der du er, i dag)
       const naa = Date.now(), fremme = naa + sek * 1000, sol = solTid(new Date(), A.lat, A.lon, -0.833);
@@ -7897,6 +7900,8 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
         else if (naa >= nedT) morkt = { tekst: "mørkt nå" };
         else if (fremme > nedT) { const tNed = (nedT - naa) / 1000, p = prof.find(x => x.t >= tNed); morkt = { tekst: "mørkt fra " + klokke(nedT), s: p ? p.s : null }; }
       }
+      // det bratteste stykket som egen linje på kartet (rødt, oppå ruta)
+      if (bratt) bratt.linje = prof.slice(bratt.i, bratt.j + 1).map(x => [x2lon(x.c % W + 0.5 + x0, z), y2lat(((x.c / W) | 0) + 0.5 + y0, z)]);
       resultat = { deler, m, min: sek / 60, opp, ned, prof, bratt, morkt, fremme }; regner = false; tegnPanel(); tegnKart();
       // ruta vises i sin helhet hvis den går utenfor kartet
       const bb = kart.getBounds(); if (!linje.every(([lo, la]) => bb.contains([lo, la]))) { const xs = linje.map(p => p[0]), ys = linje.map(p => p[1]); kart.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: 60, duration: 0 }); }
