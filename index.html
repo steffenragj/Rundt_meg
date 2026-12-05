@@ -849,6 +849,9 @@
   #terrengRute .trSideK { fill: none; stroke: #fb8c00; stroke-width: 1.6; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
   #terrengRute .trHellK { fill: none; stroke: #6d4c41; stroke-width: 1.8; stroke-linejoin: round; vector-effect: non-scaling-stroke; } #terrengRute .trM.hell { height: 2px; background: #6d4c41; }
   #terrengRute :is(.trHellK, .trSideK).prikk { stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 0.1 5; } #terrengRute :is(.trHellK, .trSideK).fet { stroke-width: 4.5; }
+  #terrengRute .trPkt { position: absolute; width: 9px; height: 9px; border-radius: 50%; border: 2px solid #fff; transform: translate(-50%, -50%); box-sizing: border-box; }
+  #terrengRute .trPkt.forkl { position: static; display: inline-block; transform: none; vertical-align: middle; margin-right: 4px; }
+  #terrengRute .trPkt.side { background: #fb8c00; } #terrengRute .trPkt.hell { background: #6d4c41; } body.mork #terrengRute .trPkt { border-color: #202124; }
   #terrengRute .trM.prikk { height: 0; background: none; border-top: 2.5px dotted; } #terrengRute .trM.side.prikk { border-color: #fb8c00; } #terrengRute .trM.hell.prikk { border-color: #6d4c41; } #terrengRute .trM.fet { height: 5px; }
   body.mork #terrengRute .trHellK { stroke: #bcaaa4; } body.mork #terrengRute .trM.hell { background: #bcaaa4; }
   #terrengRute .trGraf { position: relative; } #terrengRute .trRefTall { position: absolute; left: 0; transform: translateY(-50%); margin-top: 2px; font-size: 10px; line-height: 1; color: #80868b; background: rgba(255,255,255,.85); padding: 0 2px; border-radius: 3px; }
@@ -1254,6 +1257,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
 :where(body.mork) #terrengRute .trForkl { color: #9c9fa1; }
 :where(body.mork) #terrengRute .trU { border: 1px solid #525c60; background: #202020; color: #abbcc5; }
 :where(body.mork) #terrengRute .trHellK { stroke: #caafa6; }
+:where(body.mork) #terrengRute .trPkt { border: 2px solid #383838; }
 :where(body.mork) #terrengRute .trRefTall { color: #9c9fa1; background: rgba(32, 32, 32, 0.85); }
 :where(body.mork) #terrengRute .trTegn { background: #202020; color: #cb87e8; }
 :where(body.mork) #terrengRute .trDin { stroke: #cb87e8; }
@@ -7953,7 +7957,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       const S = Math.max(P[P.length - 1].s, m ? m.prof[m.prof.length - 1].s : 0) || 1, B = 300, H = 54;
       const maks = Math.max(20, Math.ceil(Math.max(...v.map(Math.abs), ...vm.map(Math.abs)) / 10) * 10);
       const X = s => (s / S * B).toFixed(1), Y = g => (H - 3 - Math.min(maks, Math.abs(g)) / maks * (H - 8)).toFixed(1);
-      const hjelp = "", tall = "";
+      const hjelp = ""; let tall = "";
       let linjer = "";
       if (k === "bratt") {
         // rød når det går opp, blå når det går ned
@@ -7965,12 +7969,16 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         const kurve = (a, b) => { let d = ""; for (let q = a; q <= b; q++) d += (d ? "L" : "M") + X(P[q].s) + " " + Y(v[q]) + " "; return d; };
         linjer = '<path class="' + kl + ' prikk" d="' + kurve(0, P.length - 1) + '"/>' + (topp ? '<path class="' + kl + ' fet" d="' + kurve(topp.i, topp.j) + '"/>' : "");
       }
+      // høyeste punkt: rund prikk (HTML, så den ikke strekkes med grafen)
+      if (k !== "bratt") { const pi = k === "helling" ? r.hellingPkt : r.sidePkt; if (pi != null) tall += '<span class="trPkt ' + (k === "helling" ? "hell" : "side") + '" style="left:' + (X(P[pi].s) / B * 100).toFixed(1) + "%;top:" + (Y(v[pi]) / H * 100).toFixed(1) + '%"></span>'; }
       let din = "";
       if (m && vm.length) { let d = ""; m.prof.forEach((x, q) => { d += (d ? "L" : "M") + X(x.s) + " " + Y(vm[q]) + " "; }); din = '<path class="trDin" d="' + d + '"/>'; }
       const toppV = Math.round(Math.max(...v.map(Math.abs)));
       const merke = (kl, tekst) => '<span><i class="trM ' + kl + '"></i>' + tekst + "</span>";
       return '<div class="trGraf"><svg class="trProfil" viewBox="0 0 ' + B + " " + H + '" preserveAspectRatio="none" aria-hidden="true">' + hjelp + linjer + din + "</svg>" + tall + "</div>" +
-        '<div class="trForkl">' + (m ? merke("din", "din rute") : "") + (k === "bratt" ? merke("opp", "opp") + merke("ned", "ned") : (() => { const t = k === "helling" ? r.hellingTopp : r.sideTopp, kl = k === "helling" ? "hell" : "side"; return merke(kl + " prikk", k === "helling" ? "nivå" : "helling") + (t ? merke(kl + " fet", "høyest (" + Math.round(t.v) + "°)") : ""); })()) +
+        '<div class="trForkl">' + (m ? merke("din", "din rute") : "") + (k === "bratt" ? merke("opp", "opp") + merke("ned", "ned") : (() => { const t = k === "helling" ? r.hellingTopp : r.sideTopp, kl = k === "helling" ? "hell" : "side"; const pi = k === "helling" ? r.hellingPkt : r.sidePkt;
+          return merke(kl + " prikk", k === "helling" ? "nivå" : "helling") + (pi != null ? '<span><i class="trPkt ' + kl + ' ' + 'forkl"></i>høyeste punkt ' + Math.round(v[pi]) + "°</span>" : "") +
+            (t ? merke(kl + " fet", "høyeste snitt " + Math.round(t.v) + "° (" + km(P[t.j].s - P[t.i].s) + ")") : ""); })()) +
         "<span>0–" + maks + "°</span></div>";
     };
     const hoydeProfil = (r, m) => {
@@ -8046,7 +8054,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       const gradFarge = ["match", ["get", "k"], "side", "#fb8c00", "#6d4c41"];
       kart.addLayer({ id: "terrengrute-grad", type: "line", source: "terrengrute", filter: ["all", linje, ["==", ["get", "grad"], true], ["!=", ["get", "fet"], true]], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": gradFarge, "line-width": 3.5, "line-dasharray": [0.1, 2] } });
       kart.addLayer({ id: "terrengrute-grad-fet", type: "line", source: "terrengrute", filter: ["all", linje, ["==", ["get", "grad"], true], ["==", ["get", "fet"], true]], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": gradFarge, "line-width": 6 } });
-      kart.addLayer({ id: "terrengrute-punkt", type: "circle", source: "terrengrute", filter: ["==", ["geometry-type"], "Point"], paint: { "circle-radius": 6, "circle-color": ["case", ["==", ["get", "start"], true], "#00c404", "#78909c"], "circle-stroke-color": "#fff", "circle-stroke-width": 2 } });
+      kart.addLayer({ id: "terrengrute-grad-pkt", type: "circle", source: "terrengrute", filter: ["all", ["==", ["geometry-type"], "Point"], ["==", ["get", "grad"], true]], paint: { "circle-radius": 6, "circle-color": gradFarge, "circle-stroke-color": "#fff", "circle-stroke-width": 2 } });
+      kart.addLayer({ id: "terrengrute-punkt", type: "circle", source: "terrengrute", filter: ["all", ["==", ["geometry-type"], "Point"], ["!=", ["get", "grad"], true]], paint: { "circle-radius": 6, "circle-color": ["case", ["==", ["get", "start"], true], "#00c404", "#78909c"], "circle-stroke-color": "#fff", "circle-stroke-width": 2 } });
     };
     const tegnKart = () => {
       if (!kart.isStyleLoaded() && !kart.getSource("terrengrute")) { kart.once("idle", tegnKart); return; }
@@ -8057,6 +8066,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         const topp = profVis === "side" ? resultat.sideTopp : resultat.hellingTopp;
         linje({ grad: true, k: profVis }, resultat.ptk);
         if (topp && topp.linje.length > 1) linje({ grad: true, k: profVis, fet: true }, topp.linje);
+        const pi = profVis === "side" ? resultat.sidePkt : resultat.hellingPkt;
+        if (pi != null && resultat.ptk[pi]) f.push({ type: "Feature", properties: { grad: true, k: profVis }, geometry: { type: "Point", coordinates: resultat.ptk[pi] } });
       } else if (resultat) {
         for (const d of resultat.deler) linje({ sti: d.sti, retning: d.retning }, d.linje);
         for (const [x, ret] of [[resultat.brattOpp, "opp"], [resultat.brattNed, "ned"]]) if (x && x.linje.length > 1) linje({ fet: true, retning: ret }, x.linje);
@@ -8403,6 +8414,9 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         // nivå (vist som «Nivå»): bratthet og sidehelling slått sammen (den samme lia målt i to retninger på tvers av hverandre)
         helling: bratt.map((b, i) => Math.atan(Math.hypot(Math.tan(b * Math.PI / 180), Math.tan((side[i] || 0) * Math.PI / 180))) * 180 / Math.PI) };
       res.sideTopp = res.maksStykke(res.side); res.hellingTopp = res.maksStykke(res.helling); delete res.maksStykke;
+      // høyeste enkeltpunkt for helling og nivå (indeks i profilen)
+      const maksPkt = arr => { let b = 0; for (let q = 1; q < arr.length; q++) if ((arr[q] || 0) > (arr[b] || 0)) b = q; return b; };
+      res.sidePkt = maksPkt(res.side); res.hellingPkt = maksPkt(res.helling);
       return res;
     }
     // ---- utregningen
