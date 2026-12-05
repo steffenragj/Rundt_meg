@@ -1651,7 +1651,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     navn: ["veinavn"],
     hoyde: ["hoyde-linje", "hoyde-tall"],
     // ekstra innhold fra de samme vektorkartene, ulikt per visningsmodus (Standard viser ingenting av dette)
-    turX: ["x-terreng", "x-ur", "x-taubane", "x-taubane-prikk", "x-elvnavn", "x-vannnavn", "x-vannnavn-linje", "x-parknavn-tur", "x-topp", "x-topp-trekant"],
+    turX: ["x-terreng", "x-ur", "x-taubane", "x-taubane-prikk", "x-elvnavn", "x-vannnavn", "x-vannnavn-linje", "x-parknavn-tur", "x-topp", "x-topp-trekant", "x-topper", "x-topper-kant"],
     byX: ["x-husnr", "x-parknavn-by", "x-sted-by"],
     syX: ["x-s-sykkel-kant", "x-s-sykkel", "x-s-terrengsykkel", "x-s-poi-prikk", "x-s-poi"],
     detX: ["x-d-osm"],
@@ -2219,6 +2219,10 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         type: "vector", maxzoom: 15, attribution: "Høydekurver © Mapzen, AWS Terrain Tiles",
         tiles: [demKilde.contourProtocolUrl({ multiplier: 1, overzoom: 1, thresholds: { 12: [20, 100], 13: [10, 50], 14: [10, 50], 15: [5, 25] }, contourLayer: "contours", elevationKey: "ele", levelKey: "level" })]
       });
+      // Tur: toppene fargelagt – den innerste lukkede høydekurven rundt hver topp fylles (regnes ut fra høydedataene, se oppdaterTopper)
+      kart.addSource("topper", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+      kart.addLayer({ id: "x-topper", type: "fill", source: "topper", layout: { visibility: vis("turX") }, paint: { "fill-color": "#c8a27a", "fill-opacity": 0.45 } });
+      kart.addLayer({ id: "x-topper-kant", type: "line", source: "topper", layout: { visibility: vis("turX") }, paint: { "line-color": "#a0784f", "line-width": 1, "line-opacity": 0.7 } });
       kart.addLayer({ id: "hoyde-linje", type: "line", source: "hoyde", "source-layer": "contours", layout: { visibility: vis("hoyde"), "line-cap": "round", "line-join": "round" }, paint: { "line-color": inn.farge.hoyde, "line-opacity": 0.85, "line-width": ["match", ["get", "level"], 1, 1.3 * inn.m.hoydeBredde, 0.6 * inn.m.hoydeBredde] } });
       kart.addLayer({ id: "hoyde-tall", type: "symbol", source: "hoyde", "source-layer": "contours", filter: [">", ["get", "level"], 0], layout: { visibility: vis("hoyde"), "symbol-placement": "line", "text-field": ["to-string", ["get", "ele"]], "text-font": ["Noto Sans Regular"], "text-size": 11 }, paint: { "text-color": inn.farge.hoyde, "text-halo-color": inn.farge.bakgrunn, "text-halo-width": 1.2 } });
     }
@@ -2337,6 +2341,84 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   }
   kart.on("move", oppdaterMalestokk); kart.on("load", oppdaterMalestokk); oppdaterMalestokk();
 
+  // ===== TOPPER (karttypen Tur): innenfor kartutsnittet finnes toppene i høydedataene (samme Terrarium-data som høydekurvene).
+  // For hver topp fylles området innenfor den innerste lukkede høydekurven (kurvenivået rett under toppen, med samme avstand mellom
+  // kurvene som kartet viser: 20 m på zoom 12, 10 m på 13–14, 5 m fra 15). Omrisset regnes med «marching squares», så det følger kurven.
+  // Topper som går ut over utsnittet (ringen er ikke lukket innenfor), fylles ikke. =====
+  let topperJobb = 0, topperVent = 0;
+  const topperHentBilde = url => new Promise(ok => { const im = new Image(); im.crossOrigin = "anonymous"; im.onload = () => ok(im); im.onerror = () => ok(null); im.src = url; });
+  function oppdaterTopperSnart() { clearTimeout(topperVent); topperVent = setTimeout(oppdaterTopper, 250); }
+  async function oppdaterTopper() {
+    const src = kart.getSource("topper"); if (!src) return;
+    const nr = ++topperJobb;
+    if (vis("turX") !== "visible" || kart.getZoom() < 11.5) { src.setData({ type: "FeatureCollection", features: [] }); return; }
+    const zk = kart.getZoom(), I = zk < 13 ? 20 : zk < 15 ? 10 : 5;
+    const b = kart.getBounds(), dx = (b.getEast() - b.getWest()) * 0.3, dy = (b.getNorth() - b.getSouth()) * 0.3;
+    const w = b.getWest() - dx, e = b.getEast() + dx, n = b.getNorth() + dy, so = b.getSouth() - dy;
+    const lx = (lon, z) => (lon + 180) / 360 * 256 * 2 ** z, ly = (lat, z) => { const t = Math.sin(lat * Math.PI / 180); return (0.5 - Math.log((1 + t) / (1 - t)) / (4 * Math.PI)) * 256 * 2 ** z; };
+    let z = Math.min(15, Math.max(10, Math.round(zk))), tx0, tx1, ty0, ty1;
+    const ramme = () => { tx0 = Math.floor(lx(w, z) / 256); tx1 = Math.floor(lx(e, z) / 256); ty0 = Math.floor(ly(n, z) / 256); ty1 = Math.floor(ly(so, z) / 256); };
+    ramme(); while (z > 10 && (tx1 - tx0 + 1) * (ty1 - ty0 + 1) > 16) { z--; ramme(); }
+    const W = (tx1 - tx0 + 1) * 256, H = (ty1 - ty0 + 1) * 256, c = document.createElement("canvas"); c.width = W; c.height = H;
+    const g = c.getContext("2d", { willReadFrequently: true }), jobber = [];
+    for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++)
+      jobber.push(topperHentBilde("https://s3.amazonaws.com/elevation-tiles-prod/terrarium/" + z + "/" + tx + "/" + ty + ".png").then(im => { if (im) g.drawImage(im, (tx - tx0) * 256, (ty - ty0) * 256); }));
+    await Promise.all(jobber);
+    if (nr !== topperJobb) return;
+    const d = g.getImageData(0, 0, W, H).data, N = W * H, h = new Float32Array(N);
+    for (let i = 0; i < N; i++) { const j = i * 4; h[i] = d[j + 3] ? d[j] * 256 + d[j + 1] + d[j + 2] / 256 - 32768 : -1e4; }
+    const tilLL = (px, py) => { const X = tx0 * 256 + px, Y = ty0 * 256 + py, nn = 256 * 2 ** z; return [X / nn * 360 - 180, 180 / Math.PI * Math.atan(Math.sinh(Math.PI - 2 * Math.PI * Y / nn))]; };
+    const brukt = new Uint8Array(N), features = [];
+    // toppkandidater: høyeste punkt i et 7 × 7-vindu, sortert høyest først
+    const kand = [];
+    for (let y = 3; y < H - 3; y++) for (let x = 3; x < W - 3; x++) {
+      const i = y * W + x, v = h[i]; if (v < 1) continue;
+      let topp = true; for (let yy = -3; yy <= 3 && topp; yy++) for (let xx = -3; xx <= 3; xx++) { if (!xx && !yy) continue; if (h[i + yy * W + xx] > v) { topp = false; break; } }
+      if (topp) kand.push(i);
+    }
+    kand.sort((a, bb) => h[bb] - h[a]);
+    const ko = new Int32Array(N);
+    for (const p0 of kand) {
+      if (brukt[p0] || features.length >= 300) continue;
+      const L = Math.floor(h[p0] / I) * I; if (h[p0] - L < 0.01 || L <= 0) continue;
+      // område over kurvenivået rundt toppen (fylling); berører det kanten, er ringen ikke lukket innenfor utsnittet
+      let a = 0, b2 = 0, kant = false; ko[b2++] = p0; brukt[p0] = 1; const omr = [p0];
+      while (a < b2) { const i = ko[a++], x = i % W, y = (i / W) | 0; if (x === 0 || y === 0 || x === W - 1 || y === H - 1) kant = true;
+        for (const j of [i - 1, i + 1, i - W, i + W]) { if (j < 0 || j >= N || brukt[j] || h[j] < L) continue; if ((j % W === 0 && i % W === W - 1) || (i % W === 0 && j % W === W - 1)) continue; brukt[j] = 1; ko[b2++] = j; omr.push(j); } }
+      if (kant || omr.length < 6) continue;
+      // marching squares på feltet (h − L), bare innenfor området: gir den lukkede kurven rundt toppen
+      let minx = W, miny = H, maxx = 0, maxy = 0; for (const i of omr) { const x = i % W, y = (i / W) | 0; if (x < minx) minx = x; if (x > maxx) maxx = x; if (y < miny) miny = y; if (y > maxy) maxy = y; }
+      const inn = new Set(omr), f = (x, y) => { const i = y * W + x; return inn.has(i) ? h[i] - L : -1; };
+      const segs = new Map(), nk = (x, y) => x.toFixed(3) + "," + y.toFixed(3);
+      const leggTil = (p, q) => { const a1 = nk(p[0], p[1]), b1 = nk(q[0], q[1]); (segs.get(a1) || segs.set(a1, []).get(a1)).push(q); (segs.get(b1) || segs.set(b1, []).get(b1)).push(p); };
+      for (let y = miny - 1; y <= maxy; y++) for (let x = minx - 1; x <= maxx; x++) {
+        const v0 = f(x, y), v1 = f(x + 1, y), v2 = f(x + 1, y + 1), v3 = f(x, y + 1);
+        const k = (v0 > 0 ? 8 : 0) | (v1 > 0 ? 4 : 0) | (v2 > 0 ? 2 : 0) | (v3 > 0 ? 1 : 0); if (!k || k === 15) continue;
+        const t = (va, vb) => va / (va - vb);
+        const T = [x + t(v0, v1), y], R2 = [x + 1, y + t(v1, v2)], B = [x + t(v3, v2), y + 1], Lp = [x, y + t(v0, v3)];
+        const tab = { 1: [[Lp, B]], 2: [[B, R2]], 3: [[Lp, R2]], 4: [[T, R2]], 5: [[Lp, T], [B, R2]], 6: [[T, B]], 7: [[Lp, T]], 8: [[Lp, T]], 9: [[T, B]], 10: [[T, R2], [Lp, B]], 11: [[T, R2]], 12: [[Lp, R2]], 13: [[B, R2]], 14: [[Lp, B]] };
+        for (const [p, q] of tab[k]) leggTil(p, q);
+      }
+      // segmentene settes sammen til ringer; den lengste ringen er omrisset
+      const sett = new Set(); let best = null;
+      for (const [start] of segs) {
+        if (sett.has(start)) continue;
+        const ring = []; let cur = start, prev = null;
+        for (let s2 = 0; s2 < 200000; s2++) {
+          sett.add(cur); const [cx, cy] = cur.split(",").map(Number); ring.push([cx, cy]);
+          const nb = (segs.get(cur) || []).map(q => nk(q[0], q[1])).find(q => q !== prev && !sett.has(q)) || null;
+          if (!nb) break; prev = cur; cur = nb;
+        }
+        if (ring.length > 3 && (!best || ring.length > best.length)) best = ring;
+      }
+      if (!best) continue;
+      const ring = best.map(([x, y]) => tilLL(x + 0.5, y + 0.5)); ring.push(ring[0]);
+      features.push({ type: "Feature", properties: { hoyde: L }, geometry: { type: "Polygon", coordinates: [ring] } });
+    }
+    if (nr !== topperJobb) return;
+    src.setData({ type: "FeatureCollection", features });
+  }
+  kart.on("moveend", oppdaterTopperSnart);
   function brukUtseende() {
     // stilen er lastet når kartet først har lastet; isStyleLoaded() er false mens fliser lastes, og da ble kartbyttet ikke brukt
     if (!kartLastet && !kart.isStyleLoaded()) return;
@@ -2380,6 +2462,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     }
     morkeKartlag(f.bakgrunn);
     lagre();
+    oppdaterTopperSnart();
   }
   const MODUS_REKKE = ["standard", "detaljert", "tur", "by", "transport", "sykkel", "tre"];
   const MODUS_NAVN = { standard: "Standard", detaljert: "Detaljert", tur: "Tur", by: "By", transport: "Transport", sykkel: "Sykkel", tre: "3D" };
