@@ -1445,16 +1445,55 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const kl = new Date().toLocaleTimeString("no", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
     LOGG.push({ kl, tekst: String(tekst).slice(0, 240), feil: !!feil });
     if (LOGG.length > 400) LOGG.splice(0, LOGG.length - 400);
-    if (window.loggVis) try { window.loggVis(); } catch (e) {}
+    if (window.loggVis) try { window.loggVis("logg"); } catch (e) {}
   }
   window.logg = logg; window.loggListe = () => LOGG;
+  // ===== SYSTEMLOGG (vises i status): bare det som ser unormalt ut. Samme melding skrives høyst hvert 30. sekund.
+  // Hakking (siden låst over 200 ms), endringer i siden som aldri stopper (slik løkkene i Lagret og statuslyset var), endringsstorm,
+  // samme adresse hentet mange ganger på kort tid, og minne som vokser (Chrome/Edge). Den ser virkningen, ikke selve koden. =====
+  const SYSLOGG = [], sysSist = new Map();
+  function syslogg(nokkel, tekst, feil) {
+    const t = Date.now(); if (t - (sysSist.get(nokkel) || 0) < 30000) return; sysSist.set(nokkel, t);
+    const kl = new Date().toLocaleTimeString("no", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    SYSLOGG.push({ kl, tekst: String(tekst).slice(0, 240), feil: !!feil });
+    if (SYSLOGG.length > 400) SYSLOGG.splice(0, SYSLOGG.length - 400);
+    if (window.loggVis) try { window.loggVis("sys"); } catch (e) {}
+  }
+  window.syslogg = syslogg; window.sysLoggListe = () => SYSLOGG;
+  // navn på et element i loggen: nærmeste id, ellers første klasse
+  const elNavn = n => { let e = n && (n.nodeType === 1 ? n : n.parentElement); while (e && e !== document.body && !e.id) e = e.parentElement; const x = n && (n.nodeType === 1 ? n : n.parentElement);
+    return (e && e.id ? "#" + e.id : "") + (x && x !== e && typeof x.className === "string" && x.className.trim() ? " ." + x.className.trim().split(/\s+/)[0] : "") || (x ? x.tagName.toLowerCase() : "?"); };
+  // hakking
+  try {
+    if (PerformanceObserver.supportedEntryTypes && PerformanceObserver.supportedEntryTypes.includes("longtask"))
+      new PerformanceObserver(l => { for (const e of l.getEntries()) if (e.duration >= 200) syslogg("hakk" + Math.floor(e.duration / 500), "Hakk " + Math.round(e.duration) + " ms (siden var låst)", e.duration >= 1000); }).observe({ type: "longtask", buffered: true });
+    else { let sist = 0; const f = t => { if (sist && document.visibilityState === "visible" && t - sist >= 300) syslogg("hakk" + Math.floor((t - sist) / 500), "Hakk " + Math.round(t - sist) + " ms (siden var låst)", t - sist >= 1000); sist = t; requestAnimationFrame(f); }; requestAnimationFrame(f); }
+  } catch (e) {}
+  // endringer i siden: teller per element hvert sekund (kartet og markørene på kartet regnes ikke med)
+  { const per = new Map(); let sum = 0; const lenge = new Map();
+    const mo = new MutationObserver(ms => { for (const m of ms) { const t = m.target; if (t.closest && t.closest("#kart, .maplibregl-marker, .loggBoks")) continue; if (t.parentElement && t.parentElement.closest && t.parentElement.closest(".loggBoks")) continue; sum++; const n = elNavn(t); per.set(n, (per.get(n) || 0) + 1); } });
+    const start = () => { try { mo.observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true }); } catch (e) {} };
+    if (document.body) start(); else addEventListener("DOMContentLoaded", start);
+    setInterval(() => {
+      if (sum >= 3000) { const topp = [...per].sort((a, b) => b[1] - a[1])[0]; syslogg("storm", "Endringsstorm: " + sum.toLocaleString("no") + " endringer/s, mest i " + (topp ? topp[0] + " (" + topp[1].toLocaleString("no") + ")" : "?"), true); }
+      // samme element endret minst 20 ganger i sekundet i 10 sekunder: trolig en løkke
+      for (const [n, a] of per) { if (a >= 20) { const k = (lenge.get(n) || 0) + 1; lenge.set(n, k); if (k === 10 || k % 60 === 0) syslogg("løkke " + n, "Endres hele tiden: " + n + " – " + a + " ganger/s i " + k + " s (mulig løkke)", true); } }
+      for (const n of [...lenge.keys()]) if (!(per.get(n) >= 20)) lenge.delete(n);
+      per.clear(); sum = 0;
+    }, 1000); }
+  // minne (bare Chrome/Edge): skriver når bruken har vokst over 50 MB på 5 minutter
+  { const mål = []; setInterval(() => { const m = performance.memory; if (!m) return; const t = Date.now(); mål.push([t, m.usedJSHeapSize]); while (mål.length && t - mål[0][0] > 300000) mål.shift();
+      const v = m.usedJSHeapSize - mål[0][1]; if (v > 50e6) syslogg("minne", "Minne " + Math.round(m.usedJSHeapSize / 1e6) + " MB (+" + Math.round(v / 1e6) + " MB på " + Math.round((t - mål[0][0]) / 60000) + " min)", true); }, 30000); }
   logg("Appen startet (" + (navigator.onLine === false ? "uten nett" : "på nett") + ", " + innerWidth + "×" + innerHeight + ")");
   const sekTekst = ms => (ms / 1000).toFixed(1).replace(".", EN ? "." : ",") + " s";
   // kartfliser (bilder og vektorfliser) logges ikke: det er hundrevis av dem
   const ER_FLIS = /\/\d+\/\d+\/\d+(@\dx)?\.(png|jpe?g|webp|pbf|mvt)(\?|$)|elevation-tiles|tile\.openstreetmap|tiles\.openfreemap/;
   const kortUrl = u => { try { const x = new URL(u); let t = x.hostname.replace(/^www\./, "") + x.pathname; const q = x.searchParams.get("action") || x.searchParams.get("list") || x.searchParams.get("generator"); if (q) t += " (" + q + ")"; return t.length > 70 ? t.slice(0, 69) + "…" : t; } catch (e) { return String(u).slice(0, 70); } };
+  const hentTider = new Map();
   function loggHenting(n, u, p) {
     if (!n || ER_FLIS.test(u)) return p;
+    // systemloggen: samme adresse hentet minst 8 ganger på 10 s
+    { const k = kortUrl(u), t = Date.now(), a = (hentTider.get(k) || []).filter(x => t - x < 10000); a.push(t); hentTider.set(k, a); if (a.length >= 8) syslogg("hent " + k, n + " hentet " + a.length + " ganger på 10 s: " + k, true); if (hentTider.size > 300) hentTider.clear(); }
     const t0 = performance.now();
     return p.then(r => { logg(n + ": " + r.status + (r.ok ? " OK" : "") + " (" + sekTekst(performance.now() - t0) + ")  " + kortUrl(u), !r.ok); return r; },
       e => {
@@ -8018,7 +8057,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         if (b) {
           h += statusRader();
         }
-        liste.innerHTML = h; { const lb = liste.querySelector(".loggBoks"); if (lb) lb.scrollTop = lb.scrollHeight; } return; }
+        liste.innerHTML = h; liste.querySelectorAll(".loggBoks").forEach(lb => { lb.scrollTop = lb.scrollHeight; }); return; }
       h += '<li class="mSek" role="presentation">Faner</li>';
       for (const b of document.querySelectorAll("#faner button[data-fane]")) {
         const f = b.dataset.fane, t = b.querySelector(".tall");
@@ -8054,23 +8093,31 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     // statusdetaljene som egne rader (samme stil som fanene), i statusfargen; peker og ikon ligger under Verktøy
     const STATUS_F = ["#455a64", "#fff"], FEIL_F = ["#d93025", "#fff"];
     const statusKilde = [];
-    // ---- loggen (som CMD): én linje per hendelse med klokkeslett; feil i rødt. Nye linjer nederst, rullet helt ned.
-    function loggLinjer() { return (window.loggListe ? window.loggListe() : []).map(l => '<span class="lK">' + l.kl + "</span>  " + (l.feil ? '<span class="lF">' + esc(l.tekst) + "</span>" : esc(l.tekst))).join("\n"); }
-    // «Logg»: egen rad som åpner og lukker loggen (husket mens appen er åpen)
-    let loggApen = false;
+    // ---- loggene (som CMD): én linje per hendelse med klokkeslett; feil i rødt. Nye linjer nederst, rullet helt ned.
+    // «Logg»: hva appen gjør. «Systemlogg»: bare det som ser unormalt ut (hakking, endringer som aldri stopper, gjentatt henting, minne).
+    // Begge er egne rader som åpnes og lukkes (husket mens appen er åpen).
+    const LOGGER = {
+      logg: { navn: "Logg", liste: () => window.loggListe ? window.loggListe() : [], apen: false, ik: '<path d="M4 6l4 4l-4 4"/><path d="M11 17h8"/>' },
+      sys: { navn: "Systemlogg", liste: () => window.sysLoggListe ? window.sysLoggListe() : [], apen: false, ik: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/><path d="M7 11l2.5 -3l2.5 4l2 -2.5l3 1.5"/>' }
+    };
+    const loggLinjer = L => L.liste().map(l => '<span class="lK">' + l.kl + "</span>  " + (l.feil ? '<span class="lF">' + esc(l.tekst) + "</span>" : esc(l.tekst))).join("\n");
+    const antLinjer = n => n + (n === 1 ? " linje" : " linjer");
     function loggRad() {
-      const n = window.loggListe ? window.loggListe().length : 0;
-      const ik = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4l-4 4"/><path d="M11 17h8"/></svg>';
-      return rad(firkant(STATUS_F[0], "#fff", ik), "Logg", n + (n === 1 ? " linje" : " linjer"), 'data-logg="1" class="mUnder" aria-expanded="' + loggApen + '"', null, null)
-        + (loggApen ? '<li role="presentation" class="mLogg"><div class="loggBoks">' + loggLinjer() + "</div></li>" : "");
+      let h = "";
+      for (const k in LOGGER) {
+        const L = LOGGER[k], ik = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + L.ik + "</svg>";
+        h += rad(firkant(STATUS_F[0], "#fff", ik), L.navn, antLinjer(L.liste().length), 'data-logg="' + k + '" class="mUnder" aria-expanded="' + L.apen + '"', null, null)
+          + (L.apen ? '<li role="presentation" class="mLogg"><div class="loggBoks" data-loggboks="' + k + '">' + loggLinjer(L) + "</div></li>" : "");
+      }
+      return h;
     }
-    // ny linje mens status er åpen: bare loggen tegnes på nytt; står den nederst, følger den med nedover
-    window.loggVis = () => {
-      const lr = liste.querySelector("li[data-logg] small"); const n = window.loggListe().length;
-      if (lr) lr.textContent = n + (n === 1 ? " linje" : " linjer");
-      const b = liste.querySelector(".loggBoks"); if (!b) return;
+    // ny linje mens status er åpen: bare den loggen tegnes på nytt; står den nederst, følger den med nedover
+    window.loggVis = k => {
+      const L = LOGGER[k]; if (!L) return;
+      const lr = liste.querySelector('li[data-logg="' + k + '"] small'); if (lr) lr.textContent = antLinjer(L.liste().length);
+      const b = liste.querySelector('.loggBoks[data-loggboks="' + k + '"]'); if (!b) return;
       const nederst = b.scrollTop + b.clientHeight >= b.scrollHeight - 4;
-      b.innerHTML = loggLinjer();
+      b.innerHTML = loggLinjer(L);
       if (nederst) b.scrollTop = b.scrollHeight;
     };
     function statusRader() {
@@ -8172,7 +8219,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       if (del) { const c = statusKilde[+del.dataset.statusdel]; if (c) c.click(); const y1 = liste.scrollTop; setTimeout(() => { if (document.body.classList.contains("menyApen")) { tegnMeny(); liste.scrollTop = y1; } }, 150); return; }
       const lenke = e.target.closest("li[data-lenke]"); if (lenke) { window.open(lenke.dataset.lenke, "_blank", "noopener"); return; }
       const lg = e.target.closest("li[data-logg]");
-      if (lg) { loggApen = !loggApen; const y2 = liste.scrollTop; tegnMeny(); liste.scrollTop = y2; return; }
+      if (lg) { const L = LOGGER[lg.dataset.logg]; if (L) L.apen = !L.apen; const y2 = liste.scrollTop; tegnMeny(); liste.scrollTop = y2; return; }
       const st = e.target.closest("li[data-status]");
       if (st) { statusVis = !statusVis; const y0 = liste.scrollTop; tegnMeny(); liste.scrollTop = y0; return; }
       const li = e.target.closest("li[data-fane], [data-verktoy]"); if (!li) return;
