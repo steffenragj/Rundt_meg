@@ -8087,6 +8087,12 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       // glatting (3 × 3) mot trappetrinn og støy i høydedataene
       const h = new Float32Array(N);
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let sum = 0, ant = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue; const v = rå[yy * W + xx]; if (v === v) { sum += v; ant++; } } h[y * W + x] = ant ? sum / ant : NaN; }
+      // bare over høydekurvene: der terrenget heller (over ca. 3°), må hvert steg gå høyst 45° fra rett opp eller rett ned, aldri langs kurvene.
+      // Helningen (gradienten) i hver celle regnes fra nabocellene.
+      const gx = new Float32Array(N), gy = new Float32Array(N);
+      for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x; gx[i] = (h[i + 1] - h[i - 1]) / (2 * cm); gy[i] = (h[i + W] - h[i - W]) / (2 * cm); if (gx[i] !== gx[i]) gx[i] = 0; if (gy[i] !== gy[i]) gy[i] = 0; }
+      const FLAT = 0.05 * 0.05, COS45 = 0.70;
+      const overKurve = (i, dx, dy) => { const s2 = gx[i] * gx[i] + gy[i] * gy[i]; if (s2 < FLAT) return true; return Math.abs(dx * gx[i] + dy * gy[i]) / (Math.hypot(dx, dy) * Math.sqrt(s2)) >= COS45; };
       const VMAKS = 6 / 3.6 * Math.exp(-3.5 * 0.0);   // Tobler: høyeste fart (s = −0,05) gir nedre grense for tiden
       const kost = (a, b, dist) => { const ha = h[a], hb = h[b]; const dh = ha === ha && hb === hb ? hb - ha : 0, sl = dh / dist; return Math.hypot(dist, dh) / (6 / 3.6 * Math.exp(-3.5 * Math.abs(sl + 0.05))); };
       const cx = p => Math.max(0, Math.min(W - 1, Math.floor(lon2x(p.lon, z) - x0))), cy = p => Math.max(0, Math.min(H - 1, Math.floor(lat2y(p.lat, z) - y0)));
@@ -8106,6 +8112,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         for (const [dx, dy, l] of NB) {
           const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
           const j = ny * W + nx; if (lukket[j]) continue;
+          if (!overKurve(i, dx, dy) || !overKurve(j, dx, dy)) continue;
           // springerhopp: høyden midt mellom teller også, så hoppet ikke går over en kam eller et søkk
           let cst;
           if (l > 2) { const mid = (y + Math.round(dy / 2)) * W + (x + Math.round(dx / 2)); cst = kost(i, mid, l * cm / 2) + kost(mid, j, l * cm / 2); }
@@ -8113,7 +8120,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
           const ng = gk[i] + cst; if (ng < gk[j]) { gk[j] = ng; fra[j] = i; push(j, ng + heur(j)); }
         }
       }
-      if (!funnet) return null;
+      if (!funnet) return "ingen";
       const celler = []; for (let i = m0; i !== -1; i = fra[i]) celler.push(i); celler.reverse();
       const pts = celler.map(i => [i % W + 0.5, ((i / W) | 0) + 0.5]);
       // forenkling (Douglas–Peucker, 0,6 celle) uten å flytte ruta merkbart
@@ -8200,7 +8207,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       if (avstandPresis(A, B) > 10000) { feil = "For langt – høyst 10 km i luftlinje."; regner = false; tegnPanel(); tegnKart(); return; }
       const tl = await terrengSti(A, B, nr);
       if (nr !== jobb) return;
-      if (!tl) { feil = "Fant ikke høydedata for området."; regner = false; tegnPanel(); tegnKart(); return; }
+      if (!tl || tl === "ingen") { feil = tl ? "Fant ingen rute som bare går over høydekurvene." : "Fant ikke høydedata for området."; regner = false; tegnPanel(); tegnKart(); return; }
       const biter = [{ sti: false, linje: tl }];
       const r = await analyser(biter);
       if (nr !== jobb) return;
