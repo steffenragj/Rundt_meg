@@ -7613,7 +7613,7 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
   // ===== TERRENGRUTE (skuff 2 på kartets høyre kant): beste rute fra din posisjon til et punkt eller et valgt objekt, via stier og veier
   // der de finnes og ellers i terrenget. Kortet ligger øverst i lista til venstre og viser lengde, tid og høydeprofil (med det bratteste
   // stykket), og varsler bare når det blir mørkt underveis. Rute: raskest (Toblers gangfunksjon) eller slakest
-  // (bratthet straffes). Unngå: vann, stup (over ca. 40°), bratt (over 30°) og myr. Partier brattere enn 30° markeres gult. Til: punkt du trykker i kartet, eller «Nærmeste» (liste over det nærmeste med navn
+  // (bratthet straffes). Unngå: vann, stup (over ca. 40°), bratt (over 30°) og myr. Partier brattere enn 30° markeres gult. Mål: «Kart» (punkt du trykker i kartet) eller «Sted» (liste over det nærmeste med navn
   // som er tegnet på kartet, du velger selv). Kortet har fast lysegrå farge. Ruta er rød i oppoverbakker og blå i nedoverbakker,
   // både i profilen og på kartet; det bratteste stykket hver vei er tykk strek. På kartet: heltrukket på sti/vei, prikket i terrenget.
   // Høydedata: Terrarium-fliser (AWS, åpne). Vann, myr og stier: OpenFreeMap-flisene (dekodes her). Alt regnes ut i nettleseren (A* på et rutenett). =====
@@ -7636,7 +7636,7 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
     try { const lagret = JSON.parse(localStorage.getItem("rundt-meg-terrengrute") || "{}"); for (const k of ["til", "mal", "vann", "stup", "bratt", "myr"]) if (k in lagret) valg[k] = lagret[k]; } catch (e) {}
     if (valg.mal !== "slakest") valg.mal = "raskest";
     if (valg.til !== "naer") valg.til = "punkt";
-    // «Nærmeste»: alt med navn som er tegnet på kartet (appens steder og kartets egne navn), sortert etter avstand fra deg
+    // «Sted»: alt med navn som er tegnet på kartet (appens steder og kartets egne navn), sortert etter avstand fra deg
     let naere = [], naerVis = 5, naerValgt = null;
     const KART_TYPE = { mountain_peak: "Fjelltopp", water_name: "Vann", place: "Stedsnavn", transportation_name: "Vei", poi: "Sted", park: "Park", aerodrome_label: "Flyplass" };
     // ikonet i lista: appens egne steder bruker kategoriens ikon (som i lista), kartets egne navn et ikon for typen
@@ -7721,7 +7721,7 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
       let info;
       if (feil) info = '<div class="trFeil">' + esc(feil) + '</div>';
       else if (regner) info = '<div class="trHint">Regner ut ruta …</div>';
-      else if (resultat) info = svarLinje(resultat) + profil(resultat) + (valg.til === "naer" ? "" : '<div class="trHint">Trykk et annet sted i kartet for ny rute.</div>');
+      else if (resultat) info = svarLinje(resultat) + profil(resultat);
       else info = "";
       let liste = "";
       if (valg.til === "naer") {
@@ -7733,7 +7733,7 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
         // rekkefølge: svaret, så valgene: Rute, Mål (med lista over det nærmeste), Unngå
         info +
         '<div class="trRad"><span class="trT">Rute</span><span class="trSeg">' + chip("mal", "raskest", "Raskest", valg.mal === "raskest") + chip("mal", "slakest", "Slakest", valg.mal === "slakest") + '</span></div>' +
-        '<div class="trRad"><span class="trT">Mål</span><span class="trSeg">' + chip("til", "punkt", "Punkt i kartet", valg.til === "punkt") + chip("til", "naer", "Nærmeste", valg.til === "naer") + '</span></div>' + liste +
+        '<div class="trRad"><span class="trT">Mål</span><span class="trSeg">' + chip("til", "punkt", "Kart", valg.til === "punkt") + chip("til", "naer", "Sted", valg.til === "naer") + '</span></div>' + liste +
         // Unngå: flere kan være på samtidig, derfor egne knapper (brytes pent én og én), ikke en samlet rad
         '<div class="trRad"><span class="trT">Unngå</span><span class="trBrytere">' + chip("unnga", "vann", "Vann", valg.vann) + chip("unnga", "stup", "Stup", valg.stup) + chip("unnga", "bratt", "Bratt", valg.bratt) + chip("unnga", "myr", "Myr", valg.myr) + '</span></div>';
     };
