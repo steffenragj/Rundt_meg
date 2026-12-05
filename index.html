@@ -930,6 +930,16 @@
   .wsTreff img, .wsTreff .wsTom { width: 36px; height: 36px; flex: none; object-fit: cover; background: #f1f3f4; }
   .wsTekst { display: flex; flex-direction: column; min-width: 0; }
   .wsTekst small { color: #5f6368; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* ===== avrundet design: store flater 12px, knapper, felt og fliser 8px, små ikoner 5px ===== */
+  #liste .inne, #sokFlate .inne, #kort > #status, .infoBoks, .avgangBoks, .ruteBoks, #guide, .gvKort, .skuff, #terrengRute, #menyListe, #forslag, .wsBoks, #wikiSok > div, #guideLenke > div, #guideValg > div { border-radius: 12px !important; }
+  #topp button, #kort h2 > button, #kort button.iKort, #sokBar, #sok, #sokBtn, #sokLukk, .pilKnapp, #liste [data-id] > button, #sokFlate [data-id] > button, .samlere > button, .sortKnapp, .trChip, .trLukk, .gFull, .skuffIk, #ferskRad .sChip, .bildeMosaikk button, .kFlis, #faner button { border-radius: 8px !important; }
+  /* knappene i menylinjen er fargede SVG-firkanter: de klippes med runde hjørner */
+  #kort h2 > button > svg, #topp > button > svg, .pilKnapp > svg, #menyKnapp > svg { clip-path: inset(0 round 7px); }
+  .mIk, img.kurv, #liste .merke img, .skuffHand { border-radius: 5px !important; }
+  #liste [data-id].valgt:has(+ .infoBoks) > button, #sokFlate [data-id].valgt:has(+ .infoBoks) > button { border-radius: 8px 8px 0 0 !important; }
+  #liste [data-id].valgt + .infoBoks, #sokFlate [data-id].valgt + .infoBoks { border-radius: 0 0 8px 8px !important; }
+  .antall, .tall, .mTall { border-radius: 5px !important; }
+  .maplibregl-ctrl-group, .maplibregl-ctrl-group button { border-radius: 8px !important; }
 </style>
 <style id="morkAuto">
 /* Mørk modus (nøytral mørkegrå), generert fra hovedstilarket av verktoy/lag_mork.py – ikke rediger for hånd */
@@ -1810,7 +1820,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     c.width = 64; c.height = 64;
     const g = c.getContext("2d");
     g.fillStyle = farge;
-    g.beginPath(); g.rect(7, 7, 50, 50); g.fill();
+    // avrundede hjørner, som resten av appen
+    g.beginPath(); if (g.roundRect) g.roundRect(7, 7, 50, 50, 10); else g.rect(7, 7, 50, 50); g.fill();
     g.lineWidth = valgtIkon ? 5 : 2.5;
     g.strokeStyle = valgtIkon ? "#00FF05" : "rgba(255,255,255,.85)";
     g.stroke();
