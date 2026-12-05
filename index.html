@@ -8290,8 +8290,22 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
     const skuffPaa = () => { const k = document.getElementById("skuffKnapp"); return !!(k && k.getAttribute("aria-pressed") === "true"); };
     const kartSkjult = () => ["heltKart", "bildeFull", "guideFull"].some(c => document.body.classList.contains(c));
     const tegn = () => { hand.hidden = apen || !skuffPaa() || kartSkjult(); if (!dra && !apen) meny.hidden = true;
-      // høyre side lastes i bakgrunnen så snart håndtaket vises, så den er klar før du drar
-      if (!hand.hidden && !ramme) setTimeout(lag, 400); };
+      // høyre side lastes i bakgrunnen når nettleseren er ledig og du ikke har rørt skjermen på 2 sekunder,
+      // så lastingen ikke stjeler tid mens du drar i en skuff
+      if (!hand.hidden && !ramme) forhand(); };
+    let sistRort = 0, venter = false;
+    document.addEventListener("pointerdown", () => { sistRort = Date.now(); }, true);
+    document.addEventListener("pointermove", e => { if (e.buttons) sistRort = Date.now(); }, true);
+    const forhand = () => {
+      if (venter || ramme) return; venter = true;
+      const prov = () => {
+        if (ramme) { venter = false; return; }
+        if (Date.now() - sistRort < 2000) { setTimeout(prov, 2000 - (Date.now() - sistRort) + 50); return; }
+        const ledig = window.requestIdleCallback || (f => setTimeout(f, 200));
+        ledig(() => { if (Date.now() - sistRort < 2000) { prov(); return; } venter = false; lag(); });
+      };
+      setTimeout(prov, 2000);
+    };
     // stående telefon og appens fullskjerm (låst liggende): med høyre meny nede eller «Helt kart» kan skjermen snus
     const retning = () => {
       try {
