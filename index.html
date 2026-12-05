@@ -817,16 +817,16 @@
   #terrengRute .trLukk { width: 28px; height: 28px; border: 0; background: #f1f3f4; color: #3c4043; font-size: 14px; cursor: pointer; }
   #terrengRute .trHint { color: #5f6368; margin: 6px 0 2px; }
   #terrengRute .trSvar { margin: 6px 0 0; } #terrengRute .trSvar b { font-size: 16px; } #terrengRute .trSvar span { color: #5f6368; }
-  #terrengRute .trFeil { color: #c5221f; margin: 6px 0 2px; }
+  #terrengRute .trFeil { color: #e53935; margin: 6px 0 2px; }
   /* tallene brytes til ny linje når det er for smalt (hver verdi holdes samlet), aldri utenfor kortet */
   #terrengRute .trTall { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 8px; font-size: 12px; color: #3c4043; }
   #terrengRute .trTall span { white-space: nowrap; }
   #terrengRute .trTall span:last-child { margin-left: auto; color: #80868b; }
   #terrengRute .trProfil { display: block; width: 100%; height: 54px; margin-top: 4px; }
-  #terrengRute .trF.opp { fill: #c5221f; fill-opacity: .16; } #terrengRute .trF.ned { fill: #1a73e8; fill-opacity: .18; }
+  #terrengRute .trF.opp { fill: #e53935; fill-opacity: .16; } #terrengRute .trF.ned { fill: #1a73e8; fill-opacity: .18; }
   #terrengRute .trK { fill: none; stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; } #terrengRute .trK.fet { stroke-width: 4.5; }
-  #terrengRute .trK.opp, #terrengRute .trM.opp { stroke: #c5221f; background: #c5221f; } #terrengRute .trK.ned, #terrengRute .trM.ned { stroke: #1a73e8; background: #1a73e8; }
-  #terrengRute .trTall b.opp { color: #c5221f; } #terrengRute .trTall b.ned { color: #1a73e8; }
+  #terrengRute .trK.opp, #terrengRute .trM.opp { stroke: #e53935; background: #e53935; } #terrengRute .trK.ned, #terrengRute .trM.ned { stroke: #1a73e8; background: #1a73e8; }
+  #terrengRute .trTall b.opp { color: #e53935; } #terrengRute .trTall b.ned { color: #1a73e8; }
   #terrengRute .trSol { stroke: #5f6368; stroke-width: 1.5; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
   #terrengRute .trForkl { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 11px; color: #80868b; margin-top: 2px; }
   #terrengRute .trForkl span { white-space: nowrap; }
@@ -7656,7 +7656,7 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
     };
     // ---- kartlag for ruta: rød i oppoverbakker, blå i nedoverbakker; heltrukket på sti/vei, prikket i terrenget; bratteste stykke hver vei tykt
     const tom = { type: "FeatureCollection", features: [] };
-    const ROD = "#c5221f", BLA = "#1a73e8", farge = ["match", ["get", "retning"], "ned", BLA, ROD];
+    const ROD = "#e53935", BLA = "#1a73e8", farge = ["match", ["get", "retning"], "ned", BLA, ROD];
     const sikreLag = () => {
       if (kart.getSource("terrengrute")) return;
       kart.addSource("terrengrute", { type: "geojson", data: tom });
