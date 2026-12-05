@@ -818,12 +818,12 @@
   #terrengRute .trIk { color: var(--tr); display: grid; }
   #terrengRute .trLukk { width: 28px; height: 28px; border: 0; background: #f1f3f4; color: #3c4043; font-size: 14px; cursor: pointer; }
   #terrengRute .trHint { color: #5f6368; margin: 6px 0 2px; }
-  #terrengRute .trSvar { margin: 6px 0 0; } #terrengRute .trSvar b { font-size: 16px; } #terrengRute .trSvar span { color: #5f6368; }
   #terrengRute .trFeil { color: #e53935; margin: 6px 0 2px; }
   /* tallene brytes til ny linje når det er for smalt (hver verdi holdes samlet), aldri utenfor kortet */
-  #terrengRute .trTall { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 8px; font-size: 12px; color: #3c4043; }
+  #terrengRute .trTall { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; margin-top: 8px; font-size: 13px; color: #3c4043; }
   #terrengRute .trTall span { white-space: nowrap; }
-  #terrengRute .trTall span:last-child { margin-left: auto; color: #80868b; }
+  #terrengRute .trTall .trLengde { color: #5f6368; } #terrengRute .trTall .trLengde b { font-size: 17px; color: #202124; }
+  #terrengRute .trTall .trMoh { color: #80868b; }
   #terrengRute .trProfil { display: block; width: 100%; height: 54px; margin-top: 4px; }
   #terrengRute .trF.opp { fill: #e53935; fill-opacity: .16; } #terrengRute .trF.ned { fill: #1a73e8; fill-opacity: .18; }
   #terrengRute .trK { fill: none; stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; } #terrengRute .trK.fet { stroke-width: 4.5; }
@@ -1160,7 +1160,7 @@ body:where(.mork).heltKart #kort :is(#menyListe, #forslag) { background: rgba(43
 body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
 :where(body.mork) #skuff2 .skuffIk { background: #182742 !important; }
 :where(body.mork) #terrengRute { --tr: #90a4ae; background: #202020; color: #c4c5c7; }
-:where(body.mork) #terrengRute :is(.trHint, .trT, .trSvar span, .trTall, .trForkl) { color: #b0b1b3; }
+:where(body.mork) #terrengRute :is(.trHint, .trT, .trTall, .trTall .trLengde, .trForkl) { color: #b0b1b3; } :where(body.mork) #terrengRute .trTall .trLengde b { color: #e8eaed; }
 :where(body.mork) #terrengRute .trMorkt { background: #3c1f1e; color: #f28b82; }
 :where(body.mork) #terrengRute .trLukk { background: #2b2f30; color: #c4c5c7; }
 :where(body.mork) #terrengRute :is(.trSeg, .trChip) { border-color: #505257; }
@@ -7668,6 +7668,13 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
     // når du er fremme, og en stiplet strek i profilen der sola går ned.
     // helning vises i grader (lettere å forstå enn prosent): 16 % ≈ 9°
     const grader = st => Math.round(Math.atan(st) * 180 / Math.PI);
+    // øverste linje i svaret: lengde og tid, stigning, fall og høydespenn på én linje; for lite plass: verdiene faller ned på neste linje
+    const svarLinje = r => {
+      const hs = r.prof.map(x => x.h).filter(h => h === h);
+      return '<div class="trTall"><span class="trLengde"><b>' + km(r.m) + "</b> · ca. " + varighet(r.min) + "</span>" +
+        (Math.round(r.opp) ? '<span>Stigning <b class="opp">' + Math.round(r.opp) + " m</b></span>" : "") + (Math.round(r.ned) ? '<span>Fall <b class="ned">' + Math.round(r.ned) + " m</b></span>" : "") +
+        (hs.length ? '<span class="trMoh">' + Math.round(Math.min(...hs)) + "–" + Math.round(Math.max(...hs)) + " moh.</span>" : "") + "</div>";
+    };
     const profil = r => {
       const P = r.prof, S = P[P.length - 1].s || 1, hs = P.map(x => x.h).filter(h => h === h);
       if (!hs.length) return "";
@@ -7694,7 +7701,7 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
       const svg = '<svg class="trProfil" viewBox="0 0 ' + B + " " + H + '" preserveAspectRatio="none" aria-hidden="true">' + flater + linjer + fet(r.brattOpp, "opp") + fet(r.brattNed, "ned") +
         (r.morkt && r.morkt.s != null ? '<line class="trSol" x1="' + X(r.morkt.s) + '" y1="0" x2="' + X(r.morkt.s) + '" y2="' + H + '"/>' : "") + "</svg>";
       const merke = (k, tekst) => '<span><i class="trM ' + k + '"></i>' + tekst + "</span>";
-      return '<div class="trTall">' + (Math.round(r.opp) ? '<span>Stigning <b class="opp">' + Math.round(r.opp) + " m</b></span>" : "") + (Math.round(r.ned) ? '<span>Fall <b class="ned">' + Math.round(r.ned) + " m</b></span>" : "") + "<span>" + Math.round(lo) + "–" + Math.round(hi) + " moh.</span></div>" + svg +
+      return svg +
         '<div class="trForkl">' + (r.retning.includes("opp") ? merke("opp", "opp") : "") + (r.retning.slice(1).includes("ned") ? merke("ned", "ned") : "") + (r.brattOpp ? merke("opp fet", "brattest opp (" + grader(r.brattOpp.st) + "°)") : "") + (r.brattNed ? merke("ned fet", "brattest ned (" + grader(r.brattNed.st) + "°)") : "") + (harSti && harTerreng ? merke("sti", "sti/vei") + merke("terreng", "terreng") : "") + (r.morkt && r.morkt.s != null ? merke("sol", "sola går ned") : "") + "</div>" +
         (r.morkt ? '<div class="trMorkt">Fremme ca. ' + klokke(r.fremme) + " · " + r.morkt.tekst + "</div>" : "");
     };
@@ -7702,7 +7709,7 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
       let info;
       if (feil) info = '<div class="trFeil">' + esc(feil) + '</div>';
       else if (regner) info = '<div class="trHint">Regner ut ruta …</div>';
-      else if (resultat) info = '<div class="trSvar"><b>' + km(resultat.m) + '</b> <span>· ca. ' + varighet(resultat.min) + '</span></div>' + profil(resultat) + (valg.til === "naer" ? "" : '<div class="trHint">Trykk et annet sted i kartet for ny rute.</div>');
+      else if (resultat) info = svarLinje(resultat) + profil(resultat) + (valg.til === "naer" ? "" : '<div class="trHint">Trykk et annet sted i kartet for ny rute.</div>');
       else info = valg.til === "naer" ? "" : '<div class="trHint">Trykk i kartet der du vil gå.</div>';
       let liste = "";
       if (valg.til === "naer") {
