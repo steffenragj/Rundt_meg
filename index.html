@@ -8152,7 +8152,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     }
     async function terrengSti(A, B, nr) {
       const D = avstandPresis(A, B), cos = Math.cos((A.lat + B.lat) / 2 * Math.PI / 180), OMK = 40075016.686;
-      const cell = Math.max(4, Math.min(30, D / 200)), pad = Math.max(150, D * 0.4);
+      const cell = Math.max(4, Math.min(30, D / 200)), pad = Math.max(300, D * 1.0);   // søkeområdet: like langt ut til hver side som avstanden mellom start og mål, så store omveier kommer med
       let z = Math.max(9, Math.min(15, Math.round(Math.log2(OMK * cos / (256 * cell))))), x0, y0, W, H;
       const ramme = () => { const pp = pad / (OMK * cos / (256 * Math.pow(2, z))), xs = [lon2x(A.lon, z), lon2x(B.lon, z)], ys = [lat2y(A.lat, z), lat2y(B.lat, z)];
         x0 = Math.floor(Math.min(...xs) - pp); y0 = Math.floor(Math.min(...ys) - pp); W = Math.ceil(Math.max(...xs) + pp) - x0; H = Math.ceil(Math.max(...ys) + pp) - y0; };
@@ -8212,13 +8212,14 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       const gx = new Float32Array(N), gy = new Float32Array(N);
       for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x; gx[i] = (h[i + 1] - h[i - 1]) / (2 * cm); gy[i] = (h[i + W] - h[i - W]) / (2 * cm); if (gx[i] !== gx[i]) gx[i] = 0; if (gy[i] !== gy[i]) gy[i] = 0; }
       // «Raskest»: kortest gangtid etter Toblers gangfunksjon (6 km/t på flatt, mye tregere i bratt terreng), uten sidehelling.
-      // «Slakest»: ruta som er minst bratt og har minst sidehelling: hvert steg koster lengden ganget med en straff for bratthet i gangretningen og en
-      // for sidehelling (hvor mye terrenget heller til siden). Straffen vokser med kvadratet, så slake omveier lønner seg (12 % ≈ 7° dobler kostnaden).
-      const sideFaktor = (i, dx, dy) => { const L = Math.hypot(dx, dy), al = (dx * gx[i] + dy * gy[i]) / L, s2 = gx[i] * gx[i] + gy[i] * gy[i], side = Math.sqrt(Math.max(0, s2 - al * al)); return 1 + (side / 0.12) ** 2; };
+      // «Slakest»: også gangtid, men med tillegg for bratthet og sidehelling over 12°, som vokser raskt (20° gir 2 ×, 28° 5 × tiden), så ruta går utenom
+      // bratte partier og sidebakker når det finnes en omvei – uten at helt slake bakker straffes (da blir lange slake omveier for dyre).
+      const tillegg = t => { const g = Math.atan(t) * 180 / Math.PI; return g <= 12 ? 1 : 1 + ((g - 12) / 8) ** 2; };
+      const sideFaktor = (i, dx, dy) => { const L = Math.hypot(dx, dy), al = (dx * gx[i] + dy * gy[i]) / L, s2 = gx[i] * gx[i] + gy[i] * gy[i], side = Math.sqrt(Math.max(0, s2 - al * al)); return tillegg(side); };
       const RASK = valg.mal === "raskest";
-      const VMAKS = RASK ? 6 / 3.6 : 1;   // nedre grense for kostnad per meter, til A*-anslaget
+      const VMAKS = 6 / 3.6;   // høyeste fart (Tobler), nedre grense for tiden per meter, til A*-anslaget
       const kost = (a, b, dist) => { if (sperr[b]) return Infinity; const ha = h[a], hb = h[b]; const dh = ha === ha && hb === hb ? hb - ha : 0, sl = dh / dist;
-        return RASK ? Math.hypot(dist, dh) / (6 / 3.6 * Math.exp(-3.5 * Math.abs(sl + 0.05))) : Math.hypot(dist, dh) * (1 + (sl / 0.12) ** 2); };
+        const tid = Math.hypot(dist, dh) / (6 / 3.6 * Math.exp(-3.5 * Math.abs(sl + 0.05))); return RASK ? tid : tid * tillegg(Math.abs(sl)); };
       const cx = p => Math.max(0, Math.min(W - 1, Math.floor(lon2x(p.lon, z) - x0))), cy = p => Math.max(0, Math.min(H - 1, Math.floor(lat2y(p.lat, z) - y0)));
       const s0 = cy(A) * W + cx(A), m0 = cy(B) * W + cx(B), mx = m0 % W, my = (m0 / W) | 0;
       // start og mål kan ligge i noe som skal unngås (du står i et bygg, målet er en holme): innenfor 30 m fra dem gjelder ikke Unngå
