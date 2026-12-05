@@ -8125,12 +8125,9 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       statusKilde.length = 0;
       let h = "";
       if (!fersk) return h;
-      let loggLagt = false;
       for (const c of fersk.children) {
         // radius står i loggen (logges når den endres), ikke som egen rad
         if (["pekerKnapp", "kilder", "solInfo", "feilInfo", "nettVarsel"].includes(c.id) || c.querySelector("#radInfo") || c.id === "radInfo" || c.hidden || getComputedStyle(c).display === "none") continue;
-        // loggen står etter dataradene (posisjon, hentet, områder, radius) og før valgene (Flytt meg, Kilder, Språk)
-        if (!loggLagt && c.tagName === "BUTTON") { h += loggRad(); loggLagt = true; }
         const tekst = c.textContent.replace(/\s+/g, " ").trim(); if (!tekst) continue;
         const tt = c.getAttribute("title") || "";
         // statusbrikker (span med tittel): tittelen er navnet, verdien står under. Knapper: teksten er navnet, På/Av under.
@@ -8153,10 +8150,11 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
           for (const a of document.querySelectorAll("#kilder a.kFlis")) h += '<li role="menuitem" class="mUnder mUnder2" data-lenke="' + esc(a.href) + '">' + firkant(STATUS_F[0], "#fff", '<span style="width:5px;height:5px;background:#fff"></span>') + '<span class="fTekst"><span class="fNavn">' + esc((a.querySelector("b") || a).textContent.trim()) + "</span><small>" + esc((a.querySelector("span") || {}).textContent || "") + "</small></span></li>";
         }
       }
-      if (!loggLagt) h += loggRad();
       // språk ligger under status
       const sp = document.getElementById("sprakKnapp");
       if (sp) { const i = statusKilde.push(sp) - 1; h += rad(firkant(STATUS_F[0], "#fff", '<b style="font-size:10px">' + esc(sp.textContent.trim()) + "</b>"), "Språk", sp.textContent.trim() === "EN" ? "Norsk" : "English", 'data-statusdel="' + i + '" class="mUnder"', null, null); }
+      // Logg og Systemlogg står nederst
+      h += loggRad();
       return h;
     }
     const tomt = () => document.body.classList.toggle("tomtSok", !inp.value.trim());
