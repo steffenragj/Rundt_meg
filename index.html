@@ -2374,7 +2374,9 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       for (let x = 0; x < W; x++) { const fx = Math.max(0, Math.min(W0 - 1.0001, (x + 0.5) / 2 - 0.5)), x0 = Math.floor(fx), u = fx - x0, i0 = y0 * W0 + x0;
         h[y * W + x] = (h0[i0] * (1 - u) + h0[i0 + 1] * u) * (1 - v) + (h0[i0 + W0] * (1 - u) + h0[i0 + W0 + 1] * u) * v; } }
     const tilLL = (px, py) => { const X = tx0 * 512 + px, Y = ty0 * 512 + py, nn = 512 * 2 ** z; return [X / nn * 360 - 180, 180 / Math.PI * Math.atan(Math.sinh(Math.PI - 2 * Math.PI * Y / nn))]; };
-    const brukt = new Uint8Array(N), features = [];
+    // tatt = piksler i en topp som allerede er fylt; sett = stempel for hver fylling (hvilke piksler den har vært innom)
+    const tatt = new Uint8Array(N), merket = new Int32Array(N), features = [];
+    let stempel = 0;
     // toppkandidater: høyeste punkt i et 7 × 7-vindu, sortert høyest først
     const kand = [];
     for (let y = 3; y < H - 3; y++) for (let x = 3; x < W - 3; x++) {
@@ -2385,13 +2387,18 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     kand.sort((a, bb) => h[bb] - h[a]);
     const ko = new Int32Array(N);
     for (const p0 of kand) {
-      if (brukt[p0] || features.length >= 300) continue;
+      if (tatt[p0] || features.length >= 300) continue;
       const L = Math.floor(h[p0] / I) * I; if (h[p0] - L < 0.01 || L <= 0) continue;
-      // område over kurvenivået rundt toppen (fylling); berører det kanten, er ringen ikke lukket innenfor utsnittet
-      let a = 0, b2 = 0, kant = false; ko[b2++] = p0; brukt[p0] = 1; const omr = [p0];
-      while (a < b2) { const i = ko[a++], x = i % W, y = (i / W) | 0; if (x === 0 || y === 0 || x === W - 1 || y === H - 1) kant = true;
-        for (const j of [i - 1, i + 1, i - W, i + W]) { if (j < 0 || j >= N || brukt[j] || h[j] < L) continue; if ((j % W === 0 && i % W === W - 1) || (i % W === 0 && j % W === W - 1)) continue; brukt[j] = 1; ko[b2++] = j; omr.push(j); } }
-      if (kant || omr.length < 6) continue;
+      // område over kurvenivået rundt toppen (fylling). Bare den innerste ringen fylles: når området når en høyere topp eller en topp som
+      // allerede er fylt, er dette ikke en egen topp (det er en lavere ring rundt flere topper). Berører det kanten, er ringen ikke lukket innenfor utsnittet.
+      stempel++;
+      let a = 0, b2 = 0, kant = false, ikkeInnerst = false; ko[b2++] = p0; merket[p0] = stempel; const omr = [p0];
+      while (a < b2 && !ikkeInnerst) { const i = ko[a++], x = i % W, y = (i / W) | 0; if (x === 0 || y === 0 || x === W - 1 || y === H - 1) kant = true;
+        for (const j of [i - 1, i + 1, i - W, i + W]) { if (j < 0 || j >= N || merket[j] === stempel || h[j] < L) continue; if ((j % W === 0 && i % W === W - 1) || (i % W === 0 && j % W === W - 1)) continue;
+          if (tatt[j] || h[j] > h[p0]) { ikkeInnerst = true; break; }
+          merket[j] = stempel; ko[b2++] = j; omr.push(j); } }
+      if (ikkeInnerst || kant || omr.length < 6) continue;
+      for (const i of omr) tatt[i] = 1;
       // marching squares på feltet (h − L), bare innenfor området: gir den lukkede kurven rundt toppen
       let minx = W, miny = H, maxx = 0, maxy = 0; for (const i of omr) { const x = i % W, y = (i / W) | 0; if (x < minx) minx = x; if (x > maxx) maxx = x; if (y < miny) miny = y; if (y > maxy) maxy = y; }
       const inn = new Set(omr), f = (x, y) => { const i = y * W + x; return inn.has(i) ? h[i] - L : -1; };
