@@ -1489,21 +1489,19 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   // jeg-ikonet ligger også som HTML-markør over alt annet (andre markører og kartlag ligger under).
   // Den slipper musen gjennom, så dra-funksjonen i kartlaget virker som før.
   var megMarkorer = new WeakMap();
-  // statuslinjen: retning (huskes): peker ↔ kjegle ↔ av. Jeg-ikonet er alltid huset.
-  var megRetning = "peker";
-  // retning: kjegle, peker eller av (av: verken peker eller kjegle vises)
-  try { megRetning = ({ kjegle: "kjegle", av: "av" })[localStorage.getItem("rundt-meg-retning")] || "peker"; localStorage.removeItem("rundt-meg-ikon"); } catch (e) {}
+  // retning (huskes): kjegle eller av
+  var megRetning = "kjegle";
+  try { megRetning = localStorage.getItem("rundt-meg-retning") === "av" ? "av" : "kjegle"; localStorage.removeItem("rundt-meg-ikon"); } catch (e) {}
   const V_IK = {
-    peker: '<svg class="vIk" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><line x1="7" y1="13" x2="7" y2="1" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 2"/></svg>',
     kjegle: '<svg class="vIk" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 13 L1 2 A12 12 0 0 1 13 2 Z" fill="currentColor" opacity=".55"/></svg>'
   };
   function visPekerKnapp() {
     const b = document.getElementById("pekerKnapp");
-    if (b) { b.innerHTML = V_IK[megRetning === "av" ? "peker" : megRetning] + (megRetning === "kjegle" ? (EN ? "Cone" : "Kjegle") : megRetning === "av" ? (EN ? "Off" : "Av") : (EN ? "Pointer" : "Peker")); b.classList.toggle("paa", megRetning !== "av"); b.setAttribute("aria-pressed", String(megRetning !== "av")); b.title = EN ? "Direction: cone, pointer or off" : "Retning: kjegle, peker eller av"; }
+    if (b) { b.innerHTML = V_IK.kjegle + (megRetning === "kjegle" ? (EN ? "Cone" : "Kjegle") : (EN ? "Off" : "Av")); b.classList.toggle("paa", megRetning !== "av"); b.setAttribute("aria-pressed", String(megRetning !== "av")); b.title = EN ? "Direction: cone or off" : "Retning: kjegle eller av"; }
   }
   visPekerKnapp();
   document.getElementById("pekerKnapp").addEventListener("click", () => {
-    megRetning = ({ kjegle: "peker", peker: "av", av: "kjegle" })[megRetning] || "kjegle";
+    megRetning = megRetning === "kjegle" ? "av" : "kjegle";
     try { localStorage.setItem("rundt-meg-retning", megRetning); } catch (e) {}
     visPekerKnapp(); oppdaterMeg();
   });
@@ -1544,11 +1542,10 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (!m) {
       const el = document.createElement("div"); el.className = "megMarkor";
       el.style.cssText = "width:32px;height:32px;z-index:5;pointer-events:none;background-position:center;background-size:32px 32px;background-repeat:no-repeat";
-      // retningspeker: tynn stiplet linje fra hatten og utover (bare i hovedkartet), roterer med ikonet
+      // retningskjegle foran ikonet (bare i hovedkartet), roterer med ikonet
       if (k === kart) {
         el.style.overflow = "visible";
         el.insertAdjacentHTML("beforeend", '<svg class="megKjegle" width="180" height="180" viewBox="0 0 180 180" aria-hidden="true" style="position:absolute;left:-74px;top:-74px;overflow:visible;display:none;z-index:-1"><defs><radialGradient id="megKjegleG" cx="90" cy="90" r="90" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#00FF05" stop-opacity=".55"/><stop offset="1" stop-color="#00FF05" stop-opacity="0"/></radialGradient></defs><path d="M90 90 L45 12.06 A90 90 0 0 1 135 12.06 Z" fill="url(#megKjegleG)"/></svg>');
-        el.insertAdjacentHTML("beforeend", '<svg class="megPeker" width="4" height="110" viewBox="0 0 4 110" aria-hidden="true" style="position:absolute;left:14px;top:-104px;overflow:visible;display:none"><line x1="2" y1="108" x2="2" y2="2" stroke="#00FF05" stroke-width="1.5" stroke-dasharray="6 5" stroke-linecap="round"/></svg>');
       }
       m = new maplibregl.Marker({ element: el, anchor: "center", rotationAlignment: "map", pitchAlignment: "map" }).setLngLat([pos.lon, pos.lat]).addTo(k);
       megMarkorer.set(k, m);
@@ -1559,8 +1556,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (!el.dataset.drar) m.setLngLat([pos.lon, pos.lat]); m.setRotation(retning || 0);
     // 3D-visning: samme ikon, men stående mot deg i stedet for flatt på bakken
     if (k === kart) { const st = treD ? "viewport" : "map"; if (m.getPitchAlignment() !== st) m.setPitchAlignment(st); }
-    // pekeren vises bare når appen vet hvilken vei du går (kompass eller GPS-retning)
-    const pk = el.querySelector(".megPeker"); if (pk) pk.style.display = retningHarVerdi && megRetning === "peker" ? "block" : "none";
+    // kjeglen vises bare når appen vet hvilken vei du går (kompass eller GPS-retning)
     const kj = el.querySelector(".megKjegle"); if (kj) kj.style.display = retningHarVerdi && megRetning === "kjegle" ? "block" : "none";
   }
   function jegLerret(kant) {
