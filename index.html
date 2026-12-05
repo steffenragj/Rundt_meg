@@ -5534,6 +5534,60 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
     if (k) { const i = +k.dataset.bilde; bildeVisning = "mosaikk"; bildeApen = -1; byggBilder(); tegnBilderKart(); const el = liste.querySelector('.bildeMosaikk [data-bilde="' + i + '"]'); if (el) el.scrollIntoView({ block: "center" }); return; }
     const t = e.target.closest(".bildeMosaikk [data-bilde]"); if (t) apneBilde(+t.dataset.bilde);
   });
+  // ---- Tabeller i artikler (reiseguide, Wikipedia, Lokalhistoriewiki): vanlige datatabeller (wikitable) viser én linje per celle med «…».
+  // Kolonnene deler bredden etter hvor mye tekst de har, og tabellen passer alltid i bredden. Trykk på en kuttet celle åpner hele teksten
+  // i et kort (som lenkekortet) med kolonnens overskrift som tittel. Faktabokser og diagramtabeller (klimaboks o.l.) røres ikke. ----
+  const KORT_TAB_CSS = `
+    table.kTab { display: table !important; table-layout: fixed !important; width: 100% !important; max-width: 100% !important; overflow: visible !important; }
+    table.kTab :is(td, th) { white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+    table.kTab :is(td, th) :is(p, div, ul, ol, li, dl, dd, dt, span, small) { display: inline !important; margin: 0 !important; padding: 0 !important; }
+    table.kTab :is(td, th) br { display: none; }
+    table.kTab :is(td, th) img { max-height: 1.3em; width: auto; vertical-align: middle; }
+    table.kTab .kKutt { cursor: pointer; }`;
+  document.head.insertAdjacentHTML("beforeend", "<style>" + KORT_TAB_CSS + "</style>");
+  function kortTabeller(rot) {
+    if (!rot) return;
+    rot.querySelectorAll("table.wikitable").forEach(t => {
+      if (t.querySelector("table, [style*='height']") || t.classList.contains("kTab")) return;
+      const rader = [...t.rows]; if (!rader.length) return;
+      // rutenett: hvilken kolonne hver celle står i (celler over flere rader regnes med)
+      const opptatt = [], kol = new Map(); let antall = 0;
+      for (const r of rader) {
+        let i = 0;
+        for (const c of r.cells) {
+          while (opptatt[i] > 0) i++;
+          kol.set(c, i);
+          if (c.rowSpan > 1) for (let k = 0; k < c.colSpan; k++) opptatt[i + k] = c.rowSpan;
+          i += c.colSpan;
+        }
+        antall = Math.max(antall, i);
+        for (let k = 0; k < opptatt.length; k++) if (opptatt[k] > 0) opptatt[k]--;
+      }
+      if (antall < 2) return;
+      // overskrift per kolonne: første rad med minst to overskriftsceller
+      const hode = rader.find(r => r.cells.length >= 2 && [...r.cells].every(c => c.tagName === "TH"));
+      const navn = [];
+      if (hode) for (const c of hode.cells) for (let k = 0; k < c.colSpan; k++) navn[kol.get(c) + k] = c.textContent.replace(/\s+/g, " ").trim();
+      // bredde etter innhold: snittlengden på teksten i kolonnen (minst 4, høyst 60 tegn)
+      const sum = Array(antall).fill(0), n = Array(antall).fill(0);
+      for (const r of rader) for (const c of r.cells) if (c.colSpan === 1) { const i = kol.get(c), l = c.textContent.trim().length; if (l) { sum[i] += l; n[i]++; } }
+      const vekt = sum.map((v, i) => Math.min(60, Math.max(4, n[i] ? v / n[i] : 4))), tot = vekt.reduce((a, b) => a + b, 0);
+      t.querySelectorAll("colgroup").forEach(g => g.remove());
+      const cg = document.createElement("colgroup");
+      for (const v of vekt) { const col = document.createElement("col"); col.style.width = (100 * v / tot).toFixed(2) + "%"; cg.appendChild(col); }
+      t.prepend(cg);
+      t.classList.add("kTab");
+      const merk = () => t.querySelectorAll("td, th").forEach(c => c.classList.toggle("kKutt", c.scrollWidth > c.clientWidth + 1));
+      try { new ResizeObserver(merk).observe(t); } catch (e) { merk(); }
+      t.addEventListener("click", e => {
+        if (e.target.closest("a")) return;
+        const c = e.target.closest("td, th"); if (!c || !t.contains(c) || c.scrollWidth <= c.clientWidth + 1) return;
+        e.preventDefault(); e.stopPropagation();
+        const cap = t.caption ? t.caption.textContent.trim() : "";
+        visTekstKort(navn[kol.get(c)] || cap || "Tabell", c.innerHTML);
+      });
+    });
+  }
   // ---- Guide (Wikivoyage, engelsk): egen modus. Ikonet i skuffen åpner et lite kort med de tre nærmeste guidene;
   // valgt guide leses til venstre, og stedene i den (med koordinater) vises på kartet til høyre. Krysset i menylinjen avslutter.
   // Kartrammen følger samme metode som ellers: rundt deg, så stor at omtrent 20–40 av stedene kommer innenfor. ----
@@ -5616,6 +5670,7 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
     inn.querySelectorAll("script, style, link, .mw-editsection, .noprint, .mbox, .navbox, .metadata").forEach(x => x.remove());
     inn.querySelectorAll("img").forEach(im => { for (const a of ["src", "srcset"]) { const v = im.getAttribute(a); if (v) im.setAttribute(a, v.replace(/(^|,\s*)\/\//g, "$1https://")); } im.loading = "lazy"; });
     inn.querySelectorAll("a[href]").forEach(a => { const h = a.getAttribute("href"); if (h.startsWith("/")) a.setAttribute("href", "https://en.wikivoyage.org" + h); if (!h.startsWith("#")) { a.target = "_blank"; a.rel = "noopener"; } });
+    kortTabeller(inn);
     guideEl.querySelector(".gUnder").textContent = "Wikivoyage · " + steder.length + (steder.length === 1 ? " sted" : " steder") + " på kartet";
     guideEl.appendChild(inn);
     guide.steder.forEach((s, i) => { const el = guideNavnEl(i); if (el) { el.dataset.gi = i; el.classList.add("gSted"); } });
@@ -5681,6 +5736,14 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
       return;
     }
     kort(tit + '<p class="glTekst glUrl">' + esc(url) + '</p><a class="glKnapp" href="' + esc(url) + '" target="_blank" rel="noopener">Åpne nettsiden ↗</a>');
+  }
+  // hele teksten fra en tabellcelle i lenkekortet; lenker inni åpnes i ny fane
+  function visTekstKort(tittel, html) {
+    lenkeTur++;
+    lenkeEl.innerHTML = '<div class="gvKort glKort" role="dialog"><p class="gvTit">' + esc(tittel) + '</p><div class="glTekst glCelle"></div></div>';
+    const t = lenkeEl.querySelector(".glCelle"); t.innerHTML = html;
+    t.querySelectorAll("a[href]").forEach(a => { a.target = "_blank"; a.rel = "noopener"; });
+    lenkeEl.hidden = false;
   }
   function avsluttGuide() {
     if (!guide) return;
@@ -5833,8 +5896,9 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
   function kildeMerke(lhw) { return lhw === "km" ? '<span class="kMerke k">' + KM_MERKE + "</span>" : lhw ? '<span class="kMerke l">' + LHW_MERKE + "</span>" : '<span class="kMerke w" aria-hidden="true">W</span>'; }
   function leserSett(tittel, kropp, sp) {
     const css = sp ? '<link rel="stylesheet" href="https://' + sp + '.wikipedia.org/w/load.php?lang=' + sp + '&modules=site.styles%7Cext.cite.styles%7Cmediawiki.page.gallery.styles&only=styles&skin=vector">' : "";
-    leserRot.innerHTML = css + "<style>" + LESER_CSS + "</style>" + (tittel ? '<h1 class="wp-tittel">' + esc(tittel) + '</h1><p class="lMeta">' + kildeMerke(leserKildeLhw) + "<span>" + esc([leserKildeNavn, leserMeta].filter(Boolean).join(" · ")) + "</span></p>" : "") + '<div class="mw-parser-output">' + (kropp || "") + "</div>" +
+    leserRot.innerHTML = css + "<style>" + LESER_CSS + KORT_TAB_CSS + "</style>" + (tittel ? '<h1 class="wp-tittel">' + esc(tittel) + '</h1><p class="lMeta">' + kildeMerke(leserKildeLhw) + "<span>" + esc([leserKildeNavn, leserMeta].filter(Boolean).join(" · ")) + "</span></p>" : "") + '<div class="mw-parser-output">' + (kropp || "") + "</div>" +
       (tittel && leserUrl ? '<p class="lAapne"><a href="' + esc(leserUrl) + '" target="_blank" rel="noopener">Åpne på ' + esc(leserAapne) + " ↗</a></p>" : "") + (tittel && leserLisens ? '<p class="lKred">' + esc(leserLisens) + "</p>" : "");
+    kortTabeller(leserRot.querySelector(".mw-parser-output"));
   }
   let leserListeY = 0;
   document.getElementById("kort").appendChild(leser);
