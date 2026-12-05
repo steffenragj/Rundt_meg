@@ -7905,16 +7905,77 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         return (h(x, y) * (1 - u) + h(x + 1, y) * u) * (1 - v) + (h(x, y + 1) * (1 - u) + h(x + 1, y + 1) * u) * v;
       });
     }
+    // ---- ruta ut fra høydekurvene alene (stier, veier, vann og annet ses bort fra): A* på et rutenett av høydedata.
+    // Kostnad = gangtid etter Toblers gangfunksjon (raskest på svakt nedover, mye tregere i bratt terreng), så ruta tar slake omveier
+    // og sikk-sakk der det lønner seg. 16 retninger per celle (også «springerhopp»), så ruta ikke låses til 45°-vinkler.
+    const x2lon = (x, z) => x / (256 * Math.pow(2, z)) * 360 - 180;
+    const y2lat = (y, z) => { const n = Math.PI - 2 * Math.PI * y / (256 * Math.pow(2, z)); return 180 / Math.PI * Math.atan(Math.sinh(n)); };
+    async function terrengSti(A, B, nr) {
+      const D = avstandPresis(A, B), cos = Math.cos((A.lat + B.lat) / 2 * Math.PI / 180), OMK = 40075016.686;
+      const cell = Math.max(4, Math.min(30, D / 200)), pad = Math.max(150, D * 0.4);
+      let z = Math.max(9, Math.min(15, Math.round(Math.log2(OMK * cos / (256 * cell))))), x0, y0, W, H;
+      const ramme = () => { const pp = pad / (OMK * cos / (256 * Math.pow(2, z))), xs = [lon2x(A.lon, z), lon2x(B.lon, z)], ys = [lat2y(A.lat, z), lat2y(B.lat, z)];
+        x0 = Math.floor(Math.min(...xs) - pp); y0 = Math.floor(Math.min(...ys) - pp); W = Math.ceil(Math.max(...xs) + pp) - x0; H = Math.ceil(Math.max(...ys) + pp) - y0; };
+      ramme(); while (W * H > 500000 && z > 9) { z--; ramme(); }
+      const cm = OMK * cos / (256 * Math.pow(2, z));
+      const c = document.createElement("canvas"); c.width = W; c.height = H;
+      const g = c.getContext("2d", { willReadFrequently: true }), jobber = [];
+      for (let ty = Math.floor(y0 / 256); ty <= Math.floor((y0 + H) / 256); ty++) for (let tx = Math.floor(x0 / 256); tx <= Math.floor((x0 + W) / 256); tx++)
+        jobber.push(hentBilde("https://s3.amazonaws.com/elevation-tiles-prod/terrarium/" + z + "/" + tx + "/" + ty + ".png").then(im => { if (im) g.drawImage(im, tx * 256 - x0, ty * 256 - y0); }));
+      await Promise.all(jobber);
+      if (nr !== jobb) return null;
+      const d = g.getImageData(0, 0, W, H).data, N = W * H, rå = new Float32Array(N);
+      let har = false;
+      for (let i = 0; i < N; i++) { const j = i * 4; if (d[j + 3]) { rå[i] = d[j] * 256 + d[j + 1] + d[j + 2] / 256 - 32768; har = true; } else rå[i] = NaN; }
+      if (!har) return null;
+      // glatting (3 × 3) mot trappetrinn og støy i høydedataene
+      const h = new Float32Array(N);
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let sum = 0, ant = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue; const v = rå[yy * W + xx]; if (v === v) { sum += v; ant++; } } h[y * W + x] = ant ? sum / ant : NaN; }
+      const VMAKS = 6 / 3.6 * Math.exp(-3.5 * 0.0);   // Tobler: høyeste fart (s = −0,05) gir nedre grense for tiden
+      const kost = (a, b, dist) => { const ha = h[a], hb = h[b]; const dh = ha === ha && hb === hb ? hb - ha : 0, sl = dh / dist; return Math.hypot(dist, dh) / (6 / 3.6 * Math.exp(-3.5 * Math.abs(sl + 0.05))); };
+      const cx = p => Math.max(0, Math.min(W - 1, Math.floor(lon2x(p.lon, z) - x0))), cy = p => Math.max(0, Math.min(H - 1, Math.floor(lat2y(p.lat, z) - y0)));
+      const s0 = cy(A) * W + cx(A), m0 = cy(B) * W + cx(B), mx = m0 % W, my = (m0 / W) | 0;
+      const gk = new Float64Array(N).fill(Infinity), fra = new Int32Array(N).fill(-1), lukket = new Uint8Array(N), hp = [], hk = [];
+      const push = (i, k) => { let n = hp.length; hp.push(i); hk.push(k); while (n) { const q = (n - 1) >> 1; if (hk[q] <= k) break; hp[n] = hp[q]; hk[n] = hk[q]; n = q; } hp[n] = i; hk[n] = k; };
+      const pop = () => { const top = hp[0], li = hp.pop(), lk = hk.pop(); if (hp.length) { let n = 0; const L = hp.length; for (;;) { let c2 = 2 * n + 1; if (c2 >= L) break; if (c2 + 1 < L && hk[c2 + 1] < hk[c2]) c2++; if (hk[c2] >= lk) break; hp[n] = hp[c2]; hk[n] = hk[c2]; n = c2; } hp[n] = li; hk[n] = lk; } return top; };
+      const heur = i => Math.hypot(i % W - mx, ((i / W) | 0) - my) * cm / VMAKS;
+      const NB = []; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { if (!dx && !dy) continue; if (Math.abs(dx) === 2 && Math.abs(dy) !== 1 || Math.abs(dy) === 2 && Math.abs(dx) !== 1) continue; NB.push([dx, dy, Math.hypot(dx, dy)]); }
+      gk[s0] = 0; push(s0, heur(s0));
+      let funnet = false, teller = 0;
+      while (hp.length) {
+        const i = pop(); if (lukket[i]) continue; lukket[i] = 1;
+        if (i === m0) { funnet = true; break; }
+        if (++teller % 50000 === 0) { await new Promise(r => setTimeout(r, 0)); if (nr !== jobb) return null; }
+        const x = i % W, y = (i / W) | 0;
+        for (const [dx, dy, l] of NB) {
+          const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+          const j = ny * W + nx; if (lukket[j]) continue;
+          // springerhopp: høyden midt mellom teller også, så hoppet ikke går over en kam eller et søkk
+          let cst;
+          if (l > 2) { const mid = (y + Math.round(dy / 2)) * W + (x + Math.round(dx / 2)); cst = kost(i, mid, l * cm / 2) + kost(mid, j, l * cm / 2); }
+          else cst = kost(i, j, l * cm);
+          const ng = gk[i] + cst; if (ng < gk[j]) { gk[j] = ng; fra[j] = i; push(j, ng + heur(j)); }
+        }
+      }
+      if (!funnet) return null;
+      const celler = []; for (let i = m0; i !== -1; i = fra[i]) celler.push(i); celler.reverse();
+      const pts = celler.map(i => [i % W + 0.5, ((i / W) | 0) + 0.5]);
+      // forenkling (Douglas–Peucker, 0,6 celle) uten å flytte ruta merkbart
+      const idx = [0];
+      const dp = (a, b) => { let mxd = 0, mi = -1; const [x1, y1] = pts[a], [x2, y2] = pts[b], L = Math.hypot(x2 - x1, y2 - y1) || 1; for (let k = a + 1; k < b; k++) { const dd = Math.abs((x2 - x1) * (y1 - pts[k][1]) - (x1 - pts[k][0]) * (y2 - y1)) / L; if (dd > mxd) { mxd = dd; mi = k; } } if (mxd > 0.6) { dp(a, mi); dp(mi, b); } else idx.push(b); };
+      if (pts.length > 1) dp(0, pts.length - 1);
+      return [[A.lon, A.lat]].concat(idx.slice(1, -1).map(k => [x2lon(pts[k][0] + x0, z), y2lat(pts[k][1] + y0, z)])).concat([[B.lon, B.lat]]);
+    }
     // ---- utregningen
     async function beregn() {
       const nr = ++jobb; feil = ""; resultat = null; regner = true; tegnPanel();
       const [A, B] = punkter, ll = p => [p.lon, p.lat];
-      // 1) bitene: sti/vei fra «Gå» (uendret), rett prikket linje inn til og ut fra stien/veien; uten sti/vei én rett linje
-      const biter = [], vei = finnRute(A, B);
-      if (vei && !vei.direkte && vei.punkter.length > 1) {
-        const vp = vei.punkter;
-        biter.push({ sti: false, linje: [ll(A), ll(vp[0])] }, { sti: true, linje: vp.map(ll) }, { sti: false, linje: [ll(vp[vp.length - 1]), ll(B)] });
-      } else biter.push({ sti: false, linje: [ll(A), ll(B)] });
+      // 1) ruta ut fra høydekurvene alene (stier og veier ses bort fra)
+      if (avstandPresis(A, B) > 10000) { feil = "For langt – høyst 10 km i luftlinje."; regner = false; tegnPanel(); tegnKart(); return; }
+      const tl = await terrengSti(A, B, nr);
+      if (nr !== jobb) return;
+      if (!tl) { feil = "Fant ikke høydedata for området."; regner = false; tegnPanel(); tegnKart(); return; }
+      const biter = [{ sti: false, linje: tl }];
       const lm = (a, b) => avstandPresis({ lon: a[0], lat: a[1] }, { lon: b[0], lat: b[1] });
       // 2) ruta som én linje; vAkk = avstand fram til hvert punkt, vSti = om stykket inn til punktet er sti/vei
       const linje = [], vAkk = [0], vSti = [false];
