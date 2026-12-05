@@ -8029,23 +8029,29 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const sikreLag = () => {
       if (kart.getSource("terrengrute")) return;
       kart.addSource("terrengrute", { type: "geojson", data: tom });
-      const linje = ["==", ["geometry-type"], "LineString"], ikkeFet = ["all", ["!=", ["get", "fet"], true], ["!=", ["get", "side"], true]];
+      const linje = ["==", ["geometry-type"], "LineString"], ikkeFet = ["all", ["!=", ["get", "fet"], true], ["!=", ["get", "side"], true], ["!=", ["get", "grad"], true]];
       kart.addLayer({ id: "terrengrute-side", type: "line", source: "terrengrute", filter: ["all", linje, ["==", ["get", "side"], true]], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#fb8c00", "line-width": 11, "line-opacity": 0.45 } });
       kart.addLayer({ id: "terrengrute-sti", type: "line", source: "terrengrute", filter: ["all", linje, ikkeFet, ["==", ["get", "sti"], true]], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": farge, "line-width": 3 } });
       kart.addLayer({ id: "terrengrute-terreng", type: "line", source: "terrengrute", filter: ["all", linje, ikkeFet, ["!=", ["get", "sti"], true]], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": farge, "line-width": 3.5, "line-dasharray": [0.1, 2] } });
       kart.addLayer({ id: "terrengrute-fet", type: "line", source: "terrengrute", filter: ["all", linje, ["==", ["get", "fet"], true]], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": farge, "line-width": 6 } });
       kart.addSource("terrengrute-tegnet", { type: "geojson", data: tom });
       kart.addLayer({ id: "terrengrute-tegnet", type: "line", source: "terrengrute-tegnet", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#7b1fa2", "line-width": 3.5 } });
+      // ruta fargelagt etter grafen som er valgt i kortet (Sidehelling: oransje, Nivå: brunt; lyst = slakt, mørkt = bratt, samme skala som grafen)
+      kart.addLayer({ id: "terrengrute-grad", type: "line", source: "terrengrute", filter: ["all", linje, ["==", ["get", "grad"], true]], layout: { "line-cap": "round", "line-join": "round" },
+        paint: { "line-width": 5, "line-color": ["match", ["get", "k"], "side", ["interpolate", ["linear"], ["get", "v"], 0, "#ffe0b2", 10, "#ffb74d", 20, "#fb8c00", 30, "#e65100", 40, "#8d2b00"],
+          ["interpolate", ["linear"], ["get", "v"], 0, "#d7ccc8", 10, "#a1887f", 20, "#6d4c41", 30, "#4e342e", 40, "#2b1b17"]] } });
       kart.addLayer({ id: "terrengrute-punkt", type: "circle", source: "terrengrute", filter: ["==", ["geometry-type"], "Point"], paint: { "circle-radius": 6, "circle-color": ["case", ["==", ["get", "start"], true], "#00c404", "#78909c"], "circle-stroke-color": "#fff", "circle-stroke-width": 2 } });
     };
     const tegnKart = () => {
       if (!kart.isStyleLoaded() && !kart.getSource("terrengrute")) { kart.once("idle", tegnKart); return; }
       sikreLag();
       const f = [], linje = (props, c) => f.push({ type: "Feature", properties: props, geometry: { type: "LineString", coordinates: c } });
-      if (resultat) {
+      if (resultat && profVis !== "hoyde" && resultat.ptk) {
+        const v = profVis === "side" ? resultat.side : resultat.helling, P = resultat.ptk;
+        for (let i = 1; i < P.length; i++) linje({ grad: true, k: profVis, v: ((v[i - 1] || 0) + (v[i] || 0)) / 2 }, [P[i - 1], P[i]]);
+      } else if (resultat) {
         for (const d of resultat.deler) linje({ sti: d.sti, retning: d.retning }, d.linje);
         for (const [x, ret] of [[resultat.brattOpp, "opp"], [resultat.brattNed, "ned"]]) if (x && x.linje.length > 1) linje({ fet: true, retning: ret }, x.linje);
-        for (const x of resultat.sideDeler || []) if (x.linje.length > 1) linje({ side: true }, x.linje);
       }
       punkter.forEach((p, i) => { if (p) f.push({ type: "Feature", properties: { start: i === 0 }, geometry: { type: "Point", coordinates: [p.lon, p.lat] } }); });
       kart.getSource("terrengrute").setData({ type: "FeatureCollection", features: f });
@@ -8079,7 +8085,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     window.apneTerrengRute = () => { document.body.classList.add("terrengModus"); panel.hidden = false; ruteVelger = true; feil = ""; if (til === "naer") finnNaere(); tegnPanel(); plasser(); window.scrollTo(0, 0); };
     panel.addEventListener("click", e => {
       if (e.target.closest(".trTegn")) { settTegn(!tegnPaa); tegnPanel(); return; }
-      const pv = e.target.closest("[data-prof]"); if (pv) { profVis = pv.dataset.prof; tegnPanel(); return; }
+      const pv = e.target.closest("[data-prof]"); if (pv) { profVis = pv.dataset.prof; tegnPanel(); tegnKart(); return; }
       // nye unngå-valg: ruta regnes ut på nytt (din tegnede rute beholdes, men regnes ikke om)
       const vb = e.target.closest("[data-unnga], [data-mal]");
       if (vb) {
@@ -8383,7 +8389,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       // strekninger med sidehelling over 10° (vises på kartet og i profilen)
       const sideDeler = [];
       for (let a = 0; a < n; a++) { if (side[a] <= 10) continue; let b = a; while (b + 1 < n && side[b + 1] > 10) b++; if (b > a) sideDeler.push({ i: a, j: b, maks: Math.max(...side.slice(a, b + 1)), linje: bit(a, b) }); a = b; }
-      return { deler, m: L, min: sek / 60, opp, ned, prof, retning, paSti, brattOpp, brattNed, linje, side, sideMaks, sideDeler, bratt,
+      return { deler, m: L, min: sek / 60, opp, ned, prof, retning, paSti, brattOpp, brattNed, linje, side, sideMaks, sideDeler, bratt, ptk: ss.map(x => punktVed(x).p),
         // nivå (vist som «Nivå»): bratthet og sidehelling slått sammen (den samme lia målt i to retninger på tvers av hverandre)
         helling: bratt.map((b, i) => Math.atan(Math.hypot(Math.tan(b * Math.PI / 180), Math.tan((side[i] || 0) * Math.PI / 180))) * 180 / Math.PI) };
     }
