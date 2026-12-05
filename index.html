@@ -2229,7 +2229,9 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       });
       // Tur: toppene fargelagt – den innerste lukkede høydekurven rundt hver topp fylles (regnes ut fra høydedataene, se oppdaterTopper)
       kart.addSource("topper", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-      kart.addLayer({ id: "x-topper", type: "fill", source: "topper", layout: { visibility: vis("turX") }, paint: { "fill-color": "#c8a27a", "fill-opacity": 0.45 } });
+      // under alle navn og etiketter i kartet (og under høydekurvene), så navnene ikke dekkes
+      const forsteEtikett = (kart.getStyle().layers.find(l => l.type === "symbol") || {}).id;
+      kart.addLayer({ id: "x-topper", type: "fill", source: "topper", layout: { visibility: vis("turX") }, paint: { "fill-color": "#c8a27a", "fill-opacity": 0.45 } }, forsteEtikett);
       kart.addLayer({ id: "hoyde-linje", type: "line", source: "hoyde", "source-layer": "contours", layout: { visibility: vis("hoyde"), "line-cap": "round", "line-join": "round" }, paint: { "line-color": inn.farge.hoyde, "line-opacity": 0.85, "line-width": ["match", ["get", "level"], 1, 1.3 * inn.m.hoydeBredde, 0.6 * inn.m.hoydeBredde] } });
       kart.addLayer({ id: "hoyde-tall", type: "symbol", source: "hoyde", "source-layer": "contours", filter: [">", ["get", "level"], 0], layout: { visibility: vis("hoyde"), "symbol-placement": "line", "text-field": ["to-string", ["get", "ele"]], "text-font": ["Noto Sans Regular"], "text-size": 11 }, paint: { "text-color": inn.farge.hoyde, "text-halo-color": inn.farge.bakgrunn, "text-halo-width": 1.2 } });
     }
