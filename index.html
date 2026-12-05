@@ -1651,7 +1651,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     navn: ["veinavn"],
     hoyde: ["hoyde-linje", "hoyde-tall"],
     // ekstra innhold fra de samme vektorkartene, ulikt per visningsmodus (Standard viser ingenting av dette)
-    turX: ["x-terreng", "x-ur", "x-taubane", "x-taubane-prikk", "x-elvnavn", "x-vannnavn", "x-vannnavn-linje", "x-parknavn-tur", "x-topp", "x-topp-trekant", "x-topper", "x-topper-kant"],
+    turX: ["x-terreng", "x-ur", "x-taubane", "x-taubane-prikk", "x-elvnavn", "x-vannnavn", "x-vannnavn-linje", "x-parknavn-tur", "x-topp", "x-topp-trekant", "x-topper"],
     byX: ["x-husnr", "x-parknavn-by", "x-sted-by"],
     syX: ["x-s-sykkel-kant", "x-s-sykkel", "x-s-terrengsykkel", "x-s-poi-prikk", "x-s-poi"],
     detX: ["x-d-osm"],
@@ -2222,7 +2222,6 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       // Tur: toppene fargelagt – den innerste lukkede høydekurven rundt hver topp fylles (regnes ut fra høydedataene, se oppdaterTopper)
       kart.addSource("topper", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
       kart.addLayer({ id: "x-topper", type: "fill", source: "topper", layout: { visibility: vis("turX") }, paint: { "fill-color": "#c8a27a", "fill-opacity": 0.45 } });
-      kart.addLayer({ id: "x-topper-kant", type: "line", source: "topper", layout: { visibility: vis("turX") }, paint: { "line-color": "#a0784f", "line-width": 1, "line-opacity": 0.7 } });
       kart.addLayer({ id: "hoyde-linje", type: "line", source: "hoyde", "source-layer": "contours", layout: { visibility: vis("hoyde"), "line-cap": "round", "line-join": "round" }, paint: { "line-color": inn.farge.hoyde, "line-opacity": 0.85, "line-width": ["match", ["get", "level"], 1, 1.3 * inn.m.hoydeBredde, 0.6 * inn.m.hoydeBredde] } });
       kart.addLayer({ id: "hoyde-tall", type: "symbol", source: "hoyde", "source-layer": "contours", filter: [">", ["get", "level"], 0], layout: { visibility: vis("hoyde"), "symbol-placement": "line", "text-field": ["to-string", ["get", "ele"]], "text-font": ["Noto Sans Regular"], "text-size": 11 }, paint: { "text-color": inn.farge.hoyde, "text-halo-color": inn.farge.bakgrunn, "text-halo-width": 1.2 } });
     }
@@ -2352,22 +2351,29 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const src = kart.getSource("topper"); if (!src) return;
     const nr = ++topperJobb;
     if (vis("turX") !== "visible" || kart.getZoom() < 11.5) { src.setData({ type: "FeatureCollection", features: [] }); return; }
-    const zk = kart.getZoom(), I = zk < 13 ? 20 : zk < 15 ? 10 : 5;
+    // samme data som høydekurvene: kurveflisen på zoom zt (høyst 15) bygger på høydeflisen ett nivå under (overzoom 1), forstørret 2 × med
+    // jevn overgang mellom pikslene (verdier i pikselsentrum). Gjør vi likt, havner fyllingen oppå kurven.
+    const zk = kart.getZoom(), zt = Math.min(15, Math.max(12, Math.floor(zk))), I = zt < 13 ? 20 : zt < 15 ? 10 : 5;
     const b = kart.getBounds(), dx = (b.getEast() - b.getWest()) * 0.3, dy = (b.getNorth() - b.getSouth()) * 0.3;
     const w = b.getWest() - dx, e = b.getEast() + dx, n = b.getNorth() + dy, so = b.getSouth() - dy;
     const lx = (lon, z) => (lon + 180) / 360 * 256 * 2 ** z, ly = (lat, z) => { const t = Math.sin(lat * Math.PI / 180); return (0.5 - Math.log((1 + t) / (1 - t)) / (4 * Math.PI)) * 256 * 2 ** z; };
-    let z = Math.min(15, Math.max(10, Math.round(zk))), tx0, tx1, ty0, ty1;
+    const z = zt - 1; let tx0, tx1, ty0, ty1;
     const ramme = () => { tx0 = Math.floor(lx(w, z) / 256); tx1 = Math.floor(lx(e, z) / 256); ty0 = Math.floor(ly(n, z) / 256); ty1 = Math.floor(ly(so, z) / 256); };
-    ramme(); while (z > 10 && (tx1 - tx0 + 1) * (ty1 - ty0 + 1) > 16) { z--; ramme(); }
-    const W = (tx1 - tx0 + 1) * 256, H = (ty1 - ty0 + 1) * 256, c = document.createElement("canvas"); c.width = W; c.height = H;
+    ramme(); if ((tx1 - tx0 + 1) * (ty1 - ty0 + 1) > 16) { src.setData({ type: "FeatureCollection", features: [] }); return; }
+    const W0 = (tx1 - tx0 + 1) * 256, H0 = (ty1 - ty0 + 1) * 256, c = document.createElement("canvas"); c.width = W0; c.height = H0;
     const g = c.getContext("2d", { willReadFrequently: true }), jobber = [];
     for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++)
       jobber.push(topperHentBilde("https://s3.amazonaws.com/elevation-tiles-prod/terrarium/" + z + "/" + tx + "/" + ty + ".png").then(im => { if (im) g.drawImage(im, (tx - tx0) * 256, (ty - ty0) * 256); }));
     await Promise.all(jobber);
     if (nr !== topperJobb) return;
-    const d = g.getImageData(0, 0, W, H).data, N = W * H, h = new Float32Array(N);
-    for (let i = 0; i < N; i++) { const j = i * 4; h[i] = d[j + 3] ? d[j] * 256 + d[j + 1] + d[j + 2] / 256 - 32768 : -1e4; }
-    const tilLL = (px, py) => { const X = tx0 * 256 + px, Y = ty0 * 256 + py, nn = 256 * 2 ** z; return [X / nn * 360 - 180, 180 / Math.PI * Math.atan(Math.sinh(Math.PI - 2 * Math.PI * Y / nn))]; };
+    const d = g.getImageData(0, 0, W0, H0).data, h0 = new Float32Array(W0 * H0);
+    for (let i = 0; i < W0 * H0; i++) { const j = i * 4; h0[i] = d[j + 3] ? d[j] * 256 + d[j + 1] + d[j + 2] / 256 - 32768 : -1e4; }
+    // forstørring 2 × (bilineær, pikselsentrum mot pikselsentrum) til kurveflisens oppløsning
+    const W = W0 * 2, H = H0 * 2, N = W * H, h = new Float32Array(N);
+    for (let y = 0; y < H; y++) { const fy = Math.max(0, Math.min(H0 - 1.0001, (y + 0.5) / 2 - 0.5)), y0 = Math.floor(fy), v = fy - y0;
+      for (let x = 0; x < W; x++) { const fx = Math.max(0, Math.min(W0 - 1.0001, (x + 0.5) / 2 - 0.5)), x0 = Math.floor(fx), u = fx - x0, i0 = y0 * W0 + x0;
+        h[y * W + x] = (h0[i0] * (1 - u) + h0[i0 + 1] * u) * (1 - v) + (h0[i0 + W0] * (1 - u) + h0[i0 + W0 + 1] * u) * v; } }
+    const tilLL = (px, py) => { const X = tx0 * 512 + px, Y = ty0 * 512 + py, nn = 512 * 2 ** z; return [X / nn * 360 - 180, 180 / Math.PI * Math.atan(Math.sinh(Math.PI - 2 * Math.PI * Y / nn))]; };
     const brukt = new Uint8Array(N), features = [];
     // toppkandidater: høyeste punkt i et 7 × 7-vindu, sortert høyest først
     const kand = [];
