@@ -5,6 +5,12 @@ import re, sys, colorsys
 
 p = sys.argv[1]
 s = open(p, encoding="utf-8").read()
+# vern: står det håndskrevne regler i det genererte blokket, stopper skriptet i stedet for å slette dem
+gml = re.search(r'\n<style id="morkAuto">(.*?)</style>', s, flags=re.S)
+if gml:
+    fremmede = [l for l in gml.group(1).split('\n') if l.strip() and not l.startswith((':where(body.mork)', 'body:where(.mork)', '@media', '@container', '@supports', '/* Mørk modus'))]
+    if fremmede:
+        sys.exit('Stopp: det genererte blokket inneholder %d håndskrevne linjer (flytt dem til hovedstilarket først), f.eks.:\n%s' % (len(fremmede), fremmede[0][:120]))
 s = re.sub(r'\n<style id="morkAuto">.*?</style>', '', s, flags=re.S)
 a = s.index('<style>') + 7
 b = s.index('</style>', a)

@@ -1005,6 +1005,45 @@
   #liste [data-id].valgt + .infoBoks, #sokFlate [data-id].valgt + .infoBoks { border-radius: 0 0 8px 8px !important; }
   .antall, .tall, .mTall { border-radius: 5px !important; }
   .maplibregl-ctrl-group, .maplibregl-ctrl-group button { border-radius: 8px !important; }
+  /* ===== (gjenopprettet: lå i det genererte mørk-modus-blokket og ble slettet da det ble laget på nytt) ===== */
+/* ===== kartknappene (zoom inn/ut, ramme, trekant) er alltid gjennomsiktige, i samme stil som menyen i «Helt kart» ===== */
+#zoomPanel button, .ruteBoks .miniKnapper button:not(.paa) { background: rgba(241, 243, 244, .6) !important; -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); box-shadow: 0 1px 2px rgba(0,0,0,.15) !important; }
+#zoomPanel button:hover, .ruteBoks .miniKnapper button:not(.paa):hover { background: rgba(232, 234, 237, .8) !important; }
+body.mork #zoomPanel button, body.mork .ruteBoks .miniKnapper button:not(.paa) { background: rgba(43, 47, 48, .6) !important; }
+body.mork #zoomPanel button:hover, body.mork .ruteBoks .miniKnapper button:not(.paa):hover { background: rgba(60, 64, 67, .8) !important; }
+/* ===== HØYRE MENY: dras ned over kartsiden fra et håndtak på kartets toppkant. Inni ligger en egen kopi av appen (panel-modus). ===== */
+#hoyreHand { position: fixed; z-index: 61; top: 0; left: 75%; will-change: transform; width: 64px; height: 24px; margin-left: -32px; touch-action: none; cursor: grab; }
+#hoyreHand::before { content: ""; position: absolute; left: 8px; top: 0; width: 48px; height: 6px; background: #1a73e8; border-radius: 0 0 4px 4px; }
+body.mork #hoyreHand::before { background: #8ab4f8; }
+#hoyreHand[hidden] { display: none; }
+/* skuffknappen er tonet ut og virker ikke før høyre meny er ferdig lastet */
+#skuffKnapp.venter, body:not(.fanerKlar) #byttKnapp, body.forhandsLaster #sokBar { opacity: .35 !important; pointer-events: none !important; }
+/* skjult meny er usynlig, men har størrelse: kopien inni kan lastes ferdig i bakgrunnen */
+#hoyreMeny[hidden] { visibility: hidden; pointer-events: none; }
+#hoyreMeny { position: fixed; z-index: 58; top: 0; right: 0; width: 50%; height: 100vh; height: 100dvh; padding-right: env(safe-area-inset-right); box-sizing: border-box; background: #fff; transform: translateY(-100%); box-shadow: 0 2px 12px rgba(0,0,0,.25); border-radius: 0 0 12px 12px; overflow: hidden; will-change: transform; contain: strict; }
+#hoyreMeny.glir { transition: transform .22s ease-out; }
+#hoyreMeny iframe { display: block; width: 100%; height: 100%; border: 0; background: transparent; }
+body.mork #hoyreMeny { background: #202020; }
+body.hoyreApen :is(#skuff2, #skuffHand2, #zoomPanel) { display: none !important; }
+/* samme fane på begge sider («dobbel»): venstre viser «På kartet», høyre viser «Utenfor kartet» (ikke mens et søk vises) */
+@media (orientation: landscape) { body.dobbel:not(.panel) #sokFlate.skjult ~ #liste > section.ute { display: none !important; } }
+body.dobbel.panel #sokFlate.skjult ~ #liste > section.inne { display: none !important; }
+/* panel-modus (kopien inne i høyre meny): bare lista, over hele bredden; kartet finnes, men vises ikke */
+body.panel #kort { width: 100% !important; }
+body.panel #hoyre { visibility: hidden !important; pointer-events: none !important; }
+body.panel #snu { display: none !important; }
+body.panel #sokBar > #sokLukk { display: grid !important; }
+/* stående telefon: med høyre meny nede blir det én liste over hele skjermen (samme fane, «På kartet» og «Utenfor kartet» under hverandre),
+   med ett kryss som alltid står og lukker ekstramenyen; «Helt kart» fyller skjermen */
+@media (orientation: portrait) {
+  body.heltKart:not(.panel) #kort { width: 100% !important; }
+  body.hoyreApen:not(.panel) #kort { width: 100% !important; }
+  body.hoyreApen:not(.panel) :is(#hoyre, #hoyreMeny) { display: none !important; }
+  body.hoyreApen:not(.panel) #sokBar > #sokLukk { display: grid !important; }
+}
+@media (orientation: portrait) and (pointer: coarse) {
+  body.hoyreApen #snu, body.heltKart #snu { display: none !important; }
+}
 </style>
 <style id="morkAuto">
 /* Mørk modus (nøytral mørkegrå), generert fra hovedstilarket av verktoy/lag_mork.py – ikke rediger for hånd */
@@ -1209,6 +1248,9 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
 :where(body.mork) .wsFelt { border: 1px solid #656766; background: #202020; }
 :where(body.mork) .wsTreff img, :where(body.mork) .wsTreff .wsTom { background: #2b2f30; }
 :where(body.mork) .wsTekst small { color: #b0b1b3; }
+:where(body.mork) #zoomPanel button, :where(body.mork) .ruteBoks .miniKnapper button:not(.paa) { background: rgba(43, 47, 48, 0.6) !important; }
+:where(body.mork) #zoomPanel button:hover, :where(body.mork) .ruteBoks .miniKnapper button:not(.paa):hover { background: rgba(51, 54, 58, 0.8) !important; }
+:where(body.mork) #hoyreMeny { background: #202020; }
 </style>
 </head>
 <body>
