@@ -917,6 +917,9 @@
   .gvKort button { display: flex; width: 100%; align-items: baseline; justify-content: space-between; gap: 8px; padding: 10px 8px; border: 0; border-top: 1px solid #eceff1; background: none; font: inherit; font-size: 14px; color: inherit; cursor: pointer; text-align: left; }
   .gvKort button:hover { background: #f1f3f4; }
   .gvKort button small { color: #5f6368; flex: none; }
+  /* «Åpne guiden» i lenkekortet er en blå knapp som de andre (.glKnapp), ikke en listerad: ellers ble teksten hvit på lys grunn */
+  .gvKort button.glKnapp { display: inline-block; width: auto; padding: 7px 12px; border: 0; background: #1a73e8; color: #fff; font-weight: 600; text-align: center; }
+  .gvKort button.glKnapp:hover { background: #1765cc; }
   .skuffGuide { border: 0; padding: 0; cursor: pointer; background: #e8eaed; color: #202124; }
   #guideLenke { position: fixed; inset: 0; z-index: 62; display: grid; place-items: center; background: rgba(255, 255, 255, .65); }
   #guideLenke[hidden] { display: none; }
@@ -951,7 +954,7 @@
   #skuffHand2::before { border-radius: 4px 0 0 4px; }
   #liste > section, #sokFlate > section, .samlere > .under, input[type="search"], input[type="text"], .wsFelt, textarea, select { border-radius: 12px !important; }
   input[type="search"], input[type="text"], .wsFelt, select { border-radius: 8px !important; }
-  .ruteKnapp, .wikiKnapp, .lhwLenke, .ruteBoks .miniKnapper button, #finnMeg, #kartKnapp, #fotsporKnapp, #linjalKnapp, #morkKnapp, #sprakKnapp, #huskKnapp, #heltKartKnapp, .under > [data-id] > button, .bildeKol figure, .bildeKol img, .gvKort button { border-radius: 8px !important; }
+  .ruteKnapp, .wikiKnapp, .lhwLenke, .ruteBoks .miniKnapper button, #finnMeg, #kartKnapp, #fotsporKnapp, #linjalKnapp, #morkKnapp, #sprakKnapp, #huskKnapp, #heltKartKnapp, .under > [data-id] > button, .bildeKol figure, .bildeKol img, .gvKort button, .glKnapp { border-radius: 8px !important; }
   #sokFlate, #faner { border-radius: 12px !important; }
   /* kartet og den blå rammen rundt det */
   #kart, #kartKant { border-radius: 12px; overflow: hidden; }
