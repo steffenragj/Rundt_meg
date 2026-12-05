@@ -4564,9 +4564,11 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
     for (const x of nf) feil.push(x);
     for (const x of appFeilListe()) feil.push(x);
     const fi = document.getElementById("feilInfo");
-    if (fi) { fi.hidden = !nf.length; fi.firstChild.textContent = nf.length ? (EN ? "Connection problem – " : "Problem med tilkoblingen – ") + nf.join(" · ") : ""; }
+    // skriv bare når teksten faktisk endres: hver skriving utløser observatøren under, som ellers kaller denne igjen i det uendelige
+    if (fi) { if (fi.hidden !== !nf.length) fi.hidden = !nf.length; const t = nf.length ? (EN ? "Connection problem – " : "Problem med tilkoblingen – ") + nf.join(" · ") : ""; if (fi.firstChild.textContent !== t) fi.firstChild.textContent = t; }
     statusKnapp.classList.toggle("feil", feil.length > 0);
-    statusKnapp.title = feil.length ? (EN ? "Something is not working: " : "Noe virker ikke: ") + feil.join(" · ") : (EN ? "Status: everything works" : "Status: alt virker");
+    const tittel = feil.length ? (EN ? "Something is not working: " : "Noe virker ikke: ") + feil.join(" · ") : (EN ? "Status: everything works" : "Status: alt virker");
+    if (statusKnapp.title !== tittel) statusKnapp.title = tittel;
   }
   new MutationObserver(() => requestAnimationFrame(oppdaterStatusLys)).observe(document.getElementById("ferskRad"), { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["class", "hidden"] });
   new MutationObserver(() => requestAnimationFrame(oppdaterStatusLys)).observe(status, { subtree: true, childList: true, characterData: true });
@@ -8275,9 +8277,10 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
         const onsket = [fs, meny, tb, by, sk, sb].filter(Boolean);
         if (onsket.some((el, i) => h2.children[i] !== el)) h2.prepend(...onsket);
         onsket.forEach(el => { if (!el.classList.contains("iKort")) el.classList.add("iKort"); });
-        // overskrifter uten egen struktur: resten av innholdet samles i én blokk under knappene
+        // overskrifter uten egen struktur: resten av innholdet samles i én blokk under knappene. Søkeforslagene (#forslag) står fast rett
+        // i overskriften (lagt der over); ble de samlet inn her, flyttet de to stedene dem fram og tilbake i det uendelige (Lagret hakket)
         if (!h2.classList.contains("sek") && !h2.querySelector(":scope > .hTekst")) {
-          const rest = [...h2.childNodes].filter(n => !onsket.includes(n) && n !== fs && !(n.nodeType === 1 && (n.classList.contains("hHode") || n.id === "menyListe" || n.id === "terrengRute")));
+          const rest = [...h2.childNodes].filter(n => !onsket.includes(n) && n !== fs && !(n.nodeType === 1 && (n.classList.contains("hHode") || n.id === "menyListe" || n.id === "forslag" || n.id === "terrengRute")));
           if (rest.length && rest.some(n => n.nodeType !== 3 || n.textContent.trim())) {
             let blokk = h2.querySelector(":scope > .hHode");
             if (!blokk) { blokk = document.createElement("span"); blokk.className = "hHode"; h2.appendChild(blokk); }
