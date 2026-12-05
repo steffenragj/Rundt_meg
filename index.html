@@ -796,6 +796,13 @@
   body.heltKart :is(#skuff2, #skuffHand2) { top: 78%; }
   #skuff2 { position: fixed; left: var(--kartV, 50%); height: 56px; margin-top: -28px; padding-left: 0; width: 56px; }
   #skuffHand2 { position: fixed; left: var(--kartV, 50%); }
+  /* skuffene på kartsiden er blå, som rammen rundt kartet */
+  #skuffHand2::before { background: #1a73e8 !important; }
+  #skuff2 { border-color: #1a73e8 !important; }
+  #skuff2 .skuffIk { background: #e8f0fe !important; color: #1a73e8 !important; }
+  body.mork #skuffHand2::before { background: #8ab4f8 !important; }
+  body.mork #skuff2 { border-color: #8ab4f8 !important; }
+  body.mork #skuff2 .skuffIk { background: #1f3a5f !important; color: #8ab4f8 !important; }
   #terrengRute { position: absolute; z-index: 5; left: 12px; right: 12px; bottom: 28px; max-width: 420px; margin: 0 auto; background: #fff; border-radius: 14px; box-shadow: 0 2px 10px rgba(0,0,0,.25); padding: 10px 12px 4px; box-sizing: border-box; font: 13px Manrope, Arial, sans-serif; color: #3c4043; }
   #terrengRute[hidden] { display: none; }
   #terrengRute .trT { font-size: 11px; color: #5f6368; text-transform: uppercase; letter-spacing: .04em; }
@@ -1104,6 +1111,7 @@ body:where(.mork).menyApen h2 > #menyListe { color: #d4d5d7; }
 body:where(.mork).heltKart #kort #sokBar { background: rgba(43, 47, 48, 0.6) !important; }
 body:where(.mork).heltKart #kort :is(#menyListe, #forslag) { background: rgba(43, 47, 48, 0.6) !important; }
 body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
+:where(body.mork) #skuff2 .skuffIk { background: #182742 !important; }
 :where(body.mork) #terrengRute { background: #202020; color: #c4c5c7; }
 :where(body.mork) #terrengRute .trT { color: #b0b1b3; }
 :where(body.mork) #terrengRute .trChip { background: #2b2f30; color: #c4c5c7; }
