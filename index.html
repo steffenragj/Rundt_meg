@@ -810,9 +810,8 @@
   /* terrengrute: kort øverst i lista til venstre, med egen fast farge (skifergrå) uansett fane; rødt = opp, blått = ned */
   #terrengRute { --tr: #90a4ae; margin: 0 0 8px; padding: 10px 12px; background: #fff; border: 2px solid var(--tr); border-radius: 12px; font-size: 13px; }
   #terrengRute[hidden] { display: none; }
-  section > #terrengRute { margin: 8px 0 6px; border-width: 1px; }
   /* inne i overskriften: egen linje mellom menylinjen (knappene) og ikonet/tittelen, med vanlig tekst */
-  #liste h2.sek > #terrengRute { flex: 0 0 100%; order: 0; margin: 2px 0 0; border-width: 1px; box-sizing: border-box; white-space: normal; font-size: 13px; font-weight: 400; letter-spacing: normal; line-height: 1.4; color: #202124; }
+  #kort h2 > #terrengRute { flex: 0 0 100%; order: 0; margin: 2px 0 0; border-width: 1px; box-sizing: border-box; white-space: normal; font-size: 13px; font-weight: 400; letter-spacing: normal; line-height: 1.4; color: #202124; }
   #terrengRute .trHode { display: flex; align-items: center; gap: 8px; }
   #terrengRute .trHode b { flex: 1; font-size: 14px; }
   #terrengRute .trIk { color: var(--tr); display: grid; }
@@ -7618,8 +7617,8 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
     const plasser = () => {
       if (panel.hidden) return;
       const fs = document.getElementById("fullskjerm"), h2 = fs && fs.closest("#liste h2, #sokFlate h2");
-      if (h2 && h2.classList.contains("sek")) { if (panel.parentElement !== h2) h2.appendChild(panel); }
-      else if (h2) { if (panel.previousElementSibling !== h2) h2.after(panel); }
+      // inne i overskriften, foran overskriftens egen tittel (ikon/tekst), så kortet aldri deler opp innholdet under (som «Turer»)
+      if (h2) { const tittel = h2.querySelector(":scope > :is(.sekIkon, .sekTekst, .hHode, .hTekst)"); if (panel.parentElement !== h2 || (tittel && panel.nextElementSibling !== tittel)) h2.insertBefore(panel, tittel || null); }
       else if (panel.nextElementSibling !== liste) liste.before(panel);
     };
     let plasserVent = 0;
@@ -8464,7 +8463,7 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
         onsket.forEach(el => { if (!el.classList.contains("iKort")) el.classList.add("iKort"); });
         // overskrifter uten egen struktur: resten av innholdet samles i én blokk under knappene
         if (!h2.classList.contains("sek") && !h2.querySelector(":scope > .hTekst")) {
-          const rest = [...h2.childNodes].filter(n => !onsket.includes(n) && n !== fs && !(n.nodeType === 1 && (n.classList.contains("hHode") || n.id === "menyListe")));
+          const rest = [...h2.childNodes].filter(n => !onsket.includes(n) && n !== fs && !(n.nodeType === 1 && (n.classList.contains("hHode") || n.id === "menyListe" || n.id === "terrengRute")));
           if (rest.length && rest.some(n => n.nodeType !== 3 || n.textContent.trim())) {
             let blokk = h2.querySelector(":scope > .hHode");
             if (!blokk) { blokk = document.createElement("span"); blokk.className = "hHode"; h2.appendChild(blokk); }
