@@ -8028,7 +8028,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       let info = "";
       if (feil) info = '<div class="trFeil">' + esc(feil) + '</div>';
       else if (regner) info = '<div class="trHint">Regner ut ruta …</div>';
-      else if (mine || resultat) info = (mine ? sammenlign(resultat, mine) : svarLinje(resultat)) + (resultat ? profil(resultat, mine) : profil(mine));
+      else if (mine || resultat) info = (resultat && resultat.nod ? '<div class="trFeil">Fant ingen rute under 25° utenom det du vil unngå. Denne ruta går gjennom bratt terreng eller noe du ville unngå – se de røde partiene.</div>' : "") + (mine ? sammenlign(resultat, mine) : svarLinje(resultat)) + (resultat ? profil(resultat, mine) : profil(mine));
       let liste = "";
       if (til === "naer") {
         liste = !minPos ? '<div class="trHint">Din posisjon er ikke kjent ennå.</div>' : !naere.length ? '<div class="trHint">Fant ingenting med navn på kartet.</div>' :
@@ -8221,7 +8221,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       }
       return ut;
     }
-    async function terrengSti(A, B, nr, bredde = 1.5) {
+    // myk: siste forsøk – det som ellers er sperret (over 25°, Unngå), blir svært dyrt i stedet, så det alltid finnes en rute
+    async function terrengSti(A, B, nr, bredde = 1.5, myk = false) {
       const D = avstandPresis(A, B), cos = Math.cos((A.lat + B.lat) / 2 * Math.PI / 180), OMK = 40075016.686;
       const cell = Math.max(4, Math.min(30, D / 200)), pad = Math.max(500, D * bredde);   // søkeområdet: like langt ut til hver side som avstanden mellom start og mål, så store omveier kommer med
       let z = Math.max(9, Math.min(15, Math.round(Math.log2(OMK * cos / (256 * cell))))), x0, y0, W, H;
@@ -8291,8 +8292,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       const sideFaktor = (i, dx, dy) => { const L = Math.hypot(dx, dy), al = (dx * gx[i] + dy * gy[i]) / L, s2 = gx[i] * gx[i] + gy[i] * gy[i], side = Math.sqrt(Math.max(0, s2 - al * al)); return tillegg(side); };
       const RASK = false;   // «Raskest» er fjernet: ruta er alltid den slakeste
       const VMAKS = 6 / 3.6;   // høyeste fart (Tobler), nedre grense for tiden per meter, til A*-anslaget
-      const kost = (a, b, dist) => { if (sperr[b]) return Infinity; const ha = h[a], hb = h[b]; const dh = ha === ha && hb === hb ? hb - ha : 0, sl = dh / dist;
-        const tid = Math.hypot(dist, dh) / (6 / 3.6 * Math.exp(-3.5 * Math.abs(sl + 0.05))); return RASK ? tid : tid * tillegg(Math.abs(sl)); };
+      const kost = (a, b, dist) => { if (sperr[b] && !myk) return Infinity; const straff = sperr[b] ? 50 : 1; const ha = h[a], hb = h[b]; const dh = ha === ha && hb === hb ? hb - ha : 0, sl = dh / dist;
+        const tid = Math.hypot(dist, dh) / (6 / 3.6 * Math.exp(-3.5 * Math.abs(sl + 0.05))) * straff; return RASK ? tid : tid * tillegg(Math.abs(sl)); };
       const cx = p => Math.max(0, Math.min(W - 1, Math.floor(lon2x(p.lon, z) - x0))), cy = p => Math.max(0, Math.min(H - 1, Math.floor(lat2y(p.lat, z) - y0)));
       const s0 = cy(A) * W + cx(A), m0 = cy(B) * W + cx(B), mx = m0 % W, my = (m0 / W) | 0;
       // start og mål kan ligge i noe som skal unngås eller i bratt terreng (du står i et bygg, målet er en holme): innenfor 30 m fra dem gjelder ikke sperrene
@@ -8440,13 +8441,17 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       // søker først 1,5 × avstanden ut til hver side; finnes ingen rute (for bratt eller sperret), søkes det 3 × så bredt
       let tl = await terrengSti(A, B, nr, 1.5);
       if (tl === "ingen" && nr === jobb) tl = await terrengSti(A, B, nr, 3);
+      // appen skal alltid finne en rute: til slutt tillates det sperrede (over 25° og Unngå), men bare der det ikke finnes annen vei
+      let nodRute = false;
+      if (tl === "ingen" && nr === jobb) { tl = await terrengSti(A, B, nr, 3, true); nodRute = Array.isArray(tl); }
+      if (tl === "ingen" && nr === jobb) { tl = [[A.lon, A.lat], [B.lon, B.lat]]; nodRute = true; }
       if (nr !== jobb) return;
       if (!tl || tl === "ingen") { feil = tl ? "Fant ingen rute under 25° utenom det du vil unngå." : "Fant ikke høydedata for området."; regner = false; tegnPanel(); tegnKart(); return; }
       const biter = [{ sti: false, linje: tl }];
       const r = await analyser(biter);
       if (nr !== jobb) return;
       if (r.feil) { feil = r.feil; regner = false; tegnPanel(); tegnKart(); return; }
-      resultat = r; regner = false; tegnPanel(); tegnKart();
+      r.nod = nodRute; resultat = r; regner = false; tegnPanel(); tegnKart();
       const linje = r.linje;
       // ruta vises i sin helhet hvis den går utenfor kartet
       const bb = kart.getBounds(); if (!linje.every(p => bb.contains(p))) { const xs = linje.map(p => p[0]), ys = linje.map(p => p[1]); kart.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: 60, duration: 0 }); }
