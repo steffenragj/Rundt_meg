@@ -460,8 +460,14 @@
   #sok::-webkit-search-cancel-button { display: none; }
   #statusKnapp { position: relative; }
   #statusKnapp { background: transparent !important; border: 0; padding: 0; cursor: pointer; display: grid; place-items: center; }
-  .statusLys { width: 12px; height: 12px; border-radius: 50%; background: #34a853; }
-  #statusKnapp.feil .statusLys { background: #ea4335; }
+  /* status: svart antenne (signalbuene blir svakere utover); ingen farge for «virker / virker ikke» */
+  #statusKnapp .antIk { display: block; color: #000; }
+  body.mork #statusKnapp .antIk { color: #e8eaed; }
+  /* loggen i status: som et kommandovindu (CMD) */
+  #menyListe li.mLogg { display: block !important; height: auto !important; min-height: 0 !important; max-height: none !important; padding: 0 !important; overflow: visible !important; border: 0 !important; cursor: default; }
+  .loggBoks { margin: 6px 8px 8px; background: #0c0c0c; color: #cccccc; font: 11.5px/1.45 Consolas, "Cascadia Mono", "Courier New", monospace; padding: 8px 10px; border-radius: 8px; max-height: 240px; overflow: auto; white-space: pre-wrap; word-break: break-word; -webkit-user-select: text; user-select: text; }
+  .loggBoks .lF { color: #f14c4c; }
+  .loggBoks .lK { color: #8a8a8a; }
   /* henter flere steder: lyset blinker blått, og beskjeden står i en egen brikke i statusmenyen */
   #statusKnapp.laster:not(.feil) .statusLys { background: #1a73e8; }
   #ferskRad .sChip.sFeil { background: #fce8e6; color: #c5221f; white-space: normal; flex: 0 1 auto; }
@@ -1127,6 +1133,8 @@ body:where(.mork) { background: #202020; }
 :where(body.mork) .hoved { border-top: 1px solid rgba(224, 224, 224, 0.08); }
 :where(body.mork) .hoved > summary small { color: #b0b1b3; }
 @media (orientation: portrait) and (pointer: coarse) { :where(body.mork) #snu { background: rgba(32, 32, 32, 0.96); } }
+:where(body.mork) #statusKnapp .antIk { color: #e8e8e8; }
+:where(body.mork) .loggBoks .lK { color: #9c9c9c; }
 :where(body.mork) #ferskRad .sChip.sFeil { background: #42201d; }
 :where(body.mork) #faner.stablet button:not(.paa) { background: #2d3034; box-shadow: -1px 0 0 #595c60, 1px 0 0 #595c60; }
 :where(body.mork) #ferskRad .sChip { background: #2b2f30; color: #d4d5d7; }
@@ -1160,12 +1168,23 @@ body:where(.mork).heltKart #kort #sokBar { background: rgba(43, 47, 48, 0.6) !im
 body:where(.mork).heltKart #kort :is(#menyListe, #forslag) { background: rgba(43, 47, 48, 0.6) !important; }
 body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
 :where(body.mork) #skuff2 .skuffIk { background: #182742 !important; }
-:where(body.mork) #terrengRute { --tr: #90a4ae; background: #202020; color: #c4c5c7; }
-:where(body.mork) #terrengRute :is(.trHint, .trT, .trTall, .trTall .trLengde, .trForkl) { color: #b0b1b3; } :where(body.mork) #terrengRute .trTall .trLengde b { color: #e8eaed; }
-:where(body.mork) #terrengRute :is(.trSeg, .trChip) { border-color: #505257; }
-:where(body.mork) #terrengRute .trChip:not(.paa) { color: #c4c5c7; }
-:where(body.mork) #terrengRute .trChip.paa { background: #3c4449; color: #e8eaed; }
-:where(body.mork) #terrengRute :is(.trObj, .trFlere) { border-top-color: #3c4043; } :where(body.mork) #terrengRute .trObj.paa { background: #2b2f30; }
+:where(body.mork) #terrengRute { background: #202020; }
+:where(body.mork) #kort h2 > #terrengRute { color: #d4d5d7; }
+:where(body.mork) #terrengRute .trHint { color: #b0b1b3; }
+:where(body.mork) #terrengRute .trTall { color: #c4c5c7; }
+:where(body.mork) #terrengRute .trTall .trLengde { color: #b0b1b3; }
+:where(body.mork) #terrengRute .trTall .trLengde b { color: #d4d5d7; }
+:where(body.mork) #terrengRute .trTall .trMoh { color: #9c9fa1; }
+:where(body.mork) #terrengRute .trForkl { color: #9c9fa1; }
+:where(body.mork) #terrengRute .trT { color: #b0b1b3; }
+:where(body.mork) #terrengRute .trSeg { border: 1px solid #505257; }
+:where(body.mork) #terrengRute .trChip { border-left: 1px solid #505257; color: #c4c5c7; }
+:where(body.mork) #terrengRute .trChip.paa { background: #353b3f; color: #aabcc5; }
+:where(body.mork) #terrengRute .trObj { border-top: 1px solid #40464b; }
+:where(body.mork) #terrengRute .trObj.paa { background: #2c3134; }
+:where(body.mork) #terrengRute .trObjN small { color: #9c9fa1; }
+:where(body.mork) #terrengRute .trObjM { color: #b0b1b3; }
+:where(body.mork) #terrengRute .trFlere { border-top: 1px solid #40464b; }
 :where(body.mork) .skuffHand::before { background: #a3a6a8; }
 :where(body.mork) .bildeMosaikk button { background: #2b2f30; }
 :where(body.mork) .bildeMosaikk button::after { background: linear-gradient(135deg, rgba(65, 65, 65, 0.68), rgba(147, 147, 147, 0.7)); }
@@ -1190,44 +1209,6 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
 :where(body.mork) .wsFelt { border: 1px solid #656766; background: #202020; }
 :where(body.mork) .wsTreff img, :where(body.mork) .wsTreff .wsTom { background: #2b2f30; }
 :where(body.mork) .wsTekst small { color: #b0b1b3; }
-/* ===== kartknappene (zoom inn/ut, ramme, trekant) er alltid gjennomsiktige, i samme stil som menyen i «Helt kart» ===== */
-#zoomPanel button, .ruteBoks .miniKnapper button:not(.paa) { background: rgba(241, 243, 244, .6) !important; -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); box-shadow: 0 1px 2px rgba(0,0,0,.15) !important; }
-#zoomPanel button:hover, .ruteBoks .miniKnapper button:not(.paa):hover { background: rgba(232, 234, 237, .8) !important; }
-body.mork #zoomPanel button, body.mork .ruteBoks .miniKnapper button:not(.paa) { background: rgba(43, 47, 48, .6) !important; }
-body.mork #zoomPanel button:hover, body.mork .ruteBoks .miniKnapper button:not(.paa):hover { background: rgba(60, 64, 67, .8) !important; }
-/* ===== HØYRE MENY: dras ned over kartsiden fra et håndtak på kartets toppkant. Inni ligger en egen kopi av appen (panel-modus). ===== */
-#hoyreHand { position: fixed; z-index: 61; top: 0; left: 75%; will-change: transform; width: 64px; height: 24px; margin-left: -32px; touch-action: none; cursor: grab; }
-#hoyreHand::before { content: ""; position: absolute; left: 8px; top: 0; width: 48px; height: 6px; background: #1a73e8; border-radius: 0 0 4px 4px; }
-body.mork #hoyreHand::before { background: #8ab4f8; }
-#hoyreHand[hidden] { display: none; }
-/* skuffknappen er tonet ut og virker ikke før høyre meny er ferdig lastet */
-#skuffKnapp.venter, body:not(.fanerKlar) #byttKnapp, body.forhandsLaster #sokBar { opacity: .35 !important; pointer-events: none !important; }
-/* skjult meny er usynlig, men har størrelse: kopien inni kan lastes ferdig i bakgrunnen */
-#hoyreMeny[hidden] { visibility: hidden; pointer-events: none; }
-#hoyreMeny { position: fixed; z-index: 58; top: 0; right: 0; width: 50%; height: 100vh; height: 100dvh; padding-right: env(safe-area-inset-right); box-sizing: border-box; background: #fff; transform: translateY(-100%); box-shadow: 0 2px 12px rgba(0,0,0,.25); border-radius: 0 0 12px 12px; overflow: hidden; will-change: transform; contain: strict; }
-#hoyreMeny.glir { transition: transform .22s ease-out; }
-#hoyreMeny iframe { display: block; width: 100%; height: 100%; border: 0; background: transparent; }
-body.mork #hoyreMeny { background: #202020; }
-body.hoyreApen :is(#skuff2, #skuffHand2, #zoomPanel) { display: none !important; }
-/* samme fane på begge sider («dobbel»): venstre viser «På kartet», høyre viser «Utenfor kartet» (ikke mens et søk vises) */
-@media (orientation: landscape) { body.dobbel:not(.panel) #sokFlate.skjult ~ #liste > section.ute { display: none !important; } }
-body.dobbel.panel #sokFlate.skjult ~ #liste > section.inne { display: none !important; }
-/* panel-modus (kopien inne i høyre meny): bare lista, over hele bredden; kartet finnes, men vises ikke */
-body.panel #kort { width: 100% !important; }
-body.panel #hoyre { visibility: hidden !important; pointer-events: none !important; }
-body.panel #snu { display: none !important; }
-body.panel #sokBar > #sokLukk { display: grid !important; }
-/* stående telefon: med høyre meny nede blir det én liste over hele skjermen (samme fane, «På kartet» og «Utenfor kartet» under hverandre),
-   med ett kryss som alltid står og lukker ekstramenyen; «Helt kart» fyller skjermen */
-@media (orientation: portrait) {
-  body.heltKart:not(.panel) #kort { width: 100% !important; }
-  body.hoyreApen:not(.panel) #kort { width: 100% !important; }
-  body.hoyreApen:not(.panel) :is(#hoyre, #hoyreMeny) { display: none !important; }
-  body.hoyreApen:not(.panel) #sokBar > #sokLukk { display: grid !important; }
-}
-@media (orientation: portrait) and (pointer: coarse) {
-  body.hoyreApen #snu, body.heltKart #snu { display: none !important; }
-}
 </style>
 </head>
 <body>
@@ -1255,7 +1236,7 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
     <button id="linjalKnapp" type="button" title="Linjal" aria-label="Linjal" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l4 4l-14 14l-4 -4l14 -14"/><path d="M16 7l-1.5 -1.5"/><path d="M13 10l-1.5 -1.5"/><path d="M10 13l-1.5 -1.5"/><path d="M7 16l-1.5 -1.5"/></svg></button>
     <button id="huskKnapp" type="button" title="Lagret" aria-label="Lagret" aria-pressed="false"><svg width="28" height="18" viewBox="-4 -32 178 106" fill="none" stroke="currentColor" stroke-width="6.35" stroke-linejoin="miter" aria-hidden="true"><path d="M80.35 0H89.65V60.7H170V70H0V60.7H80.35Z"/><circle cx="85" cy="-21" r="7"/></svg></button>
     <button id="sprakKnapp" type="button" title="Language: English. Bytt til norsk" aria-label="Bytt språk">NO</button>
-    <button id="statusKnapp" type="button" title="Status: alt virker" aria-label="Status" aria-expanded="false"><span class="statusLys"></span></button>
+    <button id="statusKnapp" type="button" title="Status" aria-label="Status" aria-expanded="false"><svg class="antIk" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 10 L12 22" stroke-width="2"/><circle cx="12" cy="8.5" r="2.3" fill="currentColor" stroke="none"/><path d="M8.3 5a5.2 5.2 0 0 0 0 7"/><path d="M15.7 5a5.2 5.2 0 0 1 0 7" opacity=".55"/><path d="M5.3 2.3a9 9 0 0 0 0 12.4" opacity=".55"/><path d="M18.7 2.3a9 9 0 0 1 0 12.4" opacity=".25"/></svg></button>
     <form id="sokBar">
       <input id="sok" type="search" placeholder="Søk, meny" autocomplete="off">
       <ul id="forslag" role="listbox"></ul>
@@ -1448,6 +1429,7 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
   function appFeilSett(hva) {
     if (!hva) return;
     hva = String(hva).slice(0, 160);
+    if (!appFeil.has(hva)) logg(hva, true);
     appFeil.set(hva, Date.now());
     try { nettFeilVis(); } catch (e) {}
   }
@@ -1457,6 +1439,33 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
   const forventet = e => !e || e.name === "AbortError" || /^(sperret|overpass-pause)$/.test(e.message || "");
   addEventListener("error", e => { if (e.message) appFeilSett("Feil i appen: " + e.message); });
   addEventListener("unhandledrejection", e => { const r = e.reason; if (!forventet(r) && !(r instanceof TypeError)) appFeilSett("Feil i appen: " + ((r && r.message) || r)); });
+  // ===== LOGG (vises i status): hva appen gjør – posisjon, radius, antall, hver henting fra nettet (svar og tid) og feil. Høyst 400 linjer. =====
+  const LOGG = [];
+  function logg(tekst, feil) {
+    const kl = new Date().toLocaleTimeString("no", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    LOGG.push({ kl, tekst: String(tekst).slice(0, 240), feil: !!feil });
+    if (LOGG.length > 400) LOGG.splice(0, LOGG.length - 400);
+    if (window.loggVis) try { window.loggVis(); } catch (e) {}
+  }
+  window.logg = logg; window.loggListe = () => LOGG;
+  logg("Appen startet (" + (navigator.onLine === false ? "uten nett" : "på nett") + ", " + innerWidth + "×" + innerHeight + ")");
+  const sekTekst = ms => (ms / 1000).toFixed(1).replace(".", EN ? "." : ",") + " s";
+  // kartfliser (bilder og vektorfliser) logges ikke: det er hundrevis av dem
+  const ER_FLIS = /\/\d+\/\d+\/\d+(@\dx)?\.(png|jpe?g|webp|pbf|mvt)(\?|$)|elevation-tiles|tile\.openstreetmap|tiles\.openfreemap/;
+  const kortUrl = u => { try { const x = new URL(u); let t = x.hostname.replace(/^www\./, "") + x.pathname; const q = x.searchParams.get("action") || x.searchParams.get("list") || x.searchParams.get("generator"); if (q) t += " (" + q + ")"; return t.length > 70 ? t.slice(0, 69) + "…" : t; } catch (e) { return String(u).slice(0, 70); } };
+  function loggHenting(n, u, p) {
+    if (!n || ER_FLIS.test(u)) return p;
+    const t0 = performance.now();
+    return p.then(r => { logg(n + ": " + r.status + (r.ok ? " OK" : "") + " (" + sekTekst(performance.now() - t0) + ")  " + kortUrl(u), !r.ok); return r; },
+      e => {
+        const m = e && e.message;
+        if (m === "sperret") throw e;
+        if (m === "overpass-pause") { logg(n + ": venter (pause hos Overpass)  " + kortUrl(u)); throw e; }
+        if (e && e.name === "AbortError") logg(n + ": avbrutt (" + sekTekst(performance.now() - t0) + ")  " + kortUrl(u));
+        else logg(n + ": " + (navigator.onLine === false ? "ingen nett" : "fikk ikke kontakt") + " (" + sekTekst(performance.now() - t0) + ")  " + kortUrl(u), true);
+        throw e;
+      });
+  }
   function nettFeilSett(n, hva) {
     if (!n) return;
     const had = nettFeil.has(n);
@@ -1466,8 +1475,8 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
   window.fetch = (...a) => {
     if (sperret) return Promise.reject(new Error("sperret"));
     const u = String((a[0] && a[0].url) || a[0] || ""), n = /^https?:/.test(u) ? nettNavn(u) : null;
-    if (n === "Overpass") return opFetch(a, u);
-    const p = ekteFetch(...a);
+    if (n === "Overpass") return loggHenting(n, u, opFetch(a, u));
+    const p = loggHenting(n, u, ekteFetch(...a));
     if (!n) return p;
     return p.then(r => { nettFeilSett(n, r.status >= 500 || r.status === 429 ? (r.status === 429 ? "for mange forespørsler" : "feil hos tjenesten (" + r.status + ")") : null); return r; },
       e => { nettFeilSett(n, navigator.onLine === false ? "ingen nett" : e && e.name === "AbortError" ? "svarte ikke i tide" : "fikk ikke kontakt"); throw e; });
@@ -2991,7 +3000,10 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
       b.style.setProperty("--fk", fk); b.style.setProperty("--ft", ft);
     }
     requestAnimationFrame(faneKutt);
+    // antall per fane i loggen, når det endres
+    if (!kilde) { const t = "Antall: Steder " + ant.steder + " · Adresser " + ant.adresser + " · Transport " + ant.transport + " · Stier " + ant.stier + " · Kultur " + ant.lokalhistorie + " · Historie " + ant.historie + " · Bilder " + ant.bilder; if (t !== sisteAntLogg) { sisteAntLogg = t; logg(t); } }
   }
+  var sisteAntLogg = "";
   const FANE_FARGE = { steder: ["#f4511e", "#fff"], adresser: ["#fbbc04", "#fff"], stier: ["#2e7d32", "#fff"], transport: ["#00897b", "#fff"], lokalhistorie: ["#8d5a2b", "#fff"], historie: ["#7b1fa2", "#fff"], bilder: ["#d81b60", "#fff"] };
   // minstebredde = tallboksen; merk faner der navnet er kuttet
   // desktop: fanene ser alltid like ut (én rad, hele navn og tall); ingen kutting, stabling eller to rader
@@ -4565,14 +4577,20 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
     for (const x of appFeilListe()) feil.push(x);
     const fi = document.getElementById("feilInfo");
     // skriv bare når teksten faktisk endres: hver skriving utløser observatøren under, som ellers kaller denne igjen i det uendelige
-    if (fi) { if (fi.hidden !== !nf.length) fi.hidden = !nf.length; const t = nf.length ? (EN ? "Connection problem – " : "Problem med tilkoblingen – ") + nf.join(" · ") : ""; if (fi.firstChild.textContent !== t) fi.firstChild.textContent = t; }
+    // tilkoblingsproblemer står i loggen i status; brikken vises ikke lenger
+    if (fi) { if (!fi.hidden) fi.hidden = true; const t = nf.length ? (EN ? "Connection problem – " : "Problem med tilkoblingen – ") + nf.join(" · ") : ""; if (fi.firstChild.textContent !== t) fi.firstChild.textContent = t; }
     statusKnapp.classList.toggle("feil", feil.length > 0);
-    const tittel = feil.length ? (EN ? "Something is not working: " : "Noe virker ikke: ") + feil.join(" · ") : (EN ? "Status: everything works" : "Status: alt virker");
+    const tittel = "Status";
     if (statusKnapp.title !== tittel) statusKnapp.title = tittel;
   }
   new MutationObserver(() => requestAnimationFrame(oppdaterStatusLys)).observe(document.getElementById("ferskRad"), { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["class", "hidden"] });
   new MutationObserver(() => requestAnimationFrame(oppdaterStatusLys)).observe(status, { subtree: true, childList: true, characterData: true });
   addEventListener("online", oppdaterStatusLys); addEventListener("offline", oppdaterStatusLys);
+  // loggen: søkeradius / kartramme når den endres, og nett av/på
+  { const ri = document.getElementById("radInfo"); let sist = "";
+    const lr = () => { const t = (ri.textContent || "").replace(/\s+/g, " ").trim(); if (t && t !== sist) { sist = t; logg("Søkeradius / kartramme: " + t); } };
+    if (ri) { new MutationObserver(lr).observe(ri, { subtree: true, childList: true, characterData: true }); lr(); } }
+  addEventListener("online", () => logg("Nett: tilkoblet")); addEventListener("offline", () => logg("Nett: frakoblet", true));
   oppdaterStatusLys();
   addEventListener("online", oppdaterFersk); addEventListener("offline", oppdaterFersk);
   async function hentBysykkel(s) {
@@ -6251,12 +6269,23 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
   let forsteFix = true;
   function husk(naa) { try { localStorage.setItem("rundt-meg-sist", JSON.stringify(naa)); } catch (e) {} }
   let sisteFix = null;
+  // posisjon i loggen: første gang, når du har flyttet deg minst 10 m, eller hvert minutt
+  let loggPos = null;
+  function loggPosisjon(p) {
+    const c = p.coords, naa = { lat: c.latitude, lon: c.longitude }, t = Date.now();
+    const d = loggPos ? avstandPresis(loggPos, naa) : null;
+    if (loggPos && d < 10 && t - loggPos.t < 60000) return;
+    logg("Posisjon " + naa.lat.toFixed(5) + ", " + naa.lon.toFixed(5) + " (±" + Math.round(c.accuracy || 0) + " m" + (c.speed > 0.3 ? ", " + (c.speed * 3.6).toFixed(1).replace(".", ",") + " km/t" : "") + (d != null && d >= 1 ? ", flyttet " + Math.round(d) + " m" : "") + ")");
+    loggPos = { lat: naa.lat, lon: naa.lon, t };
+  }
+  const loggPosFeil = e => logg("Posisjon: " + (e && e.code === 1 ? "ikke tillatt" : e && e.code === 3 ? "tidsavbrudd" : "ingen GPS-signal") + (e && e.message ? " (" + e.message + ")" : ""), true);
   function fraPosisjon(p) {
     if (testPos) return;
     if (sjekkSperre(p)) return;
     const fartByttet = maalFart(p);
     maalRetning(p);
     sisteFix = { lat: p.coords.latitude, lon: p.coords.longitude, t: Date.now() };
+    loggPosisjon(p);
     posTid = sisteFix.t; oppdaterFersk();
     registrerSpor(p);
     fraGps(p);
@@ -6287,6 +6316,7 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
     vakt = navigator.geolocation.watchPosition(
       fraPosisjon,
       e => {
+        loggPosFeil(e);
         if (e && e.code === 1) { navigator.geolocation.clearWatch(vakt); vakt = null; }
         if (typeof startUtenGps === "function") startUtenGps();
         const pf = document.getElementById("posFersk"); if (pf && !posTid) { pf.textContent = e && e.code === 1 ? "ikke tillatt" : "ingen GPS-signal"; pf.classList.add("gammel"); }
@@ -6306,7 +6336,7 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
       henterPos = true;
       navigator.geolocation.getCurrentPosition(
         p => { henterPos = false; fraPosisjon(p); oppdaterFersk(); startVakt(); },
-        e => { henterPos = false; pf.textContent = e && e.code === 1 ? "ikke tillatt" : "fikk ikke posisjon"; pf.classList.add("gammel"); },
+        e => { henterPos = false; loggPosFeil(e); pf.textContent = e && e.code === 1 ? "ikke tillatt" : "fikk ikke posisjon"; pf.classList.add("gammel"); },
         { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
     };
     ps.addEventListener("click", hent);
@@ -7986,12 +8016,9 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
       let h = "";
       if (statusModus) { const b = document.getElementById("statusKnapp");
         if (b) {
-          const tt = b.getAttribute("title") || "", k = tt.indexOf(":"), u = (k > 0 ? tt.slice(k + 1) : tt).split(" · ")[0].trim();
-          // statusikonet er bare en prikk: grønn når alt virker, rød ved feil
-          h += rad('<span class="mIk"><span style="width:12px;height:12px;border-radius:50%;background:' + (b.classList.contains("feil") ? "#ea4335" : "#34a853") + '"></span></span>', "Status", u.charAt(0).toUpperCase() + u.slice(1), 'data-status="1"', null, null);
           h += statusRader();
         }
-        liste.innerHTML = h; return; }
+        liste.innerHTML = h; { const lb = liste.querySelector(".loggBoks"); if (lb) lb.scrollTop = lb.scrollHeight; } return; }
       h += '<li class="mSek" role="presentation">Faner</li>';
       for (const b of document.querySelectorAll("#faner button[data-fane]")) {
         const f = b.dataset.fane, t = b.querySelector(".tall");
@@ -8006,7 +8033,7 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
         let inni = "";
         if (id === "pekerKnapp") inni = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 3l7 18l-7 -4l-7 4z"/></svg>';
         else if (id === "sprakKnapp") inni = '<b style="font-size:10px">' + esc(b.textContent.trim()) + "</b>";
-        else if (id === "statusKnapp") inni = '<span style="width:9px;height:9px;border-radius:50%;background:' + (b.classList.contains("feil") ? "#ea4335" : "#34a853") + '"></span>';
+        else if (id === "statusKnapp") inni = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 10 L12 22" stroke-width="2"/><circle cx="12" cy="8.5" r="2.3" fill="#fff" stroke="none"/><path d="M8.3 5a5.2 5.2 0 0 0 0 7"/><path d="M15.7 5a5.2 5.2 0 0 1 0 7" opacity=".55"/><path d="M5.3 2.3a9 9 0 0 0 0 12.4" opacity=".55"/><path d="M18.7 2.3a9 9 0 0 1 0 12.4" opacity=".25"/></svg>';
         else {
           const sv = b.querySelector("svg");
           const bg = b.classList.contains("paa") || b.getAttribute("aria-pressed") === "true" ? "#1a73e8" : "#5f6368";
@@ -8027,12 +8054,25 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
     // statusdetaljene som egne rader (samme stil som fanene), i statusfargen; peker og ikon ligger under Verktøy
     const STATUS_F = ["#455a64", "#fff"], FEIL_F = ["#d93025", "#fff"];
     const statusKilde = [];
+    // ---- loggen (som CMD): én linje per hendelse med klokkeslett; feil i rødt. Nye linjer nederst, rullet helt ned.
+    function loggLinjer() { return (window.loggListe ? window.loggListe() : []).map(l => '<span class="lK">' + l.kl + "</span>  " + (l.feil ? '<span class="lF">' + esc(l.tekst) + "</span>" : esc(l.tekst))).join("\n"); }
+    function loggRad() { return '<li role="presentation" class="mLogg"><div class="loggBoks">' + loggLinjer() + "</div></li>"; }
+    // ny linje mens status er åpen: bare loggen tegnes på nytt; står den nederst, følger den med nedover
+    window.loggVis = () => {
+      const b = liste.querySelector(".loggBoks"); if (!b) return;
+      const nederst = b.scrollTop + b.clientHeight >= b.scrollHeight - 4;
+      b.innerHTML = loggLinjer();
+      if (nederst) b.scrollTop = b.scrollHeight;
+    };
     function statusRader() {
       statusKilde.length = 0;
       let h = "";
       if (!fersk) return h;
+      let loggLagt = false;
       for (const c of fersk.children) {
-        if (["pekerKnapp", "kilder", "solInfo"].includes(c.id) || c.hidden || getComputedStyle(c).display === "none") continue;
+        if (["pekerKnapp", "kilder", "solInfo", "feilInfo", "nettVarsel"].includes(c.id) || c.hidden || getComputedStyle(c).display === "none") continue;
+        // loggen står etter dataradene (posisjon, hentet, områder, radius) og før valgene (Flytt meg, Kilder, Språk)
+        if (!loggLagt && c.tagName === "BUTTON") { h += loggRad(); loggLagt = true; }
         const tekst = c.textContent.replace(/\s+/g, " ").trim(); if (!tekst) continue;
         const tt = c.getAttribute("title") || "";
         // statusbrikker (span med tittel): tittelen er navnet, verdien står under. Knapper: teksten er navnet, På/Av under.
@@ -8053,8 +8093,7 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
           for (const a of document.querySelectorAll("#kilder a.kFlis")) h += '<li role="menuitem" class="mUnder mUnder2" data-lenke="' + esc(a.href) + '">' + firkant(STATUS_F[0], "#fff", '<span style="width:5px;height:5px;background:#fff"></span>') + '<span class="fTekst"><span class="fNavn">' + esc((a.querySelector("b") || a).textContent.trim()) + "</span><small>" + esc((a.querySelector("span") || {}).textContent || "") + "</small></span></li>";
         }
       }
-      // andre feil: én rød rad per feil
-      for (const x of (window.appFeilListe ? window.appFeilListe() : [])) { const k = x.indexOf(": "); h += rad(firkant(FEIL_F[0], "#fff", '<b style="font-size:12px">!</b>'), k > 0 ? x.slice(0, k) : "Feil", k > 0 ? x.slice(k + 2) : x, 'class="mUnder"', null, null); }
+      if (!loggLagt) h += loggRad();
       // språk ligger under status
       const sp = document.getElementById("sprakKnapp");
       if (sp) { const i = statusKilde.push(sp) - 1; h += rad(firkant(STATUS_F[0], "#fff", '<b style="font-size:10px">' + esc(sp.textContent.trim()) + "</b>"), "Språk", sp.textContent.trim() === "EN" ? "Norsk" : "English", 'data-statusdel="' + i + '" class="mUnder"', null, null); }
