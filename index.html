@@ -817,6 +817,17 @@
   #terrengRute .trHint { color: #5f6368; margin: 6px 0 2px; }
   #terrengRute .trSvar { margin: 6px 0 0; } #terrengRute .trSvar b { font-size: 16px; } #terrengRute .trSvar span { color: #5f6368; }
   #terrengRute .trFeil { color: #c5221f; margin: 6px 0 2px; }
+  #terrengRute .trTall { display: flex; gap: 12px; margin-top: 8px; font-size: 12px; color: #3c4043; white-space: nowrap; }
+  #terrengRute .trTall span:last-child { margin-left: auto; color: #80868b; }
+  #terrengRute .trProfil { display: block; width: 100%; height: 54px; margin-top: 4px; }
+  #terrengRute .trFlate { fill: var(--faneFarge, #f4511e); fill-opacity: .15; }
+  #terrengRute .trKurve { fill: none; stroke: var(--faneFarge, #f4511e); stroke-width: 2; vector-effect: non-scaling-stroke; }
+  #terrengRute .trBratt { fill: none; stroke: #c5221f; stroke-width: 3; vector-effect: non-scaling-stroke; }
+  #terrengRute .trSol { stroke: #5f6368; stroke-width: 1.5; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
+  #terrengRute .trForkl { font-size: 11px; color: #80868b; margin-top: 2px; }
+  #terrengRute .trBrattMerke { display: inline-block; width: 10px; height: 3px; background: #c5221f; vertical-align: middle; margin-right: 4px; }
+  #terrengRute .trSolMerke { display: inline-block; width: 10px; border-top: 1.5px dashed #5f6368; vertical-align: middle; margin: 0 4px 0 8px; }
+  #terrengRute .trMorkt { margin-top: 8px; padding: 6px 8px; border-radius: 8px; background: #fce8e6; color: #c5221f; font-size: 12px; }
   #terrengRute .trRad { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
   #terrengRute .trT { width: 44px; flex: none; font-size: 12px; font-weight: 600; color: #5f6368; }
   #terrengRute .trSeg { display: inline-flex; border: 1px solid #dadce0; border-radius: 8px; overflow: hidden; }
@@ -1134,7 +1145,8 @@ body:where(.mork).heltKart #kort :is(#menyListe, #forslag) { background: rgba(43
 body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
 :where(body.mork) #skuff2 .skuffIk { background: #182742 !important; }
 :where(body.mork) #terrengRute { background: #202020; color: #c4c5c7; }
-:where(body.mork) #terrengRute :is(.trHint, .trT, .trSvar span) { color: #b0b1b3; }
+:where(body.mork) #terrengRute :is(.trHint, .trT, .trSvar span, .trTall, .trForkl) { color: #b0b1b3; }
+:where(body.mork) #terrengRute .trMorkt { background: #3c1f1e; color: #f28b82; }
 :where(body.mork) #terrengRute .trLukk { background: #2b2f30; color: #c4c5c7; }
 :where(body.mork) #terrengRute :is(.trSeg, .trChip) { border-color: #505257; }
 :where(body.mork) #terrengRute .trChip:not(.paa) { color: #c4c5c7; }
@@ -7572,7 +7584,8 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
   nedFinn(document.body);
 
   // ===== TERRENGRUTE (skuff 2 på kartets høyre kant): beste rute fra din posisjon til punktet du trykker på i kartet, via stier og veier
-  // der de finnes og ellers i terrenget. Kortet ligger øverst i lista til venstre. Rute: raskest (Toblers gangfunksjon) eller slakest
+  // der de finnes og ellers i terrenget. Kortet ligger øverst i lista til venstre og viser lengde, tid og høydeprofil (med det bratteste
+  // stykket), og varsler bare når det blir mørkt underveis. Rute: raskest (Toblers gangfunksjon) eller slakest
   // (bratthet straffes). Unngå: vann, stup og myr. På kartet er ruta heltrukket der den følger sti eller vei, og prikket i terrenget.
   // Høydedata: Terrarium-fliser (AWS, åpne). Vann, myr og stier: OpenFreeMap-flisene (dekodes her). Alt regnes ut i nettleseren (A* på et rutenett). =====
   var ruteVelger = false;
@@ -7597,11 +7610,29 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
     const chip = (gr, v, tekst, paa) => '<button type="button" class="trChip' + (paa ? " paa" : "") + '" data-g="' + gr + '" data-v="' + v + '">' + tekst + '</button>';
     const IKON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20l6 -11l4 6l3 -4l5 9z"/></svg>';
     const km = m => m >= 1000 ? (m / 1000).toFixed(1).replace(".", ",") + " km" : Math.round(m) + " m";
+    const varighet = min => { const m = Math.max(1, Math.round(min)); return m < 60 ? m + " min" : Math.floor(m / 60) + " t" + (m % 60 ? " " + (m % 60) + " min" : ""); };
+    // høydeprofil: stigning/fall (bare når over 0) og høydespenn, kurven med det bratteste stykket i rødt,
+    // og – bare når det blir mørkt underveis – en linje med når du er fremme (stiplet strek i profilen der sola går ned)
+    const profil = r => {
+      const P = r.prof, S = P[P.length - 1].s || 1, hs = P.map(x => x.h).filter(h => h === h);
+      if (!hs.length) return "";
+      const lo = Math.min(...hs), hi = Math.max(...hs), sp = Math.max(10, hi - lo), B = 300, H = 54;
+      const steg = Math.max(1, Math.floor(P.length / 150)), X = s => (s / S * B).toFixed(1), Y = h => (H - 3 - (h - lo) / sp * (H - 8)).toFixed(1);
+      const pkt = P.filter((x, i) => i % steg === 0 || i === P.length - 1);
+      const linje = pkt.map((x, i) => (i ? "L" : "M") + X(x.s) + " " + Y(x.h)).join(" ");
+      const br = r.bratt ? pkt.filter(x => x.s >= r.bratt.fra && x.s <= r.bratt.til) : [];
+      const svg = '<svg class="trProfil" viewBox="0 0 ' + B + " " + H + '" preserveAspectRatio="none" aria-hidden="true"><path class="trFlate" d="' + linje + " L" + B + " " + H + " L0 " + H + 'Z"/><path class="trKurve" d="' + linje + '"/>' +
+        (br.length > 1 ? '<path class="trBratt" d="' + br.map((x, i) => (i ? "L" : "M") + X(x.s) + " " + Y(x.h)).join(" ") + '"/>' : "") +
+        (r.morkt && r.morkt.s != null ? '<line class="trSol" x1="' + X(r.morkt.s) + '" y1="0" x2="' + X(r.morkt.s) + '" y2="' + H + '"/>' : "") + "</svg>";
+      return '<div class="trTall">' + (Math.round(r.opp) ? "<span>Stigning <b>" + Math.round(r.opp) + " m</b></span>" : "") + (Math.round(r.ned) ? "<span>Fall <b>" + Math.round(r.ned) + " m</b></span>" : "") + "<span>" + Math.round(lo) + "–" + Math.round(hi) + " moh.</span></div>" + svg +
+        (br.length > 1 ? '<div class="trForkl"><span class="trBrattMerke"></span>brattest stykke (' + Math.round(r.bratt.st * 100) + " %)" + (r.morkt && r.morkt.s != null ? ' <span class="trSolMerke"></span>sola går ned' : "") + "</div>" : "") +
+        (r.morkt ? '<div class="trMorkt">Fremme ca. ' + klokke(r.fremme) + " · " + r.morkt.tekst + "</div>" : "");
+    };
     const tegnPanel = () => {
       let info;
       if (feil) info = '<div class="trFeil">' + esc(feil) + '</div>';
       else if (regner) info = '<div class="trHint">Regner ut ruta …</div>';
-      else if (resultat) info = '<div class="trSvar"><b>' + km(resultat.m) + '</b> <span>· ca. ' + Math.max(1, Math.round(resultat.min)) + ' min' + (Math.round(resultat.opp) ? ' · stigning ' + Math.round(resultat.opp) + ' m' : "") + '</span></div><div class="trHint">Trykk et annet sted i kartet for ny rute.</div>';
+      else if (resultat) info = '<div class="trSvar"><b>' + km(resultat.m) + '</b> <span>· ca. ' + varighet(resultat.min) + '</span></div>' + profil(resultat) + '<div class="trHint">Trykk et annet sted i kartet for ny rute.</div>';
       else info = '<div class="trHint">Trykk i kartet der du vil gå.</div>';
       panel.innerHTML = '<div class="trHode"><span class="trIk">' + IKON + '</span><b>Terrengrute</b><button type="button" class="trLukk" aria-label="Lukk" title="Lukk">✕</button></div>' + info +
         '<div class="trRad"><span class="trT">Rute</span><span class="trSeg">' + chip("mal", "raskest", "Raskest", valg.mal === "raskest") + chip("mal", "slakest", "Slakest", valg.mal === "slakest") + '</span></div>' +
@@ -7836,15 +7867,37 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
       if (!deler.length) deler.push({ sti: false, linje: [tilLL(0), tilLL(pts.length - 1)] });
       const linje = deler.flatMap(d => d.linje);
       let m = 0; for (let k = 1; k < linje.length; k++) m += Math.hypot((linje[k][0] - linje[k - 1][0]) * 111320 * cos, (linje[k][1] - linje[k - 1][1]) * 111320);
-      // tid (Toblers gangfunksjon, 60 % fart utenfor sti) og samlet stigning langs ruta
-      let sek = 0, opp = 0;
+      // langs ruta: avstand, høyde og tid (Toblers gangfunksjon, 60 % fart utenfor sti) for hver celle; samlet stigning og fall
+      let sek = 0, opp = 0, ned = 0, sAkk = 0, hForrige = hoyde[celler[0]];
+      const prof = [{ s: 0, h: hForrige, t: 0 }];
       for (let k = 1; k < celler.length; k++) {
         const c1 = celler[k - 1], c2 = celler[k], d = (c1 % W !== c2 % W && ((c1 / W) | 0) !== ((c2 / W) | 0) ? Math.SQRT2 : 1) * cellM;
         const h1 = hoyde[c1], h2 = hoyde[c2], dh = (h1 === h1 && h2 === h2) ? h2 - h1 : 0;
-        if (dh > 0) opp += dh;
+        if (dh > 0) opp += dh; else ned -= dh;
         sek += Math.hypot(d, dh) / (6 / 3.6 * Math.exp(-3.5 * Math.abs(dh / d + 0.05)) * ((flagg[c2] & 4) ? 1 : 0.6));
+        sAkk += d; if (h2 === h2) hForrige = h2;
+        prof.push({ s: sAkk, h: hForrige, t: sek });
       }
-      resultat = { deler, m, min: sek / 60, opp }; regner = false; tegnPanel(); tegnKart();
+      // brattest stykke: den bratteste strekningen på minst 10 % av ruta (minst 40 m)
+      let bratt = null;
+      const vindu = Math.max(40, sAkk * 0.1);
+      for (let i = 0, j = 0; i < prof.length; i++) {
+        while (j < prof.length && prof[j].s - prof[i].s < vindu) j++;
+        if (j >= prof.length) break;
+        const st = Math.abs(prof[j].h - prof[i].h) / (prof[j].s - prof[i].s);
+        if (st === st && (!bratt || st > bratt.st)) bratt = { fra: prof[i].s, til: prof[j].s, st };
+      }
+      // mørkt underveis? (solnedgang der du er, i dag)
+      const naa = Date.now(), fremme = naa + sek * 1000, sol = solTid(new Date(), A.lat, A.lon, -0.833);
+      let morkt = null;
+      if (sol.alltid === "under") morkt = { tekst: "mørketid" };
+      else if (!sol.alltid) {
+        const oppT = sol.opp.getTime(), nedT = sol.ned.getTime();
+        if (naa < oppT) morkt = { tekst: "mørkt til " + klokke(oppT) };
+        else if (naa >= nedT) morkt = { tekst: "mørkt nå" };
+        else if (fremme > nedT) { const tNed = (nedT - naa) / 1000, p = prof.find(x => x.t >= tNed); morkt = { tekst: "mørkt fra " + klokke(nedT), s: p ? p.s : null }; }
+      }
+      resultat = { deler, m, min: sek / 60, opp, ned, prof, bratt, morkt, fremme }; regner = false; tegnPanel(); tegnKart();
       // ruta vises i sin helhet hvis den går utenfor kartet
       const bb = kart.getBounds(); if (!linje.every(([lo, la]) => bb.contains([lo, la]))) { const xs = linje.map(p => p[0]), ys = linje.map(p => p[1]); kart.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: 60, duration: 0 }); }
     }
