@@ -940,11 +940,14 @@
   .wsTekst { display: flex; flex-direction: column; min-width: 0; }
   .wsTekst small { color: #5f6368; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* ===== avrundet design: store flater 12px, knapper, felt og fliser 8px, små ikoner 5px ===== */
-  #liste .inne, #sokFlate .inne, #kort > #status, .infoBoks, .avgangBoks, .ruteBoks, #guide, .gvKort, .skuff, #terrengRute, #menyListe, #forslag, .wsBoks, #wikiSok > div, #guideLenke > div, #guideValg > div { border-radius: 12px !important; }
+  #liste .inne, #sokFlate .inne, #kort > #status, .infoBoks, .avgangBoks, .ruteBoks, #guide, .gvKort, #terrengRute, #menyListe, #forslag, .wsBoks, #wikiSok > div, #guideLenke > div, #guideValg > div { border-radius: 12px !important; }
   #topp button, #kort h2 > button, #kort button.iKort, #sokBar, #sok, #sokBtn, #sokLukk, .pilKnapp, #liste [data-id] > button, #sokFlate [data-id] > button, .samlere > button, .sortKnapp, .trChip, .trLukk, .gFull, .skuffIk, #ferskRad .sChip, .bildeMosaikk button, .kFlis, #faner button { border-radius: 8px !important; }
   /* knappene i menylinjen er fargede SVG-firkanter: de klippes med runde hjørner */
   #kort h2 > button > svg, #topp > button > svg, .pilKnapp > svg, #menyKnapp > svg { clip-path: inset(0 round 7px); }
-  .mIk, img.kurv, #liste .merke img, .skuffHand { border-radius: 5px !important; }
+  .mIk, img.kurv, #liste .merke img { border-radius: 5px !important; }
+  /* skuffene er festet til kanten: rette hjørner mot kanten, runde hjørner ut mot flaten */
+  .skuff { border-radius: 0 12px 12px 0 !important; border-left: 0 !important; }
+  .skuffHand::before { border-radius: 0 4px 4px 0; }
   #liste > section, #sokFlate > section, .samlere > .under, input[type="search"], input[type="text"], .wsFelt, textarea, select { border-radius: 12px !important; }
   input[type="search"], input[type="text"], .wsFelt, select { border-radius: 8px !important; }
   .ruteKnapp, .wikiKnapp, .lhwLenke, .ruteBoks .miniKnapper button, #finnMeg, #kartKnapp, #fotsporKnapp, #linjalKnapp, #morkKnapp, #sprakKnapp, #huskKnapp, #heltKartKnapp, .under > [data-id] > button, .bildeKol figure, .bildeKol img, .gvKort button { border-radius: 8px !important; }
