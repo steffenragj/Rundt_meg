@@ -860,7 +860,7 @@
   body.mork #terrengRute .trTegn:not(.paa) { background: transparent; color: #ce93d8; border-color: #ce93d8; } body.mork #terrengRute .trSml th.din { color: #ce93d8; } body.mork #terrengRute .trSml th.app { color: #b0bec5; }
   #terrengRute .trRad { display: flex; align-items: flex-start; gap: 8px; margin-top: 8px; }
   #terrengRute .trRad > .trT { padding-top: 5px; }
-  #terrengRute .trT { width: 44px; flex: none; font-size: 12px; font-weight: 600; color: #5f6368; }
+  #terrengRute .trT { min-width: 44px; flex: none; font-size: 12px; font-weight: 600; color: #5f6368; }
   /* samlet rad (ett valg): brytes aldri; egne knapper (flere valg): luft mellom, en hel knapp faller ned når det er for smalt */
   #terrengRute .trSeg { display: inline-flex; flex: 0 1 auto; min-width: 0; border: 1px solid #dadce0; border-radius: 8px; overflow: hidden; }
   /* blir det svært smalt, brytes teksten inne i knappen i stedet for at knappen havner utenfor kortet */
@@ -8208,7 +8208,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       const kost = (a, b, dist) => { if (sperr[b]) return Infinity; const ha = h[a], hb = h[b]; const dh = ha === ha && hb === hb ? hb - ha : 0, sl = dh / dist; const over = Math.abs(sl) > BRATT_MAKS ? 25 : 1; return over * Math.hypot(dist, dh) / (6 / 3.6 * Math.exp(-3.5 * Math.abs(sl + 0.05))); };
       const cx = p => Math.max(0, Math.min(W - 1, Math.floor(lon2x(p.lon, z) - x0))), cy = p => Math.max(0, Math.min(H - 1, Math.floor(lat2y(p.lat, z) - y0)));
       const s0 = cy(A) * W + cx(A), m0 = cy(B) * W + cx(B), mx = m0 % W, my = (m0 / W) | 0;
-      sperr[s0] = 0; sperr[m0] = 0;
+      // start og mål kan ligge i noe som skal unngås (du står i et bygg, målet er en holme): innenfor 30 m fra dem gjelder ikke Unngå
+      { const r = Math.ceil(30 / cm); for (const c of [s0, m0]) { const cx0 = c % W, cy0 = (c / W) | 0; for (let y = Math.max(0, cy0 - r); y <= Math.min(H - 1, cy0 + r); y++) for (let x = Math.max(0, cx0 - r); x <= Math.min(W - 1, cx0 + r); x++) if ((x - cx0) ** 2 + (y - cy0) ** 2 <= r * r) sperr[y * W + x] = 0; } }
       const gk = new Float64Array(N).fill(Infinity), fra = new Int32Array(N).fill(-1), lukket = new Uint8Array(N), hp = [], hk = [];
       const push = (i, k) => { let n = hp.length; hp.push(i); hk.push(k); while (n) { const q = (n - 1) >> 1; if (hk[q] <= k) break; hp[n] = hp[q]; hk[n] = hk[q]; n = q; } hp[n] = i; hk[n] = k; };
       const pop = () => { const top = hp[0], li = hp.pop(), lk = hk.pop(); if (hp.length) { let n = 0; const L = hp.length; for (;;) { let c2 = 2 * n + 1; if (c2 >= L) break; if (c2 + 1 < L && hk[c2 + 1] < hk[c2]) c2++; if (hk[c2] >= lk) break; hp[n] = hp[c2]; hk[n] = hk[c2]; n = c2; } hp[n] = li; hk[n] = lk; } return top; };
