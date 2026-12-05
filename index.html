@@ -8023,30 +8023,41 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
       } else ok = await terrengBit(A, B);
       if (nr !== jobb || ok === false) return;
       if (!ok) { feil = "Fant ingen rute med disse valgene."; regner = false; tegnPanel(); tegnKart(); return; }
-      // hele ruta som tette punkter (ca. én celle mellom), hvert med sti/terreng; høyden hentes fra høydedataene i hvert punkt
+      // ruta som én linje: bitene etter hverandre, sti/vei-punktene uendret. vAkk = avstand fram til hvert punkt, vSti = om stykket inn til punktet er sti/vei
       const lm = ([a1, b1], [a2, b2]) => Math.hypot((a2 - a1) * 111320 * cos, (b2 - b1) * 111320);
-      const linje = [], paSti = [];
+      const linje = [], vAkk = [0], vSti = [false];
       for (const b of biter) for (const q of b.linje) {
-        if (!linje.length) { linje.push(q); paSti.push(b.sti); continue; }
-        const p = linje[linje.length - 1], d = lm(p, q); if (d < 0.01) continue;
-        const ant = Math.max(1, Math.ceil(d / cellM));
-        for (let t = 1; t <= ant; t++) { linje.push([p[0] + (q[0] - p[0]) * t / ant, p[1] + (q[1] - p[1]) * t / ant]); paSti.push(b.sti); }
+        if (!linje.length) { linje.push(q); continue; }
+        const d = lm(linje[linje.length - 1], q); if (d < 0.01) continue;
+        linje.push(q); vAkk.push(vAkk[vAkk.length - 1] + d); vSti.push(b.sti);
       }
-      const hoydeVed = ([lo, la]) => hoyde[cy({ lon: lo, lat: la }) * W + cx({ lon: lo, lat: la })];
-      // langs ruta: avstand, høyde og tid (Toblers gangfunksjon, 60 % fart utenfor sti) for hvert punkt; samlet stigning og fall
+      const Ltot = vAkk[vAkk.length - 1];
+      // punkt på linja ved avstand d (og hvilket stykke det ligger på)
+      const punktVed = d => { let k = 1; while (k < vAkk.length - 1 && vAkk[k] < d) k++; const f = vAkk[k] > vAkk[k - 1] ? Math.max(0, Math.min(1, (d - vAkk[k - 1]) / (vAkk[k] - vAkk[k - 1]))) : 0, a = linje[k - 1], b = linje[k] || a; return { p: [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f], k }; };
+      // høyde mellom cellene (bilineær), så høyden ikke hopper når linja går fra én celle til neste
+      const hoydeVed = ([lo, la]) => {
+        const fx = Math.max(0, Math.min(W - 1.001, lon2x(lo, z) - x0 - 0.5)), fy = Math.max(0, Math.min(H - 1.001, lat2y(la, z) - y0 - 0.5));
+        const x = Math.floor(fx), y = Math.floor(fy), tx = fx - x, ty = fy - y, i = y * W + x;
+        const h00 = hoyde[i], h10 = hoyde[i + 1], h01 = hoyde[i + W], h11 = hoyde[i + W + 1];
+        if (!(h00 === h00 && h10 === h10 && h01 === h01 && h11 === h11)) return hoyde[Math.round(fy) * W + Math.round(fx)];
+        return (h00 * (1 - tx) + h10 * tx) * (1 - ty) + (h01 * (1 - tx) + h11 * tx) * ty;
+      };
+      // høydeprofil med jevne steg (minst 5 m): avstand, høyde og tid (Toblers gangfunksjon, 60 % fart utenfor sti); samlet stigning og fall
+      const steg = Math.max(5, cellM), antSteg = Math.max(1, Math.ceil(Ltot / steg));
       let sek = 0, opp = 0, ned = 0, sAkk = 0, hForrige = hoydeVed(linje[0]);
-      const prof = [{ s: 0, h: hForrige, t: 0 }];
-      for (let k = 1; k < linje.length; k++) {
-        const d = lm(linje[k - 1], linje[k]), h1 = hoydeVed(linje[k - 1]), h2 = hoydeVed(linje[k]), dh = (h1 === h1 && h2 === h2) ? h2 - h1 : 0;
+      const prof = [{ s: 0, h: hForrige, t: 0 }], paSti = [!!vSti[1]];
+      for (let k = 1; k <= antSteg; k++) {
+        const s1 = Ltot * k / antSteg, d = s1 - sAkk, h2 = hoydeVed(punktVed(s1).p), dh = (h2 === h2 && hForrige === hForrige) ? h2 - hForrige : 0;
+        const sti = !!vSti[punktVed(s1 - d / 2).k];
         if (dh > 0) opp += dh; else ned -= dh;
-        sek += Math.hypot(d, dh) / (6 / 3.6 * Math.exp(-3.5 * Math.abs(dh / (d || 1) + 0.05)) * (paSti[k] ? 1 : 0.6));
-        sAkk += d; if (h2 === h2) hForrige = h2;
-        prof.push({ s: sAkk, h: hForrige, t: sek });
+        sek += Math.hypot(d, dh) / (6 / 3.6 * Math.exp(-3.5 * Math.abs(dh / (d || 1) + 0.05)) * (sti ? 1 : 0.6));
+        sAkk = s1; if (h2 === h2) hForrige = h2;
+        prof.push({ s: sAkk, h: hForrige, t: sek }); paSti.push(sti);
       }
       if (prof[0].h !== prof[0].h) prof[0].h = prof.find(x => x.h === x.h)?.h ?? 0;
       // retning (opp/ned) for hvert steg ut fra glattet høyde (ca. 30 m), så små humper ikke gir flimrende farger;
       // korte biter (under 1,5 % av ruta, minst 20 m) slås sammen med biten før. Samme retning brukes i profilen og på kartet.
-      const n = prof.length, r0 = Math.max(1, Math.round(15 / cellM)), glatt = prof.map((x, i) => { let sum = 0, ant = 0; for (let k = Math.max(0, i - r0); k <= Math.min(n - 1, i + r0); k++) { sum += prof[k].h; ant++; } return sum / ant; });
+      const n = prof.length, r0 = Math.max(1, Math.round(15 / steg)), glatt = prof.map((x, i) => { let sum = 0, ant = 0; for (let k = Math.max(0, i - r0); k <= Math.min(n - 1, i + r0); k++) { sum += prof[k].h; ant++; } return sum / ant; });
       // retningen skifter først når bakken har gått minst 2 m motsatt vei fra toppen/bunnen (flate partier beholder retningen før)
       const retning = new Array(n).fill("opp");
       let ret = null, ext = 0;
@@ -8074,8 +8085,8 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
       }
       if (brattOpp && brattOpp.st < 0.03) brattOpp = null;
       if (brattNed && brattNed.st < 0.03) brattNed = null;
-      // bitene på kartet (sti/terreng, opp/ned, bratteste stykker og gule partier) er utsnitt av den samme punktrekken, så de ligger nøyaktig oppå hverandre
-      const bit = (a, b) => linje.slice(a, b + 1);
+      // bitene på kartet (sti/terreng, opp/ned, bratteste stykker og gule partier) klippes ut av den samme linja etter avstand, så de ligger nøyaktig oppå hverandre
+      const bit = (a, b) => { const d1 = prof[a].s, d2 = prof[b].s, ut = [punktVed(d1).p]; for (let k = 0; k < linje.length; k++) if (vAkk[k] > d1 && vAkk[k] < d2) ut.push(linje[k]); ut.push(punktVed(d2).p); return ut; };
       const deler = [];
       for (let a = 0; a < n - 1;) {
         const sti = paSti[a + 1], ret = retning[a + 1]; let b = a + 1;
