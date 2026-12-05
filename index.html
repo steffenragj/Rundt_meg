@@ -649,6 +649,8 @@
   #menyListe .mIk { width: 20px; height: 20px; flex: none; display: grid; place-items: center; }
   #menyListe .mIk svg { width: 14px; height: 14px; }
   #menyListe .mTall { flex: none; font-size: 11px; font-weight: 800; padding: 0 5px; line-height: 16px; }
+  #menyListe .mHjul { flex: none; width: 12px; height: 12px; border: 2px solid var(--hf); border-top-color: transparent; border-radius: 50%; animation: mSnurr .8s linear infinite; }
+  @keyframes mSnurr { to { transform: rotate(360deg); } }
   /* menyen erstatter trinnene: fanene og verktøyene vises ikke lenger i menylinjen */
   #topp#topp #faner, #topp#topp > [data-gruppe] { display: none !important; }
   #menyKnapp.iKort { position: relative; }
@@ -5223,22 +5225,27 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
     Promise.race([Promise.all([oppstartBerik || null, kartFerdig]), new Promise(ok => setTimeout(ok, 4000))])
       .then(() => document.body.classList.add("klar"));
   }
-  // bytt fane-knappen er tonet ut til alle fanene har fått innhold første gang (Wikipedia, kulturminner, Lokalhistoriewiki og bilder);
-  // som sikring blir den aktiv uansett etter 45 s, i tilfelle en kilde henger
-  const fanerFerdig = { berik: false, bilder: false };
-  function fanerSjekk() { if (fanerFerdig.berik && fanerFerdig.bilder) document.body.classList.add("fanerKlar"); }
+  // fanene som fortsatt hentes: menyen viser et snurrende hjul i stedet for tallet. Bytt fane-knappen er tonet ut til alle
+  // fanene har fått innhold første gang; som sikring blir den aktiv uansett etter 45 s, i tilfelle en kilde henger.
+  const fanerLaster = new Set(["steder", "adresser", "stier", "transport", "lokalhistorie", "historie", "bilder"]);
+  function laster(f, paa) {
+    if (paa) fanerLaster.add(f); else fanerLaster.delete(f);
+    if (!fanerLaster.size) document.body.classList.add("fanerKlar");
+    if (window.tegnMenyNy) window.tegnMenyNy();
+  }
+  window.fanerLaster = fanerLaster;
   setTimeout(() => document.body.classList.add("fanerKlar"), 45000);
   async function berik(h) {
     wikiStat = null; kmStat = null;
     const { lat, lon } = h.pos, r = 500 * (h.fullSkala || h.skala);
-    // én om gangen, viktigst først: Wikipedia (med Wikidata), Kulturminner, Lokalhistoriewiki. Ny posisjon underveis: resten droppes.
-    for (const steg of [() => hentWiki(lat, lon, r, h.steder), () => hentKulturminner(lat, lon, r, h.steder), () => hentLokalhistorie(lat, lon, r, h.steder)]) {
+    laster("lokalhistorie", true); laster("historie", true);
+    // én om gangen, viktigst først: Wikipedia (med Wikidata), Kulturminner (Kultur er da ferdig), Lokalhistoriewiki (Historie). Ny posisjon underveis: resten droppes.
+    for (const [steg, ferdig] of [[() => hentWiki(lat, lon, r, h.steder), null], [() => hentKulturminner(lat, lon, r, h.steder), "lokalhistorie"], [() => hentLokalhistorie(lat, lon, r, h.steder), "historie"]]) {
       if (hurtig !== h) break;
       try { await steg(); } catch (e) {}
-      if (hurtig === h) etterBerik();
+      if (hurtig === h) { etterBerik(); if (ferdig) laster(ferdig, false); }
     }
     h.beriket = true;
-    if (hurtig === h) { fanerFerdig.berik = true; fanerSjekk(); }
   }
   function etterBerik() {
     if (!hurtig || !senter || sokAktiv || avstand(hurtig.pos, senter) > 30 || !status.dataset.klar) { plasserInfo(); return; }
@@ -5390,11 +5397,14 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
       visListe(steder);
       wikiDekning(steder);
       kmDekning(steder);
-      const bt = bilderTur + 1; hentBilder(lat, lon).finally(() => { if (bilderTur === bt) { fanerFerdig.bilder = true; fanerSjekk(); } });
+      const bt = bilderTur + 1; laster("bilder", true); hentBilder(lat, lon).finally(() => { if (bilderTur === bt) laster("bilder", false); });
       status.textContent = "";
       status.dataset.klar = "1";
+      for (const f of ["steder", "adresser", "stier", "transport"]) laster(f, false);
       appKlar();
     } catch (err) {
+      // ingen nett: ingenting hentes lenger, så ingen fane skal vise hjul
+      for (const f of [...fanerLaster]) laster(f, false);
       appKlar();
       // ingen nett: husket område fra nettleseren brukes i stedet, hvis det finnes
       const r = await ruteLes(lat, lon, SOK_RADIUS).catch(() => null);
@@ -7908,6 +7918,8 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
     const ferskHjem = () => {};
     // to atskilte menyer: status-pæren åpner bare status, søkefeltet åpner faner og verktøy
     let statusModus = false;
+    // menyen tegnes på nytt når en fane er ferdig hentet (bare mens fanelista vises)
+    window.tegnMenyNy = () => { if (document.body.classList.contains("menyApen") && !statusModus && liste.querySelector("[data-fane]")) tegnMeny(); };
     function tegnMeny() {
       ferskHjem();
       let h = "";
@@ -7922,9 +7934,10 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
       h += '<li class="mSek" role="presentation">Faner</li>';
       for (const b of document.querySelectorAll("#faner button[data-fane]")) {
         const f = b.dataset.fane, t = b.querySelector(".tall");
-        // tomme faner vises ikke
-        if (t && t.textContent.trim() === "0" && !b.classList.contains("paa")) continue;
-        h += rad(firkant(FF[f][0], FF[f][1], svgIk(FANE_IK[f])), (FN[f] || f), b.classList.contains("paa") ? "Valgt" : "", 'data-fane="' + f + '"', t ? t.textContent : null, FF[f]);
+        // alle faner vises, også de med 0; fanen som fortsatt hentes, får et snurrende hjul i fanens farge i stedet for tallet
+        const hentes = window.fanerLaster && window.fanerLaster.has(f);
+        const r = rad(firkant(FF[f][0], FF[f][1], svgIk(FANE_IK[f])), (FN[f] || f), b.classList.contains("paa") ? "Valgt" : "", 'data-fane="' + f + '"', hentes ? null : (t ? t.textContent : null), FF[f]);
+        h += hentes ? r.replace(/<\/li>$/, '<span class="mHjul" style="--hf:' + FF[f][0] + '" aria-label="Hentes"></span></li>') : r;
       }
       h += '<li class="mSek" role="presentation">Verktøy</li>'; // Lagret først, så dobbeltradene
       for (const [id, navn] of VERKTOY_MENY) {
