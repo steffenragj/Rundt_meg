@@ -847,6 +847,8 @@
   body.mork #terrengRute .trU:not(.paa) { background: transparent; color: #c4c5c7; border-color: #505257; } body.mork #terrengRute .trU.paa { background: #78909c; border-color: #78909c; color: #202124; }
   /* sidehelling: oransje (stripe i profilen, bred bakgrunnsstrek på kartet) */
   #terrengRute .trSideK { fill: none; stroke: #fb8c00; stroke-width: 1.6; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+  #terrengRute .trHellK { fill: none; stroke: #6d4c41; stroke-width: 1.8; stroke-linejoin: round; vector-effect: non-scaling-stroke; } #terrengRute .trM.hell { height: 2px; background: #6d4c41; }
+  body.mork #terrengRute .trHellK { stroke: #bcaaa4; } body.mork #terrengRute .trM.hell { background: #bcaaa4; }
   #terrengRute .trRef { fill: none; stroke: #9aa0a6; stroke-width: 1; stroke-dasharray: 2 3; opacity: .6; vector-effect: non-scaling-stroke; }
   #terrengRute .trProfValg { margin-top: 6px; } #terrengRute .trProfValg .trChip { font-size: 12px; padding: 2px 9px; }
   #terrengRute .trSideRef { fill: none; stroke: #fb8c00; stroke-width: 1; stroke-dasharray: 2 3; opacity: .5; vector-effect: non-scaling-stroke; }
@@ -1245,6 +1247,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
 :where(body.mork) #terrengRute .trTall .trMoh { color: #9c9fa1; }
 :where(body.mork) #terrengRute .trForkl { color: #9c9fa1; }
 :where(body.mork) #terrengRute .trU { border: 1px solid #525c60; background: #202020; color: #abbcc5; }
+:where(body.mork) #terrengRute .trHellK { stroke: #caafa6; }
 :where(body.mork) #terrengRute .trTegn { background: #202020; color: #cb87e8; }
 :where(body.mork) #terrengRute .trDin { stroke: #cb87e8; }
 :where(body.mork) #terrengRute .trSml th.app { color: #abbcc5; }
@@ -7931,13 +7934,13 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     // profilen viser én kurve om gangen: høyde, bratthet eller sidehelling (byttes med knappene over)
     let profVis = "hoyde";
     const profil = (r, m) => {
-      const knapper = '<div class="trProfValg"><span class="trSeg">' + [["hoyde", "Høyde"], ["bratt", "Bratthet"], ["side", "Sidehelling"]].map(([k, t]) => '<button type="button" class="trChip' + (profVis === k ? " paa" : "") + '" data-prof="' + k + '">' + t + "</button>").join("") + "</span></div>";
+      const knapper = '<div class="trProfValg"><span class="trSeg">' + [["hoyde", "Høyde"], ["bratt", "Bratthet"], ["side", "Sidehelling"], ["helling", "Helling"]].map(([k, t]) => '<button type="button" class="trChip' + (profVis === k ? " paa" : "") + '" data-prof="' + k + '">' + t + "</button>").join("") + "</span></div>";
       if (profVis !== "hoyde") return knapper + gradProfil(r, m, profVis);
       return knapper + hoydeProfil(r, m);
     };
     // bratthet eller sidehelling i grader langs ruta: 0° nederst; stiplede hjelpelinjer for hver 10°; din tegnede rute stiplet lilla
     const gradProfil = (r, m, k) => {
-      const P = r.prof, verdi = x => k === "bratt" ? (x.bratt || []) : (x.side || []);
+      const P = r.prof, verdi = x => (k === "bratt" ? x.bratt : k === "helling" ? x.helling : x.side) || [];
       const v = verdi(r), vm = m ? verdi(m) : [];
       if (!v.length) return "";
       const S = Math.max(P[P.length - 1].s, m ? m.prof[m.prof.length - 1].s : 0) || 1, B = 300, H = 54;
@@ -7949,13 +7952,13 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         // rød når det går opp, blå når det går ned
         for (let a = 0; a < P.length - 1;) { const opp = v[a + 1] >= 0; let b = a + 1; while (b < P.length - 1 && (v[b + 1] >= 0) === opp) b++;
           let d = ""; for (let q = a; q <= b; q++) d += (d ? "L" : "M") + X(P[q].s) + " " + Y(v[q]) + " "; linjer += '<path class="trK ' + (opp ? "opp" : "ned") + '" d="' + d + '"/>'; a = b; }
-      } else { let d = ""; for (let q = 0; q < P.length; q++) d += (d ? "L" : "M") + X(P[q].s) + " " + Y(v[q]) + " "; linjer = '<path class="trSideK" d="' + d + '"/>'; }
+      } else { let d = ""; for (let q = 0; q < P.length; q++) d += (d ? "L" : "M") + X(P[q].s) + " " + Y(v[q]) + " "; linjer = '<path class="' + (k === "helling" ? "trHellK" : "trSideK") + '" d="' + d + '"/>'; }
       let din = "";
       if (m && vm.length) { let d = ""; m.prof.forEach((x, q) => { d += (d ? "L" : "M") + X(x.s) + " " + Y(vm[q]) + " "; }); din = '<path class="trDin" d="' + d + '"/>'; }
       const toppV = Math.round(Math.max(...v.map(Math.abs)));
       const merke = (kl, tekst) => '<span><i class="trM ' + kl + '"></i>' + tekst + "</span>";
       return '<svg class="trProfil" viewBox="0 0 ' + B + " " + H + '" preserveAspectRatio="none" aria-hidden="true">' + hjelp + linjer + din + "</svg>" +
-        '<div class="trForkl">' + (m ? merke("din", "din rute") : "") + (k === "bratt" ? merke("opp", "opp") + merke("ned", "ned") : merke("side", "sidehelling")) +
+        '<div class="trForkl">' + (m ? merke("din", "din rute") : "") + (k === "bratt" ? merke("opp", "opp") + merke("ned", "ned") : k === "helling" ? merke("hell", "helling (bratthet og sidehelling sammen)") : merke("side", "sidehelling")) +
         "<span>0–" + maks + "°, stiplet hver 10° · maks " + toppV + "°</span></div>";
     };
     const hoydeProfil = (r, m) => {
@@ -8374,7 +8377,9 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       // strekninger med sidehelling over 10° (vises på kartet og i profilen)
       const sideDeler = [];
       for (let a = 0; a < n; a++) { if (side[a] <= 10) continue; let b = a; while (b + 1 < n && side[b + 1] > 10) b++; if (b > a) sideDeler.push({ i: a, j: b, maks: Math.max(...side.slice(a, b + 1)), linje: bit(a, b) }); a = b; }
-      return { deler, m: L, min: sek / 60, opp, ned, prof, retning, paSti, brattOpp, brattNed, linje, side, sideMaks, sideDeler, bratt };
+      return { deler, m: L, min: sek / 60, opp, ned, prof, retning, paSti, brattOpp, brattNed, linje, side, sideMaks, sideDeler, bratt,
+        // helling: bratthet og sidehelling slått sammen (den samme lia målt i to retninger på tvers av hverandre)
+        helling: bratt.map((b, i) => Math.atan(Math.hypot(Math.tan(b * Math.PI / 180), Math.tan((side[i] || 0) * Math.PI / 180))) * 180 / Math.PI) };
     }
     // ---- utregningen
     async function beregn() {
