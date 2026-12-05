@@ -1167,19 +1167,20 @@ body.mork #hoyreMeny { background: #202020; }
 body.mork #hoyreMeny .hmLaster { color: #9aa0a6; }
 body.hoyreApen :is(#skuff2, #skuffHand2, #zoomPanel) { display: none !important; }
 /* samme fane på begge sider («dobbel»): venstre viser «På kartet», høyre viser «Utenfor kartet» (ikke mens et søk vises) */
-body.dobbel:not(.panel) #sokFlate.skjult ~ #liste > section.ute { display: none !important; }
+@media (orientation: landscape) { body.dobbel:not(.panel) #sokFlate.skjult ~ #liste > section.ute { display: none !important; } }
 body.dobbel.panel #sokFlate.skjult ~ #liste > section.inne { display: none !important; }
 /* panel-modus (kopien inne i høyre meny): bare lista, over hele bredden; kartet finnes, men vises ikke */
 body.panel #kort { width: 100% !important; }
 body.panel #hoyre { visibility: hidden !important; pointer-events: none !important; }
 body.panel :is(#snu, .skuff, .skuffHand, .skuffSlor, #skuffKnapp, #hoyreHand, #hoyreMeny) { display: none !important; }
 body.panel #sokBar > #sokLukk { display: grid !important; }
-/* stående telefon: med høyre meny nede ligger venstre meny øverst og høyre meny under; «Helt kart» fyller skjermen */
+/* stående telefon: med høyre meny nede blir det én liste over hele skjermen (samme fane, «På kartet» og «Utenfor kartet» under hverandre),
+   med ett kryss som alltid står og lukker ekstramenyen; «Helt kart» fyller skjermen */
 @media (orientation: portrait) {
-  body.hoyreApen:not(.panel) #kort { width: 100% !important; height: 50vh; height: 50dvh; min-height: 0 !important; overflow-y: auto; }
-  body.hoyreApen:not(.panel) #hoyre { visibility: hidden; }
   body.heltKart:not(.panel) #kort { width: 100% !important; }
-  body.hoyreApen:not(.panel) #hoyreMeny { top: 50vh; top: 50dvh; left: 0; width: 100%; height: 50vh; height: 50dvh; border-radius: 12px 12px 0 0; }
+  body.hoyreApen:not(.panel) #kort { width: 100% !important; }
+  body.hoyreApen:not(.panel) :is(#hoyre, #hoyreMeny) { display: none !important; }
+  body.hoyreApen:not(.panel) #sokBar > #sokLukk { display: grid !important; }
 }
 @media (orientation: portrait) and (pointer: coarse) {
   body.hoyreApen #snu, body.heltKart #snu { display: none !important; }
@@ -8226,10 +8227,19 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
       sett(0, true); setTimeout(() => { if (!apen && !dra) { meny.hidden = true; tegn(); } }, 240); retning();
     }
     window.lukkHoyreMeny = lukk;
+    const staende = () => matchMedia("(orientation: portrait)").matches;
+    // stående: krysset i menylinjen står alltid; er det ingenting å tømme eller lukke, lukkes ekstramenyen
+    document.addEventListener("click", e => {
+      if (!apen || !staende()) return;
+      const x = e.target.closest && e.target.closest("#sokLukk"); if (!x) return;
+      const inp = document.getElementById("sok");
+      if ((!inp || !inp.value) && !document.body.classList.contains("menyApen") && !document.body.classList.contains("guideModus")) { e.preventDefault(); e.stopImmediatePropagation(); lukk(); }
+    }, true);
     // samme fane på begge sider = «dobbel»; når menyen åpnes, får høyre side samme fane som venstre
     function synk(apning) {
       const d = barnDok(); if (!d) return;
-      if (apning && apen) { const f = faneI(document); if (faneI(d) !== f) { const b = d.querySelector('#faner button[data-fane="' + f + '"]'); if (b) b.click(); } }
+      // stående er det én liste: høyre side følger fanen på venstre side
+      if (apen && (apning || matchMedia("(orientation: portrait)").matches)) { const f = faneI(document); if (faneI(d) !== f) { const b = d.querySelector('#faner button[data-fane="' + f + '"]'); if (b) b.click(); } }
       const mork = document.body.classList.contains("mork");
       if (d.body.classList.contains("mork") !== mork) { const m = d.getElementById("morkKnapp"); if (m) m.click(); }
       const dob = apen && faneI(document) === faneI(d) && !document.body.classList.contains("huskPaa") && !d.body.classList.contains("huskPaa");
@@ -8272,7 +8282,7 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
     document.addEventListener("click", () => setTimeout(tegn, 0), true);
     // «Helt kart» slått på mens menyen er nede: menyen lukkes
     new MutationObserver(() => { if (apen && document.body.classList.contains("heltKart")) lukk(); retning(); }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
-    window.addEventListener("resize", () => { if (apen) sett(hoyde(), false); });
+    window.addEventListener("resize", () => { if (apen) { sett(hoyde(), false); synk(false); } });
     tegn();
   })();
   // ===== MOBIL: åpner du en kategori eller gate, lukkes de andre (bare én åpen om gangen) =====
