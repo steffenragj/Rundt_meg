@@ -5419,18 +5419,29 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
   async function hentBilder(lat, lon) {
     const tur = ++bilderTur, fra = { lat, lon }, r = Math.max(10, Math.min(10000, Math.round(SOK_RADIUS)));
     const sider = new Map(); let fort = null;
+    // hver forespørsel prøves opptil tre ganger (Commons svarer av og til tregt, med feil eller «for travel»)
+    const hentJson = async u => {
+      for (let f = 0; ; f++) {
+        try { const d = await (await hentMedTid(u, {}, 20000)).json(); if (d.error) throw new Error(d.error.code || "feil"); return d; }
+        catch (e) { if (f >= 2 || tur !== bilderTur) throw e; await new Promise(ok => setTimeout(ok, f ? 4000 : 1500)); }
+      }
+    };
     try {
-      for (let n = 0; n < 30; n++) {
-        const u = "https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&generator=geosearch&ggsnamespace=6&ggslimit=500&ggscoord=" + lat.toFixed(6) + "%7C" + lon.toFixed(6) + "&ggsradius=" + r +
+      for (let n = 0; n < 60; n++) {
+        const u = "https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&generator=geosearch&ggsnamespace=6&ggslimit=100&ggscoord=" + lat.toFixed(6) + "%7C" + lon.toFixed(6) + "&ggsradius=" + r +
           "&prop=imageinfo%7Ccoordinates&iiprop=url%7Cmime%7Csize%7Cextmetadata&iiurlwidth=640&iiextmetadatafilter=Artist%7CLicenseShortName%7CObjectName%7CCategories%7CDateTimeOriginal" + (fort ? Object.entries(fort).map(([k, v]) => "&" + k + "=" + encodeURIComponent(v)).join("") : "");
-        const d = await (await hentMedTid(u, {}, 15000)).json();
+        const d = await hentJson(u);
         if (tur !== bilderTur) return;
         for (const p of (d.query && d.query.pages) || []) { const x = sider.get(p.pageid) || {}; sider.set(p.pageid, Object.assign(x, p, { imageinfo: p.imageinfo || x.imageinfo, coordinates: p.coordinates || x.coordinates })); }
         if (!d.continue) break;
         fort = d.continue;
       }
       bilderFeil = false;
-    } catch (e) { if (tur !== bilderTur) return; bilderFeil = true; }
+    } catch (e) {
+      if (tur !== bilderTur) return; bilderFeil = true;
+      // fikk ingen bilder i det hele tatt: ett nytt forsøk om 30 s, hvis du fortsatt er på samme sted
+      if (!sider.size) setTimeout(() => { if (tur === bilderTur) hentBilder(lat, lon); }, 30000);
+    }
     const ut = [];
     for (const p of sider.values()) {
       const ii = p.imageinfo && p.imageinfo[0], k = p.coordinates && p.coordinates[0];
