@@ -6794,7 +6794,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       kand.sort((a, b) => a.m - b.m);
       const plassert = []; let html = "";
       for (const k of kand) {
-        if (plassert.length >= 12) break;
+        if (plassert.length >= 8) break;
         const t = Math.max(0, Math.min(1, Math.log(k.m / 30) / Math.log(100))), sk = 1 - 0.35 * t;
         const x = W / 2 + k.rel / (HF / 2) * W / 2, bw = 130 * sk, bh = 34 * sk;
         let y = yH - 24 - t * 80, ok = false;
