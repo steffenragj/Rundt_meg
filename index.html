@@ -609,6 +609,11 @@
   #kameraVis .nrKant { fill: none; stroke: #9aa0a6; stroke-width: 1.6; } #kameraVis .nrMidt { fill: none; stroke: #c4c7cb; stroke-width: 1.2; stroke-dasharray: 6 6; }
   #kameraVis .nrRing { fill: none; stroke: #e8eaed; stroke-width: 1; } #kameraVis .nrRing.ytre { stroke: #8ab4f8; stroke-dasharray: 3 4; }
   #kameraVis .nrRingT { fill: #1a73e8; font-size: 10px; }
+  #kameraVis .nrBy { pointer-events: auto; cursor: pointer; } #kameraVis .nrBy polygon { fill: #fef7e0; stroke: #f29900; stroke-width: 1.3; stroke-linejoin: round; } #kameraVis .nrBy polygon.tak { fill: #fff8e1; }
+  #kameraVis .nrBy.valgt polygon { fill: #fde293; stroke: #e37400; stroke-width: 2; }
+  #kameraVis .nrBy.kultur polygon { fill: #f3ebe3; stroke: #8d5a2b; } #kameraVis .nrBy.kultur.valgt polygon { fill: #e0cbb6; stroke: #6d4321; }
+  #kameraVis .nrBy text { fill: #202124; font-weight: 700; text-anchor: middle; dominant-baseline: middle; paint-order: stroke; stroke: #fff; stroke-width: 3px; }
+  body.mork #kameraVis .nrBy polygon { fill: #fef7e0; stroke: #f29900; } body.mork #kameraVis .nrBy polygon.tak { fill: #fff8e1; } body.mork #kameraVis .nrBy.valgt polygon { fill: #fde293; stroke: #e37400; } body.mork #kameraVis .nrBy.kultur polygon { fill: #f3ebe3; stroke: #8d5a2b; } body.mork #kameraVis .nrBy.kultur.valgt polygon { fill: #e0cbb6; stroke: #6d4321; } body.mork #kameraVis .nrBy text { fill: #202124; stroke: #fff; }
   #kameraVis .nrStang { stroke: #5f6368; stroke-width: 1.4; } #kameraVis .nrSkygge { fill: rgba(0, 0, 0, .12); } #kameraVis .nrFot { fill: none; stroke: #1a73e8; stroke-width: 1.5; }
   body.mork #kameraVis.naer3d { background: #fff; } body.mork #kameraVis .nrVegg { fill: #f1f3f4; stroke: #5f6368; } body.mork #kameraVis .nrKant { stroke: #9aa0a6; } body.mork #kameraVis .nrMidt { stroke: #c4c7cb; } body.mork #kameraVis .nrRing { stroke: #e8eaed; } body.mork #kameraVis .nrStang { stroke: #5f6368; } body.mork #kameraVis .nrFot { stroke: #1a73e8; }
   /* 3D-filtrene: trådmodell (lysende blå rammer og rutenett) og 3D-kart (veier og bygg i standard-kartets farger) */
@@ -1299,6 +1304,10 @@ body:where(.mork) { background: #202020; }
 :where(body.mork) #kameraVis .kvRingT { fill: #202020; stroke: rgba(232, 232, 232, 0.45); }
 :where(body.mork) #kameraVis.naer3d { background: #202020; }
 :where(body.mork) #kameraVis .nrVegg { fill: #2b2f30; stroke: #b0b1b3; }
+:where(body.mork) #kameraVis .nrBy polygon { fill: #493e1a; }
+:where(body.mork) #kameraVis .nrBy polygon.tak { fill: #493d18; }
+:where(body.mork) #kameraVis .nrBy.kultur polygon { fill: #3c332a; stroke: #deb692; }
+:where(body.mork) #kameraVis .nrBy.kultur.valgt polygon { stroke: #deb491; }
 :where(body.mork) #kameraVis .nrStang { stroke: #b0b1b3; }
 :where(body.mork) #kameraVis .k3Vegg { fill: #393b3f; }
 :where(body.mork) #kameraVis .k3Tak { fill: #2b2f30; }
@@ -6990,6 +6999,45 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     }
     vegger.sort((x, y) => y.mid - x.mid);
     for (const v of vegger) { const p = klipp(v.poly); if (p.length >= 3) svg += '<polygon class="nrVegg" points="' + pts(p) + '"/>'; }
+    // Adresser (gult) og Kultur/Historie (brunt, vernede og historiske bygg): hele bygget i 3D innen 150 m – vegger og tak i ekte perspektiv,
+    // fjernest først; husnummer på fasaden; valgt sterkere, med infokort. Trykk velger bygget.
+    const kulturF = fane === "lokalhistorie" || fane === "historie";
+    let kortNaer = "";
+    if (fane === "adresser" || kulturF) {
+      const byKand = [];
+      for (const st of (typeof stederNaa !== "undefined" ? stederNaa : []).concat(typeof listeData !== "undefined" ? listeData : [])) {
+        if (!st || (fane === "adresser" ? st.type !== "adresse" : !(iFane(st, fane) && st.tags && (st.tags.heritage || st.tags.building || st.tags.historic === "building")))) continue;
+        const m = avstand(minPos, st); if (m > 150) continue;
+        let ring = kvRing.get(st.id);
+        if (ring === undefined) { ring = null; try { ring = byggFor(st, true); } catch (e) {} kvRing.set(st.id, ring); if (ring) kvRingH.set(st.id, byggHoyde(ring, true)); }
+        if (!ring || ring.length < 3 || byKand.some(b => b.ring === ring)) continue;
+        const loc = ring.map(([x, y]) => lok(x, y));
+        if (!loc.some(q => q[1] > NEAR && Math.abs(q[0] / q[1]) * f < W / 2 + 60)) continue;
+        byKand.push({ st, ring, loc, m });
+      }
+      byKand.sort((a, b) => (a.st.id === valgt) - (b.st.id === valgt) || b.m - a.m);
+      for (const b of byKand.slice(-12)) {
+        const topp = Math.max(3, (kvRingH.get(b.st.id) || { h: 8 }).h), erV = b.st.id === valgt, kl = "nrBy" + (kulturF ? " kultur" : "") + (erV ? " valgt" : "");
+        const flater = [];
+        for (let i = 0; i < b.loc.length - 1; i++) { const a = b.loc[i], c = b.loc[i + 1]; flater.push({ d: Math.hypot((a[0] + c[0]) / 2, (a[1] + c[1]) / 2), poly: [[a[0], a[1], 0], [c[0], c[1], 0], [c[0], c[1], topp], [a[0], a[1], topp]] }); }
+        flater.sort((x, y) => y.d - x.d);
+        let g = "";
+        for (const fl of flater) { const p = klipp(fl.poly); if (p.length >= 3) g += '<polygon points="' + pts(p) + '"/>'; }
+        const tak = klipp(b.loc.map(q => [q[0], q[1], topp])); if (tak.length >= 3) g += '<polygon class="tak" points="' + pts(tak) + '"/>';
+        if (!g) continue;
+        const nr = kulturF ? "" : (visningsnavn(b.st).match(/\d+\s*[A-Za-z]?$/) || [""])[0];
+        const [ix, iy] = lok(b.st.olon ?? b.st.lon, b.st.olat ?? b.st.lat);
+        if (nr && iy > NEAR) { const q = P(ix, iy, Math.min(topp * 0.55, 4)); g += '<text x="' + q[0].toFixed(1) + '" y="' + q[1].toFixed(1) + '" font-size="' + Math.max(10, Math.min(22, 0.9 * f / iy)).toFixed(0) + '">' + esc(nr) + "</text>"; }
+        svg += '<g class="' + kl + '" data-id="' + esc(b.st.id) + '">' + g + "</g>";
+      }
+      // infokort for valgt adresse
+      const va = fane === "adresser" && valgt ? byKand.find(b => b.st.id === valgt) : null;
+      if (va) {
+        const info = byggInfo(va.ring), linje = [];
+        if (info) { if (info.type) linje.push(info.type); if (info.etasjer) linje.push(info.etasjer + (info.etasjer === "1" ? " etasje" : " etasjer")); if (info.aar) linje.push("bygd " + info.aar); }
+        kortNaer = '<div class="kvInfo" data-id="' + esc(va.st.id) + '"><b>' + esc(visningsnavn(va.st)) + "</b> · " + kvAvst(va.m) + (linje.length ? "<small>" + esc(linje.join(" · ")) + "</small>" : "") + "</div>";
+      }
+    }
     // lappene: fanens elementer (som før, høyst 8, nærmest først, valgt alltid med), stående i rommet på sitt ekte bakkepunkt –
     // stang ned til bakken, flat ring i perspektiv og skygge. Størrelse, tydelighet og hvem som ligger foran etter avstand.
     if (!kvUtvalg.naerTid || performance.now() - kvUtvalg.naerTid > 1000 || kvUtvalg.naerNokkel !== fane + "|" + valgt + "|" + bildeApen) {
@@ -7029,7 +7077,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const helt = '<svg class="kv3dSvg" width="' + W + '" height="' + H + '">' + svg + "</svg>";
     if (kv3dLag.dataset.h !== helt) { kv3dLag.dataset.h = helt; kv3dLag.innerHTML = helt; }
     if (kvLapper.dataset.h !== lapper) { kvLapper.dataset.h = lapper; kvLapper.innerHTML = lapper; kvVist.clear(); }
-    if (kvByggLag.innerHTML) { kvByggLag.innerHTML = ""; kvByggLag.dataset.h = ""; }
+    if (kvByggLag.dataset.h !== kortNaer) { kvByggLag.dataset.h = kortNaer; kvByggLag.innerHTML = kortNaer; }
     if (kvGateLag.innerHTML) { kvGateLag.innerHTML = ""; kvGateLag.dataset.h = ""; }
   }
   // fanens elementer som kan få lapp (Bilder: bildene; Adresser: ingen lapper)
@@ -7382,6 +7430,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if ((fane === "lokalhistorie" || fane === "historie") && valgt === l.dataset.id) kvHentWiki(l.dataset.id);
     kameraTegn();
   });
+  kv3dLag.addEventListener("click", e => { const g = e.target.closest(".nrBy"); if (!g) return; velgFraKart(g.dataset.id); if ((fane === "lokalhistorie" || fane === "historie") && valgt) kvHentWiki(valgt); kameraTegn(); });
   kvByggLag.addEventListener("click", e => {
     if (e.target.closest(".kvForNa")) { kvForNaSterk = !kvForNaSterk; kameraTegn(); return; }
     const l = e.target.closest(".kvBy, .kvInfo"); if (!l) return; velgFraKart(l.dataset.id || valgt);
