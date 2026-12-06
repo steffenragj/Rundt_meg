@@ -440,7 +440,7 @@
   .hoved > div { padding-bottom: 6px; }
   #snu { display: none; }
   /* «Snu telefonen»: fylt firkant i fanens farge med hvit telefon som snur fra oppreist til liggende (som knappene i menylinjen).
-     Telefonen er et vanlig element (ikke SVG), så snuingen går på skjermkortet og ikke hakker mens appen laster i bakgrunnen. */
+     Telefonen er et vanlig element (ikke SVG), så snuingen går på skjermkortet og ikke hakker. Vises først når appen er ferdig lastet. */
   #snu .snuInn { display: grid; justify-items: center; gap: 14px; }
   #snu .snuFlis { width: 64px; height: 64px; border-radius: 12px; background: var(--faneFarge, #f4511e); display: grid; place-items: center; }
   #snu .snuTlf { position: relative; width: 22px; height: 38px; box-sizing: border-box; border: 3.5px solid #fff; border-radius: 6px; will-change: transform; animation: snuTlf 3.2s cubic-bezier(.65, 0, .35, 1) infinite; }
@@ -448,7 +448,8 @@
   @keyframes snuTlf { 0%, 15% { transform: rotate(0deg); } 50%, 85% { transform: rotate(-90deg); } 100% { transform: rotate(0deg); } }
   @media (prefers-reduced-motion: reduce) { #snu .snuTlf { animation: none; transform: rotate(-90deg); } }
   @media (orientation: portrait) and (pointer: coarse) {
-    body.leserFull #snu { display: none !important; }
+    /* «Snu telefonen» vises først når appen er ferdig lastet; under lasting vises bare prikkene */
+    body.leserFull #snu, body:not(.klar) #snu { display: none !important; }
     #snu { display: grid; place-items: center; position: fixed; inset: 0; z-index: 50; background: rgba(255,255,255,.96); font-size: 18px; font-weight: 650; text-align: center; padding: 24px; }
   }
   .maplibregl-ctrl-attrib { font-size: 11px; }
@@ -1415,7 +1416,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
 </head>
 <body>
 <script>try { if (/[?&]panel\b/.test(location.search) && window.parent !== window) document.body.classList.add("panel"); } catch (e) {}</script>
-<script>/* reserve hvis noe feiler under oppstart: appen vises etter 12 s – tiden telles ikke mens «Snu telefonen» vises (da venter innlastingen), så en halvferdig app aldri vises etter at du har snudd */ { let t = 0; const r = setInterval(() => { if (document.body.classList.contains("klar")) { clearInterval(r); return; } const snu = document.getElementById("snu"); if (!snu || getComputedStyle(snu).display === "none") t += 500; if (t >= 12000) { clearInterval(r); document.body.classList.add("klar"); } }, 500); }</script>
+<script>/* reserve hvis noe feiler under oppstart: appen vises etter 30 s (en treg telefon kan bruke over 15 s på en vanlig oppstart, og en halvferdig app skal aldri vises) */ setTimeout(() => document.body.classList.add("klar"), 30000);</script>
 <div id="snu"><div class="snuInn"><div class="snuFlis" aria-hidden="true"><div class="snuTlf"></div></div><span>Snu telefonen</span></div></div>
 <aside id="kort">
   <div id="topp">
@@ -5371,38 +5372,11 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     return p;
   }
   // slå sammen rutene til ett OSM-dokument (hver node/vei/relasjon én gang), så resten av appen leser det som før
-  // tung innlesing (kartdata) venter mens «Snu telefonen» vises, og til skjermen faktisk er ferdig snudd: 20 bilder på rad
-  // tegnet i normal takt uten at skjermstørrelsen har endret seg (ikke en fast pause – telefonen bruker ulik tid på å snu seg).
-  // Innlesingen kan ikke deles opp, og starter den midt i snuingen, fryser skjermen med beskjeden halvt snudd. Ellers går den med en gang.
-  let sistSnudd = -1e9;
-  const snudd = () => { sistSnudd = performance.now(); };
-  addEventListener("resize", snudd);
-  addEventListener("orientationchange", snudd);
-  if (window.visualViewport) visualViewport.addEventListener("resize", snudd);
-  function snuRo() {
-    const snu = document.getElementById("snu");
-    const vises = () => !!snu && getComputedStyle(snu).display !== "none";
-    if (!vises() && performance.now() - sistSnudd > 1000) return Promise.resolve();
-    return new Promise(ok => {
-      let rolige = 0, forrige = 0, ferdig = false;
-      // skjult fane tegner ingen bilder: da ser ingen skjermen, og innlesingen kan gå
-      const skjult = setInterval(() => { if (document.hidden) slutt(); }, 250);
-      const slutt = () => { if (ferdig) return; ferdig = true; clearInterval(skjult); ok(); };
-      const bilde = t => {
-        if (ferdig) return;
-        rolige = vises() || t - sistSnudd < 300 || (forrige && t - forrige > 50) ? 0 : rolige + 1;
-        forrige = t;
-        if (rolige >= 20) slutt(); else requestAnimationFrame(bilde);
-      };
-      requestAnimationFrame(bilde);
-    });
-  }
   async function hentRuteDoc(lat, lon, meter) {
     const idx = await lesRuteIndeks();
     if (!idx || kartRuteNokkel(idx, lat, lon) === null) return null;   // utenfor rutene: OpenStreetMap-API-et
     try {
       const docs = await Promise.all(kartRuterFor(idx, lat, lon, meter).map(hentKartRute));
-      await snuRo();
       if (idx.format === "json") return new DOMParser().parseFromString(jsonRuterTilXml(docs), "text/xml");
       const ut = document.implementation.createDocument(null, "osm", null), rot = ut.documentElement, sett = new Set();
       for (const d of docs) for (const el of d.documentElement.children) {
@@ -5448,7 +5422,6 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       // for stort område («too many nodes») gir feilsvar, ikke tomt kart
       if (!svar.ok) throw new Error("HTTP " + svar.status);
       const tekst = await svar.text();
-      await snuRo();
       doc = new DOMParser().parseFromString(tekst, "text/xml");
     }
     if (!lokal) { stederTid = Date.now(); oppdaterFersk(); }
