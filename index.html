@@ -1041,6 +1041,11 @@ body.mork #zoomPanel button:hover, body.mork .ruteBoks .miniKnapper button:not(.
 #hoyreHand { position: fixed; z-index: 61; top: 0; left: 75%; will-change: transform; width: 64px; height: 24px; margin-left: -32px; touch-action: none; cursor: grab; }
 #hoyreHand::before { content: ""; position: absolute; left: 8px; top: 0; width: 48px; height: 6px; background: #1a73e8; border-radius: 0 0 4px 4px; }
 body.mork #hoyreHand::before { background: #8ab4f8; }
+/* samme håndtak som de andre skuffene: lys blå flate i toppkanten, blå kule halvt nedenfor (utenfor telefonens sveip-ned-sone) */
+#hoyreHand { width: 60px; height: 44px; margin-left: -30px; }
+#hoyreHand::before { left: 0; width: 60px; height: 22px; background: #e8f0fe; border-radius: 0 0 8px 8px; }
+#hoyreHand::after { content: ""; position: absolute; left: 22px; top: 14px; width: 16px; height: 16px; border-radius: 50%; background: #1a73e8; }
+body.mork #hoyreHand::before { background: #1f3a5f; } body.mork #hoyreHand::after { background: #8ab4f8; }
 #hoyreHand[hidden] { display: none; }
 /* skuffknappen er tonet ut og virker ikke før høyre meny er ferdig lastet */
 #skuffKnapp.venter, body:not(.fanerKlar) #byttKnapp, body.forhandsLaster #sokBar { opacity: .35 !important; pointer-events: none !important; }
@@ -1290,6 +1295,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
 :where(body.mork) #skuffHand2::before { background: #182742 !important; }
 :where(body.mork) #zoomPanel button, :where(body.mork) .ruteBoks .miniKnapper button:not(.paa) { background: rgba(43, 47, 48, 0.6) !important; }
 :where(body.mork) #zoomPanel button:hover, :where(body.mork) .ruteBoks .miniKnapper button:not(.paa):hover { background: rgba(51, 54, 58, 0.8) !important; }
+:where(body.mork) #hoyreHand::before { background: #182742; }
 :where(body.mork) #hoyreMeny { background: #202020; }
 </style>
 </head>
