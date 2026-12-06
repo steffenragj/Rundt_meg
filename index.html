@@ -1012,6 +1012,10 @@
   .skuffHand::before { border-radius: 0 4px 4px 0; }
   #skuff2 { border-radius: 12px 0 0 12px !important; border-left: 1px solid #1a73e8 !important; border-right: 0 !important; }
   #skuffHand2::before { border-radius: 4px 0 0 4px; }
+  /* menyskuffens håndtak: lys flate i kanten og en kule halvt utenfor, så kula ligger utenfor telefonens sveip-tilbake-sone */
+  #skuffHand1 { width: 44px; height: 60px; margin-top: -30px; }
+  #skuffHand1::before { top: 0; width: 22px; height: 60px; background: #e8eaed; border-radius: 0 8px 8px 0; }
+  #skuffHand1::after { content: ""; position: absolute; left: 14px; top: 22px; width: 16px; height: 16px; border-radius: 50%; background: #80868b; }
   #liste > section, #sokFlate > section, .samlere > .under, input[type="search"], input[type="text"], .wsFelt, textarea, select { border-radius: 12px !important; }
   input[type="search"], input[type="text"], .wsFelt, select { border-radius: 8px !important; }
   .ruteKnapp, .wikiKnapp, .lhwLenke, .ruteBoks .miniKnapper button, #finnMeg, #kartKnapp, #fotsporKnapp, #linjalKnapp, #morkKnapp, #sprakKnapp, #huskKnapp, #heltKartKnapp, .under > [data-id] > button, .bildeKol figure, .bildeKol img, .gvKort button, .glKnapp { border-radius: 8px !important; }
@@ -1276,6 +1280,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
 :where(body.mork) .wsFelt { border: 1px solid #656766; background: #202020; }
 :where(body.mork) .wsTreff img, :where(body.mork) .wsTreff .wsTom { background: #2b2f30; }
 :where(body.mork) .wsTekst small { color: #b0b1b3; }
+:where(body.mork) #skuffHand1::before { background: #33363a; }
+:where(body.mork) #skuffHand1::after { background: #a3a6a8; }
 :where(body.mork) #zoomPanel button, :where(body.mork) .ruteBoks .miniKnapper button:not(.paa) { background: rgba(43, 47, 48, 0.6) !important; }
 :where(body.mork) #zoomPanel button:hover, :where(body.mork) .ruteBoks .miniKnapper button:not(.paa):hover { background: rgba(51, 54, 58, 0.8) !important; }
 :where(body.mork) #hoyreMeny { background: #202020; }
