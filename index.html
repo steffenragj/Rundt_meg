@@ -568,16 +568,20 @@
   #ferskRad #flyttKnapp.paa { background: #1a73e8; color: #fff; }
   /* jeg-ikonet vipper med telefonen: ligger ned på kartet når telefonen er flat, står opp når den holdes opp (--megVipp settes av vippIkon) */
   .megIkon { position: absolute; inset: 0; background: center / 32px 32px no-repeat; transform: perspective(120px) rotateX(var(--megVipp, 0deg)); transform-origin: 50% 70%; }
-  /* kameravisning: kamerabildet over kartet, unntatt en stripe nederst (der vises kartet med deg midt i) */
-  #kameraVis { position: absolute; left: 0; right: 0; top: 0; bottom: 120px; z-index: 3; overflow: hidden; background: #000; border-radius: 12px 12px 0 0; border-bottom: 2px solid #fff; }
+  /* kameravisning: på venstre side i stedet for lista, i en tykk svart ramme med merket «Kamera»; kartet til høyre er urørt */
+  body.kameraModus #kort > :is(#sokFlate, #status, #faner, #liste) { display: none !important; }
+  #kameraVis { position: relative; flex: 1 1 auto; min-height: 320px; margin: 8px 10px calc(10px + env(safe-area-inset-bottom)); overflow: hidden; background: #f5f5f3; border: 6px solid #202124; border-radius: 14px; }
   #kameraVis[hidden] { display: none; }
-  #kameraVis video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  #kameraVis video { position: absolute; left: 0; top: 0; width: 2px; height: 2px; opacity: 0; pointer-events: none; }
+  #kameraVis .kvBilde { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  #kameraVis .kvMerke { position: absolute; z-index: 2; top: 0; left: 14px; background: #202124; color: #fff; font-size: 12px; font-weight: 600; padding: 2px 9px 4px; border-radius: 0 0 8px 8px; }
   #kameraVis .kvLapper { position: absolute; inset: 0; pointer-events: none; }
-  #kameraVis .kvLapp { position: absolute; display: flex; align-items: center; gap: 6px; padding: 4px 9px 4px 4px; border-radius: 10px; background: rgba(255, 255, 255, .92); box-shadow: 0 1px 4px rgba(0, 0, 0, .35); white-space: nowrap; font-size: 13px; color: #202124; transform-origin: 50% 100%; }
+  #kameraVis .kvLapp { position: absolute; display: flex; align-items: center; gap: 6px; padding: 4px 9px 4px 4px; border-radius: 10px; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .3); white-space: nowrap; font-size: 13px; color: #202124; transform-origin: 50% 100%; }
   #kameraVis .kvLapp b { display: block; font-weight: 600; line-height: 1.15; } #kameraVis .kvLapp small { display: block; font-size: 11px; color: #5f6368; line-height: 1.1; }
   #kameraVis .kvIk { display: grid; }
-  #kameraVis .kvKomp { position: absolute; top: 10px; left: 10px; right: 10px; height: 26px; border-radius: 13px; background: rgba(32, 33, 36, .55); color: #fff; font-size: 12px; display: flex; justify-content: space-around; align-items: center; }
-  #kameraVis .kvMelding { position: absolute; left: 16px; right: 16px; top: 45%; text-align: center; color: #fff; font-size: 14px; }
+  #kameraVis .kvKomp { position: absolute; top: 28px; left: 10px; right: 10px; height: 26px; border-radius: 13px; background: rgba(32, 33, 36, .6); color: #fff; font-size: 12px; display: flex; justify-content: space-around; align-items: center; }
+  #kameraVis .kvMelding { position: absolute; left: 16px; right: 16px; top: 45%; text-align: center; color: #5f6368; font-size: 14px; }
+  body.mork #kameraVis { border-color: #bdc1c6; } body.mork #kameraVis .kvMerke { background: #bdc1c6; color: #202124; }
   .megMarkor.flyttbar { pointer-events: auto !important; cursor: grab; }
   .megMarkor.flyttbar:active { cursor: grabbing; }
   .megMarkor.flyttbar::before { content: ""; position: absolute; inset: -6px; border: 2px dashed #1a73e8; border-radius: 50%; }
@@ -1253,9 +1257,10 @@ body:where(.mork) { background: #202020; }
 :where(body.mork) #ferskRad .sChip .sIk { color: #b0b1b3; }
 :where(body.mork) #ferskRad .sPos:hover { background: #182742; }
 :where(body.mork) #ferskRad #pekerKnapp { color: #b0b1b3; }
-:where(body.mork) #kameraVis { border-bottom: 2px solid #383838; }
-:where(body.mork) #kameraVis .kvLapp { background: rgba(32, 32, 32, 0.92); color: #d4d5d7; }
+:where(body.mork) #kameraVis { background: #2e2e2a; border: 6px solid #e0e0e1; }
+:where(body.mork) #kameraVis .kvLapp { background: #202020; color: #d4d5d7; }
 :where(body.mork) #kameraVis .kvLapp small { color: #b0b1b3; }
+:where(body.mork) #kameraVis .kvMelding { color: #b0b1b3; }
 :where(body.mork) #ferskRad #pekerKnapp.paa { color: #d4d5d7; }
 :where(body.mork) #menyKnapp, :where(body.mork) #lupeKnapp, :where(body.mork) #sokLukk { background: #2b2f30; color: #d4d5d7; }
 :where(body.mork) #topp .menySkille { background: #424448; }
@@ -4981,7 +4986,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   function lasTilBoks(bounds, flytt) {
     boks = bounds;
     // Vipp kart styrer utsnittet selv når det er i gang; rammen settes på igjen når det slås av
-    if ((vippPaa || (typeof kameraPaa !== "undefined" && kameraPaa)) && vippZoom != null) return;
+    if (vippPaa && vippZoom != null) return;
     const kjor = () => {
       const rect = document.getElementById("kart").getBoundingClientRect();
       if (rect.width < 20 || rect.height < 20) { requestAnimationFrame(kjor); return; }
@@ -5027,7 +5032,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   function rammeVis() {
     const k = document.getElementById("kartKant"); if (k) k.hidden = true;
     if (!kart.getLayer("boks-linje")) return;
-    const skjul = fri || treD || (typeof vippPaa !== "undefined" && (vippPaa || kameraPaa)) || fane === "huske";
+    const skjul = fri || treD || (typeof vippPaa !== "undefined" && vippPaa) || fane === "huske";
     kart.setLayoutProperty("boks-linje", "visibility", skjul ? "none" : "visible");
   }
   try { rammeVis(); } catch (e) {}
@@ -6743,23 +6748,55 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       vippSteder();
     });
   }
-  // ---- Kameravisning (tredje valg i «Vipp kart»): kamerabildet fyller kartflaten unntatt en stripe nederst, der kartet vises med deg midt i.
-  // Stedene fra fanene svever som lapper der de ligger (ut fra GPS og kompass), med navn og avstand; kompasstripe øverst.
+  // ---- Kameravisning (tredje valg i «Vipp kart»): kamerabildet står på venstre side (der lista er), i en tykk svart ramme; kartet er urørt.
+  // Bildet tegnes i standard-kartets stil (lyst, flate gråtoner, grå konturer, svakt grønt). Stedene fra fanene svever som lapper
+  // der de ligger (ut fra GPS og kompass), med navn og avstand; kompasstripe øverst.
   var kameraPaa = false;
   try { kameraPaa = localStorage.getItem("rundt-meg-vipp") === "k"; if (kameraPaa) vippPaa = false; } catch (e) {}
-  const KV_STRIPE = 120;
   const kv = document.createElement("div"); kv.id = "kameraVis"; kv.hidden = true;
-  kv.innerHTML = '<video playsinline muted autoplay></video><div class="kvLapper"></div><div class="kvKomp"></div><div class="kvMelding" hidden></div>';
-  kart.getContainer().appendChild(kv);
+  kv.innerHTML = '<span class="kvMerke">Kamera</span><video playsinline muted autoplay></video><canvas class="kvBilde"></canvas><div class="kvLapper"></div><div class="kvKomp"></div><div class="kvMelding" hidden></div>';
+  document.getElementById("liste").before(kv);
+  const kvLerret = kv.querySelector(".kvBilde"), kvG = kvLerret.getContext("2d", { willReadFrequently: true });
+  // standard-filteret: kamerabildet nedskalert, gjort om til kartets farger. Lys → få flate lyse gråtoner, kanter (Sobel) → grå strek
+  // som byggkantene, grønt → svakt grønt, blå himmel → nesten hvitt. Høyst ca. 15 bilder i sekundet.
+  let kvFilterTid = 0;
+  function kvFilter(t) {
+    if (!kvStrom) return;
+    requestAnimationFrame(kvFilter);
+    if (t - kvFilterTid < 66 || kvVideo.readyState < 2 || !kvVideo.videoWidth) return;
+    kvFilterTid = t;
+    const B = 240, Hh = Math.round(B * kvVideo.videoHeight / kvVideo.videoWidth);
+    if (kvLerret.width !== B || kvLerret.height !== Hh) { kvLerret.width = B; kvLerret.height = Hh; }
+    kvG.drawImage(kvVideo, 0, 0, B, Hh);
+    const bilde = kvG.getImageData(0, 0, B, Hh), d = bilde.data, n = B * Hh, L = new Float32Array(n);
+    for (let i = 0; i < n; i++) L[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
+    for (let y = 0; y < Hh; y++) for (let x = 0; x < B; x++) {
+      const i = y * B + x, o = i * 4, r = d[o], g = d[o + 1], b = d[o + 2], l = L[i];
+      let kant = 0;
+      if (x > 0 && y > 0 && x < B - 1 && y < Hh - 1) {
+        const gx = L[i - B + 1] + 2 * L[i + 1] + L[i + B + 1] - L[i - B - 1] - 2 * L[i - 1] - L[i + B - 1];
+        const gy = L[i + B - 1] + 2 * L[i + B] + L[i + B + 1] - L[i - B - 1] - 2 * L[i - B] - L[i - B + 1];
+        kant = Math.hypot(gx, gy);
+      }
+      let R0, G0, B0;
+      if (kant > 120) { R0 = G0 = B0 = 200; }
+      else if (g > r * 1.1 && g > b * 1.05) { R0 = 214; G0 = 230; B0 = 204; }
+      else if (b > r * 1.12 && b > g && l > 120) { R0 = 246; G0 = 247; B0 = 249; }
+      else { const v = l > 170 ? 244 : l > 110 ? 235 : l > 60 ? 226 : 214; R0 = G0 = B0 = v; }
+      d[o] = R0; d[o + 1] = G0; d[o + 2] = B0;
+    }
+    kvG.putImageData(bilde, 0, 0);
+  }
   const kvVideo = kv.querySelector("video"), kvLapper = kv.querySelector(".kvLapper"), kvKomp = kv.querySelector(".kvKomp"), kvMeld = kv.querySelector(".kvMelding");
   let kvStrom = null, kvRamme = 0, kvDreid = null;
   async function startKamera() {
-    kv.hidden = false; kvMeld.hidden = true;
+    kv.hidden = false; kvMeld.hidden = true; document.body.classList.add("kameraModus");
     if (kvStrom) return;
     try {
       kvStrom = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
       if (!kameraPaa) { stoppKamera(); return; }
       kvVideo.srcObject = kvStrom; kvVideo.play().catch(() => {});
+      requestAnimationFrame(kvFilter);
       logg("Kamera: på");
     } catch (e) {
       kvMeld.hidden = false; kvMeld.textContent = EN ? "No access to the camera" : "Fikk ikke tilgang til kameraet";
@@ -6767,7 +6804,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     }
   }
   function stoppKamera() {
-    kv.hidden = true;
+    kv.hidden = true; document.body.classList.remove("kameraModus");
     if (kvStrom) { kvStrom.getTracks().forEach(t => t.stop()); kvStrom = null; kvVideo.srcObject = null; }
   }
   const peiling = (a, b) => { const d = Math.PI / 180, y = Math.sin((b.lon - a.lon) * d) * Math.cos(b.lat * d), x = Math.cos(a.lat * d) * Math.sin(b.lat * d) - Math.sin(a.lat * d) * Math.cos(b.lat * d) * Math.cos((b.lon - a.lon) * d); return (Math.atan2(y, x) / d + 360) % 360; };
@@ -6777,14 +6814,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     kvRamme = requestAnimationFrame(() => {
       kvRamme = 0;
       if (!kameraPaa) return;
-      const c = kart.getCanvas(), W = c.clientWidth, H = c.clientHeight - KV_STRIPE;
-      // kartet: deg midt i stripa nederst (zoom som før kameraet ble slått på)
-      if (vippZoom == null) { vippZoom = kart.getZoom(); kart.setMinZoom(0); kart.setMaxZoom(22); }
-      if (minPos) {
-        const mpp = 40075016.686 * Math.cos(minPos.lat * Math.PI / 180) / (512 * Math.pow(2, vippZoom));
-        const sentrum = [minPos.lon, minPos.lat + (c.clientHeight / 2 - KV_STRIPE / 2) * mpp / 110540], n = kart.getCenter();
-        if (Math.abs(n.lng - sentrum[0]) > 1e-7 || Math.abs(n.lat - sentrum[1]) > 1e-7 || Math.abs(kart.getZoom() - vippZoom) > 0.01) kart.jumpTo({ center: sentrum, zoom: vippZoom, bearing: 0, pitch: 0 });
-      }
+      const W = kv.clientWidth, H = kv.clientHeight; if (!W || !H) return;
       // retningen kameraet ser (kompasset), jevnet ut
       if (retningHarVerdi && Number.isFinite(retning)) { const d = ((retning - (kvDreid ?? retning)) % 360 + 540) % 360 - 180; kvDreid = (kvDreid ?? retning) + d * 0.25; }
       const h = ((kvDreid ?? 0) % 360 + 360) % 360;
