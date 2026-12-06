@@ -1349,7 +1349,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
 </head>
 <body>
 <script>try { if (/[?&]panel\b/.test(location.search) && window.parent !== window) document.body.classList.add("panel"); } catch (e) {}</script>
-<script>setTimeout(() => document.body.classList.add("klar"), 12000); /* reserve hvis noe feiler under oppstart */</script>
+<script>/* reserve hvis noe feiler under oppstart: appen vises etter 12 s – tiden telles ikke mens «Snu telefonen» vises (da venter innlastingen), så en halvferdig app aldri vises etter at du har snudd */ { let t = 0; const r = setInterval(() => { if (document.body.classList.contains("klar")) { clearInterval(r); return; } const snu = document.getElementById("snu"); if (!snu || getComputedStyle(snu).display === "none") t += 500; if (t >= 12000) { clearInterval(r); document.body.classList.add("klar"); } }, 500); }</script>
 <div id="snu"><div class="snuInn"><div class="snuFlis" aria-hidden="true"><div class="snuTlf"></div></div><span>Snu telefonen</span></div></div>
 <aside id="kort">
   <div id="topp">
