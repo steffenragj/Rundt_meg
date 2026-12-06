@@ -6869,7 +6869,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   const kvGateLag = kv.querySelector(".kvGater"), kv3dLag = kv.querySelector(".kv3d"), kvByggH = new WeakMap();
   let kvVeier = [], kvVeierTid = 0;
   const kvRing = new Map(), kvRingH = new Map();
-  let kvWiki = null, kvForNaSterk = false;
+  let kvWiki = null, kvForNaSterk = false, kvUtvalg = {}, kvNaerBygg = [], kvNaerByggTid = 0;
   // ekstra tekst på lappene, etter fane: Steder – åpent/stengt nå (stengte tones ned); Transport – neste avganger; Stier – lengde;
   // Kultur/Historie – årstall
   const KV_STOPP = /^(bus_stop|platform|station|tram_stop|ferry_terminal|halt|subway_entrance|stop_position)$/;
@@ -6894,6 +6894,11 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       const tekst = liste.filter(c => !c.cancellation).slice(0, 2).map(c => { const min = Math.max(0, Math.round((new Date(c.expectedDepartureTime) - Date.now()) / 60000)); return ((c.serviceJourney && c.serviceJourney.line && c.serviceJourney.line.publicCode) || "") + " " + (min ? min + " min" : "nå"); }).join(", ");
       kvAvg.set(e.id, { tekst, tid: Date.now() });
     } catch (err) {} finally { kvAvgHenter--; }
+  }
+  // fanens elementer som kan få lapp (Bilder: bildene; Adresser: ingen lapper)
+  function kvLagElementer(pool) {
+    return fane === "bilder" ? bilder.map((b, i) => ({ id: b.id, lat: b.lat, lon: b.lon, navn: b.tittel || "Bilde", ikon: '<img class="kvBildeIk" src="' + esc(b.liten || "") + '" alt="">', valgt: i === bildeApen, bilde: i, info: b.dag ? b.dag.slice(0, 4) : "" }))
+      : fane === "huske" || fane === "adresser" ? [] : pool.filter(st => st && iFane(st, fane)).map(st => ({ id: st.id, lat: st.olat ?? st.lat, lon: st.olon ?? st.lon, navn: visningsnavn(st), ikon: ikonHtml(kategoriAv(st.type), 22), valgt: st.id === valgt, ...kvEkstra(st) }));
   }
   // Wikipedia-innledning for kulturminner og historie (ved trykk)
   async function kvHentWiki(id) {
@@ -6942,10 +6947,16 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   }
   const peiling = (a, b) => { const d = Math.PI / 180, y = Math.sin((b.lon - a.lon) * d) * Math.cos(b.lat * d), x = Math.cos(a.lat * d) * Math.sin(b.lat * d) - Math.sin(a.lat * d) * Math.cos(b.lat * d) * Math.cos((b.lon - a.lon) * d); return (Math.atan2(y, x) / d + 360) % 360; };
   const kvAvst = m => m >= 1000 ? (m / 1000).toFixed(1).replace(".", ",") + " km" : Math.round(m / 10) * 10 + " m";
+  // høyst ca. 15 ganger i sekundet (lappene glir mykt mellom oppdateringene), så kameraet ikke tar hovedtråden fra resten av appen
+  let kvSistTegnet = 0;
   function kameraTegn() {
     if (kvRamme) return;
-    kvRamme = requestAnimationFrame(() => {
-      kvRamme = 0;
+    kvRamme = -1;
+    setTimeout(() => { kvRamme = requestAnimationFrame(kameraTegnNaa); }, Math.max(0, 66 - (performance.now() - kvSistTegnet)));
+  }
+  function kameraTegnNaa() {
+    {
+      kvRamme = 0; kvSistTegnet = performance.now();
       if (!kameraPaa) return;
       const W = kv.clientWidth, H = kv.clientHeight; if (!W || !H) return;
       // retningen kameraet ser (kompasset), jevnet ut
@@ -6964,9 +6975,14 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       const yBase = H / 2 + Math.max(-0.15 * H, Math.min(0.15 * H, (kvHorisont - H / 2) * 0.35));
       // roligere lapper: de som allerede vises, beholdes til de er godt utenfor bildet (hysterese), får forrang og beholder høyden sin
       // bare elementene i fanen som er valgt (Bilder: bildene med et lite bilde som ikon; Adresser: ingen lapper, bare de gule byggfeltene). Ekte plass, også for steder utenfor kartrammen.
-      const pool = (typeof stederNaa !== "undefined" ? stederNaa : []).concat(typeof listeData !== "undefined" ? listeData : []), sett = new Set(), kand = [];
-      const elementer = fane === "bilder" ? bilder.map((b, i) => ({ id: b.id, lat: b.lat, lon: b.lon, navn: b.tittel || "Bilde", ikon: '<img class="kvBildeIk" src="' + esc(b.liten || "") + '" alt="">', valgt: i === bildeApen, bilde: i, info: b.dag ? b.dag.slice(0, 4) : "" }))
-        : fane === "huske" || fane === "adresser" ? [] : pool.filter(st => st && iFane(st, fane)).map(st => ({ id: st.id, lat: st.olat ?? st.lat, lon: st.olon ?? st.lon, navn: visningsnavn(st), ikon: ikonHtml(kategoriAv(st.type), 22), valgt: st.id === valgt, ...kvEkstra(st) }));
+      // utvalget (fanens elementer med ekstra tekst) bygges på nytt høyst én gang i sekundet, eller når fane eller valg endres
+      const nokkel = fane + "|" + valgt + "|" + bildeApen + "|" + (typeof stederNaa !== "undefined" ? stederNaa.length : 0) + "|" + (typeof listeData !== "undefined" ? listeData.length : 0) + "|" + bilder.length;
+      if (kvUtvalg.nokkel !== nokkel || performance.now() - kvUtvalg.tid > 1000) {
+        const pool0 = (typeof stederNaa !== "undefined" ? stederNaa : []).concat(typeof listeData !== "undefined" ? listeData : []);
+        kvUtvalg = { nokkel, tid: performance.now(), pool: pool0, elementer: kvLagElementer(pool0), naer: pool0.filter(st => st && avstand(minPos, st) < 320) };
+      }
+      const pool = kvUtvalg.naer, sett = new Set(), kand = [];
+      const elementer = kvUtvalg.elementer;
       for (const st of elementer) {
         if (!Number.isFinite(st.lat) || sett.has(st.id)) continue; sett.add(st.id);
         const m = avstand(minPos, st); if (m > 3000 || m < 5) continue;
@@ -7149,11 +7165,12 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       let d3 = "";
       if (kvFilterNavn === "trad" || kvFilterNavn === "kart3d") {
         const kart3d = kvFilterNavn === "kart3d", nb = [];
-        for (const b of byggListe) {
-          const cx = (b.w + b.e) / 2, cy = (b.s + b.n) / 2, d = avstand(minPos, { lat: cy, lon: cx }); if (d > 120 || d < 4) continue;
-          const r = ((peiling(minPos, { lat: cy, lon: cx }) - h) % 360 + 540) % 360 - 180; if (Math.abs(r) > HF / 2 + 25) continue;
-          nb.push({ b, d });
+        // byggene innen 120 m finnes på nytt hvert 2. sekund (hele bygglista er stor); retningen sjekkes hver gang
+        if (performance.now() - kvNaerByggTid > 2000) {
+          kvNaerByggTid = performance.now(); kvNaerBygg = [];
+          for (const b of byggListe) { const cx = (b.w + b.e) / 2, cy = (b.s + b.n) / 2, d = avstand(minPos, { lat: cy, lon: cx }); if (d <= 120 && d >= 4) kvNaerBygg.push({ b, d, q: { lat: cy, lon: cx } }); }
         }
+        for (const x of kvNaerBygg) { const r = ((peiling(minPos, x.q) - h) % 360 + 540) % 360 - 180; if (Math.abs(r) <= HF / 2 + 25) nb.push(x); }
         nb.sort((a, b) => a.d - b.d);
         const valgte = nb.slice(0, kart3d ? 25 : 15).reverse(); // fjernest først, så de nære males over
         const pts = q => q.map(p => p.x.toFixed(1) + "," + p.y.toFixed(1)).join(" ");
@@ -7193,7 +7210,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       }
       const d3h = d3 ? '<svg class="kv3dSvg" width="' + W + '" height="' + H + '">' + d3 + "</svg>" : "";
       if (kv3dLag.dataset.h !== d3h) { kv3dLag.dataset.h = d3h; kv3dLag.innerHTML = d3h; }
-    });
+    }
   }
   setInterval(() => { if (kameraPaa) kameraTegn(); }, 1000);
   // filterknappen: viser filteret som brukes; trykk åpner lista med alle filtrene (trykk på et navn velger det og lukker lista)
