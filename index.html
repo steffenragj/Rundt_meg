@@ -1016,6 +1016,11 @@
   #skuffHand1 { width: 44px; height: 60px; margin-top: -30px; }
   #skuffHand1::before { top: 0; width: 22px; height: 60px; background: #e8eaed; border-radius: 0 8px 8px 0; }
   #skuffHand1::after { content: ""; position: absolute; left: 14px; top: 22px; width: 16px; height: 16px; border-radius: 50%; background: #80868b; }
+  /* kartskuffens håndtak: det samme, speilvendt og blått */
+  #skuffHand2 { width: 44px; height: 60px; margin-top: -30px; }
+  #skuffHand2::before { top: 0; width: 22px; height: 60px; background: #e8f0fe !important; border-radius: 8px 0 0 8px; }
+  #skuffHand2::after { content: ""; position: absolute; right: 14px; top: 22px; width: 16px; height: 16px; border-radius: 50%; background: #1a73e8; }
+  body.mork #skuffHand2::before { background: #1f3a5f !important; } body.mork #skuffHand2::after { background: #8ab4f8; }
   #liste > section, #sokFlate > section, .samlere > .under, input[type="search"], input[type="text"], .wsFelt, textarea, select { border-radius: 12px !important; }
   input[type="search"], input[type="text"], .wsFelt, select { border-radius: 8px !important; }
   .ruteKnapp, .wikiKnapp, .lhwLenke, .ruteBoks .miniKnapper button, #finnMeg, #kartKnapp, #fotsporKnapp, #linjalKnapp, #morkKnapp, #sprakKnapp, #huskKnapp, #heltKartKnapp, .under > [data-id] > button, .bildeKol figure, .bildeKol img, .gvKort button, .glKnapp { border-radius: 8px !important; }
@@ -1282,6 +1287,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
 :where(body.mork) .wsTekst small { color: #b0b1b3; }
 :where(body.mork) #skuffHand1::before { background: #33363a; }
 :where(body.mork) #skuffHand1::after { background: #a3a6a8; }
+:where(body.mork) #skuffHand2::before { background: #182742 !important; }
 :where(body.mork) #zoomPanel button, :where(body.mork) .ruteBoks .miniKnapper button:not(.paa) { background: rgba(43, 47, 48, 0.6) !important; }
 :where(body.mork) #zoomPanel button:hover, :where(body.mork) .ruteBoks .miniKnapper button:not(.paa):hover { background: rgba(51, 54, 58, 0.8) !important; }
 :where(body.mork) #hoyreMeny { background: #202020; }
