@@ -577,6 +577,10 @@
   #kameraVis .kvBilde { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   #kameraVis .kvMerke { position: absolute; z-index: 2; top: 0; left: 14px; background: #202124; color: #fff; font-size: 12px; font-weight: 600; padding: 2px 9px 4px; border-radius: 0 0 8px 8px; }
   #kameraVis .kvLapper { position: absolute; inset: 0; pointer-events: none; }
+  #kameraVis .kvLapp { pointer-events: auto; cursor: pointer; }
+  /* valgt sted: samme som valgt ikon på kartet – blå kant, større og øverst */
+  #kameraVis .kvLapp.valgt { z-index: 2; box-shadow: 0 0 0 2.5px #1a73e8, 0 2px 8px rgba(0, 0, 0, .35); }
+  #kameraVis .kvLapp.valgt b { color: #1a73e8; }
   #kameraVis .kvLapp { position: absolute; left: 0; top: 0; transition: transform .25s linear; display: flex; align-items: center; gap: 6px; padding: 4px 9px 4px 4px; border-radius: 10px; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .3); white-space: nowrap; font-size: 13px; color: #202124; transform-origin: 50% 100%; }
   #kameraVis .kvLapp b { display: block; font-weight: 600; line-height: 1.15; } #kameraVis .kvLapp small { display: block; font-size: 11px; color: #5f6368; line-height: 1.1; }
   #kameraVis .kvIk { display: grid; }
@@ -3831,6 +3835,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   const kartNy = () => false;
   const KART_OPAS = () => ["case", ["==", ["get", "aktiv"], false], 0.18, 1];
   function oppdaterSteder() {
+    if (typeof kameraPaa !== "undefined" && kameraPaa) kameraTegn();
     const src = kart.getSource("steder");
     if (!src) return;
     tegnBilderKart();
@@ -6851,7 +6856,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         if (Math.abs(rel) > HF / 2 + (var0 ? 12 : 0)) continue;
         kand.push({ st, m, rel, var0 });
       }
-      kand.sort((a, b) => (b.var0 - a.var0) || a.m - b.m);
+      // valgt sted (klikket på kartet eller her) først, så de som allerede vises, så nærmest
+      kand.sort((a, b) => ((b.st.id === valgt) - (a.st.id === valgt)) || (b.var0 - a.var0) || a.m - b.m);
       const plassert = [], ny = new Map();
       for (const k of kand) {
         if (plassert.length >= 8) break;
@@ -6866,13 +6872,14 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         plassert.push({ x, y, w: bw, h: bh });
         let el = før && før.el;
         if (!el) {
-          el = document.createElement("div"); el.className = "kvLapp";
+          el = document.createElement("div"); el.className = "kvLapp"; el.dataset.id = k.st.id;
           el.innerHTML = '<span class="kvIk">' + ikonHtml(kategoriAv(k.st.type), 22) + '</span><span><b>' + esc(visningsnavn(k.st)) + "</b><small></small></span>";
           kvLapper.appendChild(el);
         }
         const tf = "translate(" + Math.round(x) + "px," + Math.round(y) + "px) translate(-50%,-100%) scale(" + sk.toFixed(2) + ")";
         if (el.style.transform !== tf) el.style.transform = tf;
         const at = kvAvst(k.m), sm = el.querySelector("small"); if (sm.textContent !== at) sm.textContent = at;
+        el.classList.toggle("valgt", k.st.id === valgt);
         ny.set(k.st.id, { el, lvl });
       }
       for (const [id, v] of kvVist) if (!ny.has(id)) v.el.remove();
@@ -6880,6 +6887,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     });
   }
   setInterval(() => { if (kameraPaa) kameraTegn(); }, 1000);
+  // trykk på en lapp velger stedet, som et trykk på ikonet i kartet (og omvendt: valgt sted på kartet markeres her)
+  kvLapper.addEventListener("click", e => { const l = e.target.closest(".kvLapp"); if (l) { velgFraKart(l.dataset.id); kameraTegn(); } });
   // Av → Vipp → Kamera → Av (huskes)
   window.vippKartModus = () => kameraPaa ? "kamera" : vippPaa ? "vipp" : "av";
   window.vippKartBytt = () => {
