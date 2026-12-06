@@ -5282,11 +5282,22 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     return p;
   }
   // slå sammen rutene til ett OSM-dokument (hver node/vei/relasjon én gang), så resten av appen leser det som før
+  // tung innlesing (kartdata) venter mens «Snu telefonen» vises, og til skjermen har lagt seg etter at du har snudd telefonen:
+  // innlesingen kan ikke deles opp, og ellers henger beskjeden igjen og animasjonen hakker. Ellers går den med en gang.
+  let sistSnudd = 0;
+  addEventListener("resize", () => { sistSnudd = Date.now(); });
+  function snuRo() {
+    const snu = document.getElementById("snu");
+    const opptatt = () => (snu && getComputedStyle(snu).display !== "none") || Date.now() - sistSnudd < 400;
+    if (!opptatt()) return Promise.resolve();
+    return new Promise(ok => { const sjekk = () => opptatt() ? setTimeout(sjekk, 200) : requestAnimationFrame(() => requestAnimationFrame(ok)); sjekk(); });
+  }
   async function hentRuteDoc(lat, lon, meter) {
     const idx = await lesRuteIndeks();
     if (!idx || kartRuteNokkel(idx, lat, lon) === null) return null;   // utenfor rutene: OpenStreetMap-API-et
     try {
       const docs = await Promise.all(kartRuterFor(idx, lat, lon, meter).map(hentKartRute));
+      await snuRo();
       if (idx.format === "json") return new DOMParser().parseFromString(jsonRuterTilXml(docs), "text/xml");
       const ut = document.implementation.createDocument(null, "osm", null), rot = ut.documentElement, sett = new Set();
       for (const d of docs) for (const el of d.documentElement.children) {
@@ -5331,7 +5342,9 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       const svar = await hentMedTid(url, {}, 20000);
       // for stort område («too many nodes») gir feilsvar, ikke tomt kart
       if (!svar.ok) throw new Error("HTTP " + svar.status);
-      doc = new DOMParser().parseFromString(await svar.text(), "text/xml");
+      const tekst = await svar.text();
+      await snuRo();
+      doc = new DOMParser().parseFromString(tekst, "text/xml");
     }
     if (!lokal) { stederTid = Date.now(); oppdaterFersk(); }
     const noder = new Map();
