@@ -6691,7 +6691,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   // (opptil 2 zoomnivåer ut), og du skyves bakover: utsnittet utvides i kjegle-retningen, så det foran deg kommer inn.
   var vippPaa = false;
   try { vippPaa = localStorage.getItem("rundt-meg-vipp") === "1"; } catch (e) {}
-  let vippRamme = 0, vippDreid = null, vippZoom = null;
+  // var (ikke let): lasTilBoks leser vippZoom og kan kjøre før denne linja
+  var vippRamme = 0, vippDreid = null, vippZoom = null;
   const VIPP_UT = 2;
   function vippKart() {
     if (vippRamme) return;
