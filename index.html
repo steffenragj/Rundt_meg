@@ -7918,6 +7918,18 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     e.preventDefault();
     velgForslag(li.dataset.navn, li._sted);
   });
+  // bytt-fane-knappen blar gjennom forslagene mens forslagslista er åpen (markerer neste; trykk på forslaget for å velge). Knappen tar
+  // ikke fokus fra søkefeltet, så lista blir stående.
+  const forslagApen = () => forslagListe.children.length > 0 && forslagListe.offsetParent !== null;
+  document.addEventListener("pointerdown", e => { if (e.target.closest && e.target.closest("#byttKnapp") && forslagApen()) e.preventDefault(); }, true);
+  document.addEventListener("click", e => {
+    if (!e.target.closest || !e.target.closest("#byttKnapp") || !forslagApen()) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    const li = [...forslagListe.children];
+    forslagAktiv = (forslagAktiv + 1) % li.length;
+    li.forEach((x, i) => x.classList.toggle("aktiv", i === forslagAktiv));
+    li[forslagAktiv].scrollIntoView({ block: "nearest" });
+  }, true);
   sokInput.addEventListener("blur", () => setTimeout(skjulForslag, 150));
   // klikk i søkefeltet: vis alt som kan søkes på, nærmest først
   sokInput.addEventListener("focus", () => { if (!forslagListe.children.length) tegnForslag(); hentOmrader(); });
