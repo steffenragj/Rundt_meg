@@ -602,6 +602,15 @@
   #kameraVis .kvRing { stroke: rgba(255, 255, 255, .55); stroke-width: 1; stroke-dasharray: 4 5; }
   #kameraVis .kvRingT { fill: #fff; font-size: 10px; text-anchor: end; paint-order: stroke; stroke: rgba(0, 0, 0, .45); stroke-width: 2px; }
   #kameraVis .kvForNa { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .45; pointer-events: auto; cursor: pointer; } #kameraVis .kvForNa.sterk { opacity: .85; }
+  /* Nært 3D: hvit flate, tynne grå linjer; filterknapp, følsomhet og kamerabilde skjules */
+  #kameraVis.naer3d { background: #fff; }
+  #kameraVis.naer3d :is(.kvFilterKnapp, .kvFilterListe, .kvFolsom, .kvBilde, video) { display: none !important; }
+  #kameraVis .nrVegg { fill: #f1f3f4; stroke: #5f6368; stroke-width: 1.4; stroke-linejoin: round; }
+  #kameraVis .nrKant { fill: none; stroke: #9aa0a6; stroke-width: 1.6; } #kameraVis .nrMidt { fill: none; stroke: #c4c7cb; stroke-width: 1.2; stroke-dasharray: 6 6; }
+  #kameraVis .nrRing { fill: none; stroke: #e8eaed; stroke-width: 1; } #kameraVis .nrRing.ytre { stroke: #8ab4f8; stroke-dasharray: 3 4; }
+  #kameraVis .nrRingT { fill: #1a73e8; font-size: 10px; }
+  #kameraVis .nrStang { stroke: #202124; stroke-width: 1.6; } #kameraVis .nrSkygge { fill: rgba(0, 0, 0, .12); }
+  body.mork #kameraVis.naer3d { background: #fff; } body.mork #kameraVis .nrVegg { fill: #f1f3f4; stroke: #5f6368; } body.mork #kameraVis .nrKant { stroke: #9aa0a6; } body.mork #kameraVis .nrMidt { stroke: #c4c7cb; } body.mork #kameraVis .nrRing { stroke: #e8eaed; } body.mork #kameraVis .nrStang { stroke: #202124; }
   /* 3D-filtrene: trådmodell (lysende blå rammer og rutenett) og 3D-kart (veier og bygg i standard-kartets farger) */
   #kameraVis .kv3d, #kameraVis .kv3dSvg { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
   #kameraVis .trBy { fill: none; stroke: #1a73e8; stroke-width: 1.6; stroke-linejoin: round; }
@@ -1288,6 +1297,9 @@ body:where(.mork) { background: #202020; }
 :where(body.mork) #kameraVis .kvSti { stroke: #97d99a; }
 :where(body.mork) #kameraVis .kvSti.valgt { stroke: #90df96; }
 :where(body.mork) #kameraVis .kvRingT { fill: #202020; stroke: rgba(232, 232, 232, 0.45); }
+:where(body.mork) #kameraVis.naer3d { background: #202020; }
+:where(body.mork) #kameraVis .nrVegg { fill: #2b2f30; stroke: #b0b1b3; }
+:where(body.mork) #kameraVis .nrStang { stroke: #d4d5d7; }
 :where(body.mork) #kameraVis .k3Vegg { fill: #393b3f; }
 :where(body.mork) #kameraVis .k3Tak { fill: #2b2f30; }
 :where(body.mork) #kameraVis .kvLapp { background: #202020; color: #d4d5d7; }
@@ -6800,9 +6812,11 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   // Bildet tegnes i standard-kartets stil (lyst, flate gråtoner, grå konturer, svakt grønt). Stedene fra fanene svever som lapper
   // der de ligger (ut fra GPS og kompass), med navn og avstand; kompasstripe øverst.
   var kameraPaa = false;
+  // true: «Kamera» viser Nært 3D (ingen kamera, hvit flate, det som er innen 10 m). Kamerakoden ligger igjen, men brukes ikke.
+  const KV_NAER = true;
   try { kameraPaa = localStorage.getItem("rundt-meg-kamera") === "1" || localStorage.getItem("rundt-meg-vipp") === "k"; } catch (e) {}
   const kv = document.createElement("div"); kv.id = "kameraVis"; kv.hidden = true;
-  kv.innerHTML = '<span class="kvMerke">Kamera</span><button type="button" class="kvFilterKnapp"></button><label class="kvFolsom" hidden>Følsomhet <input type="range" min="0" max="100" step="1"></label><div class="kvFilterListe" hidden></div><video playsinline muted autoplay></video><canvas class="kvBilde"></canvas><div class="kv3d"></div><div class="kvGater"></div><div class="kvBygg"></div><div class="kvLapper"></div><div class="kvKomp"></div><div class="kvMelding" hidden></div>';
+  kv.innerHTML = '<span class="kvMerke">3D</span><button type="button" class="kvFilterKnapp"></button><label class="kvFolsom" hidden>Følsomhet <input type="range" min="0" max="100" step="1"></label><div class="kvFilterListe" hidden></div><video playsinline muted autoplay></video><canvas class="kvBilde"></canvas><div class="kv3d"></div><div class="kvGater"></div><div class="kvBygg"></div><div class="kvLapper"></div><div class="kvKomp"></div><div class="kvMelding" hidden></div>';
   document.getElementById("liste").before(kv);
   const kvLerret = kv.querySelector(".kvBilde");
   // 3D-filtrene (velges i lista bak knappen oppe til venstre i rammen, huskes). Bildet tegnes med WebGL (skjermkortet):
@@ -6894,6 +6908,107 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       kvAvg.set(e.id, { tekst, tid: Date.now() });
     } catch (err) {} finally { kvAvgHenter--; }
   }
+  // ---- Nært 3D: det som er rundt deg innen 10 m, sett fra øyehøyde (1,6 m), tegnet med tynne linjer på hvitt.
+  // Ekte perspektiv: alt gjøres om til meter rundt deg, dreies etter kompasset og klippes mot et plan like foran øyet.
+  //  · vegger: hver veggbit av byggene (fra kartet) innen 10 m, som flater fra bakken til byggets høyde (fjernest først, så de nære dekker)
+  //  · veier og stier: kantene langs veien (bredde etter veitype), midtlinje stiplet
+  //  · ting: steder innen 10 m (benker, holdeplasser, butikker …) som en stang med ring på bakken og lapp med navn og avstand
+  //  · bakken: sirkler på 5 og 10 m
+  const NAER_R = 10, OYE = 1.6;
+  let naerBygg = [], naerByggTid = 0, naerVeier = [], naerVeierTid = 0;
+  const VEI_BREDDE = { motorway: 10, trunk: 9, primary: 8, secondary: 7, tertiary: 6.5, minor: 5, service: 4, track: 2.5, path: 1.6 };
+  function kvNaerTegn(W, H, h, HFgr) {
+    const lat0 = minPos.lat, lon0 = minPos.lon, kx = 111320 * Math.cos(lat0 * Math.PI / 180), ky = 110540;
+    const sa = Math.sin(h * Math.PI / 180), ca = Math.cos(h * Math.PI / 180), f = (W / 2) / Math.tan(HFgr / 2 * Math.PI / 180), NEAR = 0.3;
+    const lok = (lon, lat) => { const dx = (lon - lon0) * kx, dy = (lat - lat0) * ky; return [dx * ca - dy * sa, dx * sa + dy * ca]; }; // [høyre, fram]
+    const P = (x, y, z) => [W / 2 + x / y * f, kvHorisont - (z - OYE) / y * f];
+    // klipp et polygon (punkter [x, y, z] i meter) mot planet like foran øyet, og gjør det om til skjermpunkter
+    const klipp = poly => {
+      const ut = [];
+      for (let i = 0; i < poly.length; i++) {
+        const a = poly[i], b = poly[(i + 1) % poly.length], ia = a[1] >= NEAR, ib = b[1] >= NEAR;
+        if (ia) ut.push(a);
+        if (ia !== ib) { const t = (NEAR - a[1]) / (b[1] - a[1]); ut.push([a[0] + (b[0] - a[0]) * t, NEAR, a[2] + (b[2] - a[2]) * t]); }
+      }
+      return ut.map(q => P(q[0], q[1], q[2]));
+    };
+    const linje = (a, b) => { const p = klipp([a, b]); return p.length >= 2 ? p : null; };
+    const pts = q => q.map(p => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ");
+    // del av en strekning a–b (i meter) som ligger innenfor sirkelen
+    const iSirkel = (a, b, r) => {
+      const dx = b[0] - a[0], dy = b[1] - a[1], A = dx * dx + dy * dy, B = 2 * (a[0] * dx + a[1] * dy), C = a[0] * a[0] + a[1] * a[1] - r * r, D = B * B - 4 * A * C;
+      if (A < 1e-9 || D <= 0) return null;
+      const t0 = Math.max(0, (-B - Math.sqrt(D)) / (2 * A)), t1 = Math.min(1, (-B + Math.sqrt(D)) / (2 * A)); if (t1 <= t0) return null;
+      return [[a[0] + dx * t0, a[1] + dy * t0], [a[0] + dx * t1, a[1] + dy * t1]];
+    };
+    let svg = "";
+    // bakken: sirkler på 5 og 10 m
+    for (const r of [5, NAER_R]) {
+      const p = []; for (let g = 0; g <= 360; g += 6) { const v = g * Math.PI / 180; p.push([Math.sin(v) * r, Math.cos(v) * r, 0]); }
+      const seg = []; let cur = [];
+      for (const q of p) { if (q[1] >= NEAR) cur.push(P(q[0], q[1], 0)); else if (cur.length) { seg.push(cur); cur = []; } }
+      if (cur.length) seg.push(cur);
+      for (const s2 of seg) if (s2.length > 1) svg += '<polyline class="nrRing' + (r === NAER_R ? " ytre" : "") + '" points="' + pts(s2) + '"/>';
+      const m = P(0, r, 0); if (m[1] < H) svg += '<text class="nrRingT" x="' + (m[0] + 4).toFixed(1) + '" y="' + (m[1] - 3).toFixed(1) + '">' + r + " m</text>";
+    }
+    // veier og stier (kartdataene, hvert 2. sekund)
+    if (performance.now() - naerVeierTid > 2000) {
+      naerVeierTid = performance.now(); naerVeier = [];
+      try {
+        for (const ft of kart.querySourceFeatures("openmaptiles", { sourceLayer: "transportation" })) {
+          const g = ft.geometry; if (!g) continue;
+          const lin = g.type === "LineString" ? [g.coordinates] : g.type === "MultiLineString" ? g.coordinates : [];
+          for (const l of lin) if (l.some(([x, y]) => avstand(minPos, { lat: y, lon: x }) < 40)) naerVeier.push({ l, b: VEI_BREDDE[ft.properties && ft.properties.class] || 4 });
+        }
+      } catch (e) {}
+    }
+    for (const v of naerVeier) for (let i = 0; i < v.l.length - 1; i++) {
+      const a = lok(v.l[i][0], v.l[i][1]), b = lok(v.l[i + 1][0], v.l[i + 1][1]), d = iSirkel(a, b, NAER_R + v.b / 2); if (!d) continue;
+      const lx = d[1][0] - d[0][0], ly = d[1][1] - d[0][1], L = Math.hypot(lx, ly) || 1, nx = -ly / L * v.b / 2, ny = lx / L * v.b / 2;
+      for (const [s0, kl] of [[1, "nrKant"], [-1, "nrKant"], [0, "nrMidt"]]) {
+        const p = linje([d[0][0] + nx * s0, d[0][1] + ny * s0, 0], [d[1][0] + nx * s0, d[1][1] + ny * s0, 0]);
+        if (p) svg += '<polyline class="' + kl + '" points="' + pts(p) + '"/>';
+      }
+    }
+    // vegger (byggene innen 30 m finnes på nytt hvert 2. sekund)
+    if (performance.now() - naerByggTid > 2000) {
+      naerByggTid = performance.now(); naerBygg = [];
+      for (const b of byggListe) { const cx = (b.w + b.e) / 2, cy = (b.s + b.n) / 2; if (avstand(minPos, { lat: cy, lon: cx }) < 60) naerBygg.push(b); }
+    }
+    const vegger = [];
+    for (const b of naerBygg) {
+      let hb = kvByggH.get(b.ring); if (!hb) { hb = byggHoyde(b.ring, true); kvByggH.set(b.ring, hb); }
+      const topp = Math.max(3, hb.h);
+      for (let i = 0; i < b.ring.length - 1; i++) {
+        const d = iSirkel(lok(b.ring[i][0], b.ring[i][1]), lok(b.ring[i + 1][0], b.ring[i + 1][1]), NAER_R); if (!d) continue;
+        const [a, c] = d, mid = Math.hypot((a[0] + c[0]) / 2, (a[1] + c[1]) / 2);
+        vegger.push({ mid, poly: [[a[0], a[1], 0], [c[0], c[1], 0], [c[0], c[1], topp], [a[0], a[1], topp]] });
+      }
+    }
+    vegger.sort((x, y) => y.mid - x.mid);
+    for (const v of vegger) { const p = klipp(v.poly); if (p.length >= 3) svg += '<polygon class="nrVegg" points="' + pts(p) + '"/>'; }
+    // ting innen 10 m: stang, ring på bakken og lapp
+    const pool = (typeof stederNaa !== "undefined" ? stederNaa : []).concat(typeof listeData !== "undefined" ? listeData : []), sett = new Set(), ting = [];
+    for (const st of pool) {
+      if (!st || sett.has(st.id)) continue; sett.add(st.id);
+      const lo = st.olon ?? st.lon, la = st.olat ?? st.lat, [x, y] = lok(lo, la), d = Math.hypot(x, y);
+      if (d > NAER_R || y < NEAR + 0.5) continue;
+      ting.push({ st, x, y, d });
+    }
+    ting.sort((a, b) => b.d - a.d);
+    let lapper = "";
+    for (const t of ting.slice(-8)) {
+      const bunn = P(t.x, t.y, 0), topp = P(t.x, t.y, 1.3), rr = Math.max(4, 0.35 * f / t.y), erValgt = t.st.id === valgt;
+      svg += '<ellipse class="nrSkygge" cx="' + bunn[0].toFixed(1) + '" cy="' + bunn[1].toFixed(1) + '" rx="' + (rr * 1.6).toFixed(1) + '" ry="' + (rr * 0.45).toFixed(1) + '"/>' +
+        '<line class="nrStang" x1="' + bunn[0].toFixed(1) + '" y1="' + bunn[1].toFixed(1) + '" x2="' + topp[0].toFixed(1) + '" y2="' + topp[1].toFixed(1) + '"/>';
+      lapper += '<div class="kvLapp' + (erValgt ? " valgt" : "") + '" data-id="' + esc(t.st.id) + '" style="transform:translate(' + Math.round(topp[0]) + "px," + Math.round(topp[1]) + "px) translate(-50%,-100%) scale(" + Math.max(0.75, Math.min(1.15, 3 / t.d)).toFixed(2) + ')"><span class="kvIk">' + ikonHtml(kategoriAv(t.st.type), 22) + "</span><span><b>" + esc(visningsnavn(t.st)) + "</b><small>" + kvAvst(t.d) + "</small></span></div>";
+    }
+    const helt = '<svg class="kv3dSvg" width="' + W + '" height="' + H + '">' + svg + "</svg>";
+    if (kv3dLag.dataset.h !== helt) { kv3dLag.dataset.h = helt; kv3dLag.innerHTML = helt; }
+    if (kvLapper.dataset.h !== lapper) { kvLapper.dataset.h = lapper; kvLapper.innerHTML = lapper; kvVist.clear(); }
+    if (kvByggLag.innerHTML) { kvByggLag.innerHTML = ""; kvByggLag.dataset.h = ""; }
+    if (kvGateLag.innerHTML) { kvGateLag.innerHTML = ""; kvGateLag.dataset.h = ""; }
+  }
   // fanens elementer som kan få lapp (Bilder: bildene; Adresser: ingen lapper)
   function kvLagElementer(pool) {
     return fane === "bilder" ? bilder.map((b, i) => ({ id: b.id, lat: b.lat, lon: b.lon, navn: b.tittel || "Bilde", ikon: '<img class="kvBildeIk" src="' + esc(b.liten || "") + '" alt="">', valgt: i === bildeApen, bilde: i, info: b.dag ? b.dag.slice(0, 4) : "" }))
@@ -6928,6 +7043,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   }
   async function startKamera() {
     kv.hidden = false; kvMeld.hidden = true; document.body.classList.add("kameraModus");
+    // kameraet er lagt bort: visningen er en minimal 3D-gjengivelse av det som er rundt deg (innen 10 m), tegnet fra kartdataene
+    if (KV_NAER) { kv.classList.add("naer3d"); return; }
     if (kvStrom) return;
     try {
       kvStrom = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
@@ -6969,6 +7086,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       const staaende = W < H, HF = staaende ? 50 : 65, VF = staaende ? 65 : 50;
       const hold = vippJevn == null ? 90 : Math.min(120, vippJevn), yMaal = H / 2 - (90 - hold) / VF * H;
       kvHorisont = kvHorisont == null ? yMaal : kvHorisont + (yMaal - kvHorisont) * 0.15;
+      if (KV_NAER) { kvNaerTegn(W, H, h, staaende ? 60 : 75); return; }
       // mellomting: lappene følger horisonten bare litt (35 %, høyst 15 % av bildet), og stables etter høyde i terrenget:
       // et sted som ligger høyere enn deg (sett fra der du står), havner høyere opp; lavere steder lenger ned
       const yBase = H / 2 + Math.max(-0.15 * H, Math.min(0.15 * H, (kvHorisont - H / 2) * 0.35));
@@ -9143,7 +9261,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const bryterDel = (paa, data, navn, ik) => '<span class="mDel' + (paa ? " paa" : "") + '" role="menuitem" ' + data + ">" + firkant(paa ? "#1a73e8" : "#5f6368", "#fff", '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round">' + ik + "</svg>") +
       '<span class="fTekst"><span class="fNavn">' + navn + "</span><small>" + (paa ? "På" : "Av") + "</small></span></span>";
     const vippDel = () => bryterDel(window.vippKartPaa && window.vippKartPaa(), 'data-vipp="1"', "Vipp kart", '<path d="M6 7h12l4 11H2z"/><path d="M12 7v11M4 12.5h16"/>');
-    const kameraDel = () => bryterDel(window.kameraErPaa && window.kameraErPaa(), 'data-kamera="1"', "Kamera", '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>');
+    const kameraDel = () => bryterDel(window.kameraErPaa && window.kameraErPaa(), 'data-kamera="1"', "Nært 3D", '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>');
     // dobbeltknapp: jeg-ikonet og retningen hører sammen; fotspor har egen rad
       return '<li class="mTrippel" role="presentation">' + del("huskKnapp", "Lagret") + del("pekerKnapp", "Retning") + "</li>" +
         '<li class="mTrippel" role="presentation">' + del("fotsporKnapp", "Fotspor") + del("linjalKnapp", "Linjal") + "</li>" +
