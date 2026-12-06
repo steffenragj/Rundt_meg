@@ -1023,7 +1023,7 @@
   body.mork #skuffHand2::before { background: #1f3a5f !important; } body.mork #skuffHand2::after { background: #8ab4f8; }
   #liste > section, #sokFlate > section, .samlere > .under, input[type="search"], input[type="text"], .wsFelt, textarea, select { border-radius: 12px !important; }
   input[type="search"], input[type="text"], .wsFelt, select { border-radius: 8px !important; }
-  .ruteKnapp, .wikiKnapp, .lhwLenke, .ruteBoks .miniKnapper button, #finnMeg, #kartKnapp, #fotsporKnapp, #linjalKnapp, #morkKnapp, #sprakKnapp, #huskKnapp, #heltKartKnapp, .under > [data-id] > button, .bildeKol figure, .bildeKol img, .gvKort button, .glKnapp { border-radius: 8px !important; }
+  .ruteKnapp, .wikiKnapp, .lhwLenke, .ruteBoks .miniKnapper button, #finnMeg, #kartKnapp, #fotsporKnapp, #linjalKnapp, #morkKnapp, #sprakKnapp, #huskKnapp, #heltKartKnapp, #himmelKnapp, .under > [data-id] > button, .bildeKol figure, .bildeKol img, .gvKort button, .glKnapp { border-radius: 8px !important; }
   #sokFlate, #faner { border-radius: 12px !important; }
   /* kartet og den blå rammen rundt det */
   #kart, #kartKant { border-radius: 12px; overflow: hidden; }
@@ -1335,7 +1335,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     </button>
     <button id="kartKnapp" type="button" title="Karttype" aria-label="Karttype"></button>
     <button id="heltKartKnapp" type="button" title="Helt kart" aria-label="Helt kart" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 14l5 -4l4 3l3 -2l6 4" stroke-linecap="round"/></svg></button>
-    <button id="himmelKnapp" type="button" title="Himmelretning" aria-label="Himmelretning" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><path d="M14.5 9.5l-4 1.5l-1.5 4l4 -1.5z"/></svg></button>
+    <button id="himmelKnapp" data-gruppe="2" type="button" title="Himmelretning" aria-label="Himmelretning" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><path d="M14.5 9.5l-4 1.5l-1.5 4l4 -1.5z"/></svg></button>
     <button id="linjalKnapp" type="button" title="Linjal" aria-label="Linjal" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l4 4l-14 14l-4 -4l14 -14"/><path d="M16 7l-1.5 -1.5"/><path d="M13 10l-1.5 -1.5"/><path d="M10 13l-1.5 -1.5"/><path d="M7 16l-1.5 -1.5"/></svg></button>
     <button id="huskKnapp" type="button" title="Lagret" aria-label="Lagret" aria-pressed="false"><svg width="28" height="18" viewBox="-4 -32 178 106" fill="none" stroke="currentColor" stroke-width="6.35" stroke-linejoin="miter" aria-hidden="true"><path d="M80.35 0H89.65V60.7H170V70H0V60.7H80.35Z"/><circle cx="85" cy="-21" r="7"/></svg></button>
     <button id="sprakKnapp" type="button" title="Language: English. Bytt til norsk" aria-label="Bytt språk">NO</button>
@@ -8478,7 +8478,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   // ===== MOBIL: menylinje. Fullskjerm fast til venstre, menyknapp som blar (start → 1 faner → 2, 3 … verktøy → start), lupe som åpner søkefeltet, fanene som ikon + tall. =====
   (function () {
     const topp = document.getElementById("topp"), fs = document.getElementById("fullskjerm");
-    const GRUPPER = { morkKnapp: 2, kartKnapp: 2, heltKartKnapp: 2, fotsporKnapp: 2, linjalKnapp: 2, huskKnapp: 2, sprakKnapp: 2 };
+    const GRUPPER = { morkKnapp: 2, kartKnapp: 2, heltKartKnapp: 2, himmelKnapp: 2, fotsporKnapp: 2, linjalKnapp: 2, huskKnapp: 2, sprakKnapp: 2 };
     for (const id in GRUPPER) { const b = document.getElementById(id); if (b) b.dataset.gruppe = GRUPPER[id]; }
     // menyikonet: samme blå ramme som «På kartet»-ikonet, med tre blå streker (eller trinnets nummer) i midten
     const RAMME = '<rect x="1.5" y="1.5" width="27" height="27" rx="5" fill="#fff" stroke="#1a73e8" stroke-width="3"/>';
