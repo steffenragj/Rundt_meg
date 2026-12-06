@@ -827,6 +827,8 @@
   .pilKnapp { width: 30px; height: 30px; flex: none; padding: 0; border: 0; background: none; cursor: pointer; line-height: 0; display: block; }
   .pilKnapp svg { width: 30px; height: 30px; display: block; }
   .pilKnapp:disabled { cursor: default; }
+  /* mens søkeforslagene er åpne blar bytt-fane-knappen i forslagene: da får den nøytral farge */
+  body:has(#forslag > li) #byttKnapp rect { fill: #5f6368; }
   #liste h2:has(> #fullskjerm) { gap: 4px !important; }
   #liste h2:has(> #fullskjerm) > .sekTekst, #liste h2:has(> #fullskjerm) > .hTekst { margin-left: 6px; }
   #byttKnapp.iKort, #skuffKnapp.iKort { order: -3 !important; }
