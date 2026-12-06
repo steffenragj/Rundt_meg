@@ -6552,15 +6552,9 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       leserSett(w.tittel.replace(/_/g, " "), '<p class="tom">Fikk ikke hentet artikkelen nå. Bruk «Åpne på nettsiden» øverst.</p>', w.sp);
     }
   }
-  // Artikkel i fullskjerm: skjermen kan snus (stående lesing). Appens egen fullskjerm låser ellers til liggende.
+  // Artikkel i fullskjerm: kan leses stående («Snu telefonen» vises ikke)
   function leserRetning(fri) {
     document.body.classList.toggle("leserFull", fri);
-    try {
-      const so = screen.orientation;
-      if (!so) return;
-      if (fri) { if (so.unlock) so.unlock(); }
-      else if ((document.fullscreenElement || document.webkitFullscreenElement) && so.lock) { const l = so.lock("landscape"); if (l && l.catch) l.catch(() => {}); }
-    } catch (e) {}
   }
   function leserTilbake() {
     leserStabel.pop();
@@ -8107,9 +8101,9 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const el = document.documentElement;
     if (fsAktiv()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
     else {
+      // skjermbildet låses ikke: det snur seg med telefonen, som i en vanlig kart-app (kartets nord følger telefonen)
       const p = (el.requestFullscreen || el.webkitRequestFullscreen).call(el);
-      const las = () => { try { const l = screen.orientation && screen.orientation.lock && screen.orientation.lock("landscape"); if (l && l.catch) l.catch(() => {}); } catch (e) {} };
-      if (p && p.then) p.then(las, () => {}); else las();
+      if (p && p.catch) p.catch(() => {});
     }
   });
   document.addEventListener("fullscreenchange", fsIkon);
@@ -10077,22 +10071,13 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       if (document.body.classList.contains("klar")) forhand();
       else { const mo = new MutationObserver(() => { if (document.body.classList.contains("klar")) { mo.disconnect(); forhand(); } }); mo.observe(document.body, { attributes: true, attributeFilter: ["class"] }); }
     }
-    // stående telefon og appens fullskjerm (låst liggende): med høyre meny nede eller «Helt kart» kan skjermen snus
-    const retning = () => {
-      try {
-        const so = screen.orientation; if (!so) return;
-        const fs = document.fullscreenElement || document.webkitFullscreenElement;
-        if (apen || document.body.classList.contains("heltKart")) { if (so.unlock) so.unlock(); }
-        else if (fs && so.lock && !document.body.classList.contains("leserFull")) { const l = so.lock("landscape"); if (l && l.catch) l.catch(() => {}); }
-      } catch (e) {}
-    };
     function apne() {
-      apen = true; meny.hidden = false; document.body.classList.add("hoyreApen"); sett(hoyde(), true); hand.hidden = true; synk(true); retning();
+      apen = true; meny.hidden = false; document.body.classList.add("hoyreApen"); sett(hoyde(), true); hand.hidden = true; synk(true);
     }
     function lukk() {
       apen = false; document.body.classList.remove("hoyreApen", "dobbel");
       const d = barnDok(); if (d) d.body.classList.remove("dobbel");
-      sett(0, true); setTimeout(() => { if (!apen && !dra) { meny.hidden = true; tegn(); } }, 240); retning();
+      sett(0, true); setTimeout(() => { if (!apen && !dra) { meny.hidden = true; tegn(); } }, 240);
     }
     window.lukkHoyreMeny = lukk;
     const staende = () => matchMedia("(orientation: portrait)").matches;
@@ -10153,7 +10138,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     new MutationObserver(tegn).observe(document.body, { attributes: true, attributeFilter: ["class"] });
     document.addEventListener("click", () => setTimeout(tegn, 0), true);
     // «Helt kart» slått på mens menyen er nede: menyen lukkes
-    new MutationObserver(() => { if (apen && document.body.classList.contains("heltKart")) lukk(); retning(); }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+    new MutationObserver(() => { if (apen && document.body.classList.contains("heltKart")) lukk(); }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
     window.addEventListener("resize", () => { if (apen) { sett(hoyde(), false); synk(false); } });
     tegn();
   })();
