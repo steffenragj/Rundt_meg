@@ -79,7 +79,7 @@
   /* status-pæren i menylinjen (rød/grønn/blinkende blå mens noe lastes); trykk åpner statusdelen i menyen */
   #sokBar > #statusKnapp { display: grid !important; place-items: center; order: -1 !important; flex: none; width: 24px !important; height: 28px !important; min-width: 24px !important; padding: 0 0 0 4px; border: 0; background: transparent !important; cursor: pointer; align-self: center; }
   /* søkeforslagene = samme oppsett som menyen: i kortet under knappelinjen, full bredde, resten skjules mens de vises */
-  #kort h2 > #forslag { position: static !important; order: 1 !important; flex: 0 0 100% !important; width: auto !important; height: auto !important; max-height: none !important; overflow: visible !important; margin: 0 !important; padding: 0 !important; border: 0 !important; box-shadow: none !important; background: transparent !important; font-size: 14px; font-weight: 400; line-height: normal; letter-spacing: normal; text-transform: none; color: #202124; cursor: default; }
+  #kort h2 > #forslag { position: static !important; order: 1 !important; flex: 0 0 100% !important; width: auto !important; height: auto !important; max-height: calc(100vh - 110px) !important; max-height: calc(100dvh - 110px) !important; overflow-y: auto !important; overscroll-behavior: contain; margin: 0 !important; padding: 0 !important; border: 0 !important; box-shadow: none !important; background: transparent !important; font-size: 14px; font-weight: 400; line-height: normal; letter-spacing: normal; text-transform: none; color: #202124; cursor: default; }
   body.mork #kort h2 > #forslag { color: #e8eaed; }
   /* lista skal aldri bli bredere enn kortet: lange navn brytes over flere linjer */
   #kort h2 > :is(#forslag, #menyListe) { min-width: 0 !important; max-width: 100% !important; box-sizing: border-box; }
@@ -7932,7 +7932,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       forslagAktiv = (forslagAktiv + (e.key === "ArrowDown" ? 1 : -1) + li.length + 1) % (li.length + 1) - (0);
       if (forslagAktiv >= li.length) forslagAktiv = -1;
       li.forEach((x, i) => x.classList.toggle("aktiv", i === forslagAktiv));
-      if (forslagAktiv >= 0) li[forslagAktiv].scrollIntoView({ block: "nearest" });
+      if (forslagAktiv >= 0) forslagSynlig(li[forslagAktiv]);
     } else if (e.key === "Enter" && forslagAktiv >= 0) {
       e.preventDefault(); velgForslag(li[forslagAktiv].dataset.navn, li[forslagAktiv]._sted);
     } else if (e.key === "Escape") skjulForslag();
@@ -7943,6 +7943,13 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     e.preventDefault();
     velgForslag(li.dataset.navn, li._sted);
   });
+  // markert forslag holdes synlig ved å rulle bare inne i forslagslista – aldri hele siden (da forsvant menylinja og knappen ut av skjermen)
+  function forslagSynlig(el) {
+    const b = forslagListe;
+    if (b.scrollHeight <= b.clientHeight + 1) return;
+    const rb = b.getBoundingClientRect(), re = el.getBoundingClientRect();
+    if (re.top < rb.top) b.scrollTop -= rb.top - re.top; else if (re.bottom > rb.bottom) b.scrollTop += re.bottom - rb.bottom;
+  }
   // bytt-fane-knappen blar gjennom forslagene mens forslagslista er åpen (markerer neste; trykk på forslaget for å velge). Knappen tar
   // ikke fokus fra søkefeltet, så lista blir stående.
   const forslagApen = () => forslagListe.children.length > 0 && forslagListe.offsetParent !== null;
@@ -7953,7 +7960,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const li = [...forslagListe.children];
     forslagAktiv = (forslagAktiv + 1) % li.length;
     li.forEach((x, i) => x.classList.toggle("aktiv", i === forslagAktiv));
-    li[forslagAktiv].scrollIntoView({ block: "nearest" });
+    forslagSynlig(li[forslagAktiv]);
   }, true);
   sokInput.addEventListener("blur", () => setTimeout(skjulForslag, 150));
   // klikk i søkefeltet: vis alt som kan søkes på, nærmest først
