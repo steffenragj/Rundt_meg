@@ -558,6 +558,8 @@
   #ferskRad #pekerKnapp { cursor: pointer; color: #5f6368; }
   #ferskRad #flyttKnapp { cursor: pointer; }
   #ferskRad #flyttKnapp.paa { background: #1a73e8; color: #fff; }
+  /* jeg-ikonet vipper med telefonen: ligger ned på kartet når telefonen er flat, står opp når den holdes opp (--megVipp settes av vippIkon) */
+  .megIkon { position: absolute; inset: 0; background: center / 32px 32px no-repeat; transform: perspective(120px) rotateX(var(--megVipp, 0deg)); transform-origin: 50% 70%; }
   .megMarkor.flyttbar { pointer-events: auto !important; cursor: grab; }
   .megMarkor.flyttbar:active { cursor: grabbing; }
   .megMarkor.flyttbar::before { content: ""; position: absolute; inset: -6px; border: 2px dashed #1a73e8; border-radius: 50%; }
@@ -1307,6 +1309,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
 :where(body.mork) #skuffHand1::before { background: #33363a; }
 :where(body.mork) #skuffHand1::after { background: #a3a6a8; }
 :where(body.mork) #skuffHand2::before { background: #182742 !important; }
+:where(body.mork) #himmel > span { color: #c4c5c7; text-shadow: 0 0 3px #202020, 0 0 3px #202020, 0 0 6px #202020; }
+:where(body.mork) #himmel .hTekst { text-shadow: 0 0 3px #202020, 0 0 3px #202020, 0 0 6px #202020; }
 :where(body.mork) #zoomPanel button, :where(body.mork) .ruteBoks .miniKnapper button:not(.paa) { background: rgba(43, 47, 48, 0.6) !important; }
 :where(body.mork) #zoomPanel button:hover, :where(body.mork) .ruteBoks .miniKnapper button:not(.paa):hover { background: rgba(51, 54, 58, 0.8) !important; }
 :where(body.mork) #hoyreHand::before { background: #182742; }
@@ -1774,7 +1778,9 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (!pos) { if (m) { m.remove(); megMarkorer.delete(k); } return; }
     if (!m) {
       const el = document.createElement("div"); el.className = "megMarkor";
-      el.style.cssText = "width:32px;height:32px;z-index:5;pointer-events:none;background-position:center;background-size:32px 32px;background-repeat:no-repeat";
+      el.style.cssText = "width:32px;height:32px;z-index:5;pointer-events:none";
+      // selve ikonet ligger i et eget lag, så det kan vippe med telefonen (se vippIkon)
+      el.insertAdjacentHTML("beforeend", '<div class="megIkon"></div>');
       // retningskjegle foran ikonet (bare i hovedkartet), roterer med ikonet
       if (k === kart) {
         el.style.overflow = "visible";
@@ -1785,7 +1791,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       if (k === kart && typeof flyttPaa !== "undefined" && flyttPaa) setTimeout(flyttOppsett, 0);
     }
     const el = m.getElement(), b = (kant ? "kant" : "vanlig");
-    if (el.dataset.b !== b) { el.dataset.b = b; el.style.backgroundImage = "url(" + jegLerret(kant).toDataURL() + ")"; }
+    if (el.dataset.b !== b) { el.dataset.b = b; el.querySelector(".megIkon").style.backgroundImage = "url(" + jegLerret(kant).toDataURL() + ")"; }
     if (!el.dataset.drar) m.setLngLat([pos.lon, pos.lat]); m.setRotation(retning || 0);
     // 3D-visning: samme ikon, men stående mot deg i stedet for flatt på bakken
     if (k === kart) { const st = treD ? "viewport" : "map"; if (m.getPitchAlignment() !== st) m.setPitchAlignment(st); }
@@ -6662,7 +6668,18 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   let kompassData = false;
   // loggen: hvilke kompassmålinger telefonen sender (første av hver slag), og om ingen brukbare kommer
   const kompassSett = new Set();
+  // jeg-ikonet vipper med telefonen: vinkelen mellom skjermen og bakken (0° flat, 90° oppreist), jevnet ut så hånden ikke får det til å riste.
+  // Flat telefon → ikonet ligger 60° ned; oppreist → står rett opp. I 3D-visning står ikonet allerede, da vippes det ikke.
+  let vippJevn = null, vippSatt = null;
+  function vippIkon(e) {
+    if (e.beta == null || e.gamma == null) return;
+    const d = Math.PI / 180, hold = Math.acos(Math.max(-1, Math.min(1, Math.cos(e.beta * d) * Math.cos(e.gamma * d)))) / d;
+    vippJevn = vippJevn == null ? hold : vippJevn + (hold - vippJevn) * 0.15;
+    const v = (typeof treD !== "undefined" && treD) ? 0 : Math.round(60 * (1 - Math.min(90, vippJevn) / 90));
+    if (v !== vippSatt) { vippSatt = v; document.documentElement.style.setProperty("--megVipp", v + "deg"); }
+  }
   function fraOrientering(e) {
+    vippIkon(e);
     const slag = e.type + (e.webkitCompassHeading != null ? " (iOS)" : e.absolute === true ? " (absolutt)" : " (relativ)") + (e.alpha == null && e.webkitCompassHeading == null ? " uten verdi" : "");
     if (!kompassSett.has(slag)) { kompassSett.add(slag); logg("Kompass: " + slag); }
     if (e.webkitCompassHeading != null || (e.absolute === true && e.alpha != null)) kompassData = true;
