@@ -843,7 +843,9 @@
   #terrengRute .trK.opp { stroke: #e53935; } #terrengRute .trK.ned { stroke: #1a73e8; }
   #terrengRute .trSideK { fill: none; stroke: #fb8c00; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
   #terrengRute .trSideK.prikk { stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 0.1 5; } #terrengRute .trSideK.fet { stroke-width: 4.5; }
-  #terrengRute .trO20 { fill: #d50000; }
+  /* 20°-linja i Helling-grafen */
+  #terrengRute .tr20 { stroke: #d50000; stroke-width: 1; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
+  #terrengRute .tr20T { position: absolute; right: 0; transform: translateY(-115%); font-size: 10px; line-height: 1; color: #d50000; }
   #terrengRute .trPkt { position: absolute; width: 9px; height: 9px; border-radius: 50%; border: 2px solid #fff; transform: translate(-50%, -50%); box-sizing: border-box; }
   #terrengRute .trPkt.side { background: #fb8c00; } body.mork #terrengRute .trPkt { border-color: #202124; }
   #terrengRute .trForkl { font-size: 12px; color: #5f6368; margin-top: 3px; }
@@ -7915,13 +7917,13 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const B = 300, H = 96;
     const graf = r => {
       const P = r.prof, S = P[P.length - 1].s || 1, X = s => (s / S * B).toFixed(1);
-      const o20 = (r.over20 || []).map(x => '<rect class="trO20" x="' + X(P[x.i].s) + '" y="' + (H - 3) + '" width="' + Math.max(1.5, X(P[x.j].s) - X(P[x.i].s)).toFixed(1) + '" height="3"/>').join("");
       let svg = "", ekstra = "", tekst = "";
       if (profVis === "side") {
         const v = r.side || [], maks = Math.max(1, ...v), Y = g => (H - 4 - Math.min(maks, g) / maks * (H - 10)).toFixed(1);
         const kurve = (a, b) => { let d = ""; for (let q = a; q <= b; q++) d += (d ? "L" : "M") + X(P[q].s) + " " + Y(v[q]) + " "; return d; };
-        svg = '<path class="trSideK prikk" d="' + kurve(0, P.length - 1) + '"/>' + (r.sideTopp ? '<path class="trSideK fet" d="' + kurve(r.sideTopp.i, r.sideTopp.j) + '"/>' : "");
-        if (r.sidePkt != null) ekstra = '<span class="trPkt side" style="left:' + (X(P[r.sidePkt].s) / B * 100).toFixed(1) + "%;top:" + (Y(v[r.sidePkt]) / H * 100).toFixed(1) + '%"></span>';
+        svg = (maks >= 20 ? '<line class="tr20" x1="0" x2="' + B + '" y1="' + Y(20) + '" y2="' + Y(20) + '"/>' : "") + '<path class="trSideK prikk" d="' + kurve(0, P.length - 1) + '"/>' + (r.sideTopp ? '<path class="trSideK fet" d="' + kurve(r.sideTopp.i, r.sideTopp.j) + '"/>' : "");
+        if (maks >= 20) ekstra += '<span class="tr20T" style="top:' + (Y(20) / H * 100).toFixed(1) + '%">20°</span>';
+        if (r.sidePkt != null) ekstra += '<span class="trPkt side" style="left:' + (X(P[r.sidePkt].s) / B * 100).toFixed(1) + "%;top:" + (Y(v[r.sidePkt]) / H * 100).toFixed(1) + '%"></span>';
         tekst = "Høyeste punkt " + Math.round(v[r.sidePkt] || 0) + "°" + (r.sideTopp ? " · høyeste snitt " + Math.round(r.sideTopp.v) + "° (" + km(P[r.sideTopp.j].s - P[r.sideTopp.i].s) + ")" : "");
       } else {
         const hs = P.map(x => x.h).filter(h => h === h); if (!hs.length) return "";
@@ -7934,7 +7936,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         tekst = (bo || bn ? "Brattest " + (bo >= bn ? bo + "° opp" : bn + "° ned") + " · " : "") + Math.round(lo) + "–" + Math.round(hi) + " moh.";
       }
       const faner = '<div class="trFaner">' + [["hoyde", "Høyde"], ["side", "Helling"]].map(([k, t]) => '<button type="button" class="trFane' + (profVis === k ? " paa" : "") + '" data-prof="' + k + '">' + t + "</button>").join("") + "</div>";
-      return faner + '<div class="trGraf"><svg class="trProfil" viewBox="0 0 ' + B + " " + H + '" preserveAspectRatio="none" aria-hidden="true">' + svg + (profVis === "side" ? o20 : "") + "</svg>" + ekstra + "</div>" + '<div class="trForkl">' + tekst + "</div>";
+      return faner + '<div class="trGraf"><svg class="trProfil" viewBox="0 0 ' + B + " " + H + '" preserveAspectRatio="none" aria-hidden="true">' + svg + "</svg>" + ekstra + "</div>" + '<div class="trForkl">' + tekst + "</div>";
     };
     const tegnPanel = () => {
       let info = "";
