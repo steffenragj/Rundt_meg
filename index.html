@@ -7681,16 +7681,21 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (e.absolute === true && e.alpha != null && Number.isFinite(+e.alpha)) settRetning(kompassRetning(+e.alpha, +e.beta || 0, +e.gamma || 0));
   }
   let harAbsoluttKompass = false;
-  // retningen du peker telefonen: flatt teller toppen av telefonen, oppreist teller baksiden (dit kameraet ser).
+  // retningen spissen peker: mot skjermkanten lengst fra deg, bestemt av hvordan du holder telefonen (ikke av hvilken vei skjermbildet er snudd).
+  // Holder du telefonen skrått eller oppreist, er det dit baksiden (kameraet) peker, projisert ned i horisontalplanet: det er samme retning
+  // som kanten som heller oppover, uansett om skjermen står eller ligger. Bare når telefonen ligger nesten helt flatt (under ca. 8°) finnes
+  // ingen slik kant; da brukes toppen av skjermbildet, med en jevn overgang. (Før veide toppen av skjermbildet tyngst helt opp til ca. 45°,
+  // så spissen fulgte skjermbildets retning og ble feil når telefonen ble holdt på tvers av den.)
   // alpha alene blir ustabil og kan snu 180° når telefonen holdes nesten loddrett (da hang pekeren fast mot sør).
   function kompassRetning(alpha, beta, gamma) {
     const d = Math.PI / 180, a = alpha * d, b = beta * d, g = gamma * d;
     const cA = Math.cos(a), sA = Math.sin(a), cB = Math.cos(b), sB = Math.sin(b), cG = Math.cos(g), sG = Math.sin(g);
-    // baksiden (kameraretningen) projisert ned i horisontalplanet: øst- og nordkomponent
-    let ost = -cA * sG - sA * sB * cG, nord = -sA * sG + cA * sB * cG;
-    // toppen av skjermen, vektet med hvor flatt telefonen ligger
-    const flat = Math.max(0, cB * cG), topp = (360 - alpha + skjermVinkel()) * d;
-    ost += flat * Math.sin(topp); nord += flat * Math.cos(topp);
+    // baksiden (kameraretningen) projisert ned i horisontalplanet: øst- og nordkomponent; lengden er sinus av helningen
+    const bOst = -cA * sG - sA * sB * cG, bNord = -sA * sG + cA * sB * cG, h = Math.hypot(bOst, bNord);
+    const topp = (360 - alpha + skjermVinkel()) * d;
+    // vekt for baksiden: 0 under ca. 3° helning, 1 over ca. 11°
+    const k = Math.min(1, Math.max(0, (h - 0.05) / 0.14));
+    const ost = (h > 1e-6 ? k * bOst / h : 0) + (1 - k) * Math.sin(topp), nord = (h > 1e-6 ? k * bNord / h : 0) + (1 - k) * Math.cos(topp);
     if (Math.hypot(ost, nord) < 1e-6) return 360 - alpha + skjermVinkel();
     return Math.atan2(ost, nord) / d;
   }
