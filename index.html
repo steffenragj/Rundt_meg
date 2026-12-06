@@ -7962,6 +7962,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     forslagAktiv = (forslagAktiv + 1) % li.length;
     li.forEach((x, i) => x.classList.toggle("aktiv", i === forslagAktiv));
     forslagSynlig(li[forslagAktiv]);
+    // det markerte forslaget (f.eks. adressen) står i søkefeltet; lista blir stående (ingen input-hendelse)
+    if (li[forslagAktiv].dataset.navn) sokInput.value = li[forslagAktiv].dataset.navn;
   }, true);
   sokInput.addEventListener("blur", () => setTimeout(skjulForslag, 150));
   // klikk i søkefeltet: vis alt som kan søkes på, nærmest først
