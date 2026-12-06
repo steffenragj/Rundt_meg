@@ -6803,9 +6803,19 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   var retningHarVerdi = false;
   // kompasset kan sende langt flere målinger enn skjermen tegner: bare den siste per skjermbilde brukes
   let retningMaal = null, retningVent = 0;
+  // loggen: er kompassmålingene urolige (spredning over 15° de siste 2 s), skrives det i Loggen, høyst hvert 10. s, med skjermvinkel og helning
+  const retningMalt = []; let retningUroLogg = 0, sistOrientering = null;
   function settRetning(deg) {
     if (!Number.isFinite(deg)) return;
     retningMaal = ((deg % 360) + 360) % 360;
+    const na = performance.now();
+    retningMalt.push([na, retningMaal]);
+    while (retningMalt.length && na - retningMalt[0][0] > 2000) retningMalt.shift();
+    if (retningMalt.length > 20 && na - retningUroLogg > 10000) {
+      let x = 0, y = 0; for (const [, v] of retningMalt) { x += Math.cos(v * Math.PI / 180); y += Math.sin(v * Math.PI / 180); }
+      const R = Math.hypot(x, y) / retningMalt.length, spredning = Math.sqrt(-2 * Math.log(Math.max(R, 1e-9))) * 180 / Math.PI;
+      if (spredning > 15) { retningUroLogg = na; const o = sistOrientering; logg("Kompass urolig: ±" + Math.round(spredning) + "° siste 2 s (skjerm " + skjermVinkel() + "°" + (o ? ", helning " + Math.round(o.beta) + "°/" + Math.round(o.gamma) + "°" : "") + ")"); }
+    }
     if (!retningVent) retningVent = requestAnimationFrame(retningTegn);
   }
   function retningTegn() {
@@ -7657,6 +7667,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   if (kameraPaa) setTimeout(() => { startKamera(); kameraTegn(); }, 0);
   function fraOrientering(e) {
     vippIkon(e);
+    if (e.beta != null && e.gamma != null) sistOrientering = { beta: +e.beta, gamma: +e.gamma };
     const slag = e.type + (e.webkitCompassHeading != null ? " (iOS)" : e.absolute === true ? " (absolutt)" : " (relativ)") + (e.alpha == null && e.webkitCompassHeading == null ? " uten verdi" : "");
     if (!kompassSett.has(slag)) { kompassSett.add(slag); logg("Kompass: " + slag); }
     if (e.webkitCompassHeading != null || (e.absolute === true && e.alpha != null)) kompassData = true;
@@ -7699,9 +7710,11 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       Ev.requestPermission().then(s => { if (s === "granted") lyttKompass(); }).catch(() => {});
     } else lyttKompass();
   }
+  // GPS-retningen er retningen du beveger deg, ikke dit telefonen peker. Den brukes bare når telefonen ikke har kompass:
+  // ellers hoppet spissen mellom de to (også når du står i ro, når GPS-farten tilfeldig går over 1 m/s)
   function fraGps(pos) {
     const c = pos && pos.coords;
-    if (!c || !mobil) return;
+    if (!c || !mobil || kompassData) return;
     const h = c.heading, v = c.speed;
     if (h != null && Number.isFinite(h) && v != null && v > 1) settRetning(h);
   }
