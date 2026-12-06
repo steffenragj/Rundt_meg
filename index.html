@@ -7918,14 +7918,14 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       const o20 = (r.over20 || []).map(x => '<rect class="trO20" x="' + X(P[x.i].s) + '" y="' + (H - 3) + '" width="' + Math.max(1.5, X(P[x.j].s) - X(P[x.i].s)).toFixed(1) + '" height="3"/>').join("");
       let svg = "", ekstra = "", tekst = "";
       if (profVis === "side") {
-        const v = r.side || [], maks = Math.max(20, Math.ceil(Math.max(0, ...v) / 10) * 10), Y = g => (H - 4 - Math.min(maks, g) / maks * (H - 10)).toFixed(1);
+        const v = r.side || [], maks = Math.max(1, ...v), Y = g => (H - 4 - Math.min(maks, g) / maks * (H - 10)).toFixed(1);
         const kurve = (a, b) => { let d = ""; for (let q = a; q <= b; q++) d += (d ? "L" : "M") + X(P[q].s) + " " + Y(v[q]) + " "; return d; };
         svg = '<path class="trSideK prikk" d="' + kurve(0, P.length - 1) + '"/>' + (r.sideTopp ? '<path class="trSideK fet" d="' + kurve(r.sideTopp.i, r.sideTopp.j) + '"/>' : "");
         if (r.sidePkt != null) ekstra = '<span class="trPkt side" style="left:' + (X(P[r.sidePkt].s) / B * 100).toFixed(1) + "%;top:" + (Y(v[r.sidePkt]) / H * 100).toFixed(1) + '%"></span>';
         tekst = "Høyeste punkt " + Math.round(v[r.sidePkt] || 0) + "°" + (r.sideTopp ? " · høyeste snitt " + Math.round(r.sideTopp.v) + "° (" + km(P[r.sideTopp.j].s - P[r.sideTopp.i].s) + ")" : "");
       } else {
         const hs = P.map(x => x.h).filter(h => h === h); if (!hs.length) return "";
-        const lo = Math.min(...hs), hi = Math.max(...hs), sp = Math.max(10, hi - lo), Y = h => (H - 4 - (h - lo) / sp * (H - 10)).toFixed(1);
+        const lo = Math.min(...hs), hi = Math.max(...hs), sp = Math.max(1, hi - lo), Y = h => (H - 4 - (h - lo) / sp * (H - 10)).toFixed(1);
         const kurve = (a, b) => { let d = ""; for (let k = a; k <= b; k++) d += (d ? "L" : "M") + X(P[k].s) + " " + Y(P[k].h) + " "; return d; };
         for (let a = 0; a < P.length - 1;) { const ret = r.retning[a + 1]; let b = a + 1; while (b < P.length - 1 && r.retning[b + 1] === ret) b++;
           svg += '<path class="trF ' + ret + '" d="' + kurve(a, b) + "L" + X(P[b].s) + " " + H + " L" + X(P[a].s) + " " + H + 'Z"/><path class="trK ' + ret + ' terreng" d="' + kurve(a, b) + '"/>'; a = b; }
