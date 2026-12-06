@@ -9550,7 +9550,15 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     let statusModus = false;
     // menyen tegnes på nytt når en fane er ferdig hentet (bare mens fanelista vises)
     window.tegnMenyNy = () => { if (document.body.classList.contains("menyApen") && !statusModus && liste.querySelector("[data-fane]")) tegnMeny(); };
+    // menyen tegnes på nytt når noe endrer seg (f.eks. når en fane er ferdig hentet); rulleposisjonen beholdes, så menyen aldri hopper
+    // til toppen mens du ruller (apneMeny setter den selv til toppen)
     function tegnMeny() {
+      const y = liste.scrollTop, yS = window.scrollY;
+      tegnMenyInn();
+      if (liste.scrollTop !== y) liste.scrollTop = y;
+      if (window.scrollY !== yS) window.scrollTo(window.scrollX, yS);
+    }
+    function tegnMenyInn() {
       ferskHjem();
       let h = "";
       if (statusModus) { const b = document.getElementById("statusKnapp");
