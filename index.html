@@ -1005,7 +1005,7 @@
   body.bildeFull .bildeKol { max-width: 1000px; margin: 0 auto; }
   /* guidemodus (Wikivoyage): bare menylinjen og guiden i venstre kort; fullskjerm = guiden over hele skjermen */
   body.guideModus #kort > :not(#topp):not(#guide) { display: none !important; }
-  body.guideModus #sokLukk, body.guideModus #sokBar > #sokLukk, body.terrengModus #sokBar > #sokLukk { display: grid !important; }
+  body.guideModus #sokLukk, body.guideModus #sokBar > #sokLukk, body.terrengModus #sokBar > #sokLukk, body.kameraModus #sokBar > #sokLukk { display: grid !important; }
   #guide { position: relative; margin: 4px 6px 10px; padding: 8px; border: 1px solid #dadce0; background: #fff; }
   #guide[hidden] { display: none; }
   #guide .gHode { display: flex; align-items: center; gap: 8px; }
@@ -7518,6 +7518,12 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     kvFilterVis(); kvFolsomVis(); logg("Kamerafilter: " + kvFilterNavn);
   });
   // trykk på en lapp velger stedet, som et trykk på ikonet i kartet (og omvendt: valgt sted på kartet markeres her)
+  // krysset i søkefeltet slår av Nært 3D (standard avslutning for en funksjon), når det ikke er tekst å tømme eller meny å lukke
+  document.addEventListener("click", e => {
+    if (!kameraPaa || !e.target.closest || !e.target.closest("#sokLukk") || document.body.classList.contains("menyApen")) return;
+    const inp = document.getElementById("sok"); if (inp && inp.value) return;
+    e.preventDefault(); e.stopImmediatePropagation(); window.kameraBytt();
+  }, true);
   kvLapper.addEventListener("click", e => {
     const l = e.target.closest(".kvLapp"); if (!l) return;
     if (l.dataset.bilde != null) { const i = bilder.findIndex(b => b.id === l.dataset.id); if (i >= 0) apneBilde(i); } else velgFraKart(l.dataset.id);
