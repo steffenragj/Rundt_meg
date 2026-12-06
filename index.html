@@ -877,6 +877,7 @@
   body.heltKart #kort .infoBoks.boble { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; touch-action: pan-y; cursor: grab; -webkit-user-select: none; user-select: none; }
   body.heltKart #kort .infoBoks.boble::-webkit-scrollbar { display: none; }
   body.heltKart #kort .infoBoks.boble.dras { cursor: grabbing; }
+  body.heltKart #kort .infoBoks.boble.flyttes { cursor: grabbing; box-shadow: 0 8px 28px rgba(0,0,0,.38) !important; transform: scale(1.03); transition: transform .12s, box-shadow .12s; }
   /* + 3 px: skuffen og håndtaket begynner innenfor den blå kartrammen, så rammen alltid synes */
   /* skuff 2 står på kartets høyre kant og kommer ut innover mot kartet */
   #skuff2 { position: fixed; left: auto; right: calc(3px + env(safe-area-inset-right)); height: 56px; margin-top: -28px; padding: 10px 0; width: 56px; }
@@ -4813,7 +4814,27 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   // ===== HELT KART: kortet for stedet vises som en boble ved ikonet. Boblen har alltid samme størrelse;
   // blir innholdet for stort, vises det som står øverst (sammendrag), og resten kan rulles fram (ingen utoning). Lukkes ved trykk på samme ikon
   // eller hvor som helst ellers på kartet. =====
-  let bobleLL = null, bobleFor = null;
+  let bobleLL = null, bobleFor = null, bobleFast = null;
+  // trykk og hold på kortet (ca. 0,35 s uten å flytte fingeren), og dra: kortet flyttes dit du vil. Vanlig sveip ruller som før.
+  { let h = null;
+    const slutt = () => { if (!h) return; clearTimeout(h.t); if (h.flytter) infoBoks.classList.remove("flyttes"); h = null; };
+    infoBoks.addEventListener("pointerdown", e => {
+      if (!infoBoks.classList.contains("boble") || e.button) return;
+      const r = infoBoks.getBoundingClientRect();
+      h = { x: e.clientX, y: e.clientY, dx: e.clientX - r.left, dy: e.clientY - r.top, id: e.pointerId, flytter: false };
+      h.t = setTimeout(() => { if (!h) return; h.flytter = true; infoBoks.classList.add("flyttes"); try { infoBoks.setPointerCapture(h.id); } catch (err) {} if (navigator.vibrate) try { navigator.vibrate(15); } catch (err) {} }, 350);
+    });
+    addEventListener("pointermove", e => {
+      if (!h || e.pointerId !== h.id) return;
+      if (!h.flytter) { if (Math.hypot(e.clientX - h.x, e.clientY - h.y) > 8) slutt(); return; }
+      bobleFast = { id: valgt, x: e.clientX - h.dx, y: e.clientY - h.dy };
+      boblePlasser();
+    });
+    // mens kortet flyttes, ruller verken kortet eller siden
+    infoBoks.addEventListener("touchmove", e => { if (h && h.flytter) e.preventDefault(); }, { passive: false });
+    addEventListener("pointerup", e => { if (h && e.pointerId === h.id) { const f = h.flytter; slutt(); if (f) { const stopp = ev => { ev.stopPropagation(); ev.preventDefault(); }; infoBoks.addEventListener("click", stopp, { capture: true, once: true }); setTimeout(() => infoBoks.removeEventListener("click", stopp, { capture: true }), 300); } } });
+    addEventListener("pointercancel", e => { if (h && e.pointerId === h.id) slutt(); });
+  }
   function boblePlasser() {
     const paa = document.body.classList.contains("heltKart") && valgt && infoBoks.isConnected && infoBoks.innerHTML && fane !== "huske";
     infoBoks.classList.toggle("boble", !!paa);
@@ -4821,8 +4842,15 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const s = stederNaa.concat(listeData).find(x => x.id === valgt);
     const ll = bobleFor === valgt && bobleLL ? bobleLL : s ? [s.lon, s.lat] : null;
     if (!ll) return;
+    const B = infoBoks.offsetWidth, H = infoBoks.offsetHeight;
+    // flyttet av deg (trykk, hold og dra): kortet blir stående der du la det, til et annet sted velges
+    if (bobleFast && bobleFast.id === valgt) {
+      infoBoks.style.left = Math.round(Math.max(8, Math.min(bobleFast.x, innerWidth - B - 8))) + "px";
+      infoBoks.style.top = Math.round(Math.max(8, Math.min(bobleFast.y, innerHeight - H - 8))) + "px";
+      bobleLang(); return;
+    }
     const p = kart.project(ll), r = kart.getContainer().getBoundingClientRect();
-    const x = r.left + p.x, y = r.top + p.y, B = infoBoks.offsetWidth, H = infoBoks.offsetHeight;
+    const x = r.left + p.x, y = r.top + p.y;
     let left = x + 24; if (left + B > innerWidth - 8) left = x - 24 - B;
     left = Math.max(8, Math.min(left, innerWidth - B - 8));
     const top = Math.max(8, Math.min(y - H / 2, innerHeight - H - 8));
@@ -4835,7 +4863,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   { let d = null;
     infoBoks.addEventListener("pointerdown", e => { if (!infoBoks.classList.contains("boble") || e.pointerType !== "mouse" || e.button) return; d = { y: e.clientY, top: infoBoks.scrollTop, id: e.pointerId, flyttet: false }; });
     addEventListener("pointermove", e => {
-      if (!d || e.pointerId !== d.id) return;
+      if (!d || e.pointerId !== d.id || infoBoks.classList.contains("flyttes")) return;
       const dy = e.clientY - d.y;
       if (!d.flyttet && Math.abs(dy) < 4) return;
       if (!d.flyttet) { d.flyttet = true; infoBoks.classList.add("dras"); try { infoBoks.setPointerCapture(d.id); } catch (err) {} }
