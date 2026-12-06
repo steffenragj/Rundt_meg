@@ -6915,13 +6915,16 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   //  · ting: steder innen 10 m (benker, holdeplasser, butikker …) som en stang med ring på bakken og lapp med navn og avstand
   //  · bakken: sirkler på 5 og 10 m
   const NAER_R = 10, OYE = 1.6;
-  let naerBygg = [], naerByggTid = 0, naerVeier = [], naerVeierTid = 0;
+  let naerBygg = [], naerByggTid = 0, naerVeier = [], naerVeierTid = 0, naerHz = null;
   const VEI_BREDDE = { motorway: 10, trunk: 9, primary: 8, secondary: 7, tertiary: 6.5, minor: 5, service: 4, track: 2.5, path: 1.6 };
   function kvNaerTegn(W, H, h, HFgr) {
     const lat0 = minPos.lat, lon0 = minPos.lon, kx = 111320 * Math.cos(lat0 * Math.PI / 180), ky = 110540;
     const sa = Math.sin(h * Math.PI / 180), ca = Math.cos(h * Math.PI / 180), f = (W / 2) / Math.tan(HFgr / 2 * Math.PI / 180), NEAR = 0.3;
+    // horisonten etter hvor mye telefonen vippes (uten vippedata: som om du ser litt ned, 25°), jevnet ut
+    const ned = Math.max(-20, Math.min(70, 90 - (vippJevn == null ? 65 : Math.min(120, vippJevn)))), hzMaal = H / 2 - Math.tan(ned * Math.PI / 180) * f;
+    naerHz = naerHz == null ? hzMaal : naerHz + (hzMaal - naerHz) * 0.15;
     const lok = (lon, lat) => { const dx = (lon - lon0) * kx, dy = (lat - lat0) * ky; return [dx * ca - dy * sa, dx * sa + dy * ca]; }; // [høyre, fram]
-    const P = (x, y, z) => [W / 2 + x / y * f, kvHorisont - (z - OYE) / y * f];
+    const P = (x, y, z) => [W / 2 + x / y * f, naerHz - (z - OYE) / y * f];
     // klipp et polygon (punkter [x, y, z] i meter) mot planet like foran øyet, og gjør det om til skjermpunkter
     const klipp = poly => {
       const ut = [];
