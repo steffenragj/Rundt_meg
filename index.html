@@ -4788,7 +4788,9 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (fane === "huske") { huskKortOppdater(); return; }
     if (infoBoks.classList.contains("huskKort")) { fjernUtsnitt(); infoBoks.classList.remove("huskKort"); }
     const s = valgt ? stederNaa.concat(listeData).find(x => x.id === valgt) : null;
-    const li = s ? [...document.querySelectorAll("#sokFlate [data-id], #liste [data-id]")].find(x => x.dataset.id === valgt && x.offsetParent !== null) : null;
+    // Helt kart: lista (også søketreffene) kan være skjult – kortet vises likevel, som boble
+    const helt = document.body.classList.contains("heltKart");
+    const li = s ? [...document.querySelectorAll("#sokFlate [data-id], #liste [data-id]")].find(x => x.dataset.id === valgt && (x.offsetParent !== null || helt)) : null;
     const felt = s && s.type === "sti" ? stiKortFelt(s) : s && s.type !== "adresse" ? infoFelt(s) : [];
     const wiki = s ? wikiHtml(s) + lhwHtml(s) : "", km = s ? kmHtml(s) : "";
     if (!li || (ruteApen && valgt)) { infoBoks.remove(); boblePlasser(); return; }
@@ -4803,7 +4805,9 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     // stjernen står rett etter navnet i Navn-raden
     const i = fakta.indexOf("</dd>");
     infoBoks.innerHTML = (i >= 0 ? fakta.slice(0, i) + " " + stjerne + fakta.slice(i) : stjerne + fakta) + wiki + km;
-    if (infoBoks.previousElementSibling !== li) li.after(infoBoks);
+    // i Helt kart ligger boblen rett i kortet (lista den hører til kan være skjult), ellers rett under raden i lista
+    if (helt) { const k = document.getElementById("kort"); if (infoBoks.parentElement !== k) k.appendChild(infoBoks); }
+    else if (infoBoks.previousElementSibling !== li) li.after(infoBoks);
     boblePlasser();
   }
   // ===== HELT KART: kortet for stedet vises som en boble ved ikonet. Boblen har alltid samme størrelse;
