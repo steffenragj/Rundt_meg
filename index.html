@@ -579,8 +579,22 @@
   #kameraVis .kvFilterKnapp { position: absolute; z-index: 2; top: 8px; left: 8px; border: 0; border-radius: 13px; padding: 4px 11px; font: inherit; font-size: 12px; font-weight: 600; background: rgba(32, 33, 36, .7); color: #fff; cursor: pointer; }
   /* bygg med adresse: halvgjennomsiktig felt i adressefargen; valgt adresse sterkere */
   #kameraVis .kvBygg { position: absolute; inset: 0; }
-  #kameraVis .kvBy { position: absolute; left: 0; top: 0; box-sizing: border-box; background: rgba(251, 188, 4, .18); border: 2.5px solid #fbbc04; border-radius: 3px; cursor: pointer; transition: transform .25s linear, width .25s linear, height .25s linear; }
-  #kameraVis .kvBy.valgt { background: rgba(251, 188, 4, .5); border-color: #f29900; }
+  #kameraVis .kvByggSvg { position: absolute; inset: 0; overflow: visible; pointer-events: none; }
+  #kameraVis .kvBy { pointer-events: auto; cursor: pointer; }
+  #kameraVis .kvByF { fill: rgba(251, 188, 4, .2); stroke: #fbbc04; stroke-width: 2; stroke-linejoin: round; }
+  #kameraVis .kvByK { fill: none; stroke: rgba(242, 153, 0, .7); stroke-width: 1.2; }
+  #kameraVis .kvBy text { fill: #202124; font-weight: 700; text-anchor: middle; dominant-baseline: middle; paint-order: stroke; stroke: rgba(255, 255, 255, .85); stroke-width: 3px; }
+  #kameraVis .kvBy circle { fill: #fff; stroke: #f29900; stroke-width: 2; }
+  #kameraVis .kvBy.valgt .kvByF { fill: rgba(251, 188, 4, .45); stroke: #f29900; stroke-width: 3; }
+  /* valgt adresse: infokort nederst (over kompasstripa), og pil i kanten når den er utenfor bildet */
+  #kameraVis .kvInfo { position: absolute; left: 10px; right: 10px; bottom: 44px; padding: 7px 11px; border-radius: 10px; background: rgba(255, 255, 255, .95); box-shadow: 0 1px 4px rgba(0, 0, 0, .3); font-size: 13px; color: #202124; cursor: pointer; }
+  #kameraVis .kvInfo small { display: block; color: #5f6368; font-size: 12px; margin-top: 1px; }
+  #kameraVis .kvPil { position: absolute; top: 45%; padding: 5px 9px; border-radius: 10px; background: #fbbc04; color: #202124; font-size: 12px; box-shadow: 0 1px 4px rgba(0, 0, 0, .3); }
+  #kameraVis .kvPil.v { left: 6px; } #kameraVis .kvPil.h { right: 6px; text-align: right; }
+  #kameraVis .kvPil b { display: block; } #kameraVis .kvPil small { display: block; font-size: 11px; }
+  /* gatenavn på bakken */
+  #kameraVis .kvGater { position: absolute; inset: 0; pointer-events: none; }
+  #kameraVis .kvGate { position: absolute; left: 0; top: 0; font-size: 12px; font-weight: 600; color: #fff; white-space: nowrap; text-shadow: 0 0 3px rgba(0, 0, 0, .8), 0 0 6px rgba(0, 0, 0, .5); letter-spacing: .02em; }
   #kameraVis .kvLapp { pointer-events: auto; cursor: pointer; }
   /* valgt sted: samme som valgt ikon på kartet – blå kant, større og øverst */
   #kameraVis .kvLapp.valgt { z-index: 2; box-shadow: 0 0 0 2.5px #1a73e8, 0 2px 8px rgba(0, 0, 0, .35); }
@@ -1245,6 +1259,10 @@ body:where(.mork) { background: #202020; }
 :where(body.mork) #ferskRad #pekerKnapp { color: #b0b1b3; }
 :where(body.mork) #kameraVis { background: #202020; border: 6px solid #e0e0e1; }
 :where(body.mork) #kameraVis .kvFilterListe button.paa { background: rgba(32, 32, 32, 0.18); }
+:where(body.mork) #kameraVis .kvBy circle { fill: #202020; }
+:where(body.mork) #kameraVis .kvInfo { background: rgba(32, 32, 32, 0.95); color: #d4d5d7; }
+:where(body.mork) #kameraVis .kvInfo small { color: #b0b1b3; }
+:where(body.mork) #kameraVis .kvPil { color: #d4d5d7; }
 :where(body.mork) #kameraVis .kvLapp { background: #202020; color: #d4d5d7; }
 :where(body.mork) #kameraVis .kvLapp small { color: #b0b1b3; }
 :where(body.mork) #kameraVis .kvMelding { color: #b0b1b3; }
@@ -5144,6 +5162,13 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     } finally { clearTimeout(timer); }
   }
   let byggListe = [];
+  // byggtype, etasjer og byggeår fra OSM-merkene til bygget (brukes av kameravisningen)
+  const BYGG_TYPE = { house: "Hus", detached: "Enebolig", semidetached_house: "Tomannsbolig", terrace: "Rekkehus", apartments: "Leilighetsbygg", residential: "Bolig", commercial: "Næringsbygg", retail: "Forretning", office: "Kontorbygg", industrial: "Industribygg", school: "Skole", church: "Kirke", garage: "Garasje", garages: "Garasjer", cabin: "Hytte", farm: "Gårdsbygg", barn: "Låve", hospital: "Sykehus", university: "Universitet", kindergarten: "Barnehage", hotel: "Hotell", public: "Offentlig bygg", civic: "Offentlig bygg", warehouse: "Lager", shed: "Bod" };
+  function byggInfo(ring) {
+    const b = byggListe.find(x => x.ring === ring), t = b && b.tags; if (!t) return null;
+    const aar = String(t.start_date || t.construction_date || "").match(/\d{4}/);
+    return { type: BYGG_TYPE[t.building] || "", etasjer: t["building:levels"] || "", aar: aar ? aar[0] : "" };
+  }
   function lagBygg(ring) {
     let w = Infinity, e = -Infinity, s = Infinity, n = -Infinity;
     for (const [x, y] of ring) { if (x < w) w = x; if (x > e) e = x; if (y < s) s = y; if (y > n) n = y; }
@@ -5344,7 +5369,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       let poly = null;
       if (tags.building && komplett && ring.length >= 4) {
         poly = ring;
-        bygg.push(lagBygg(ring));
+        bygg.push(Object.assign(lagBygg(ring), { tags }));
       }
       const lukket = komplett && ring.length >= 4 && ring[0][0] === ring[ring.length - 1][0] && ring[0][1] === ring[ring.length - 1][1];
       tolk(tags, slat / c, slon / c, steder, poly, lukket ? ring : null, "w" + el.getAttribute("id"));
@@ -6750,7 +6775,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   var kameraPaa = false;
   try { kameraPaa = localStorage.getItem("rundt-meg-kamera") === "1" || localStorage.getItem("rundt-meg-vipp") === "k"; } catch (e) {}
   const kv = document.createElement("div"); kv.id = "kameraVis"; kv.hidden = true;
-  kv.innerHTML = '<span class="kvMerke">Kamera</span><button type="button" class="kvFilterKnapp"></button><div class="kvFilterListe" hidden></div><video playsinline muted autoplay></video><canvas class="kvBilde"></canvas><div class="kvBygg"></div><div class="kvLapper"></div><div class="kvKomp"></div><div class="kvMelding" hidden></div>';
+  kv.innerHTML = '<span class="kvMerke">Kamera</span><button type="button" class="kvFilterKnapp"></button><div class="kvFilterListe" hidden></div><video playsinline muted autoplay></video><canvas class="kvBilde"></canvas><div class="kvGater"></div><div class="kvBygg"></div><div class="kvLapper"></div><div class="kvKomp"></div><div class="kvMelding" hidden></div>';
   document.getElementById("liste").before(kv);
   const kvLerret = kv.querySelector(".kvBilde");
   // kamerafiltre (velges i lista bak knappen oppe til venstre i rammen, huskes), alle tegnet med WebGL (skjermkortet), så bildet går like
@@ -6835,7 +6860,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     neste();
   }
   const kvVideo = kv.querySelector("video"), kvLapper = kv.querySelector(".kvLapper"), kvKomp = kv.querySelector(".kvKomp"), kvMeld = kv.querySelector(".kvMelding");
-  let kvStrom = null, kvRamme = 0, kvDreid = null, kvHorisont = null, kvVist = new Map(), kvByggVist = new Map();
+  let kvStrom = null, kvRamme = 0, kvDreid = null, kvHorisont = null, kvVist = new Map(), kvGater = [], kvGaterTid = 0;
+  const kvGateLag = kv.querySelector(".kvGater");
   const kvRing = new Map(), kvRingH = new Map();
   const kvByggLag = kv.querySelector(".kvBygg");
   // høyder (moh.) for deg og stedene med lapp, hentet fra høydedataene i bakgrunnen (høyst hvert 3. sekund) og husket
@@ -6938,45 +6964,108 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       for (const [id, v] of kvVist) if (!ny.has(id)) v.el.remove();
       kvVist = ny;
       kvHentHoyder();
-      // bygg med adresse (innen 150 m, i synsfeltet): anslått kasse i adressefargen. Bredde fra omrisset sett fra deg,
-      // høyde fra byggets høyde i kartdataene, bunn og topp regnet fra den ekte horisonten (øyehøyde 1,6 m). Valgt adresse sterkere.
-      const byggNy = new Map(), byggKand = [];
-      // bare når Adresser-fanen er valgt
+      // ---- Adresser i kameraet (bare når Adresser-fanen er valgt), innen 150 m:
+      //  · ekte byggform: hvert hjørne i omrisset, ved bakken og på taket, regnes over til bildet (vinkel sideveis og opp/ned fra øyehøyde 1,6 m),
+      //    og byggets omriss i bildet (konveks hylse) fylles i adressefargen, med takkanten og hjørnene som streker
+      //  · terreng: bunnen legges på byggets egen bakkehøyde (høydedata), målt mot din
+      //  · skjuling: nærmere bygg skjuler det som ligger bak (maske), og bygg som er nesten helt skjult tegnes ikke
+      //  · husnummer på fasaden og en prikk ved inngangen (adressepunktet)
+      //  · valgt adresse sterkere, med infokort (adresse, avstand, byggtype, etasjer, byggeår); utenfor bildet: pil i kanten som peker dit
+      const grad = 180 / Math.PI, megG = kvMegH ?? 0;
+      const proj = (lon, lat, z) => {
+        const q = { lat, lon }, r = ((peiling(minPos, q) - h) % 360 + 540) % 360 - 180, d = Math.max(1, avstand(minPos, q));
+        return { x: W / 2 + r / (HF / 2) * W / 2, y: kvHorisont - Math.atan2(z - 1.6, d) * grad / VF * H, r, d };
+      };
+      const hylse = pts => {
+        const p = pts.slice().sort((a, b) => a.x - b.x || a.y - b.y), kryss = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x), lo = [], hi = [];
+        for (const q of p) { while (lo.length >= 2 && kryss(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+        for (let i = p.length - 1; i >= 0; i--) { const q = p[i]; while (hi.length >= 2 && kryss(hi[hi.length - 2], hi[hi.length - 1], q) <= 0) hi.pop(); hi.push(q); }
+        return lo.slice(0, -1).concat(hi.slice(0, -1));
+      };
+      const byggKand = [];
+      let valgtAdr = null;
       if (fane === "adresser") for (const st of pool) {
-        if (!st || st.type !== "adresse" || byggNy.has(st.id)) continue;
+        if (!st || st.type !== "adresse") continue;
+        if (st.id === valgt) valgtAdr = st;
         const m = avstand(minPos, st); if (m > 150) continue;
-        // omriss og høyde slås opp én gang per adresse og huskes (oppslaget er tungt, og dette kjøres mange ganger i sekundet)
+        // omriss, høyde og bygginfo slås opp én gang per adresse og huskes (oppslaget er tungt, og dette kjøres mange ganger i sekundet)
         let ring = kvRing.get(st.id);
         if (ring === undefined) { ring = null; try { ring = byggFor(st, true); } catch (e) {} kvRing.set(st.id, ring); if (ring) kvRingH.set(st.id, byggHoyde(ring, true)); }
-        if (!ring || ring.length < 3) continue;
-        let lo = Infinity, hi = -Infinity, dn = Infinity;
+        if (!ring || ring.length < 3 || byggKand.some(b => b.ring === ring)) continue;
+        let lo = Infinity, hi2 = -Infinity, dn = Infinity, cx = 0, cy = 0;
         for (const [lo0, la0] of ring) {
           const q = { lat: la0, lon: lo0 }, r = ((peiling(minPos, q) - h) % 360 + 540) % 360 - 180;
-          lo = Math.min(lo, r); hi = Math.max(hi, r); dn = Math.min(dn, avstand(minPos, q));
+          lo = Math.min(lo, r); hi2 = Math.max(hi2, r); dn = Math.min(dn, avstand(minPos, q)); cx += lo0; cy += la0;
         }
-        if (hi - lo > 170 || hi < -HF / 2 || lo > HF / 2) continue;
+        if (hi2 - lo > 170 || hi2 < -HF / 2 - 5 || lo > HF / 2 + 5 || Math.abs(lo) > 85 || Math.abs(hi2) > 85) continue;
         // bygg du står inntil eller i (nærmere enn 15 m) dekker hele bildet: de tegnes ikke (unntatt valgt adresse)
         if (dn < 15 && st.id !== valgt) continue;
-        byggKand.push({ st, ring, lo, hi, dn: Math.max(3, dn) });
-        byggNy.set(st.id, null);
+        byggKand.push({ st, ring, dn, senter: { id: "bygg:" + st.id, lat: cy / ring.length, lon: cx / ring.length } });
       }
-      byggKand.sort((a, b) => ((b.st.id === valgt) - (a.st.id === valgt)) || a.dn - b.dn);
-      const byggVis = new Map();
-      for (const b of byggKand.slice(0, 5)) {
-        const hb = kvRingH.get(b.st.id) || { h: 8 }, grad = 180 / Math.PI;
-        const x1 = Math.max(-10, W / 2 + b.lo / (HF / 2) * W / 2), x2 = Math.min(W + 10, W / 2 + b.hi / (HF / 2) * W / 2);
-        if (x2 - x1 < 6 || (x2 - x1 > W * 0.6 && b.st.id !== valgt)) continue;
-        const yBunn = kvHorisont + Math.atan2(1.6, b.dn) * grad / VF * H, yTopp = kvHorisont - Math.atan2(Math.max(3, hb.h) - 1.6, b.dn) * grad / VF * H;
-        const y1 = Math.max(0, yTopp), y2 = Math.min(H, yBunn); if (y2 - y1 < 6) continue;
-        let el = (kvByggVist.get(b.st.id) || {}).el;
-        if (!el) { el = document.createElement("div"); el.className = "kvBy"; el.dataset.id = b.st.id; kvByggLag.appendChild(el); }
-        const st = "translate(" + Math.round(x1) + "px," + Math.round(y1) + "px)", w = Math.round(x2 - x1) + "px", hh = Math.round(y2 - y1) + "px";
-        if (el.style.transform !== st) el.style.transform = st; if (el.style.width !== w) el.style.width = w; if (el.style.height !== hh) el.style.height = hh;
-        el.classList.toggle("valgt", b.st.id === valgt);
-        byggVis.set(b.st.id, { el });
+      byggKand.sort((a, b) => a.dn - b.dn);
+      const tegnet = [];
+      let svg = "", valgtVist = false;
+      for (const b of byggKand.slice(0, 6)) {
+        const hb = kvRingH.get(b.st.id) || { h: 8 }, bakke = kvHoyde.has(b.senter.id) && kvMegH != null ? kvHoyde.get(b.senter.id) - megG : 0;
+        if (!kvHoyde.has(b.senter.id)) kvMangler.push(b.senter);
+        const bunn = b.ring.map(([x, y]) => proj(x, y, bakke)), topp = b.ring.map(([x, y]) => proj(x, y, bakke + Math.max(3, hb.h)));
+        const omr = hylse(bunn.concat(topp)); if (omr.length < 3) continue;
+        const bx = [Math.min(...omr.map(q => q.x)), Math.max(...omr.map(q => q.x)), Math.min(...omr.map(q => q.y)), Math.max(...omr.map(q => q.y))];
+        if (bx[1] - bx[0] < 6 || bx[1] < 0 || bx[0] > W) continue;
+        // nesten helt skjult bak et nærmere bygg: hoppes over (unntatt valgt)
+        const flate = (bx[1] - bx[0]) * (bx[3] - bx[2]);
+        const skjult = tegnet.some(t => Math.max(0, Math.min(bx[1], t.bx[1]) - Math.max(bx[0], t.bx[0])) * Math.max(0, Math.min(bx[3], t.bx[3]) - Math.max(bx[2], t.bx[2])) > flate * 0.85);
+        if (skjult && b.st.id !== valgt) continue;
+        if (tegnet.length >= 5 && b.st.id !== valgt) continue;
+        const pts = q => q.map(p => p.x.toFixed(1) + "," + p.y.toFixed(1)).join(" ");
+        const mid = "kvm" + tegnet.length, erValgt = b.st.id === valgt; if (erValgt) valgtVist = true;
+        // masken skjuler det som ligger bak de nærmere byggene
+        svg += '<mask id="' + mid + '"><rect x="-50" y="-50" width="' + (W + 100) + '" height="' + (H + 100) + '" fill="#fff"/>' + tegnet.map(t => '<polygon points="' + t.omr + '" fill="#000"/>').join("") + "</mask>";
+        let kanter = '<polyline points="' + pts(topp.concat([topp[0]])) + '"/>';
+        for (let i = 0; i < bunn.length - 1; i++) kanter += '<line x1="' + bunn[i].x.toFixed(1) + '" y1="' + bunn[i].y.toFixed(1) + '" x2="' + topp[i].x.toFixed(1) + '" y2="' + topp[i].y.toFixed(1) + '"/>';
+        // husnummer midt på fasaden, inngangen som prikk
+        const nr = (visningsnavn(b.st).match(/\d+\s*[A-Za-z]?$/) || [""])[0], sx = (bx[0] + bx[1]) / 2, sy = (bx[2] + bx[3]) / 2, fs = Math.max(10, Math.min(20, 400 / b.dn));
+        const inng = proj(b.st.olon ?? b.st.lon, b.st.olat ?? b.st.lat, bakke + 1);
+        svg += '<g class="kvBy' + (erValgt ? " valgt" : "") + '" data-id="' + b.st.id + '" mask="url(#' + mid + ')"><polygon class="kvByF" points="' + pts(omr) + '"/><g class="kvByK">' + kanter + "</g>" +
+          (nr ? '<text x="' + sx.toFixed(1) + '" y="' + sy.toFixed(1) + '" font-size="' + fs.toFixed(0) + '">' + esc(nr) + "</text>" : "") +
+          '<circle cx="' + inng.x.toFixed(1) + '" cy="' + inng.y.toFixed(1) + '" r="4"/></g>';
+        tegnet.push({ omr: pts(omr), bx });
       }
-      for (const [id, v] of kvByggVist) if (!byggVis.has(id)) v.el.remove();
-      kvByggVist = byggVis;
+      // valgt adresse utenfor bildet: pil i kanten som peker dit, med husnummer og avstand
+      let pil = "";
+      if (valgtAdr && !valgtVist) {
+        const q = { lat: valgtAdr.olat ?? valgtAdr.lat, lon: valgtAdr.olon ?? valgtAdr.lon }, r = ((peiling(minPos, q) - h) % 360 + 540) % 360 - 180;
+        pil = '<div class="kvPil ' + (r < 0 ? "v" : "h") + '"><b>' + (r < 0 ? "◀ " : "") + esc(visningsnavn(valgtAdr)) + (r < 0 ? "" : " ▶") + "</b><small>" + kvAvst(avstand(minPos, q)) + "</small></div>";
+      }
+      // infokort for valgt adresse
+      let kort = "";
+      if (valgtAdr) {
+        const ring = kvRing.get(valgtAdr.id), info = ring ? byggInfo(ring) : null, linje = [];
+        if (info) { if (info.type) linje.push(info.type); if (info.etasjer) linje.push(info.etasjer + (info.etasjer === "1" ? " etasje" : " etasjer")); if (info.aar) linje.push("bygd " + info.aar); }
+        const hb = ring ? kvRingH.get(valgtAdr.id) : null; if (!info?.etasjer && hb && hb.h > 3) linje.push("ca. " + Math.round(hb.h) + " m høyt");
+        kort = '<div class="kvInfo"><b>' + esc(visningsnavn(valgtAdr)) + "</b> · " + kvAvst(avstand(minPos, { lat: valgtAdr.olat ?? valgtAdr.lat, lon: valgtAdr.olon ?? valgtAdr.lon })) + (linje.length ? "<small>" + esc(linje.join(" · ")) + "</small>" : "") + "</div>";
+      }
+      const helt = '<svg class="kvByggSvg" width="' + W + '" height="' + H + '">' + svg + "</svg>" + pil + kort;
+      if (kvByggLag.dataset.h !== helt) { kvByggLag.dataset.h = helt; kvByggLag.innerHTML = helt; }
+      // gatenavn langs veiene (Adresser-fanen): nærmeste punkt på hver navngitte vei innen 150 m, lagt på bakken (oppdateres hvert 2. sekund fra kartdataene)
+      if (fane !== "adresser") kvGater = [];
+      else if (Date.now() - kvGaterTid > 2000) {
+        kvGaterTid = Date.now(); const m = new Map();
+        try {
+          for (const f of kart.querySourceFeatures("openmaptiles", { sourceLayer: "transportation_name" })) {
+            const nv = f.properties && (f.properties["name:nb"] || f.properties["name:no"] || f.properties.name); if (!nv || !f.geometry) continue;
+            const lin = f.geometry.type === "LineString" ? [f.geometry.coordinates] : f.geometry.type === "MultiLineString" ? f.geometry.coordinates : [];
+            for (const l of lin) for (const [x, y] of l) { const d = avstand(minPos, { lat: y, lon: x }); if (d < 150 && (!m.has(nv) || d < m.get(nv).d)) m.set(nv, { navn: nv, lat: y, lon: x, d }); }
+          }
+        } catch (e) {}
+        kvGater = [...m.values()];
+      }
+      let gh = "";
+      for (const g of kvGater) {
+        const p = proj(g.lon, g.lat, 0); if (Math.abs(p.r) > HF / 2 || g.d < 8 || p.y > H - 50) continue;
+        gh += '<span class="kvGate" style="transform:translate(' + Math.round(p.x) + "px," + Math.round(p.y) + 'px) translate(-50%,-50%)">' + esc(g.navn) + "</span>";
+      }
+      if (kvGateLag.dataset.h !== gh) { kvGateLag.dataset.h = gh; kvGateLag.innerHTML = gh; }
     });
   }
   setInterval(() => { if (kameraPaa) kameraTegn(); }, 1000);
@@ -7000,7 +7089,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (l.dataset.bilde != null) { const i = bilder.findIndex(b => b.id === l.dataset.id); if (i >= 0) apneBilde(i); } else velgFraKart(l.dataset.id);
     kameraTegn();
   });
-  kvByggLag.addEventListener("click", e => { const l = e.target.closest(".kvBy"); if (l) { velgFraKart(l.dataset.id); kameraTegn(); } });
+  kvByggLag.addEventListener("click", e => { const l = e.target.closest(".kvBy, .kvInfo"); if (!l) return; velgFraKart(l.dataset.id || valgt); kameraTegn(); });
   // to egne valg i menyen (huskes hver for seg, kan være på samtidig): Vipp kart og Kamera
   window.vippKartPaa = () => vippPaa;
   window.vippKartBytt = () => {
