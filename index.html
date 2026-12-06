@@ -2648,6 +2648,70 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     ["Båt og fly", ["Båthavn", "Slipp", "Flyplass", "Helikopterplass"]],
     ["Til fots", ["Fotgjengerfelt", "Lyskryss", "Heis", "Trapp", "Gangbru", "Undergang", "Bru", "Tunnel"]]
   ];
+  // ===== SYNONYMER i søket: vanlige ord folk skriver, koblet til appens kategorier («buss» → Kollektiv). Mens du skriver, gir et ord som
+  // passer kategorien som forslag; ved søk (Enter) teller ordene som om de sto på hvert sted i kategorien. Bare små bokstaver. =====
+  const SYNONYMER = {
+    "Kollektiv": "buss bussholdeplass busstopp holdeplass stoppested kollektivtransport rutebil",
+    "Tog": "jernbane jernbanestasjon togstasjon stasjon",
+    "T-bane": "tbane undergrunn metro",
+    "Bybane/trikk": "bybane trikk sporvogn",
+    "Ferje": "ferge ferjekai fergekai hurtigbåt",
+    "Taxi": "drosje taxiholdeplass",
+    "Taubane": "gondol kabelbane stolheis",
+    "Dagligvare": "matbutikk dagligvarebutikk nærbutikk supermarked kolonial",
+    "Bakeri": "baker bakst brød konditori",
+    "Kafé": "kafe cafe kaffe kaffebar",
+    "Restaurant": "spisested middag lunsj",
+    "Hurtigmat": "gatekjøkken burger pizza kebab fastfood",
+    "Bar og pub": "pub øl utested nattklubb",
+    "Kiosk": "aviser tobakk",
+    "Vinmonopol": "polet vin brennevin",
+    "Godteri": "godis smågodt sjokolade",
+    "Iskrem": "is",
+    "Apotek": "medisin legemidler",
+    "Helse": "lege legevakt legekontor sykehus tannlege helsestasjon fysioterapeut",
+    "Hjertestarter": "defibrillator",
+    "Minibank": "kontanter atm",
+    "Bensinstasjon": "bensin diesel drivstoff",
+    "Lading": "ladestasjon lader hurtiglader elbil",
+    "Parkering": "parkere parkeringsplass p-plass",
+    "HC-parkering": "handikapparkering",
+    "Toalett": "do wc",
+    "Post": "postkontor postkasse pakke pakkeautomat",
+    "Lekeplass": "lek huske sklie",
+    "Park": "grøntområde friområde",
+    "Badeplass": "bade bading strand",
+    "Svømmehall": "svømming basseng",
+    "Trening": "treningssenter gym helsestudio",
+    "Idrett": "fotball fotballbane idrettsplass ballbane",
+    "Overnatting": "hotell hostel camping",
+    "Gudshus": "kirke moské tempel synagoge",
+    "Kunst": "galleri skulptur",
+    "Utsikt": "utsiktspunkt",
+    "Rasteplass": "piknik piknikbord",
+    "Grillplass": "grill bålplass",
+    "Drikkevann": "vannpost",
+    "Sykkel": "sykkelparkering sykkelstativ",
+    "Bysykkel": "sykkelutleie",
+    "Sparkesykkel": "elsparkesykkel",
+    "Gjenvinning": "resirkulering pant søppel avfall",
+    "Politi": "politistasjon lensmann",
+    "Brannstasjon": "brannvesen",
+    "Frisør": "frisørsalong hårklipp barber",
+    "Klær": "klesbutikk",
+    "Bilverksted": "verksted dekk",
+    "Skole": "grunnskole videregående universitet",
+    "Fjelltopp": "topp fjell",
+    "Benk": "sitteplass",
+    "Kulturminne": "fornminne",
+    "Brannhydrant": "hydrant",
+    "Flyplass": "fly lufthavn",
+    "Kjøpesenter": "senter storsenter"
+  };
+  const SYN_ORD = {};
+  for (const [k, ord] of Object.entries(SYNONYMER)) SYN_ORD[k] = ord.split(" ");
+  // ordet brukeren skriver: passer et synonym (fra 3 bokstaver: begynnelsen av ordet; kortere: hele ordet), gis ordet tilbake
+  const synonymFor = (kat, q) => (SYN_ORD[kat] || []).find(o => q.length >= 3 ? o.startsWith(q) : o === q);
   const TRANSPORT_GRUPPER = new Set(["Kollektiv", "Sykkel og sparkesykkel", "Bil og MC", "Automat", "Båt og fly", "Til fots"]);
   // kategorier med svært mange punkter: vises på kartet bare når kategorien er valgt
   const MANGE_KAT = new Set(["Benk", "Brannhydrant", "Fotgjengerfelt", "Lyskryss", "Trapp", "Gangbru", "Undergang"]);
@@ -6387,7 +6451,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       const adresser = r2.status === "fulfilled" ? r2.value : [];
       if (r1.status !== "fulfilled" && !adresser.length) throw r1.reason;
       const treff = alle.filter(s => {
-        const hay = (s.name + " " + s.type.replace(/[:_]/g, " ") + " " + kategoriAv(s.type)).toLowerCase();
+        const kat = kategoriAv(s.type), hay = (s.name + " " + s.type.replace(/[:_]/g, " ") + " " + kat + " " + (SYNONYMER[kat] || "")).toLowerCase();
         return ord.every(o => ordPasser(hay, o));
       });
       const steder = samleSteder(pos, treff.concat(adresser), false);
@@ -6746,6 +6810,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       if (!q || (q.includes("*") ? q.split(/\s+/).every(o => ordPasser(n, o)) : n.includes(q))) legg(s.name, s.type === "adresse" ? "Adresse" : kat, 0, kat, m);
       const k = kat.toLowerCase();
       if (q && k.includes(q)) legg(kat, "Kategori", 1, kat, Infinity);
+      else if (q) { const syn = synonymFor(kat, q); if (syn) legg(kat, "Kategori · «" + syn + "»", 1, kat, Infinity); }
     }
     for (const o of omradeForslag) if (o.m <= SOK_RADIUS && (!q || o.navn.toLowerCase().includes(q))) legg(o.navn, o.hva, 0, o.kat, o.m);
     return [...ut.values()].sort((a, b) => b.poeng - a.poeng || a.m - b.m || a.navn.localeCompare(b.navn, "no")).slice(0, 500);
