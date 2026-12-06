@@ -1675,17 +1675,6 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   let testPos = null;
   try { localStorage.removeItem("rundt-meg-mapillary"); } catch (e) {}
   let retning = 0;
-  function megData() {
-    if (!minPos) return { type: "FeatureCollection", features: [] };
-    return {
-      type: "FeatureCollection",
-      features: [{
-        type: "Feature",
-        properties: { retning, kant: megPaaSpor() },
-        geometry: { type: "Point", coordinates: [minPos.lon, minPos.lat] }
-      }]
-    };
-  }
   var sporPunkter = [];
   function megPaaSpor() {
     if (!minPos || !sporPunkter.length || typeof fotValg === "undefined" || !fotValg) return false;
@@ -1695,12 +1684,10 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   }
   function oppdaterMeg() {
     if (typeof utsnittMeg === "function") utsnittMeg();
-    const src = kart.getSource("meg");
-    if (src) src.setData(megData());
     settMegMarkor(kart, minPos, minPos ? megPaaSpor() : false);
   }
-  // jeg-ikonet ligger også som HTML-markør over alt annet (andre markører og kartlag ligger under).
-  // Den slipper musen gjennom, så dra-funksjonen i kartlaget virker som før.
+  // jeg-ikonet er en HTML-markør over alt annet (andre markører og kartlag ligger under). Den roteres direkte, uten å gå via kartets
+  // datalag, så den følger kompasset uten forsinkelse. Den slipper musen gjennom.
   var megMarkorer = new WeakMap();
   // retning (huskes): kjegle eller av
   var megRetning = "kjegle";
@@ -2232,7 +2219,6 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       kart.addLayer({ id: "hoyde-tall", type: "symbol", source: "hoyde", "source-layer": "contours", filter: [">", ["get", "level"], 0], layout: { visibility: vis("hoyde"), "symbol-placement": "line", "text-field": ["to-string", ["get", "ele"]], "text-font": ["Noto Sans Regular"], "text-size": 11 }, paint: { "text-color": inn.farge.hoyde, "text-halo-color": inn.farge.bakgrunn, "text-halo-width": 1.2 } });
     }
     kart.addSource("boks", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-    kart.addSource("meg", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
     kart.addSource("steder", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
     kart.addSource("valgt-bygg", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
     // markeringen legges under alle navn/etiketter i kartet, så navnene vises oppå
@@ -2241,25 +2227,6 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     kart.addLayer({ id: "valgt-bygg-linje", type: "line", source: "valgt-bygg", paint: { "line-color": inn.farge.adresse, "line-width": 2 } }, forsteNavn);
     kart.addLayer({ id: "boks-linje", type: "line", source: "boks", paint: { "line-color": "#1a73e8", "line-width": 2 } });
     rammeVis();
-    if (!kart.hasImage("jeg")) {
-      const lerret = jegLerret();
-      kart.addImage("jeg", lerret.getContext("2d").getImageData(0, 0, lerret.width, lerret.height), { pixelRatio: 2 });
-    }
-    if (!kart.hasImage("jeg-kant")) {
-      const lerret = jegLerret(true);
-      kart.addImage("jeg-kant", lerret.getContext("2d").getImageData(0, 0, lerret.width, lerret.height), { pixelRatio: 2 });
-    }
-    kart.addLayer({
-      id: "meg-prikk", type: "symbol", source: "meg",
-      layout: {
-        "icon-image": ["case", ["boolean", ["get", "kant"], false], "jeg-kant", "jeg"],
-        "icon-size": 1,
-        "icon-rotate": ["coalesce", ["get", "retning"], 0],
-        "icon-rotation-alignment": "map",
-        "icon-allow-overlap": true,
-        "icon-ignore-placement": true
-      }
-    });
     for (const [navn, speil] of [["spor-sko-v", 1], ["spor-sko-h", -1]]) {
       if (kart.hasImage(navn)) continue;
       const fl = document.createElement("canvas"); fl.width = 24; fl.height = 36;
@@ -2288,7 +2255,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       id: "fotspor", type: "symbol", source: "fotspor",
       layout: { "icon-image": ["case", ["<", ["get", "side"], 0], "spor-sko-v", "spor-sko-h"], "icon-offset": ["case", ["<", ["get", "side"], 0], ["literal", [-4, 0]], ["literal", [4, 0]]], "icon-size": 0.65, "icon-rotate": ["get", "retning"], "icon-rotation-alignment": "map", "icon-allow-overlap": true, "icon-ignore-placement": true },
       paint: { "icon-opacity": ["interpolate", ["linear"], ["get", "alder"], 0, 0.9, 1, 0.12] }
-    }, "meg-prikk");
+    });
     tegnSpor();
     if (!kart._kantLytter) { kart._kantLytter = true; kart.on("zoomend", oppdaterMeg); }
     for (const kat of Object.keys(KAT_IKON)) registrerIkon(sikreIkon(kat));
@@ -6629,9 +6596,16 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   const mobil = (navigator.maxTouchPoints > 0 && matchMedia("(pointer: coarse)").matches) || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
   let kompassLytter = false;
   var retningHarVerdi = false;
+  // kompasset kan sende langt flere målinger enn skjermen tegner: bare den siste per skjermbilde brukes
+  let retningMaal = null, retningVent = 0;
   function settRetning(deg) {
     if (!Number.isFinite(deg)) return;
-    deg = ((deg % 360) + 360) % 360;
+    retningMaal = ((deg % 360) + 360) % 360;
+    if (!retningVent) retningVent = requestAnimationFrame(retningTegn);
+  }
+  function retningTegn() {
+    retningVent = 0;
+    const deg = retningMaal;
     if (!retningHarVerdi) {
       retning = deg;
       retningHarVerdi = true;
@@ -6652,7 +6626,11 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     return Number.isFinite(+w) ? +w : 0;
   }
   let kompassData = false;
+  // loggen: hvilke kompassmålinger telefonen sender (første av hver slag), og om ingen brukbare kommer
+  const kompassSett = new Set();
   function fraOrientering(e) {
+    const slag = e.type + (e.webkitCompassHeading != null ? " (iOS)" : e.absolute === true ? " (absolutt)" : " (relativ)") + (e.alpha == null && e.webkitCompassHeading == null ? " uten verdi" : "");
+    if (!kompassSett.has(slag)) { kompassSett.add(slag); logg("Kompass: " + slag); }
     if (e.webkitCompassHeading != null || (e.absolute === true && e.alpha != null)) kompassData = true;
     if (e.webkitCompassHeading != null && Number.isFinite(+e.webkitCompassHeading)) {
       settRetning(+e.webkitCompassHeading + skjermVinkel());
@@ -6680,6 +6658,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   function lyttKompass() {
     if (kompassLytter || !mobil) return;
     kompassLytter = true;
+    setTimeout(() => { if (!kompassData) logg("Kompass: ingen brukbare målinger etter 10 s" + (kompassSett.size ? "" : " (telefonen sender ingen)"), true); }, 10000);
     window.addEventListener("deviceorientationabsolute", fraOrientering);
     window.addEventListener("deviceorientation", fraOrientering);
   }
@@ -6963,8 +6942,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     }
     if (k.getTerrain && k.getTerrain()) k.setTerrain(null);
     k.jumpTo({ pitch: paa ? TRE_VINKEL : 0 });
-    // 3D: det flate kartlaget med jeg-ikonet skjules; det stående ikonet (markøren) vises i stedet
-    if (k === kart) { try { if (k.getLayer("meg-prikk")) k.setLayoutProperty("meg-prikk", "visibility", paa ? "none" : "visible"); } catch (e) {} setTimeout(oppdaterMeg, 0); }
+    // jeg-ikonet (markøren) legges flatt eller stående etter visningen
+    if (k === kart) setTimeout(oppdaterMeg, 0);
   }
   function oppdater3D() {
     if (!kartLastet && !kart.isStyleLoaded()) { kart.once("load", oppdater3D); return; }
@@ -7023,7 +7002,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   }
   function settFri(paa) {
     fri = paa;
-    if (paa) { kart.setMinZoom(0); kart.setMaxZoom(22); INTER.forEach(n => kart[n].enable()); kart.touchZoomRotate.disableRotation(); if (kart.getLayer("meg-prikk")) kart.moveLayer("meg-prikk"); }
+    if (paa) { kart.setMinZoom(0); kart.setMaxZoom(22); INTER.forEach(n => kart[n].enable()); kart.touchZoomRotate.disableRotation(); }
     else INTER.forEach(n => kart[n].disable());
     tilbakeKnapp.hidden = !paa;
     rammeVis();
@@ -8655,6 +8634,22 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     // trykk i søkefeltet mens statusmenyen er åpen: bytt til den vanlige menyen
     inp.addEventListener("click", () => { if (apen() && statusModus) { statusModus = false; tegnMeny(); } });
     inp.addEventListener("input", visMenyHvisTomt);
+    // telefon: første trykk i feltet åpner bare menyen (uten tastatur); trykk i feltet igjen mens menyen er åpen gir tastaturet.
+    // Velger du noe i menyen eller blar i den, forsvinner tastaturet (feltet beholder fokus, så menyen blir stående).
+    const utenTastatur = () => { if (inp.inputMode === "none" || document.activeElement !== inp) return; menyValgTid = Date.now(); inp.inputMode = "none"; inp.blur(); inp.focus({ preventScroll: true }); };
+    let apenVedTrykk = false;
+    inp.addEventListener("pointerdown", e => {
+      apenVedTrykk = apen() && document.activeElement === inp;
+      if (e.pointerType !== "touch") { inp.inputMode = ""; return; }
+      // menyen lukket: tomt felt → bare menyen; står det tekst der, kommer tastaturet med en gang
+      if (!apen()) inp.inputMode = inp.value.trim() ? "" : "none";
+    });
+    inp.addEventListener("click", () => {
+      if (!apenVedTrykk || inp.inputMode !== "none" || !apen() || document.activeElement !== inp) return;
+      menyValgTid = Date.now(); inp.inputMode = ""; inp.blur(); inp.focus({ preventScroll: true });
+    });
+    liste.addEventListener("click", utenTastatur);
+    liste.addEventListener("touchmove", utenTastatur, { passive: true });
     // ut av feltet (trykk på kartet, kortet, knapper …): menyen lukkes. Valg i menylista tar ikke fokus fra feltet, så den blir stående.
     // valg i menyen kan bygge lista på nytt (f.eks. fanebytte); da flyttes feltet og mister fokus et øyeblikk – menyen skal ikke lukkes av det
     liste.addEventListener("pointerdown", () => { menyValgTid = Date.now(); }, true);
