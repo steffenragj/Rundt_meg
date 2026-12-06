@@ -567,7 +567,7 @@
   #kameraVis { position: relative; flex: 1 1 auto; min-height: 320px; margin: 8px 10px calc(10px + env(safe-area-inset-bottom)); overflow: hidden; background: #fff; border: 6px solid #202124; border-radius: 14px; }
   #kameraVis[hidden] { display: none; }
   #kameraVis video { position: absolute; left: 0; top: 0; width: 2px; height: 2px; opacity: 0; pointer-events: none; }
-  #kameraVis.utenGl video { inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 1; filter: grayscale(1) sepia(.4) hue-rotate(180deg) saturate(2) brightness(.95); }
+  #kameraVis.utenGl video { inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 1; filter: grayscale(1) contrast(.85) brightness(1.1); }
   #kameraVis.utenGl .kvBilde { display: none; }
   #kameraVis .kvBilde { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   #kameraVis .kvMerke { position: absolute; z-index: 2; top: 0; right: 14px; background: #202124; color: #fff; font-size: 12px; font-weight: 600; padding: 2px 9px 4px; border-radius: 0 0 8px 8px; }
@@ -584,6 +584,7 @@
   #kameraVis .kvLapp { position: absolute; left: 0; top: 0; transition: transform .25s linear; display: flex; align-items: center; gap: 6px; padding: 4px 9px 4px 4px; border-radius: 10px; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .3); white-space: nowrap; font-size: 13px; color: #202124; transform-origin: 50% 100%; }
   #kameraVis .kvLapp b { display: block; font-weight: 600; line-height: 1.15; } #kameraVis .kvLapp small { display: block; font-size: 11px; color: #5f6368; line-height: 1.1; }
   #kameraVis .kvIk { display: grid; }
+  #kameraVis .kvBildeIk { width: 26px; height: 26px; object-fit: cover; border-radius: 6px; display: block; }
   #kameraVis .kvKomp { position: absolute; bottom: 10px; left: 10px; right: 10px; height: 26px; border-radius: 13px; background: rgba(32, 33, 36, .6); color: #fff; font-size: 12px; display: flex; justify-content: space-around; align-items: center; }
   #kameraVis .kvMelding { position: absolute; left: 16px; right: 16px; top: 45%; text-align: center; color: #5f6368; font-size: 14px; }
   body.mork #kameraVis { border-color: #bdc1c6; background: #fff; } body.mork #kameraVis .kvMerke { background: #bdc1c6; color: #202124; }
@@ -6749,10 +6750,10 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   const kvLerret = kv.querySelector(".kvBilde");
   // kamerafiltre (velges med knappen oppe til venstre i rammen, huskes), alle tegnet med WebGL (skjermkortet), så bildet går like jevnt
   // som kameraet selv. Uten WebGL: vanlig bilde med et enkelt blått CSS-filter.
-  //  Duotone: mørk → lys blå.  Duotone grå: mørk grå → nesten hvit.  Tritone: marine → appens blå → hvit.
-  //  Duotone + konturer: Duotone med tynne hvite kanter.  Duotone mørk: mørk blå → lys blå (kveld/mørk modus).  Relieff: preget bilde i blått.
-  const KV_FILTRE = [["duotone", "Duotone"], ["gra", "Duotone grå"], ["tritone", "Tritone"], ["konturer", "Duotone + konturer"], ["mork", "Duotone mørk"], ["relieff", "Relieff"]];
-  let kvFilterNavn = "duotone";
+  //  Duotone grå: mørk grå → nesten hvit.
+  //  Sateng: mykt, matt-glansfullt bilde – litt uskarpt lys blandet inn (glød), lav kontrast og en svak glans i det lyseste, i gråtoner.
+  const KV_FILTRE = [["gra", "Duotone grå"], ["sateng", "Sateng"]];
+  let kvFilterNavn = "gra";
   try { const f = localStorage.getItem("rundt-meg-kamerafilter"); if (KV_FILTRE.some(([k]) => k === f)) kvFilterNavn = f; } catch (e) {}
   let kvModusLoc = null, kvPxLoc = null;
   let kvGl = null, kvTekstur = null;
@@ -6768,15 +6769,9 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       "float L(vec2 q){return dot(texture2D(v,q).rgb,vec3(.299,.587,.114));}",
       "vec3 duo(vec3 a,vec3 b,float k){return mix(a/255.,b/255.,clamp(k,0.,1.));}",
       "void main(){float l=L(t);vec3 c;",
-      " if(m<.5){c=duo(vec3(26.,58.,110.),vec3(236.,243.,253.),(l-.15)/.75);}",
-      " else if(m<1.5){c=duo(vec3(60.,64.,67.),vec3(248.,249.,250.),(l-.15)/.75);}",
-      " else if(m<2.5){float k=clamp((l-.1)/.8,0.,1.);c=k<.5?duo(vec3(18.,32.,70.),vec3(26.,115.,232.),k*2.):duo(vec3(26.,115.,232.),vec3(245.,248.,253.),k*2.-1.);}",
-      " else if(m<3.5){c=duo(vec3(26.,58.,110.),vec3(236.,243.,253.),(l-.15)/.75);",
-      "  float gx=L(t+vec2(px.x,-px.y))+2.*L(t+vec2(px.x,0.))+L(t+px)-L(t-px)-2.*L(t-vec2(px.x,0.))-L(t+vec2(-px.x,px.y));",
-      "  float gy=L(t+vec2(-px.x,px.y))+2.*L(t+vec2(0.,px.y))+L(t+px)-L(t-px)-2.*L(t-vec2(0.,px.y))-L(t+vec2(px.x,-px.y));",
-      "  c=mix(c,vec3(1.),clamp((length(vec2(gx,gy))-.25)/.35,0.,1.)*.85);}",
-      " else if(m<4.5){c=duo(vec3(12.,18.,30.),vec3(138.,180.,248.),(l-.05)/.85);}",
-      " else{float e=(L(t-px)-L(t+px))*2.2+.5;c=duo(vec3(26.,58.,110.),vec3(236.,243.,253.),e*.6+l*.4);}",
+      " if(m<.5){c=duo(vec3(60.,64.,67.),vec3(248.,249.,250.),(l-.15)/.75);}",
+      " else{vec2 r=px*3.;float b=(L(t+vec2(r.x,0.))+L(t-vec2(r.x,0.))+L(t+vec2(0.,r.y))+L(t-vec2(0.,r.y))+L(t+r)+L(t-r)+L(t+vec2(r.x,-r.y))+L(t+vec2(-r.x,r.y)))/8.;",
+      "  float l2=mix(l,b,.45);c=duo(vec3(78.,80.,84.),vec3(250.,249.,247.),smoothstep(.05,.95,l2));c+=pow(b,3.)*.08;}",
       " gl_FragColor=vec4(c,1.);}"].join("\n")));
     gl.linkProgram(pr); gl.useProgram(pr);
     kvModusLoc = gl.getUniformLocation(pr, "m"); kvPxLoc = gl.getUniformLocation(pr, "px");
@@ -6864,22 +6859,25 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       // et sted som ligger høyere enn deg (sett fra der du står), havner høyere opp; lavere steder lenger ned
       const yBase = H / 2 + Math.max(-0.15 * H, Math.min(0.15 * H, (kvHorisont - H / 2) * 0.35));
       // roligere lapper: de som allerede vises, beholdes til de er godt utenfor bildet (hysterese), får forrang og beholder høyden sin
+      // bare elementene i fanen som er valgt (Bilder: bildene med et lite bilde som ikon). Ekte plass, også for steder utenfor kartrammen.
       const pool = (typeof stederNaa !== "undefined" ? stederNaa : []).concat(typeof listeData !== "undefined" ? listeData : []), sett = new Set(), kand = [];
-      for (const st of pool) {
-        if (!st || (st.type === "adresse" && (st.id !== valgt || fane !== "adresser")) || !Number.isFinite(st.lat) || sett.has(st.id)) continue; sett.add(st.id);
+      const elementer = fane === "bilder" ? bilder.map((b, i) => ({ id: b.id, lat: b.lat, lon: b.lon, navn: b.tittel || "Bilde", ikon: '<img class="kvBildeIk" src="' + esc(b.liten || "") + '" alt="">', valgt: i === bildeApen, bilde: i }))
+        : fane === "huske" ? [] : pool.filter(st => st && iFane(st, fane)).map(st => ({ id: st.id, lat: st.olat ?? st.lat, lon: st.olon ?? st.lon, navn: visningsnavn(st), ikon: ikonHtml(kategoriAv(st.type), 22), valgt: st.id === valgt }));
+      for (const st of elementer) {
+        if (!Number.isFinite(st.lat) || sett.has(st.id)) continue; sett.add(st.id);
         const m = avstand(minPos, st); if (m > 3000 || m < 5) continue;
         const rel = ((peiling(minPos, st) - h) % 360 + 540) % 360 - 180, var0 = kvVist.has(st.id);
         if (Math.abs(rel) > HF / 2 + (var0 ? 12 : 0)) continue;
         kand.push({ st, m, rel, var0 });
       }
       // valgt sted (klikket på kartet eller her) først, så de som allerede vises, så nærmest
-      kand.sort((a, b) => ((b.st.id === valgt) - (a.st.id === valgt)) || (b.var0 - a.var0) || a.m - b.m);
+      kand.sort((a, b) => (b.st.valgt - a.st.valgt) || (b.var0 - a.var0) || a.m - b.m);
       const plassert = [], ny = new Map(); kvMangler = [];
       for (const k of kand) {
         if (plassert.length >= 8) break;
         const t = Math.max(0, Math.min(1, Math.log(k.m / 30) / Math.log(100))), sk = 1 - 0.35 * t;
         const hp = kvHoyde.get(k.st.id), vinkel = hp != null && kvMegH != null ? Math.atan2(hp - kvMegH, k.m) * 180 / Math.PI : 0;
-        const før0 = kvVist.get(k.st.id), x = W / 2 + k.rel / (HF / 2) * W / 2, bw = ((før0 && før0.el.offsetWidth) || 44 + 7.5 * visningsnavn(k.st).length) * sk + 6, bh = 34 * sk;
+        const før0 = kvVist.get(k.st.id), x = W / 2 + k.rel / (HF / 2) * W / 2, bw = ((før0 && før0.el.offsetWidth) || 44 + 7.5 * k.st.navn.length) * sk + 6, bh = 34 * sk;
         const y0 = Math.max(70, Math.min(H - 60, yBase - 24 - t * 30 - vinkel / VF * H * 2.5));
         const fri = lvl => { const y = y0 - lvl * (bh + 4); return !plassert.some(p => Math.abs(p.x - x) < (p.w + bw) / 2 && Math.abs(p.y - y) < (p.h + bh) / 2); };
         const før = kvVist.get(k.st.id);
@@ -6892,13 +6890,14 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         let el = før && før.el;
         if (!el) {
           el = document.createElement("div"); el.className = "kvLapp"; el.dataset.id = k.st.id;
-          el.innerHTML = '<span class="kvIk">' + ikonHtml(kategoriAv(k.st.type), 22) + '</span><span><b>' + esc(visningsnavn(k.st)) + "</b><small></small></span>";
+          if (k.st.bilde != null) el.dataset.bilde = k.st.bilde;
+          el.innerHTML = '<span class="kvIk">' + k.st.ikon + '</span><span><b>' + esc(k.st.navn) + "</b><small></small></span>";
           kvLapper.appendChild(el);
         }
         const tf = "translate(" + Math.round(x) + "px," + Math.round(y) + "px) translate(-50%,-100%) scale(" + sk.toFixed(2) + ")";
         if (el.style.transform !== tf) el.style.transform = tf;
         const at = kvAvst(k.m), sm = el.querySelector("small"); if (sm.textContent !== at) sm.textContent = at;
-        el.classList.toggle("valgt", k.st.id === valgt);
+        el.classList.toggle("valgt", k.st.valgt);
         ny.set(k.st.id, { el, lvl });
       }
       for (const [id, v] of kvVist) if (!ny.has(id)) v.el.remove();
@@ -6956,7 +6955,11 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     kvFilterVis(); logg("Kamerafilter: " + kvFilterNavn);
   });
   // trykk på en lapp velger stedet, som et trykk på ikonet i kartet (og omvendt: valgt sted på kartet markeres her)
-  kvLapper.addEventListener("click", e => { const l = e.target.closest(".kvLapp"); if (l) { velgFraKart(l.dataset.id); kameraTegn(); } });
+  kvLapper.addEventListener("click", e => {
+    const l = e.target.closest(".kvLapp"); if (!l) return;
+    if (l.dataset.bilde != null) { const i = bilder.findIndex(b => b.id === l.dataset.id); if (i >= 0) apneBilde(i); } else velgFraKart(l.dataset.id);
+    kameraTegn();
+  });
   kvByggLag.addEventListener("click", e => { const l = e.target.closest(".kvBy"); if (l) { velgFraKart(l.dataset.id); kameraTegn(); } });
   // to egne valg i menyen (huskes hver for seg, kan være på samtidig): Vipp kart og Kamera
   window.vippKartPaa = () => vippPaa;
