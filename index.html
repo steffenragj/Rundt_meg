@@ -3832,7 +3832,9 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const sok = sokAktiv;
     const iSok = new Set(sok ? stederNaa.map(s => s.id) : []);
     const pool = sok ? stederNaa.concat(listeData.filter(s => !iSok.has(s.id))) : stederNaa;
-    const ekte = s => sok && s.olat != null ? { lat: s.olat, lon: s.olon } : { lat: s.lat, lon: s.lon };
+    // Vipp kart (kartet krympet): stedene utenfor kartrammen vises også, på sin ekte plass
+    const utvidet = typeof vippPaa !== "undefined" && vippPaa && vippZoom != null && kart.getZoom() < vippZoom - 0.2;
+    const ekte = s => (sok || utvidet) && s.olat != null ? { lat: s.olat, lon: s.olon } : { lat: s.lat, lon: s.lon };
     const iKat = s => !!aktivKat && !!aktivIds && aktivIds.has(s.id);
     const valgtS = valgt ? pool.find(s => s.id === valgt) : null;
     const ring = valgtS && valgtS.type === "adresse" ? byggFor(valgtS) : null;
@@ -3847,7 +3849,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     // valgt adresse (klikk eller søk på én adresse): alltid farge + ikon
     const skjulMerke = null;
     const apneInne = apneInneGrupper();
-    const synlige = pool.filter(s => s.id !== skjulMerke && !skjulAdr.has(s.id)).filter(s => fane !== "adresser" || sok || s.type === "adresse" || s.id === valgt).filter(s => s.id === valgt || iKat(s) || ((sok ? iSok.has(s.id) : !s.outside && (fane === "stier" ? iFane(s, "stier") : (fane === "lokalhistorie" || fane === "historie") ? iFane(s, fane) : (iFane(s, fane === "transport" ? "transport" : "steder") && (!mangeKat(s) || kategoriAv(s.type) === "Benk" || apneInne.has(HOVED_AV[kategoriAv(s.type)] || "Annet")))))));
+    const synlige = pool.filter(s => s.id !== skjulMerke && !skjulAdr.has(s.id)).filter(s => fane !== "adresser" || sok || s.type === "adresse" || s.id === valgt).filter(s => s.id === valgt || iKat(s) || ((sok ? iSok.has(s.id) : (utvidet || !s.outside) && (fane === "stier" ? iFane(s, "stier") : (fane === "lokalhistorie" || fane === "historie") ? iFane(s, fane) : (iFane(s, fane === "transport" ? "transport" : "steder") && (!mangeKat(s) || kategoriAv(s.type) === "Benk" || apneInne.has(HOVED_AV[kategoriAv(s.type)] || "Annet")))))));
     const fokus = !!(valgt || aktivKat);
     // åpen kategori i lista (Steder/Transport): kategoriens ikoner i full styrke, resten tones ut på kartet
     // søk: treffene tones også ut til en kategori åpnes (da gjelder åpne kategorier både på og utenfor kartet)
@@ -3860,7 +3862,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         // Steder/Transport uten noe valgt: alle ikonene tones ut; åpen kategori: dens ikoner i full styrke
         // uten noe valgt tones alle ikonene ut i alle faner (ikke ved søk); åpen kategori (Steder/Transport) eller valg gir full styrke
         const aktiv = fokus ? (valgt ? s.id === valgt : iKat(s)) : apneG ? (apneG.size ? iApen(s) : false) : false;
-        const e0 = ekte(s), pk = innenforKant(e0, s.id === valgt), p = pk === e0 ? unngaEtikett(e0, s, s.id === valgt) : pk;
+        const e0 = ekte(s), pk = utvidet ? e0 : innenforKant(e0, s.id === valgt), p = pk === e0 ? unngaEtikett(e0, s, s.id === valgt) : pk;
         return {
           type: "Feature",
           properties: { pid: s.id, wiki: !!wikiAv(s) && s.type !== "wikipedia" && pk === e0 && (sok || !s.outside), type: s.type, ikon: sikreIkon(kategoriAv(s.type)), farge: fargeNaa, valgt: s.id === valgt, aktiv, ny: kartNy(s.id) },
@@ -6712,6 +6714,14 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   // var (ikke let): lasTilBoks leser vippZoom og kan kjøre før denne linja
   var vippRamme = 0, vippDreid = null, vippZoom = null;
   const VIPP_UT = 2;
+  // flere steder når kartet krymper: stedene utenfor rammen tegnes (høyst to ganger i sekundet)
+  let vippStederTid = 0, vippStederUt = false;
+  function vippSteder() {
+    const ut = vippPaa && vippZoom != null && kart.getZoom() < vippZoom - 0.2, na = Date.now();
+    if (ut === vippStederUt && (!ut || na - vippStederTid < 500)) return;
+    vippStederUt = ut; vippStederTid = na;
+    try { oppdaterSteder(); } catch (e) {}
+  }
   function vippKart() {
     if (vippRamme) return;
     vippRamme = requestAnimationFrame(() => {
@@ -6730,6 +6740,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       const sentrum = [meg[0] + dx / (111320 * Math.cos(meg[1] * Math.PI / 180)), meg[1] + dy / 110540];
       const n = kart.getCenter();
       if (Math.abs(kart.getZoom() - z) > 0.01 || Math.abs(n.lng - sentrum[0]) > 1e-7 || Math.abs(n.lat - sentrum[1]) > 1e-7) kart.jumpTo({ zoom: z, center: sentrum, bearing: 0, pitch: treD ? TRE_VINKEL : 0 });
+      vippSteder();
     });
   }
   // ---- Kameravisning (tredje valg i «Vipp kart»): kamerabildet fyller kartflaten unntatt en stripe nederst, der kartet vises med deg midt i.
@@ -6820,7 +6831,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (vippPaa) vippKart();
     else if (kameraPaa) { startKamera(); kameraTegn(); }
     else if (boks) lasTilBoks(boks, true);
-    try { rammeVis(); oppdaterMeg(); } catch (e) {}
+    try { rammeVis(); oppdaterMeg(); vippSteder(); } catch (e) {}
   };
   if (kameraPaa) setTimeout(() => { startKamera(); kameraTegn(); }, 0);
   function fraOrientering(e) {
