@@ -1040,18 +1040,17 @@
   .antall, .tall, .mTall { border-radius: 5px !important; }
   .maplibregl-ctrl-group, .maplibregl-ctrl-group button { border-radius: 8px !important; }
   /* ===== (gjenopprettet: lå i det genererte mørk-modus-blokket og ble slettet da det ble laget på nytt) ===== */
-/* ===== Kompass: N, S, Ø, V midt på kartkantene (uten kort), snittretningen som stiplet linje og pil ===== */
+/* ===== Kompass: N, S, Ø, V midt på kartkantene i blå kort med hvit skrift (samme blå som rammen), snittretningen som stiplet linje og pil ===== */
 #himmel { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
 #himmel[hidden] { display: none; }
-#himmel > span { position: absolute; font: 600 15px/1 system-ui, sans-serif; color: #3c4043; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 6px #fff; }
+#himmel > span { position: absolute; min-width: 20px; height: 20px; padding: 0 4px; box-sizing: border-box; display: grid; place-items: center; border-radius: 5px; background: #1a73e8; color: #fff; font: 600 12px/1 system-ui, sans-serif; }
 #himmel .hN { top: 6px; left: 50%; transform: translateX(-50%); } #himmel .hS { bottom: 6px; left: 50%; transform: translateX(-50%); }
 #himmel .hO { right: 8px; top: 50%; transform: translateY(-50%); } #himmel .hV { left: 8px; top: 50%; transform: translateY(-50%); }
 #himmel .hSvg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-#himmel .hLinje { stroke: #1a73e8; stroke-width: 2; stroke-dasharray: 6 5; }
+#himmel .hLinje { stroke: #1a73e8; stroke-width: 1.2; stroke-dasharray: 4 4; }
 #himmel .hPil { fill: #1a73e8; stroke: #fff; stroke-width: 1.5; }
-#himmel .hTekst small { display: block; margin-top: 2px; font-size: 10px; font-weight: 500; }
-#himmel .hTekst { position: absolute; transform: translate(-50%, -50%); text-align: center; font: 600 12px/1 system-ui, sans-serif; color: #1a73e8; white-space: nowrap; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 6px #fff; }
-body.mork #himmel > span { color: #e8eaed; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 0 6px #000; }
+#himmel .hTekst small { display: block; margin-top: 2px; font-size: 9px; font-weight: 500; }
+#himmel .hTekst { position: absolute; transform: translate(-50%, -50%); text-align: center; font: 600 10px/1 system-ui, sans-serif; color: #1a73e8; white-space: nowrap; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 6px #fff; }
 body.mork #himmel .hTekst { color: #8ab4f8; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 0 6px #000; }
 body.mork #himmel .hLinje { stroke: #8ab4f8; } body.mork #himmel .hPil { fill: #8ab4f8; stroke: #202124; }
 /* ===== kartknappene (zoom inn/ut, ramme, trekant) er alltid gjennomsiktige, i samme stil som menyen i «Helt kart» ===== */
@@ -6778,7 +6777,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     linjalNullstill();
     oppdaterMegKnapp();
   });
-  // ===== KOMPASS (verktøy i menyen, slås av/på og huskes): N, S, Ø og V midt på hver kartkant, uten kort bak. I tillegg snittretningen du har
+  // ===== KOMPASS (verktøy i menyen, slås av/på og huskes): N, S, Ø og V midt på hver kartkant, i blå kort med hvit skrift. I tillegg snittretningen du har
   // gått over den siste strekningen like lang som radius-rammen (fra GPS-sporet): stiplet linje bak jeg-ikonet, fra kanten du kom fra og
   // fram til ikonet, med en pil rett bak ikonet som peker dit du gikk, og himmelretning og grader («NØ 45°») ved enden av linja. Vises ikke når appen ikke vet retningen (står stille, for kort spor). =====
   const himmel = document.createElement("div"); himmel.id = "himmel"; himmel.hidden = true;
