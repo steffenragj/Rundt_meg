@@ -3845,7 +3845,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const iSok = new Set(sok ? stederNaa.map(s => s.id) : []);
     const pool = sok ? stederNaa.concat(listeData.filter(s => !iSok.has(s.id))) : stederNaa;
     // Vipp kart (kartet krympet): stedene utenfor kartrammen vises også, på sin ekte plass …
-    const utvidet = typeof vippPaa !== "undefined" && vippPaa && vippZoom != null && kart.getZoom() < vippZoom - 0.2;
+    const vippAktiv = typeof vippPaa !== "undefined" && vippPaa && vippZoom != null;
+    const utvidet = vippAktiv && kart.getZoom() < vippZoom - 0.2;
     // … men bare de som ligger i kjegle-retningen (innenfor ±30° av retningen du peker)
     const iKjegle = s => {
       if (!minPos || s.olat == null) return false;
@@ -3881,7 +3882,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         // Steder/Transport uten noe valgt: alle ikonene tones ut; åpen kategori: dens ikoner i full styrke
         // uten noe valgt tones alle ikonene ut i alle faner (ikke ved søk); åpen kategori (Steder/Transport) eller valg gir full styrke
         const aktiv = fokus ? (valgt ? s.id === valgt : iKat(s)) : apneG ? (apneG.size ? iApen(s) : false) : false;
-        const e0 = ekte(s), pk = utvidet ? e0 : innenforKant(e0, s.id === valgt), p = pk === e0 ? unngaEtikett(e0, s, s.id === valgt) : pk;
+        // Vipp kart: zoomen endres hele tiden, så ikonene står fast på sin ekte plass (ingen flytting bort fra navn eller inn mot rammen, som regnes i skjermpunkter)
+        const e0 = ekte(s), pk = vippAktiv ? e0 : innenforKant(e0, s.id === valgt), p = vippAktiv ? e0 : pk === e0 ? unngaEtikett(e0, s, s.id === valgt) : pk;
         return {
           type: "Feature",
           properties: { pid: s.id, wiki: !!wikiAv(s) && s.type !== "wikipedia" && pk === e0 && (sok || !s.outside), type: s.type, ikon: sikreIkon(kategoriAv(s.type)), farge: fargeNaa, valgt: s.id === valgt, aktiv, ny: kartNy(s.id) },
@@ -6759,7 +6761,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     vippRamme = requestAnimationFrame(() => {
       vippRamme = 0;
       if (!vippPaa) return;
-      if (vippZoom == null) { vippZoom = kart.getZoom(); kart.setMinZoom(0); kart.setMaxZoom(22); }
+      if (vippZoom == null) { vippZoom = kart.getZoom(); kart.setMinZoom(0); kart.setMaxZoom(22); try { oppdaterSteder(); } catch (e) {} }
       const f = Math.min(75, vippJevn || 0) / 75;
       if (retningHarVerdi && Number.isFinite(retning)) { const d = ((retning - (vippDreid ?? retning)) % 360 + 540) % 360 - 180; vippDreid = (vippDreid ?? retning) + d * 0.2; }
       const g = (vippDreid ?? 0) * Math.PI / 180, z = vippZoom - VIPP_UT * f;
