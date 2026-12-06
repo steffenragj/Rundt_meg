@@ -607,8 +607,7 @@
   #kameraVis.naer3d :is(.kvFilterKnapp, .kvFilterListe, .kvFolsom, .kvBilde, video) { display: none !important; }
   #kameraVis .nrVei { fill: #d5d8dc; } #kameraVis .nrVei.grus { fill: #e2d3b8; } #kameraVis .nrVei.sti { fill: #e8dcc6; } #kameraVis .nrVei.sti:not(.grus) { fill: #dadce0; }
   #kameraVis .nrMerke { fill: none; stroke: #8ab4f8; stroke-width: 1; stroke-dasharray: 3 5; opacity: .7; }
-  #kameraVis .nrModell * { vector-effect: non-scaling-stroke; stroke-width: 1.4; } #kameraVis .nrModell .nrSkygge { stroke: none; }
-  #kameraVis .nrModell.valgt * { stroke-width: 2.4; }
+  #kameraVis .nrFlate { stroke: rgba(0, 0, 0, .18); stroke-width: .6; stroke-linejoin: round; } #kameraVis .nrFlate.valgt { stroke: #1a73e8; stroke-width: 1.6; }
   #kameraVis .kvLapp.nr { transition: transform .2s linear, opacity .3s; }
   #kameraVis .nrStaar { position: absolute; left: 50%; bottom: 44px; transform: translateX(-50%); padding: 3px 10px; border-radius: 11px; background: rgba(255, 255, 255, .9); color: #3c4043; font-size: 11px; white-space: nowrap; box-shadow: 0 1px 3px rgba(0, 0, 0, .15); }
   body.mork #kameraVis .nrVei { fill: #d5d8dc; } body.mork #kameraVis .nrVei.grus { fill: #e2d3b8; } body.mork #kameraVis .nrVei.sti { fill: #e8dcc6; } body.mork #kameraVis .nrStaar { background: rgba(255, 255, 255, .9); color: #3c4043; }
@@ -1309,6 +1308,7 @@ body:where(.mork) { background: #202020; }
 :where(body.mork) #kameraVis .nrVei { fill: #474a4e; }
 :where(body.mork) #kameraVis .nrVei.sti { fill: #3d3629; }
 :where(body.mork) #kameraVis .nrVei.sti:not(.grus) { fill: #424448; }
+:where(body.mork) #kameraVis .nrFlate { stroke: rgba(232, 232, 232, 0.18); }
 :where(body.mork) #kameraVis .nrStaar { background: rgba(32, 32, 32, 0.9); color: #c4c5c7; }
 :where(body.mork) #kameraVis .nrBy polygon { fill: #493e1a; }
 :where(body.mork) #kameraVis .nrBy polygon.tak { fill: #493d18; }
@@ -7055,18 +7055,55 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     // ROMLIG: et fast utvalg av de nærmeste tingene rundt deg (360°, høyst 12, med treghet så utvalget ikke bytter hele tiden) står på
     // sin plass i rommet. Det som er bak eller ved siden av deg er der fortsatt – det kommer til syne når du snur deg. Det du nærmer deg,
     // blir større (ekte perspektiv). Kortene er faste elementer som glir og tones inn/ut i stedet for å blinke, og beholder høyden sin.
+    // ---- 3D-modellene: bygget av kasser og prismer i meter (øst, nord, opp), stående fast i verden (ikke vendt mot deg), så de
+    // ser annerledes ut fra ulike sider. Flater som vender bort fra deg tegnes ikke; resten skyggelegges etter vinkelen mot lyset.
+    const LYS = (() => { const v = [0.45, -0.55, 0.7], l = Math.hypot(...v); return v.map(x => x / l); })();
+    const kasse = (x0, y0, z0, x1, y1, z1, farge) => [
+      [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], farge], [[x1, y1, z0], [x0, y1, z0], [x0, y1, z1], [x1, y1, z1], farge],
+      [[x0, y1, z0], [x0, y0, z0], [x0, y0, z1], [x0, y1, z1], farge], [[x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1], farge],
+      [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], farge]];
+    const pyramide = (r, z0, z1, n, farge) => { const ut = []; for (let i = 0; i < n; i++) { const a = i / n * 2 * Math.PI, b = (i + 1) / n * 2 * Math.PI; ut.push([[Math.cos(a) * r, Math.sin(a) * r, z0], [Math.cos(b) * r, Math.sin(b) * r, z0], [0, 0, z1], farge]); } return ut; };
+    const lys = (hex, k) => { const n = parseInt(hex.slice(1), 16), c = [n >> 16 & 255, n >> 8 & 255, n & 255].map(v => Math.round(Math.min(255, v * k))); return "rgb(" + c.join(",") + ")"; };
+    const blek = (hex, a) => { const n = parseInt(hex.slice(1), 16), c = [n >> 16 & 255, n >> 8 & 255, n & 255].map(v => Math.round(v + (255 - v) * a)); return "#" + c.map(v => v.toString(16).padStart(2, "0")).join(""); };
+    function naerMesh(m, farge, t, skal, op, ut) {
+      let f3 = [];
+      if (m === "hus") { const vegg = blek(farge, 0.72); f3 = kasse(-1, -1, 0, 1, 1, 1.6, vegg).concat([[[-1.1, -1.1, 1.6], [1.1, -1.1, 1.6], [1.1, 0, 2.5], [-1.1, 0, 2.5], farge], [[1.1, 1.1, 1.6], [-1.1, 1.1, 1.6], [-1.1, 0, 2.5], [1.1, 0, 2.5], farge], [[-1.1, 1.1, 1.6], [-1.1, -1.1, 1.6], [-1.1, 0, 2.5], vegg], [[1.1, -1.1, 1.6], [1.1, 1.1, 1.6], [1.1, 0, 2.5], vegg]]); }
+      else if (m === "tre") f3 = kasse(-0.12, -0.12, 0, 0.12, 0.12, 0.8, "#795548").concat(pyramide(0.9, 0.6, 2.1, 8, "#66bb6a"), pyramide(0.65, 1.6, 3, 8, "#81c995"));
+      else if (m === "benk") f3 = kasse(-0.8, -0.2, 0.42, 0.8, 0.2, 0.5, "#a1887f").concat(kasse(-0.8, 0.15, 0.5, 0.8, 0.22, 0.95, "#8d6e63"), kasse(-0.75, -0.15, 0, -0.65, 0.15, 0.42, "#6d4c41"), kasse(0.65, -0.15, 0, 0.75, 0.15, 0.42, "#6d4c41"));
+      else if (m === "stopp") f3 = kasse(-0.04, -0.04, 0, 0.04, 0.04, 2, "#9aa0a6").concat(kasse(-0.35, -0.04, 1.95, 0.35, 0.04, 2.65, farge));
+      else if (m === "sti") f3 = kasse(-0.06, -0.06, 0, 0.06, 0.06, 1.8, "#8d6e63").concat(kasse(-0.05, -0.03, 1.35, 0.95, 0.03, 1.7, "#2e7d32"));
+      else f3 = kasse(-0.04, -0.04, 0, 0.04, 0.04, 1.4, "#9aa0a6").concat(kasse(-0.6, -0.05, 1.4, 0.6, 0.05, 2.3, "#ffffff"));
+      // skygge på bakken
+      const sk = []; for (let g = 0; g < 360; g += 30) { const v = g * Math.PI / 180; sk.push([Math.cos(v) * 1.25 * skal, Math.sin(v) * 0.9 * skal]); }
+      const til = ([mx, my, mz]) => { const dx = t.ex + mx * skal, dy = t.ny + my * skal; return [dx * ca - dy * sa, dx * sa + dy * ca, mz * skal]; };
+      const skp = klipp(sk.map(([a, b]) => til([a / skal, b / skal, 0])));
+      if (skp.length >= 3) ut.push({ d: t.d + 50, p: skp, farge: "rgba(0,0,0,0.13)", op: op.toFixed(2) });
+      for (const fl of f3) {
+        const farge0 = fl[fl.length - 1], q = fl.slice(0, -1).map(til);
+        // normal (i kamerarommet) og om flaten vender mot øyet
+        const u = [q[1][0] - q[0][0], q[1][1] - q[0][1], q[1][2] - q[0][2]], v = [q[2][0] - q[0][0], q[2][1] - q[0][1], q[2][2] - q[0][2]];
+        const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], nl = Math.hypot(...n) || 1;
+        const c = q.reduce((s0, p) => [s0[0] + p[0] / q.length, s0[1] + p[1] / q.length, s0[2] + p[2] / q.length], [0, 0, 0]);
+        if (n[0] * c[0] + n[1] * c[1] + n[2] * (c[2] - OYE) >= 0) continue;
+        // lys i verdensretning: normalen dreies tilbake fra kamerarommet
+        const nw = [(n[0] * ca + n[1] * sa) / nl, (-n[0] * sa + n[1] * ca) / nl, n[2] / nl];
+        const k = 0.62 + 0.45 * Math.max(0, nw[0] * LYS[0] + nw[1] * LYS[1] + nw[2] * LYS[2]);
+        const p = klipp(q); if (p.length < 3) continue;
+        ut.push({ d: Math.hypot(c[0], c[1]), p, farge: lys(farge0, k), op: op.toFixed(2), valgt: t.e.valgt });
+      }
+    }
     const alle = [], sett = new Set();
     for (const e of kvUtvalg.naerEl || []) {
       if (!Number.isFinite(e.lat) || sett.has(e.id)) continue; sett.add(e.id);
       const [x, y] = lok(e.lon, e.lat), d = Math.hypot(x, y); if (d > 1500) continue;
-      alle.push({ e, x, y, d });
+      alle.push({ e, x, y, d, ex: (e.lon - lon0) * kx, ny: (e.lat - lat0) * ky });
     }
     alle.sort((a, b) => (b.e.valgt - a.e.valgt) || a.d - b.d);
     const rang = new Map(alle.map((t, i) => [t.e.id, i]));
     const utvalg = new Set(alle.slice(0, 12).map(t => t.e.id));
     for (const id of naerUtvalg) if (rang.has(id) && rang.get(id) < 16) utvalg.add(id); // treghet: blir med til den er godt ute av topp 12
     naerUtvalg = utvalg;
-    const vis = alle.filter(t => utvalg.has(t.e.id)), plassert = [], ny = new Map();
+    const vis = alle.filter(t => utvalg.has(t.e.id)), plassert = [], ny = new Map(), flater = [];
     // nærmest først ved plassering (de nære får ønsket plass), men tegnes fjernest først
     const tegn = [];
     for (const t of vis) {
@@ -7075,7 +7112,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       const sk = Math.max(0.55, Math.min(1.45, 1.6 - 0.35 * Math.log10(Math.max(t.d, 1))));
       const før = kvVist.get(t.e.id);
       if (!synlig) { tegn.push({ t, synlig, før, k, sk }); continue; }
-      const bunn = P(t.x, t.y, 0), m = modellAv(t.e), ppm = Math.max(10, Math.min(900, f / t.y)), mTopp = bunn[1] - HOYDE[m] * ppm;
+      const m = modellAv(t.e), skal = Math.max(1, 10 * t.y / f), bunn = P(t.x, t.y, 0), ppm = f / t.y * skal, mTopp = P(t.x, t.y, HOYDE[m] * skal)[1];
       const bw = (44 + 7.5 * t.e.navn.length) * sk, bh = 34 * sk;
       const yAv = l => Math.max(34 + l * (bh + 4), mTopp - 6 - l * (bh + 4));
       const fri = l => !plassert.some(p => Math.abs(p.x - bunn[0]) < (p.w + bw) / 2 && Math.abs(p.y - yAv(l)) < (p.h + bh) / 2);
@@ -7100,15 +7137,9 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       if (el.style.opacity !== op.toFixed(2)) el.style.opacity = op.toFixed(2);
       el.style.pointerEvents = synlig ? "" : "none";
       if (!synlig) continue;
-      const { bunn, m, ppm, mTopp, yTopp } = o, farge = (KAT_IKON[t.e.kat] || [t.e.farge || "#5f6368"])[0];
-      let g = '<ellipse class="nrSkygge" cx="0" cy="0" rx="1.2" ry="0.32"/>';
-      if (m === "hus") g += '<path d="M-1 0 V-1.6 H1 V0 Z" fill="' + farge + '" fill-opacity=".22" stroke="' + farge + '"/><path d="M-1.25 -1.6 L0 -2.5 L1.25 -1.6 Z" fill="' + farge + '" stroke="' + farge + '"/>';
-      else if (m === "tre") g += '<path d="M0 0 V-0.8" stroke="#6d4c41" stroke-width="3"/><path d="M-0.85 -0.6 L0 -3 L0.85 -0.6 Z" fill="#81c995" stroke="#2e7d32"/>';
-      else if (m === "benk") g += '<path d="M-0.8 -0.45 L0.8 -0.5 L0.9 -0.4 L-0.7 -0.35 Z" fill="#a1887f" stroke="#6d4c41"/><path d="M-0.7 -0.35 V0 M0.85 -0.42 V-0.05 M-0.8 -0.45 V-0.95 L0.8 -1 V-0.5" fill="none" stroke="#6d4c41" stroke-width="2"/>';
-      else if (m === "stopp") g += '<path d="M0 0 V-2" stroke="#5f6368" stroke-width="2.5"/><rect x="-0.35" y="-2.6" width="0.7" height="0.7" rx="0.12" fill="' + farge + '"/>';
-      else if (m === "sti") g += '<path d="M0 0 V-1.8" stroke="#6d4c41" stroke-width="2.5"/><path d="M-0.1 -1.7 H0.75 L0.95 -1.5 L0.75 -1.3 H-0.1 Z" fill="#2e7d32"/>';
-      else g += '<path d="M0 0 V-1.4" stroke="#5f6368" stroke-width="2"/><rect x="-0.6" y="-2.3" width="1.2" height="0.9" fill="#fff" stroke="#d81b60"/>';
-      svg += '<g class="nrModell' + (t.e.valgt ? " valgt" : "") + '" opacity="' + op.toFixed(2) + '" transform="translate(' + bunn[0].toFixed(1) + " " + bunn[1].toFixed(1) + ") scale(" + ppm.toFixed(2) + ')">' + g + "</g>";
+      const { bunn, m, mTopp, yTopp } = o, farge = (KAT_IKON[t.e.kat] || [t.e.farge || "#5f6368"])[0];
+      // ekte 3D-modell: flatene legges i felles liste og tegnes fjernest først etter løkka
+      naerMesh(m, farge, t, Math.max(1, 10 * t.y / f), op, flater);
       if (yTopp < mTopp - 8) svg += '<line class="nrStang" x1="' + bunn[0].toFixed(1) + '" y1="' + (mTopp - 2).toFixed(1) + '" x2="' + bunn[0].toFixed(1) + '" y2="' + yTopp.toFixed(1) + '" opacity="' + (op * 0.6).toFixed(2) + '"/>';
       const tf = "translate(" + Math.round(bunn[0]) + "px," + Math.round(yTopp) + "px) translate(-50%,-100%) scale(" + sk.toFixed(2) + ")";
       if (el.style.transform !== tf) el.style.transform = tf;
@@ -7117,6 +7148,9 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       if (t.e.avg) kvHentAvg(t.e);
       el.classList.toggle("valgt", !!t.e.valgt); el.classList.toggle("vindu", t.e.bilde != null);
     }
+    // modellenes flater, fjernest først (malerens metode), med lys fra sørøst og ovenfra
+    flater.sort((a, b) => b.d - a.d);
+    for (const fl of flater) svg += '<polygon class="nrFlate' + (fl.valgt ? " valgt" : "") + '" points="' + pts(fl.p) + '" fill="' + fl.farge + '" opacity="' + fl.op + '"/>';
     for (const [id, v] of kvVist) if (!ny.has(id)) { v.el.style.opacity = "0"; setTimeout(() => v.el.remove(), 300); }
     kvVist = ny;
     // hva du står på, nederst (sammen med infokortet)
@@ -7185,7 +7219,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   function kameraTegn() {
     if (kvRamme) return;
     kvRamme = -1;
-    setTimeout(() => { kvRamme = requestAnimationFrame(kameraTegnNaa); }, Math.max(0, 66 - (performance.now() - kvSistTegnet)));
+    setTimeout(() => { kvRamme = requestAnimationFrame(kameraTegnNaa); }, Math.max(0, (KV_NAER ? 33 : 66) - (performance.now() - kvSistTegnet)));
   }
   function kameraTegnNaa() {
     {
