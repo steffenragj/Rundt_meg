@@ -5353,15 +5353,31 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     return p;
   }
   // slå sammen rutene til ett OSM-dokument (hver node/vei/relasjon én gang), så resten av appen leser det som før
-  // tung innlesing (kartdata) venter mens «Snu telefonen» vises, og til skjermen har lagt seg etter at du har snudd telefonen:
-  // innlesingen kan ikke deles opp, og ellers henger beskjeden igjen og animasjonen hakker. Ellers går den med en gang.
-  let sistSnudd = 0;
-  addEventListener("resize", () => { sistSnudd = Date.now(); });
+  // tung innlesing (kartdata) venter mens «Snu telefonen» vises, og til skjermen faktisk er ferdig snudd: 20 bilder på rad
+  // tegnet i normal takt uten at skjermstørrelsen har endret seg (ikke en fast pause – telefonen bruker ulik tid på å snu seg).
+  // Innlesingen kan ikke deles opp, og starter den midt i snuingen, fryser skjermen med beskjeden halvt snudd. Ellers går den med en gang.
+  let sistSnudd = -1e9;
+  const snudd = () => { sistSnudd = performance.now(); };
+  addEventListener("resize", snudd);
+  addEventListener("orientationchange", snudd);
+  if (window.visualViewport) visualViewport.addEventListener("resize", snudd);
   function snuRo() {
     const snu = document.getElementById("snu");
-    const opptatt = () => (snu && getComputedStyle(snu).display !== "none") || Date.now() - sistSnudd < 400;
-    if (!opptatt()) return Promise.resolve();
-    return new Promise(ok => { const sjekk = () => opptatt() ? setTimeout(sjekk, 200) : requestAnimationFrame(() => requestAnimationFrame(ok)); sjekk(); });
+    const vises = () => !!snu && getComputedStyle(snu).display !== "none";
+    if (!vises() && performance.now() - sistSnudd > 1000) return Promise.resolve();
+    return new Promise(ok => {
+      let rolige = 0, forrige = 0, ferdig = false;
+      // skjult fane tegner ingen bilder: da ser ingen skjermen, og innlesingen kan gå
+      const skjult = setInterval(() => { if (document.hidden) slutt(); }, 250);
+      const slutt = () => { if (ferdig) return; ferdig = true; clearInterval(skjult); ok(); };
+      const bilde = t => {
+        if (ferdig) return;
+        rolige = vises() || t - sistSnudd < 300 || (forrige && t - forrige > 50) ? 0 : rolige + 1;
+        forrige = t;
+        if (rolige >= 20) slutt(); else requestAnimationFrame(bilde);
+      };
+      requestAnimationFrame(bilde);
+    });
   }
   async function hentRuteDoc(lat, lon, meter) {
     const idx = await lesRuteIndeks();
