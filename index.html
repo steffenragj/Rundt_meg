@@ -572,11 +572,12 @@
   body.kameraModus #kort > :is(#sokFlate, #status, #faner, #liste) { display: none !important; }
   #kameraVis { position: relative; flex: 1 1 auto; min-height: 320px; margin: 8px 10px calc(10px + env(safe-area-inset-bottom)); overflow: hidden; background: #f5f5f3; border: 6px solid #202124; border-radius: 14px; }
   #kameraVis[hidden] { display: none; }
-  #kameraVis video { position: absolute; left: 0; top: 0; width: 2px; height: 2px; opacity: 0; pointer-events: none; }
+  #kameraVis video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: saturate(.5) brightness(1.45) contrast(.75); }
+  #kameraVis .kvTone { position: absolute; inset: 0; background: rgba(248, 248, 246, .22); }
   #kameraVis .kvBilde { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   #kameraVis .kvMerke { position: absolute; z-index: 2; top: 0; left: 14px; background: #202124; color: #fff; font-size: 12px; font-weight: 600; padding: 2px 9px 4px; border-radius: 0 0 8px 8px; }
   #kameraVis .kvLapper { position: absolute; inset: 0; pointer-events: none; }
-  #kameraVis .kvLapp { position: absolute; display: flex; align-items: center; gap: 6px; padding: 4px 9px 4px 4px; border-radius: 10px; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .3); white-space: nowrap; font-size: 13px; color: #202124; transform-origin: 50% 100%; }
+  #kameraVis .kvLapp { position: absolute; left: 0; top: 0; transition: transform .25s linear; display: flex; align-items: center; gap: 6px; padding: 4px 9px 4px 4px; border-radius: 10px; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .3); white-space: nowrap; font-size: 13px; color: #202124; transform-origin: 50% 100%; }
   #kameraVis .kvLapp b { display: block; font-weight: 600; line-height: 1.15; } #kameraVis .kvLapp small { display: block; font-size: 11px; color: #5f6368; line-height: 1.1; }
   #kameraVis .kvIk { display: grid; }
   #kameraVis .kvKomp { position: absolute; bottom: 10px; left: 10px; right: 10px; height: 26px; border-radius: 13px; background: rgba(32, 33, 36, .6); color: #fff; font-size: 12px; display: flex; justify-content: space-around; align-items: center; }
@@ -1258,6 +1259,7 @@ body:where(.mork) { background: #202020; }
 :where(body.mork) #ferskRad .sPos:hover { background: #182742; }
 :where(body.mork) #ferskRad #pekerKnapp { color: #b0b1b3; }
 :where(body.mork) #kameraVis { background: #2e2e2a; border: 6px solid #e0e0e1; }
+:where(body.mork) #kameraVis .kvTone { background: rgba(43, 43, 38, 0.22); }
 :where(body.mork) #kameraVis .kvLapp { background: #202020; color: #d4d5d7; }
 :where(body.mork) #kameraVis .kvLapp small { color: #b0b1b3; }
 :where(body.mork) #kameraVis .kvMelding { color: #b0b1b3; }
@@ -6761,41 +6763,34 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   var kameraPaa = false;
   try { kameraPaa = localStorage.getItem("rundt-meg-vipp") === "k"; if (kameraPaa) vippPaa = false; } catch (e) {}
   const kv = document.createElement("div"); kv.id = "kameraVis"; kv.hidden = true;
-  kv.innerHTML = '<span class="kvMerke">Kamera</span><video playsinline muted autoplay></video><canvas class="kvBilde"></canvas><div class="kvLapper"></div><div class="kvKomp"></div><div class="kvMelding" hidden></div>';
+  kv.innerHTML = '<span class="kvMerke">Kamera</span><video playsinline muted autoplay></video><div class="kvTone"></div><canvas class="kvBilde"></canvas><div class="kvLapper"></div><div class="kvKomp"></div><div class="kvMelding" hidden></div>';
   document.getElementById("liste").before(kv);
   const kvLerret = kv.querySelector(".kvBilde"), kvG = kvLerret.getContext("2d", { willReadFrequently: true });
-  // standard-filteret: kamerabildet nedskalert, gjort om til kartets farger. Lys → få flate lyse gråtoner, kanter (Sobel) → grå strek
-  // som byggkantene, grønt → svakt grønt, blå himmel → nesten hvitt. Høyst ca. 15 bilder i sekundet.
+  // standard-filteret: selve kamerabildet vises i full oppløsning, dempet og lyst (CSS-filter + lys hinne), så det ligner standard-kartet.
+  // Oppå ligger et lag med myke grå konturer (Sobel på et litt uskarpt, nedskalert bilde), som byggkantene i kartet. Konturene oppdateres ca. 10 ganger i sekundet.
   let kvFilterTid = 0;
   function kvFilter(t) {
     if (!kvStrom) return;
     requestAnimationFrame(kvFilter);
-    if (t - kvFilterTid < 66 || kvVideo.readyState < 2 || !kvVideo.videoWidth) return;
+    if (t - kvFilterTid < 100 || kvVideo.readyState < 2 || !kvVideo.videoWidth) return;
     kvFilterTid = t;
-    const B = 240, Hh = Math.round(B * kvVideo.videoHeight / kvVideo.videoWidth);
+    const B = 360, Hh = Math.round(B * kvVideo.videoHeight / kvVideo.videoWidth);
     if (kvLerret.width !== B || kvLerret.height !== Hh) { kvLerret.width = B; kvLerret.height = Hh; }
-    kvG.drawImage(kvVideo, 0, 0, B, Hh);
-    const bilde = kvG.getImageData(0, 0, B, Hh), d = bilde.data, n = B * Hh, L = new Float32Array(n);
+    kvG.filter = "blur(1.2px)"; kvG.drawImage(kvVideo, 0, 0, B, Hh); kvG.filter = "none";
+    const d = kvG.getImageData(0, 0, B, Hh).data, n = B * Hh, L = new Float32Array(n);
     for (let i = 0; i < n; i++) L[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
-    for (let y = 0; y < Hh; y++) for (let x = 0; x < B; x++) {
-      const i = y * B + x, o = i * 4, r = d[o], g = d[o + 1], b = d[o + 2], l = L[i];
-      let kant = 0;
-      if (x > 0 && y > 0 && x < B - 1 && y < Hh - 1) {
-        const gx = L[i - B + 1] + 2 * L[i + 1] + L[i + B + 1] - L[i - B - 1] - 2 * L[i - 1] - L[i + B - 1];
-        const gy = L[i + B - 1] + 2 * L[i + B] + L[i + B + 1] - L[i - B - 1] - 2 * L[i - B] - L[i - B + 1];
-        kant = Math.hypot(gx, gy);
-      }
-      let R0, G0, B0;
-      if (kant > 120) { R0 = G0 = B0 = 200; }
-      else if (g > r * 1.1 && g > b * 1.05) { R0 = 214; G0 = 230; B0 = 204; }
-      else if (b > r * 1.12 && b > g && l > 120) { R0 = 246; G0 = 247; B0 = 249; }
-      else { const v = l > 170 ? 244 : l > 110 ? 235 : l > 60 ? 226 : 214; R0 = G0 = B0 = v; }
-      d[o] = R0; d[o + 1] = G0; d[o + 2] = B0;
+    const ut = kvG.createImageData(B, Hh), u = ut.data;
+    for (let y = 1; y < Hh - 1; y++) for (let x = 1; x < B - 1; x++) {
+      const i = y * B + x;
+      const gx = L[i - B + 1] + 2 * L[i + 1] + L[i + B + 1] - L[i - B - 1] - 2 * L[i - 1] - L[i + B - 1];
+      const gy = L[i + B - 1] + 2 * L[i + B] + L[i + B + 1] - L[i - B - 1] - 2 * L[i - B] - L[i - B + 1];
+      const a = Math.max(0, Math.min(1, (Math.hypot(gx, gy) - 40) / 80)), o = i * 4;
+      u[o] = 120; u[o + 1] = 124; u[o + 2] = 128; u[o + 3] = Math.round(a * 170);
     }
-    kvG.putImageData(bilde, 0, 0);
+    kvG.putImageData(ut, 0, 0);
   }
   const kvVideo = kv.querySelector("video"), kvLapper = kv.querySelector(".kvLapper"), kvKomp = kv.querySelector(".kvKomp"), kvMeld = kv.querySelector(".kvMelding");
-  let kvStrom = null, kvRamme = 0, kvDreid = null;
+  let kvStrom = null, kvRamme = 0, kvDreid = null, kvHorisont = null, kvVist = new Map();
   async function startKamera() {
     kv.hidden = false; kvMeld.hidden = true; document.body.classList.add("kameraModus");
     if (kvStrom) return;
@@ -6823,36 +6818,52 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       if (!kameraPaa) return;
       const W = kv.clientWidth, H = kv.clientHeight; if (!W || !H) return;
       // retningen kameraet ser (kompasset), jevnet ut
-      if (retningHarVerdi && Number.isFinite(retning)) { const d = ((retning - (kvDreid ?? retning)) % 360 + 540) % 360 - 180; kvDreid = (kvDreid ?? retning) + d * 0.25; }
+      if (retningHarVerdi && Number.isFinite(retning)) { const d = ((retning - (kvDreid ?? retning)) % 360 + 540) % 360 - 180; kvDreid = (kvDreid ?? retning) + d * 0.1; }
       const h = ((kvDreid ?? 0) % 360 + 360) % 360;
       const ret = g => RETN_KORT[Math.round(((g % 360) + 360) % 360 / 45) % 8];
       const kt = "<span>" + ret(h - 45) + "</span><b>" + ret(h) + " " + Math.round(h) + "°</b><span>" + ret(h + 45) + "</span>";
       if (kvKomp.dataset.h !== kt) { kvKomp.dataset.h = kt; kvKomp.innerHTML = kt; }
-      if (!minPos) { kvLapper.innerHTML = ""; return; }
-      // synsfelt: stående telefon ca. 50° bredt / 65° høyt (liggende omvendt). Horisonten flytter seg når telefonen vippes.
+      if (!minPos) { kvLapper.textContent = ""; kvVist.clear(); return; }
+      // synsfelt: stående telefon ca. 50° bredt / 65° høyt (liggende omvendt). Horisonten flytter seg når telefonen vippes (jevnet ut).
       const staaende = W < H, HF = staaende ? 50 : 65, VF = staaende ? 65 : 50;
-      const hold = vippJevn == null ? 90 : Math.min(120, vippJevn), yH = H / 2 - (90 - hold) / VF * H;
+      const hold = vippJevn == null ? 90 : Math.min(120, vippJevn), yMaal = H / 2 - (90 - hold) / VF * H;
+      kvHorisont = kvHorisont == null ? yMaal : kvHorisont + (yMaal - kvHorisont) * 0.15;
+      const yH = kvHorisont;
+      // roligere lapper: de som allerede vises, beholdes til de er godt utenfor bildet (hysterese), får forrang og beholder høyden sin
       const pool = (typeof stederNaa !== "undefined" ? stederNaa : []).concat(typeof listeData !== "undefined" ? listeData : []), sett = new Set(), kand = [];
       for (const st of pool) {
         if (!st || st.type === "adresse" || !Number.isFinite(st.lat) || sett.has(st.id)) continue; sett.add(st.id);
         const m = avstand(minPos, st); if (m > 3000 || m < 5) continue;
-        const rel = ((peiling(minPos, st) - h) % 360 + 540) % 360 - 180; if (Math.abs(rel) > HF / 2 + 4) continue;
-        kand.push({ st, m, rel });
+        const rel = ((peiling(minPos, st) - h) % 360 + 540) % 360 - 180, var0 = kvVist.has(st.id);
+        if (Math.abs(rel) > HF / 2 + (var0 ? 12 : 0)) continue;
+        kand.push({ st, m, rel, var0 });
       }
-      kand.sort((a, b) => a.m - b.m);
-      const plassert = []; let html = "";
+      kand.sort((a, b) => (b.var0 - a.var0) || a.m - b.m);
+      const plassert = [], ny = new Map();
       for (const k of kand) {
         if (plassert.length >= 8) break;
         const t = Math.max(0, Math.min(1, Math.log(k.m / 30) / Math.log(100))), sk = 1 - 0.35 * t;
-        const x = W / 2 + k.rel / (HF / 2) * W / 2, bw = 130 * sk, bh = 34 * sk;
-        let y = yH - 24 - t * 80, ok = false;
-        for (let forsok = 0; forsok < 5 && !ok; forsok++) { ok = !plassert.some(p => Math.abs(p.x - x) < (p.w + bw) / 2 && Math.abs(p.y - y) < (p.h + bh) / 2); if (!ok) y -= bh + 4; }
-        if (!ok || y < 40 || y > H - 10) continue;
+        const x = W / 2 + k.rel / (HF / 2) * W / 2, bw = 130 * sk, bh = 34 * sk, y0 = yH - 24 - t * 80;
+        const fri = lvl => { const y = y0 - lvl * (bh + 4); return !plassert.some(p => Math.abs(p.x - x) < (p.w + bw) / 2 && Math.abs(p.y - y) < (p.h + bh) / 2); };
+        const før = kvVist.get(k.st.id);
+        let lvl = før && fri(før.lvl) ? før.lvl : -1;
+        if (lvl < 0) for (let l = 0; l < 5; l++) if (fri(l)) { lvl = l; break; }
+        if (lvl < 0) continue;
+        const y = y0 - lvl * (bh + 4); if (y < 20 || y > H - 50) continue;
         plassert.push({ x, y, w: bw, h: bh });
-        const kat = kategoriAv(k.st.type);
-        html += '<div class="kvLapp" style="left:' + Math.round(x) + "px;top:" + Math.round(y) + "px;transform:translate(-50%,-100%) scale(" + sk.toFixed(2) + ')"><span class="kvIk">' + ikonHtml(kat, 22) + '</span><span><b>' + esc(visningsnavn(k.st)) + "</b><small>" + kvAvst(k.m) + "</small></span></div>";
+        let el = før && før.el;
+        if (!el) {
+          el = document.createElement("div"); el.className = "kvLapp";
+          el.innerHTML = '<span class="kvIk">' + ikonHtml(kategoriAv(k.st.type), 22) + '</span><span><b>' + esc(visningsnavn(k.st)) + "</b><small></small></span>";
+          kvLapper.appendChild(el);
+        }
+        const tf = "translate(" + Math.round(x) + "px," + Math.round(y) + "px) translate(-50%,-100%) scale(" + sk.toFixed(2) + ")";
+        if (el.style.transform !== tf) el.style.transform = tf;
+        const at = kvAvst(k.m), sm = el.querySelector("small"); if (sm.textContent !== at) sm.textContent = at;
+        ny.set(k.st.id, { el, lvl });
       }
-      if (kvLapper.dataset.h !== html) { kvLapper.dataset.h = html; kvLapper.innerHTML = html; }
+      for (const [id, v] of kvVist) if (!ny.has(id)) v.el.remove();
+      kvVist = ny;
     });
   }
   setInterval(() => { if (kameraPaa) kameraTegn(); }, 1000);
