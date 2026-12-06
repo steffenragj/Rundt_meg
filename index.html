@@ -5100,11 +5100,15 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   // blå ramme langs kartkanten i låst visning (min posisjon); ingen i Lagret, 3D eller fritt kart
   // rammen i kartet tegnes som en skarp CSS-kant langs kartets kant (ikke som glattet kartlinje), like tykk som kortkanten
   // PRØVE: begge rammer glattet. Kartrammen er igjen kartmotorens glattede linje (2 px).
+  // rammeVent: skjermen har fått ny størrelse (snudd telefon), og rammen står ikke lenger langs kanten. Den skjules med en gang,
+  // i samme øyeblikk som størrelsen endres, og vises igjen først når kartet er tilpasset den nye skjermen.
+  let rammeVent = false;
   function rammeVis() {
     const k = document.getElementById("kartKant"); if (k) k.hidden = true;
     if (!kart.getLayer("boks-linje")) return;
-    const skjul = fri || treD || (typeof vippPaa !== "undefined" && vippPaa) || fane === "huske";
-    kart.setLayoutProperty("boks-linje", "visibility", skjul ? "none" : "visible");
+    const skjul = rammeVent || fri || treD || (typeof vippPaa !== "undefined" && vippPaa) || fane === "huske";
+    const v = skjul ? "none" : "visible";
+    if (kart.getLayoutProperty("boks-linje", "visibility") !== v) kart.setLayoutProperty("boks-linje", "visibility", v);
   }
   try { rammeVis(); } catch (e) {}
   function settKant() { const d = window.devicePixelRatio || 1; document.documentElement.style.setProperty("--kant", (Math.max(1, Math.round(2 * d)) / d) + "px"); }
@@ -5115,11 +5119,14 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   let tilpassVent = 0;
   const snuVises = () => { const e = document.getElementById("snu"); return !!e && getComputedStyle(e).display !== "none"; };
   function tilpassIgjen() {
-    if (!boks || tilpassVent) return;
+    if (!boks) return;
+    if (!rammeVent) { rammeVent = true; rammeVis(); }
+    if (tilpassVent) return;
     tilpassVent = requestAnimationFrame(() => requestAnimationFrame(() => {
       tilpassVent = 0;
       if (!boks || snuVises()) return;
       lasTilBoks(boks, true);
+      rammeVent = false; rammeVis();
       clearTimeout(tilpassTimer);
       tilpassTimer = setTimeout(() => { if (boks && !snuVises()) lasTilBoks(boks, true); }, 350);
     }));
