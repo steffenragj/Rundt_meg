@@ -5086,13 +5086,16 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       if (!avgangBoks.querySelector("ul")) avgangBoks.innerHTML = '<h3>Neste avganger</h3><p class="tom">Fikk ikke hentet sanntid fra Entur.</p>'; else ferskFeil(avgangBoks);
     }
   }
+  let ventKjor = null;
   function lasTilBoks(bounds, flytt) {
     boks = bounds;
     // Vipp kart styrer utsnittet selv når det er i gang; rammen settes på igjen når det slås av
     if (vippPaa && vippZoom != null) return;
     const kjor = () => {
       const rect = document.getElementById("kart").getBoundingClientRect();
-      if (rect.width < 20 || rect.height < 20) { requestAnimationFrame(kjor); return; }
+      // kartet er skjult (høyre meny som ikke er åpnet, kartet lukket): vent til det får størrelse i stedet for å sjekke hvert skjermbilde.
+      // Bare den siste ventende tilpasningen kjøres.
+      if (rect.width < 20 || rect.height < 20) { if (!ventKjor) kart.once("resize", () => { const f = ventKjor; ventKjor = null; if (f) f(); }); ventKjor = kjor; return; }
       kart.resize();
       // 3D: rammen og «på kartet» regnes i flat visning, vinkelen settes på igjen etterpå
       // vinkel og dreiing (3D, Vipp kart) tas av mens rammen regnes, og settes på igjen etterpå
@@ -5159,8 +5162,11 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       if (!boks || snuVises()) return;
       lasTilBoks(boks, true);
       rammeVent = false; rammeVis();
+      // ny sjekk etter 350 ms (telefonen kan endre størrelsen i flere steg), men kartet tilpasses bare igjen hvis størrelsen faktisk er endret:
+      // en tilpasning regner om rammen, hva som er «på kartet», lista og ikonene, og opptar telefonen (jeg-ikonet står stille så lenge)
+      const str = () => { const c = kart.getCanvas(); return c.clientWidth + "x" + c.clientHeight; }, storrelse = str();
       clearTimeout(tilpassTimer);
-      tilpassTimer = setTimeout(() => { if (boks && !snuVises()) lasTilBoks(boks, true); }, 350);
+      tilpassTimer = setTimeout(() => { if (boks && !snuVises() && str() !== storrelse) lasTilBoks(boks, true); }, 350);
     }));
   }
   new ResizeObserver(tilpassIgjen).observe(document.getElementById("hoyre"));
