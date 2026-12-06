@@ -1032,7 +1032,7 @@
   .antall, .tall, .mTall { border-radius: 5px !important; }
   .maplibregl-ctrl-group, .maplibregl-ctrl-group button { border-radius: 8px !important; }
   /* ===== (gjenopprettet: lå i det genererte mørk-modus-blokket og ble slettet da det ble laget på nytt) ===== */
-/* ===== himmelretning: N, S, Ø, V midt på kartkantene (uten kort), snittretningen som stiplet linje og pil ===== */
+/* ===== Kompass: N, S, Ø, V midt på kartkantene (uten kort), snittretningen som stiplet linje og pil ===== */
 #himmel { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
 #himmel[hidden] { display: none; }
 #himmel > span { position: absolute; font: 600 15px/1 system-ui, sans-serif; color: #3c4043; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 6px #fff; }
@@ -6755,7 +6755,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     linjalNullstill();
     oppdaterMegKnapp();
   });
-  // ===== HIMMELRETNING (verktøy, slås av/på og huskes): N, S, Ø og V midt på hver kartkant, uten kort bak. I tillegg snittretningen du har
+  // ===== KOMPASS (verktøy i menyen, slås av/på og huskes): N, S, Ø og V midt på hver kartkant, uten kort bak. I tillegg snittretningen du har
   // gått over den siste strekningen like lang som radius-rammen (fra GPS-sporet): stiplet linje bak jeg-ikonet, fra kanten du kom fra og
   // fram til ikonet, med en pil rett bak ikonet som peker dit du gikk, og himmelretning og grader («NØ 45°») ved enden av linja. Vises ikke når appen ikke vet retningen (står stille, for kort spor). =====
   const himmel = document.createElement("div"); himmel.id = "himmel"; himmel.hidden = true;
@@ -8561,9 +8561,9 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         if (sv) { const c = sv.cloneNode(true); c.setAttribute("width", "14"); c.setAttribute("height", "14"); c.removeAttribute("class"); inni = c.outerHTML.replace(/#f1f3f4/gi, paa ? "#1a73e8" : "#5f6368"); }
         return '<span class="mDel' + (paa ? " paa" : "") + '" role="menuitem" data-verktoy="' + id + '">' + firkant(paa ? "#1a73e8" : "#5f6368", "#fff", inni) + '<span class="fTekst"><span class="fNavn">' + esc(navn) + "</span><small>" + esc(under) + "</small></span></span>";
       };
-      // himmelretning har ingen knapp utenfor menyen: menyvalget slår laget av/på direkte
+      // Kompass har ingen knapp utenfor menyen: menyvalget slår laget av/på direkte
     const himmelDel = () => { const paa = window.himmelPaa && window.himmelPaa();
-      return '<span class="mDel' + (paa ? " paa" : "") + '" role="menuitem" data-himmel="1">' + firkant(paa ? "#1a73e8" : "#5f6368", "#fff", '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><path d="M14.5 9.5l-4 1.5l-1.5 4l4 -1.5z"/></svg>') + '<span class="fTekst"><span class="fNavn">' + esc(EN ? "Compass directions" : "Himmelretning") + "</span><small>" + esc(paa ? (EN ? "On" : "På") : (EN ? "Off" : "Av")) + "</small></span></span>"; };
+      return '<span class="mDel' + (paa ? " paa" : "") + '" role="menuitem" data-himmel="1">' + firkant(paa ? "#1a73e8" : "#5f6368", "#fff", '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><path d="M14.5 9.5l-4 1.5l-1.5 4l4 -1.5z"/></svg>') + '<span class="fTekst"><span class="fNavn">' + esc(EN ? "Compass" : "Kompass") + "</span><small>" + esc(paa ? (EN ? "On" : "På") : (EN ? "Off" : "Av")) + "</small></span></span>"; };
     // dobbeltknapp: jeg-ikonet og retningen hører sammen; fotspor har egen rad
       return '<li class="mTrippel" role="presentation">' + del("huskKnapp", "Lagret") + del("pekerKnapp", "Retning") + "</li>" +
         '<li class="mTrippel" role="presentation">' + del("fotsporKnapp", "Fotspor") + del("linjalKnapp", "Linjal") + "</li>" +
