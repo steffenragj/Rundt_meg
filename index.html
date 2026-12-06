@@ -6700,8 +6700,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       if (Math.abs(kart.getPitch() - p) >= 1 || Math.abs(kart.getBearing() - b) >= 1) kart.jumpTo({ pitch: p, bearing: b });
     });
   }
-  window.vippPaa = () => vippPaa;
-  window.vippBytt = () => {
+  window.vippKartPaa = () => vippPaa;
+  window.vippKartBytt = () => {
     vippPaa = !vippPaa; vippDreid = null;
     try { localStorage.setItem("rundt-meg-vipp", vippPaa ? "1" : "0"); } catch (e) {}
     logg("Vipp kart: " + (vippPaa ? "på" : "av"));
@@ -8612,7 +8612,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       // Kompass har ingen knapp utenfor menyen: menyvalget slår laget av/på direkte
     const himmelDel = () => { const paa = window.himmelPaa && window.himmelPaa();
       return '<span class="mDel' + (paa ? " paa" : "") + '" role="menuitem" data-himmel="1">' + firkant(paa ? "#1a73e8" : "#5f6368", "#fff", '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><path d="M14.5 9.5l-4 1.5l-1.5 4l4 -1.5z"/></svg>') + '<span class="fTekst"><span class="fNavn">' + esc(EN ? "Compass" : "Kompass") + "</span><small>" + esc(paa ? (EN ? "On" : "På") : (EN ? "Off" : "Av")) + "</small></span></span>"; };
-    const vippDel = () => { const paa = window.vippPaa && window.vippPaa();
+    const vippDel = () => { const paa = window.vippKartPaa && window.vippKartPaa();
       return '<span class="mDel' + (paa ? " paa" : "") + '" role="menuitem" data-vipp="1">' + firkant(paa ? "#1a73e8" : "#5f6368", "#fff", '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M6 7h12l4 11H2z"/><path d="M12 7v11M4 12.5h16"/></svg>') +
         '<span class="fTekst"><span class="fNavn">Vipp kart</span><small>' + (paa ? "På" : "Av") + "</small></span></span>"; };
     // dobbeltknapp: jeg-ikonet og retningen hører sammen; fotspor har egen rad
@@ -8816,7 +8816,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       if (lg) { const L = LOGGER[lg.dataset.logg]; if (L) L.apen = !L.apen; const y2 = liste.scrollTop; tegnMeny(); liste.scrollTop = y2; return; }
       const st = e.target.closest("li[data-status]");
       if (st) { statusVis = !statusVis; const y0 = liste.scrollTop; tegnMeny(); liste.scrollTop = y0; return; }
-      if (e.target.closest("[data-vipp]")) { window.vippBytt(); const yh = liste.scrollTop; tegnMeny(); liste.scrollTop = yh; return; }
+      if (e.target.closest("[data-vipp]")) { window.vippKartBytt(); const yh = liste.scrollTop; tegnMeny(); liste.scrollTop = yh; return; }
       if (e.target.closest("[data-himmel]")) { window.himmelBytt(); const yh = liste.scrollTop; tegnMeny(); liste.scrollTop = yh; return; }
       const li = e.target.closest("li[data-fane], [data-verktoy]"); if (!li) return;
       // menyen blir stående åpen etter et valg; den tegnes på nytt så «Valgt», «På/Av» og antall stemmer
