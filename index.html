@@ -827,6 +827,8 @@
   .pilKnapp { width: 30px; height: 30px; flex: none; padding: 0; border: 0; background: none; cursor: pointer; line-height: 0; display: block; }
   .pilKnapp svg { width: 30px; height: 30px; display: block; }
   .pilKnapp:disabled { cursor: default; }
+  #heltMelding { position: fixed; z-index: 30; left: 50%; top: calc(64px + env(safe-area-inset-top)); transform: translate(-50%, -6px); padding: 7px 14px; border-radius: 16px; background: rgba(32, 33, 36, .88); color: #fff; font-size: 13px; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; max-width: 80vw; text-align: center; }
+  #heltMelding.vis { opacity: 1; transform: translate(-50%, 0); }
   /* mens søkeforslagene er åpne blar bytt-fane-knappen i forslagene: da får den nøytral farge */
   body:has(#forslag > li) #byttKnapp rect { fill: #5f6368; }
   #liste h2:has(> #fullskjerm) { gap: 4px !important; }
@@ -7883,11 +7885,18 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   };
   new MutationObserver(forslagTomSjekk).observe(forslagListe, { childList: true });
   sokInput.addEventListener("input", () => setTimeout(forslagTomSjekk, 0));
+  function heltKartMelding(tekst) {
+    let m = document.getElementById("heltMelding");
+    if (!m) { m = document.createElement("div"); m.id = "heltMelding"; document.body.appendChild(m); }
+    m.textContent = tekst; m.classList.add("vis"); clearTimeout(m._t); m._t = setTimeout(() => m.classList.remove("vis"), 3000);
+  }
   // Helt kart: lista med søketreff er skjult, så treffet som passer best (samme navn, ellers det første) velges og vises som boble på kartet
   async function velgForslag(navn, sted) {
     sokInput.value = navn; skjulForslag();
     await sokEtter(navn, sted);
-    if (!document.body.classList.contains("heltKart") || !sokAktiv || !stederNaa.length) return;
+    if (!document.body.classList.contains("heltKart")) return;
+    // ingen treff: søkestatusen (f.eks. «Ingen steder innen 150 m») vises kort over kartet, siden søkeflaten er skjult
+    if (!sokAktiv || !stederNaa.length) { heltKartMelding(document.getElementById("sokStatus").textContent || "Ingen treff"); return; }
     const n = navn.trim().toLowerCase(), treff = stederNaa.find(x => (visningsnavn(x) || "").toLowerCase() === n) || stederNaa.find(x => (x.name || "").toLowerCase() === n) || stederNaa[0];
     if (treff && valgt !== treff.id) { bobleFor = null; velgFraKart(treff.id); }
   }
