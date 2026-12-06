@@ -1032,6 +1032,19 @@
   .antall, .tall, .mTall { border-radius: 5px !important; }
   .maplibregl-ctrl-group, .maplibregl-ctrl-group button { border-radius: 8px !important; }
   /* ===== (gjenopprettet: lå i det genererte mørk-modus-blokket og ble slettet da det ble laget på nytt) ===== */
+/* ===== himmelretning: N, S, Ø, V midt på kartkantene (uten kort), snittretningen som stiplet linje og pil ===== */
+#himmel { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+#himmel[hidden] { display: none; }
+#himmel > span { position: absolute; font: 600 15px/1 system-ui, sans-serif; color: #3c4043; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 6px #fff; }
+#himmel .hN { top: 6px; left: 50%; transform: translateX(-50%); } #himmel .hS { bottom: 6px; left: 50%; transform: translateX(-50%); }
+#himmel .hO { right: 8px; top: 50%; transform: translateY(-50%); } #himmel .hV { left: 8px; top: 50%; transform: translateY(-50%); }
+#himmel .hSvg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+#himmel .hLinje { stroke: #1a73e8; stroke-width: 2; stroke-dasharray: 6 5; }
+#himmel .hPil { fill: #1a73e8; stroke: #fff; stroke-width: 1.5; }
+#himmel .hTekst { position: absolute; transform: translate(-50%, -50%); font: 600 12px/1 system-ui, sans-serif; color: #1a73e8; white-space: nowrap; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 6px #fff; }
+body.mork #himmel > span { color: #e8eaed; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 0 6px #000; }
+body.mork #himmel .hTekst { color: #8ab4f8; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 0 6px #000; }
+body.mork #himmel .hLinje { stroke: #8ab4f8; } body.mork #himmel .hPil { fill: #8ab4f8; stroke: #202124; }
 /* ===== kartknappene (zoom inn/ut, ramme, trekant) er alltid gjennomsiktige, i samme stil som menyen i «Helt kart» ===== */
 #zoomPanel button, .ruteBoks .miniKnapper button:not(.paa) { background: rgba(241, 243, 244, .6) !important; -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); box-shadow: 0 1px 2px rgba(0,0,0,.15) !important; }
 #zoomPanel button:hover, .ruteBoks .miniKnapper button:not(.paa):hover { background: rgba(232, 234, 237, .8) !important; }
@@ -1321,6 +1334,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     </button>
     <button id="kartKnapp" type="button" title="Karttype" aria-label="Karttype"></button>
     <button id="heltKartKnapp" type="button" title="Helt kart" aria-label="Helt kart" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 14l5 -4l4 3l3 -2l6 4" stroke-linecap="round"/></svg></button>
+    <button id="himmelKnapp" type="button" title="Himmelretning" aria-label="Himmelretning" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><path d="M14.5 9.5l-4 1.5l-1.5 4l4 -1.5z"/></svg></button>
     <button id="linjalKnapp" type="button" title="Linjal" aria-label="Linjal" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l4 4l-14 14l-4 -4l14 -14"/><path d="M16 7l-1.5 -1.5"/><path d="M13 10l-1.5 -1.5"/><path d="M10 13l-1.5 -1.5"/><path d="M7 16l-1.5 -1.5"/></svg></button>
     <button id="huskKnapp" type="button" title="Lagret" aria-label="Lagret" aria-pressed="false"><svg width="28" height="18" viewBox="-4 -32 178 106" fill="none" stroke="currentColor" stroke-width="6.35" stroke-linejoin="miter" aria-hidden="true"><path d="M80.35 0H89.65V60.7H170V70H0V60.7H80.35Z"/><circle cx="85" cy="-21" r="7"/></svg></button>
     <button id="sprakKnapp" type="button" title="Language: English. Bytt til norsk" aria-label="Bytt språk">NO</button>
@@ -1703,6 +1717,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   function oppdaterMeg() {
     if (typeof utsnittMeg === "function") utsnittMeg();
     settMegMarkor(kart, minPos, minPos ? megPaaSpor() : false);
+    if (window.himmelTegn) window.himmelTegn();
   }
   // jeg-ikonet er en HTML-markør over alt annet (andre markører og kartlag ligger under). Den roteres direkte, uten å gå via kartets
   // datalag, så den følger kompasset uten forsinkelse. Den slipper musen gjennom.
@@ -4595,6 +4610,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     return null;
   }
   function oppdaterRetnInfo() {
+    if (window.himmelTegn) window.himmelTegn();
     const el = document.getElementById("retnInfo"); if (!el) return;
     // brikke: retningen de siste 50 m (ellers 100 m); skjult når appen ikke vet retningen
     const r50 = snittRetning(50), r100 = snittRetning(100), g = r50 != null ? r50 : r100;
@@ -6739,6 +6755,49 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     linjalNullstill();
     oppdaterMegKnapp();
   });
+  // ===== HIMMELRETNING (verktøy, slås av/på og huskes): N, S, Ø og V midt på hver kartkant, uten kort bak. I tillegg snittretningen du har
+  // gått over den siste strekningen like lang som radius-rammen (fra GPS-sporet): stiplet linje fra jeg-ikonet ut til kanten og en pil der
+  // den treffer kanten, med himmelretning og grader («NØ 45°»). Vises ikke når appen ikke vet retningen (står stille, for kort spor). =====
+  const himmelKnapp = document.getElementById("himmelKnapp");
+  const himmel = document.createElement("div"); himmel.id = "himmel"; himmel.hidden = true;
+  himmel.innerHTML = '<span class="hN">N</span><span class="hS">S</span><span class="hO">' + (EN ? "E" : "Ø") + '</span><span class="hV">' + (EN ? "W" : "V") + '</span>' +
+    '<svg class="hSvg" aria-hidden="true"><line class="hLinje"/><polygon class="hPil" points="0,-7 6,6 0,3 -6,6"/></svg><b class="hTekst"></b>';
+  kart.getContainer().appendChild(himmel);
+  let himmelPaa = false;
+  try { himmelPaa = localStorage.getItem("rundt-meg-himmel") === "1"; } catch (e) {}
+  function himmelTegn() {
+    himmel.hidden = !himmelPaa; if (!himmelPaa) return;
+    const svg = himmel.querySelector(".hSvg"), linje = himmel.querySelector(".hLinje"), pil = himmel.querySelector(".hPil"), tekst = himmel.querySelector(".hTekst");
+    const g = minPos ? snittRetning(boksRadius) : null, W = himmel.clientWidth, H = himmel.clientHeight;
+    const p = g != null ? kart.project([minPos.lon, minPos.lat]) : null;
+    const inne = p && p.x > 0 && p.y > 0 && p.x < W && p.y < H;
+    svg.style.display = tekst.style.display = inne ? "" : "none";
+    if (!inne) return;
+    // der linja fra deg i snittretningen treffer kanten (litt innenfor, så pila synes)
+    const m = 14, dx = Math.sin(g * Math.PI / 180), dy = -Math.cos(g * Math.PI / 180);
+    let t = Infinity;
+    if (dx > 1e-6) t = Math.min(t, (W - m - p.x) / dx); if (dx < -1e-6) t = Math.min(t, (m - p.x) / dx);
+    if (dy > 1e-6) t = Math.min(t, (H - m - p.y) / dy); if (dy < -1e-6) t = Math.min(t, (m - p.y) / dy);
+    const ex = p.x + dx * t, ey = p.y + dy * t;
+    linje.setAttribute("x1", p.x); linje.setAttribute("y1", p.y); linje.setAttribute("x2", ex - dx * 8); linje.setAttribute("y2", ey - dy * 8);
+    pil.setAttribute("transform", "translate(" + ex.toFixed(1) + " " + ey.toFixed(1) + ") rotate(" + Math.round(g) + ")");
+    tekst.textContent = RETN_KORT[Math.round(g / 45) % 8] + " " + Math.round(g) + "°";
+    // teksten står innenfor pila, mot midten av kartet
+    tekst.style.left = (ex - dx * 34) + "px"; tekst.style.top = (ey - dy * 26) + "px";
+  }
+  function himmelKnappVis() {
+    himmelKnapp.classList.toggle("paa", himmelPaa); himmelKnapp.setAttribute("aria-pressed", String(himmelPaa));
+    himmelKnapp.title = (EN ? "Compass directions: " : "Himmelretning: ") + (himmelPaa ? (EN ? "On" : "På") : (EN ? "Off" : "Av"));
+  }
+  himmelKnapp.addEventListener("click", () => {
+    himmelPaa = !himmelPaa;
+    try { localStorage.setItem("rundt-meg-himmel", himmelPaa ? "1" : "0"); } catch (e) {}
+    himmelKnappVis(); himmelTegn();
+  });
+  himmelKnappVis();
+  kart.on("move", () => { if (himmelPaa) himmelTegn(); }); kart.on("resize", () => { if (himmelPaa) himmelTegn(); });
+  window.himmelTegn = himmelTegn;
+  himmelTegn();
   linjalFlate.addEventListener("pointerdown", e => {
     e.preventDefault();
     linjalFlate.setPointerCapture(e.pointerId);
@@ -8503,7 +8562,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       return '<li class="mTrippel" role="presentation">' + del("huskKnapp", "Lagret") + del("pekerKnapp", "Retning") + "</li>" +
         '<li class="mTrippel" role="presentation">' + del("fotsporKnapp", "Fotspor") + del("linjalKnapp", "Linjal") + "</li>" +
         '<li class="mTrippel" role="presentation">' + del("morkKnapp", "Mørk") + del("kartKnapp", "Karttype") + "</li>" +
-        '<li class="mTrippel" role="presentation">' + del("heltKartKnapp", "Helt kart") + "</li>";
+        '<li class="mTrippel" role="presentation">' + del("heltKartKnapp", "Helt kart") + del("himmelKnapp", "Himmelretning") + "</li>";
     }
     // status: øverst i menyen; trykk viser statusdetaljene inne i menyen (ikke i en linje utenfor)
     const fersk = document.getElementById("ferskRad");
