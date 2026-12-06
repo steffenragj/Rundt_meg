@@ -6779,7 +6779,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   // Bildet tegnes i standard-kartets stil (lyst, flate gråtoner, grå konturer, svakt grønt). Stedene fra fanene svever som lapper
   // der de ligger (ut fra GPS og kompass), med navn og avstand; kompasstripe øverst.
   var kameraPaa = false;
-  try { kameraPaa = localStorage.getItem("rundt-meg-vipp") === "k"; if (kameraPaa) vippPaa = false; } catch (e) {}
+  try { kameraPaa = localStorage.getItem("rundt-meg-kamera") === "1" || localStorage.getItem("rundt-meg-vipp") === "k"; } catch (e) {}
   const kv = document.createElement("div"); kv.id = "kameraVis"; kv.hidden = true;
   kv.innerHTML = '<span class="kvMerke">Kamera</span><video playsinline muted autoplay></video><canvas class="kvBilde"></canvas><div class="kvLapper"></div><div class="kvKomp"></div><div class="kvMelding" hidden></div>';
   document.getElementById("liste").before(kv);
@@ -6889,19 +6889,23 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   setInterval(() => { if (kameraPaa) kameraTegn(); }, 1000);
   // trykk på en lapp velger stedet, som et trykk på ikonet i kartet (og omvendt: valgt sted på kartet markeres her)
   kvLapper.addEventListener("click", e => { const l = e.target.closest(".kvLapp"); if (l) { velgFraKart(l.dataset.id); kameraTegn(); } });
-  // Av → Vipp → Kamera → Av (huskes)
-  window.vippKartModus = () => kameraPaa ? "kamera" : vippPaa ? "vipp" : "av";
+  // to egne valg i menyen (huskes hver for seg, kan være på samtidig): Vipp kart og Kamera
+  window.vippKartPaa = () => vippPaa;
   window.vippKartBytt = () => {
-    const ny = kameraPaa ? "av" : vippPaa ? "kamera" : "vipp";
-    vippPaa = ny === "vipp"; kameraPaa = ny === "kamera"; vippDreid = null; kvDreid = null; vippZoom = null;
-    try { localStorage.setItem("rundt-meg-vipp", vippPaa ? "1" : kameraPaa ? "k" : "0"); } catch (e) {}
-    logg("Vipp kart: " + ny);
-    if (!kameraPaa) stoppKamera();
-    if (vippPaa || kameraPaa) { lyttKompass(); if (typeof beOmKompass === "function") beOmKompass(); }
-    if (vippPaa) vippKart();
-    else if (kameraPaa) { startKamera(); kameraTegn(); }
+    vippPaa = !vippPaa; vippDreid = null; vippZoom = null;
+    try { localStorage.setItem("rundt-meg-vipp", vippPaa ? "1" : "0"); } catch (e) {}
+    logg("Vipp kart: " + (vippPaa ? "på" : "av"));
+    if (vippPaa) { lyttKompass(); if (typeof beOmKompass === "function") beOmKompass(); vippKart(); }
     else if (boks) lasTilBoks(boks, true);
     try { rammeVis(); oppdaterMeg(); vippSteder(); } catch (e) {}
+  };
+  window.kameraErPaa = () => kameraPaa;
+  window.kameraBytt = () => {
+    kameraPaa = !kameraPaa; kvDreid = null;
+    try { localStorage.setItem("rundt-meg-kamera", kameraPaa ? "1" : "0"); } catch (e) {}
+    logg("Kamera: " + (kameraPaa ? "på" : "av"));
+    if (kameraPaa) { lyttKompass(); if (typeof beOmKompass === "function") beOmKompass(); startKamera(); kameraTegn(); }
+    else stoppKamera();
   };
   if (kameraPaa) setTimeout(() => { startKamera(); kameraTegn(); }, 0);
   function fraOrientering(e) {
@@ -8807,16 +8811,16 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       // Kompass har ingen knapp utenfor menyen: menyvalget slår laget av/på direkte
     const himmelDel = () => { const paa = window.himmelPaa && window.himmelPaa();
       return '<span class="mDel' + (paa ? " paa" : "") + '" role="menuitem" data-himmel="1">' + firkant(paa ? "#1a73e8" : "#5f6368", "#fff", '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><path d="M14.5 9.5l-4 1.5l-1.5 4l4 -1.5z"/></svg>') + '<span class="fTekst"><span class="fNavn">' + esc(EN ? "Compass" : "Kompass") + "</span><small>" + esc(paa ? (EN ? "On" : "På") : (EN ? "Off" : "Av")) + "</small></span></span>"; };
-    const vippDel = () => { const md = window.vippKartModus ? window.vippKartModus() : "av", paa = md !== "av";
-      const ik = md === "kamera" ? '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>' : '<path d="M6 7h12l4 11H2z"/><path d="M12 7v11M4 12.5h16"/>';
-      return '<span class="mDel' + (paa ? " paa" : "") + '" role="menuitem" data-vipp="1">' + firkant(paa ? "#1a73e8" : "#5f6368", "#fff", '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round">' + ik + "</svg>") +
-        '<span class="fTekst"><span class="fNavn">Vipp kart</span><small>' + ({ av: "Av", vipp: "Vipp", kamera: "Kamera" })[md] + "</small></span></span>"; };
+    const bryterDel = (paa, data, navn, ik) => '<span class="mDel' + (paa ? " paa" : "") + '" role="menuitem" ' + data + ">" + firkant(paa ? "#1a73e8" : "#5f6368", "#fff", '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round">' + ik + "</svg>") +
+      '<span class="fTekst"><span class="fNavn">' + navn + "</span><small>" + (paa ? "På" : "Av") + "</small></span></span>";
+    const vippDel = () => bryterDel(window.vippKartPaa && window.vippKartPaa(), 'data-vipp="1"', "Vipp kart", '<path d="M6 7h12l4 11H2z"/><path d="M12 7v11M4 12.5h16"/>');
+    const kameraDel = () => bryterDel(window.kameraErPaa && window.kameraErPaa(), 'data-kamera="1"', "Kamera", '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>');
     // dobbeltknapp: jeg-ikonet og retningen hører sammen; fotspor har egen rad
       return '<li class="mTrippel" role="presentation">' + del("huskKnapp", "Lagret") + del("pekerKnapp", "Retning") + "</li>" +
         '<li class="mTrippel" role="presentation">' + del("fotsporKnapp", "Fotspor") + del("linjalKnapp", "Linjal") + "</li>" +
         '<li class="mTrippel" role="presentation">' + del("morkKnapp", "Mørk") + del("kartKnapp", "Karttype") + "</li>" +
         '<li class="mTrippel" role="presentation">' + del("heltKartKnapp", "Helt kart") + himmelDel() + "</li>" +
-        '<li class="mTrippel" role="presentation">' + vippDel() + '<span class="mDel" aria-hidden="true"></span></li>';
+        '<li class="mTrippel" role="presentation">' + vippDel() + kameraDel() + "</li>";
     }
     // status: øverst i menyen; trykk viser statusdetaljene inne i menyen (ikke i en linje utenfor)
     const fersk = document.getElementById("ferskRad");
@@ -9012,6 +9016,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       if (lg) { const L = LOGGER[lg.dataset.logg]; if (L) L.apen = !L.apen; const y2 = liste.scrollTop; tegnMeny(); liste.scrollTop = y2; return; }
       const st = e.target.closest("li[data-status]");
       if (st) { statusVis = !statusVis; const y0 = liste.scrollTop; tegnMeny(); liste.scrollTop = y0; return; }
+      if (e.target.closest("[data-kamera]")) { window.kameraBytt(); const yh = liste.scrollTop; tegnMeny(); liste.scrollTop = yh; return; }
       if (e.target.closest("[data-vipp]")) { window.vippKartBytt(); const yh = liste.scrollTop; tegnMeny(); liste.scrollTop = yh; return; }
       if (e.target.closest("[data-himmel]")) { window.himmelBytt(); const yh = liste.scrollTop; tegnMeny(); liste.scrollTop = yh; return; }
       const li = e.target.closest("li[data-fane], [data-verktoy]"); if (!li) return;
