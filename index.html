@@ -85,7 +85,7 @@
   #kort h2 > :is(#forslag, #menyListe) { min-width: 0 !important; max-width: 100% !important; box-sizing: border-box; }
   #kort h2 > #forslag li { height: auto !important; min-height: 46px; white-space: normal !important; }
   #kort h2 > #forslag li .fNavn, #kort h2 > #forslag li .fTekst small { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; overflow-wrap: anywhere; }
-  body:not(.finnKort) h2:has(> #forslag > li) > :is(.sekIkon, .sekTekst, .hTekst, .hHode, #terrengRute) { display: none !important; }
+  body:not(.finnKort) h2:has(> #forslag > li) > :is(.sekIkon, .sekTekst, .hTekst, .hHode, .funkKort) { display: none !important; }
   body:not(.finnKort) h2:has(> #forslag > li)::after { display: none !important; }
   body:not(.finnKort) :has(> h2 > #forslag > li) > :not(h2):not(#fullskjerm) { display: none !important; }
   body:not(.finnKort) #liste:has(#forslag > li) > :not(:has(#forslag)), body:not(.finnKort) #kort:has(h2 #forslag > li) > :not(#topp):not(:has(#forslag)) { display: none !important; }
@@ -808,9 +808,9 @@
   body.mork.menyApen h2 > #menyListe { color: #e8eaed; }
   /* uten kort (f.eks. i guidemodus): lista står under menylinjen i #topp, ikke over den */
   body.menyApen #topp > #menyListe { order: 50 !important; flex: 0 0 100% !important; }
-  body.menyApen h2:has(> #menyListe) > :is(.sekIkon, .sekTekst, .hTekst, .hHode, #terrengRute) { display: none !important; }
-  /* funksjonskort (terrengrute) skjules også når menyen ligger utenfor overskriften */
-  body.menyApen #terrengRute { display: none !important; }
+  body.menyApen h2:has(> #menyListe) > :is(.sekIkon, .sekTekst, .hTekst, .hHode, .funkKort) { display: none !important; }
+  /* funksjonskort (terrengrute, hotspots) skjules også når menyen ligger utenfor overskriften */
+  body.menyApen .funkKort { display: none !important; }
   body.menyApen h2:has(> #menyListe)::after { display: none !important; }
   body.menyApen h2 > #menyListe { display: block !important; position: static !important; overflow: visible !important; width: auto !important; height: auto !important; max-height: none !important; margin: 0 !important; padding: 0 !important; border: 0 !important; box-shadow: none !important; background: transparent !important; }
   body.menyApen :has(> h2 > #menyListe) > :not(h2):not(#fullskjerm) { display: none !important; }
@@ -835,8 +835,7 @@
   #topp#topp > #byttKnapp, #topp#topp > #skuffKnapp { order: 2 !important; }
   /* skuffer (bare mobil): skuffen og håndtaket hører til siden (ruller med), helt til venstre, én kolonne ikoner; håndtaket er en grå strek midt på kanten */
   .skuff { position: absolute; z-index: 60; left: 0; top: 50%; height: 148px; margin-top: -74px; width: calc(56px + env(safe-area-inset-left)); padding: 10px 0 10px env(safe-area-inset-left); box-sizing: border-box; background: #fff; border: 1px solid #dadce0; border-left: 0; touch-action: none; display: flex; flex-direction: column; align-items: center; gap: 8px; }
-  /* midlertidige ikoner (mock-up) til skuffen får ekte funksjoner */
-  .skuffIk { width: 36px; height: 36px; flex: none; background: #e8eaed; display: grid; place-items: center; color: #5f6368; font: 700 13px Manrope, Arial, sans-serif; }
+  .skuffIk { width: 36px; height: 36px; flex: none; background: #e8eaed; display: grid; place-items: center; color: #5f6368; }
   body.mork .skuffIk { background: #3c4043; color: #bdc1c6; }
   .skuff[hidden], .skuffHand[hidden], .skuffSlor[hidden], body:not(.klar) :is(.skuff, .skuffHand, .skuffSlor) { display: none; }
   .skuffSlor { position: fixed; inset: 0; z-index: 59; background: rgba(255, 255, 255, .65); pointer-events: none; }
@@ -889,8 +888,29 @@
   /* terrengrute: kort øverst i lista til venstre, med egen fast farge (skifergrå) uansett fane; rødt = opp, blått = ned */
   #terrengRute { --tr: #90a4ae; margin: 0 0 8px; padding: 10px 12px; background: #fff; border: 2px solid var(--tr); border-radius: 12px; font-size: 13px; }
   #terrengRute[hidden] { display: none; }
+  /* hotspots: kort øverst i lista til venstre, i fanens farge; de tetteste stedene med fanens innhold innen den største rammen */
+  #hotspots { margin: 0 0 8px; padding: 10px 12px; background: #fff; border: 2px solid var(--faneFarge, #1a73e8); border-radius: 12px; font-size: 13px; }
+  #hotspots[hidden] { display: none; }
+  #hotspots .hsHode { display: flex; align-items: center; gap: 8px; }
+  #hotspots .hsHode b { font-size: 14px; }
+  #hotspots .hsIk { color: var(--faneFarge, #1a73e8); display: grid; }
+  #hotspots .hsUnder { margin-left: auto; color: #5f6368; font-size: 12px; white-space: nowrap; }
+  #hotspots .hsHint { color: #5f6368; margin: 6px 0 2px; }
+  #hotspots .hsListe { margin-top: 6px; }
+  #hotspots .hsRad { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 4px; border: 0; border-top: 1px solid #eceff1; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+  #hotspots .hsRad.paa { background: color-mix(in srgb, var(--faneFarge, #1a73e8) 10%, transparent); }
+  #hotspots .hsNr, .hsMerke { flex: none; width: 20px; height: 20px; border-radius: 5px; background: var(--faneFarge, #1a73e8); color: #fff; font: 700 12px Manrope, Arial, sans-serif; display: grid; place-items: center; }
+  .hsMerke { box-shadow: 0 1px 3px rgba(0, 0, 0, .3); cursor: pointer; }
+  #hotspots .hsTekst { flex: 1; min-width: 0; overflow-wrap: break-word; } #hotspots .hsTekst b { font-weight: 600; }
+  #hotspots .hsAvst { flex: none; color: #5f6368; font-size: 12px; white-space: nowrap; }
+  #hotspots .hsSteder { display: flex; flex-direction: column; padding: 0 4px 6px 34px; }
+  #hotspots .hsSted { display: flex; align-items: center; gap: 8px; padding: 4px 0; border: 0; background: none; font: inherit; color: #202124; text-align: left; cursor: pointer; }
+  #hotspots .hsSted span { flex: 1; min-width: 0; overflow-wrap: break-word; } #hotspots .hsSted small { flex: none; color: #5f6368; font-size: 12px; }
+  body.mork #hotspots { background: #202020; color: #c4c5c7; }
+  body.mork #hotspots :is(.hsUnder, .hsHint, .hsAvst, .hsSted small) { color: #b0b1b3; }
+  body.mork #hotspots .hsRad { border-top-color: #3c4043; } body.mork #hotspots .hsSted { color: #d4d5d7; }
   /* inne i overskriften: egen linje mellom menylinjen (knappene) og ikonet/tittelen, med vanlig tekst */
-  #kort h2 > #terrengRute { flex: 0 0 100%; order: 0; margin: 2px 0 0; border-width: 1px; box-sizing: border-box; white-space: normal; font-size: 13px; font-weight: 400; letter-spacing: normal; line-height: 1.4; color: #202124; }
+  #kort h2 > .funkKort { flex: 0 0 100%; order: 0; margin: 2px 0 0; border-width: 1px; box-sizing: border-box; white-space: normal; font-size: 13px; font-weight: 400; letter-spacing: normal; line-height: 1.4; color: #202124; }
   #terrengRute .trHode { display: flex; align-items: center; gap: 8px; }
   #terrengRute .trHode b { flex: 1; font-size: 14px; }
   #terrengRute .trIk { color: var(--tr); display: grid; }
@@ -1010,7 +1030,7 @@
   body.bildeFull .bildeKol { max-width: 1000px; margin: 0 auto; }
   /* guidemodus (Wikivoyage): bare menylinjen og guiden i venstre kort; fullskjerm = guiden over hele skjermen */
   body.guideModus #kort > :not(#topp):not(#guide) { display: none !important; }
-  body.guideModus #sokLukk, body.guideModus #sokBar > #sokLukk, body.terrengModus #sokBar > #sokLukk, body.kameraModus #sokBar > #sokLukk { display: grid !important; }
+  body.guideModus #sokLukk, body.guideModus #sokBar > #sokLukk, body.terrengModus #sokBar > #sokLukk, body.hotspotModus #sokBar > #sokLukk, body.kameraModus #sokBar > #sokLukk { display: grid !important; }
   #guide { position: relative; margin: 4px 6px 10px; padding: 8px; border: 1px solid #dadce0; background: #fff; }
   #guide[hidden] { display: none; }
   #guide .gHode { display: flex; align-items: center; gap: 8px; }
@@ -1072,7 +1092,7 @@
   .wsTekst { display: flex; flex-direction: column; min-width: 0; }
   .wsTekst small { color: #5f6368; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* ===== avrundet design: store flater 12px, knapper, felt og fliser 8px, små ikoner 5px ===== */
-  #liste .inne, #sokFlate .inne, #kort > #status, .infoBoks, .avgangBoks, .ruteBoks, #guide, .gvKort, #terrengRute, #menyListe, #forslag, #wikiSok > div, #guideLenke > div, #guideValg > div { border-radius: 12px !important; }
+  #liste .inne, #sokFlate .inne, #kort > #status, .infoBoks, .avgangBoks, .ruteBoks, #guide, .gvKort, .funkKort, #menyListe, #forslag, #wikiSok > div, #guideLenke > div, #guideValg > div { border-radius: 12px !important; }
   #topp button, #kort h2 > button, #kort button.iKort, #sokBar, #sok, #sokLukk, .pilKnapp, #liste [data-id] > button, #sokFlate [data-id] > button, .samlere > button, .sortKnapp, .trChip, .gFull, .skuffIk, #ferskRad .sChip, .bildeMosaikk button, .kFlis, #faner button { border-radius: 8px !important; }
   /* knappene i menylinjen er fargede SVG-firkanter: de klippes med runde hjørner */
   #kort h2 > button > svg, #topp > button > svg, .pilKnapp > svg { clip-path: inset(0 round 7px); }
@@ -1356,7 +1376,7 @@ body:where(.mork).heltKart #kort :is(#menyListe, #forslag) { background: rgba(43
 body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
 :where(body.mork) #skuff2 .skuffIk { background: #182742 !important; }
 :where(body.mork) #terrengRute { background: #202020; }
-:where(body.mork) #kort h2 > #terrengRute { color: #d4d5d7; }
+:where(body.mork) #kort h2 > .funkKort { color: #d4d5d7; }
 :where(body.mork) #terrengRute .trHint { color: #b0b1b3; }
 :where(body.mork) #terrengRute .trTall { color: #b0b1b3; }
 :where(body.mork) #terrengRute .trTall b { color: #d4d5d7; }
@@ -3437,6 +3457,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     }
     if (aktivKat && aktivKilde !== "sok" && !aktivFunnet) { aktivKat = null; aktivIds = null; }
     merkValgt();
+    if (!erSok && window.hotspotNyeData) window.hotspotNyeData();
     oppdaterSteder();
   }
   let sokAlle = [];
@@ -3884,6 +3905,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   // kartikonene vises med en gang (ingen inntoning)
   const kartNy = () => false;
   const KART_OPAS = () => ["case", ["==", ["get", "aktiv"], false], 0.18, 1];
+  // hotspots åpne: alle stedene i fanen vises på sin ekte plass (kartet er fritt), og de i hotspotene (eller den valgte) står i full styrke
+  var hotspotVis = null;
   function oppdaterSteder() {
     if (typeof kameraPaa !== "undefined" && kameraPaa) kameraTegn();
     const src = kart.getSource("steder");
@@ -3904,7 +3927,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       const rel = ((Math.atan2(y, x) / d - (vippDreid ?? 0)) % 360 + 540) % 360 - 180;
       return Math.abs(rel) <= 30;
     };
-    const ekte = s => (sok || utvidet) && s.olat != null ? { lat: s.olat, lon: s.olon } : { lat: s.lat, lon: s.lon };
+    const hot = hotspotVis;
+    const ekte = s => (sok || utvidet || hot) && s.olat != null ? { lat: s.olat, lon: s.olon } : { lat: s.lat, lon: s.lon };
     const iKat = s => !!aktivKat && !!aktivIds && aktivIds.has(s.id);
     const valgtS = valgt ? pool.find(s => s.id === valgt) : null;
     const ring = valgtS && valgtS.type === "adresse" ? byggFor(valgtS) : null;
@@ -3919,7 +3943,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     // valgt adresse (klikk eller søk på én adresse): alltid farge + ikon
     const skjulMerke = null;
     const apneInne = apneInneGrupper();
-    const synlige = pool.filter(s => s.id !== skjulMerke && !skjulAdr.has(s.id)).filter(s => fane !== "adresser" || sok || s.type === "adresse" || s.id === valgt).filter(s => s.id === valgt || iKat(s) || ((sok ? iSok.has(s.id) : (!s.outside || (utvidet && iKjegle(s))) && (fane === "stier" ? iFane(s, "stier") : (fane === "lokalhistorie" || fane === "historie") ? iFane(s, fane) : (iFane(s, fane === "transport" ? "transport" : "steder") && (!mangeKat(s) || kategoriAv(s.type) === "Benk" || apneInne.has(HOVED_AV[kategoriAv(s.type)] || "Annet")))))));
+    const synlige = pool.filter(s => s.id !== skjulMerke && !skjulAdr.has(s.id)).filter(s => fane !== "adresser" || sok || s.type === "adresse" || s.id === valgt).filter(s => s.id === valgt || iKat(s) || ((sok ? iSok.has(s.id) : (!s.outside || hot || (utvidet && iKjegle(s))) && (fane === "stier" ? iFane(s, "stier") : (fane === "lokalhistorie" || fane === "historie") ? iFane(s, fane) : (iFane(s, fane === "transport" ? "transport" : "steder") && (!mangeKat(s) || kategoriAv(s.type) === "Benk" || apneInne.has(HOVED_AV[kategoriAv(s.type)] || "Annet")))))));
     const fokus = !!(valgt || aktivKat);
     // åpen kategori i lista (Steder/Transport): kategoriens ikoner i full styrke, resten tones ut på kartet
     // søk: treffene tones også ut til en kategori åpnes (da gjelder åpne kategorier både på og utenfor kartet)
@@ -3931,7 +3955,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       features: synlige.map(s => {
         // Steder/Transport uten noe valgt: alle ikonene tones ut; åpen kategori: dens ikoner i full styrke
         // uten noe valgt tones alle ikonene ut i alle faner (ikke ved søk); åpen kategori (Steder/Transport) eller valg gir full styrke
-        const aktiv = fokus ? (valgt ? s.id === valgt : iKat(s)) : apneG ? (apneG.size ? iApen(s) : false) : false;
+        const aktiv = fokus ? (valgt ? s.id === valgt : iKat(s)) : hot ? hot.ids.has(s.id) : apneG ? (apneG.size ? iApen(s) : false) : false;
         // Vipp kart: zoomen endres hele tiden, så ikonene står fast på sin ekte plass (ingen flytting bort fra navn eller inn mot rammen, som regnes i skjermpunkter)
         const e0 = ekte(s), pk = vippAktiv ? e0 : innenforKant(e0, s.id === valgt), p = vippAktiv ? e0 : pk === e0 ? unngaEtikett(e0, s, s.id === valgt) : pk;
         return {
@@ -5098,7 +5122,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       try { kjorFlat(); } finally { if (p0 || b0) kart.jumpTo({ pitch: p0, bearing: b0 }); }
     };
     const kjorFlat = () => {
-      if (flytt && fane !== "huske") {
+      // fritt kart (Lagret, 3D, terrengrute, hotspots): ny størrelse låser ikke kartet til rammen
+      if (flytt && !fri) {
         kart.setMinZoom(0); kart.setMaxZoom(22);
         kart.fitBounds([[bounds.w, bounds.s], [bounds.e, bounds.n]], { padding: 0, animate: false, maxZoom: 22 });
         const z = kart.getZoom();
@@ -9002,20 +9027,26 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   // Kortet viser lengde, tid, stigning og fall, varsel over 20°, og grafene Høyde og Helling. Høydedata: Terrarium-fliser (AWS, åpne).
   // Kortet har fast lysegrå farge. =====
   var ruteVelger = false;
-  (function () {
-    const panel = document.createElement("div"); panel.id = "terrengRute"; panel.hidden = true;
-    // kortet står rett under menylinjen og over overskriften («På kartet»), i kortet der menylinjen er; finnes ikke et slikt kort, øverst over lista
+  // funksjonskort (terrengrute, hotspots): står rett under menylinjen og over overskriften («På kartet»), i kortet der menylinjen er;
+  // finnes ikke et slikt kort, øverst over lista. Inne i overskriften står det foran overskriftens egen tittel (ikon/tekst), så kortet aldri
+  // deler opp innholdet under (som «Turer»). Bare ett funksjonskort er åpent om gangen (ellers ville de flyttet hverandre i det uendelige).
+  function funkKort(panel) {
+    panel.classList.add("funkKort");
     const liste = document.getElementById("liste");
     liste.before(panel);
     const plasser = () => {
       if (panel.hidden) return;
       const fs = document.getElementById("fullskjerm"), h2 = fs && fs.closest("#liste h2, #sokFlate h2");
-      // inne i overskriften, foran overskriftens egen tittel (ikon/tekst), så kortet aldri deler opp innholdet under (som «Turer»)
       if (h2) { const tittel = h2.querySelector(":scope > :is(.sekIkon, .sekTekst, .hHode, .hTekst)"); if (panel.parentElement !== h2 || (tittel && panel.nextElementSibling !== tittel)) h2.insertBefore(panel, tittel || null); }
       else if (panel.nextElementSibling !== liste) liste.before(panel);
     };
-    let plasserVent = 0;
-    new MutationObserver(() => { if (!panel.hidden && !plasserVent) plasserVent = requestAnimationFrame(() => { plasserVent = 0; plasser(); }); }).observe(document.getElementById("kort"), { childList: true, subtree: true });
+    let vent = 0;
+    new MutationObserver(() => { if (!panel.hidden && !vent) vent = requestAnimationFrame(() => { vent = 0; plasser(); }); }).observe(document.getElementById("kort"), { childList: true, subtree: true });
+    return plasser;
+  }
+  (function () {
+    const panel = document.createElement("div"); panel.id = "terrengRute"; panel.hidden = true;
+    const plasser = funkKort(panel);
     let til = "punkt";
     // brukerens valg: hva ruta skal unngå
     const UNNGA = [["vann", "Vann"], ["myr", "Myr"], ["ur", "Ur og berg"], ["bre", "Bre"], ["skog", "Skog"], ["dyrket", "Dyrket mark"], ["bygg", "Bygninger"]];
@@ -9142,7 +9173,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       kart.getSource("terrengrute").setData({ type: "FeatureCollection", features: f });
     };
     const lukk = () => { document.body.classList.remove("terrengModus"); panel.hidden = true; ruteVelger = false; punkter = []; resultat = null; feil = ""; regner = false; jobb++; if (kart.getSource("terrengrute")) tegnKart(); kartModus(); };
-    window.apneTerrengRute = () => { document.body.classList.add("terrengModus"); panel.hidden = false; ruteVelger = true; feil = ""; if (til === "naer") finnNaere(); tegnPanel(); plasser(); window.scrollTo(0, 0); };
+    window.lukkTerrengRute = () => { if (!panel.hidden) lukk(); };
+    window.apneTerrengRute = () => { if (window.lukkHotspots) window.lukkHotspots(); document.body.classList.add("terrengModus"); panel.hidden = false; ruteVelger = true; feil = ""; if (til === "naer") finnNaere(); tegnPanel(); plasser(); window.scrollTo(0, 0); };
     panel.addEventListener("click", e => {
       const pv = e.target.closest("[data-prof]"); if (pv) { profVis = pv.dataset.prof; tegnPanel(); tegnKart(); return; }
       if (e.target.closest(".trEndre")) { unngaApen = !unngaApen; tegnPanel(); return; }
@@ -9489,6 +9521,145 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       const bb = kart.getBounds(); if (!linje.every(p => bb.contains(p))) { const xs = linje.map(p => p[0]), ys = linje.map(p => p[1]); if (!fri) settFri(true); kart.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: 60, duration: 0 }); }
     }
   })();
+  // ===== HOTSPOTS (skuff 1, ikon 3): de stedene innenfor den største rammen («Utenfor kartet») der det er tettest med det fanen inneholder.
+  // Inntil 3 hotspots, rangert etter hvor mange de har. Hver er en sone i fanens farge med nummer; størrelsen følger klyngen. Kartet blir fritt
+  // og viser hele området; alt i fanen vises på sin ekte plass, og det som er i hotspotene står i full styrke. Trykk på en sone eller rad:
+  // den velges (stedene i den listes, og bare de står i full styrke); trykk igjen: alle tre. Avsluttes med krysset i søkefeltet. =====
+  (function () {
+    const panel = document.createElement("div"); panel.id = "hotspots"; panel.hidden = true;
+    const plasser = funkKort(panel);
+    const FLAMME = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 10.941c2.333 -3.308 .167 -7.823 -1 -8.941c0 3.395 -2.235 5.299 -3.667 6.706c-1.43 1.408 -2.333 3.621 -2.333 5.588c0 3.704 3.134 6.706 7 6.706s7 -3.002 7 -6.706c0 -1.712 -1.232 -4.403 -2.333 -5.588c-2.084 3.353 -3.257 3.353 -4.667 2.235"/></svg>';
+    const FANENAVN = { steder: "Steder", adresser: "Adresser", stier: "Stier", transport: "Transport", lokalhistorie: "Kultur", historie: "Historie" };
+    const ORD = { steder: ["sted", "steder"], adresser: ["adresse", "adresser"], stier: ["sti", "stier"], transport: ["sted", "steder"], lokalhistorie: ["treff", "treff"], historie: ["artikkel", "artikler"] };
+    let soner = [], valgtSone = -1, signatur = "", merker = [];
+    // meter mellom to punkter (flat tilnærming, godt nok innen noen kilometer)
+    const meter = (a, b) => { const k = 111320, c = Math.cos((a.lat + b.lat) / 2 * Math.PI / 180); return Math.hypot((a.lat - b.lat) * k, (a.lon - b.lon) * k * c); };
+    const ekte = s => s.olat != null ? { lat: s.olat, lon: s.olon } : { lat: s.lat, lon: s.lon };
+    // klyngene: for hvert sted telles naboene innen R (15 % av søkeradien, så sonene vokser der stedene ligger spredt). Stedet med flest
+    // naboer blir første sone; sonens midte er snittet av medlemmene, og radien følger hvor langt ut de ligger. Stedene i en sone teller ikke
+    // igjen, og en ny sone kan ikke overlappe en som allerede er valgt. Minst 3 steder i en sone.
+    function finnSoner() {
+      const f = fane, midt = senter || minPos;
+      if (!FANENAVN[f] || !midt) return [];
+      // kategoriene med svært mange punkter (benker, hydranter, fotgjengerfelt, lyskryss, trapper …) teller ikke: de vises bare når kategorien er åpen
+      const pkt = listeData.filter(s => iFane(s, f) && !mangeKat(s)).map(s => ({ s, p: ekte(s) })).filter(x => meter(x.p, midt) <= SOK_RADIUS);
+      const R = Math.max(40, SOK_RADIUS * 0.15), n = pkt.length;
+      const nabo = pkt.map((a, i) => { const l = []; for (let j = 0; j < n; j++) if (meter(a.p, pkt[j].p) <= R) l.push(j); return l; });
+      const rekke = pkt.map((_, i) => i).sort((a, b) => nabo[b].length - nabo[a].length);
+      const brukt = new Set(), ut = [];
+      for (const i of rekke) {
+        if (ut.length >= 3) break;
+        if (brukt.has(i) || nabo[i].length < 3) continue;
+        let med = nabo[i].filter(j => !brukt.has(j));
+        if (med.length < 3) continue;
+        let m = { lat: med.reduce((t, j) => t + pkt[j].p.lat, 0) / med.length, lon: med.reduce((t, j) => t + pkt[j].p.lon, 0) / med.length };
+        med = pkt.map((_, j) => j).filter(j => !brukt.has(j) && meter(pkt[j].p, m) <= R);
+        if (med.length < 3) continue;
+        m = { lat: med.reduce((t, j) => t + pkt[j].p.lat, 0) / med.length, lon: med.reduce((t, j) => t + pkt[j].p.lon, 0) / med.length };
+        const r = Math.max(25, Math.max(...med.map(j => meter(pkt[j].p, m))) + 12);
+        if (ut.some(z => meter(z.m, m) < z.r + r)) continue;
+        med.forEach(j => brukt.add(j));
+        // det som dominerer: gatene (Adresser), stiene med navn (Stier), hovedgruppen (Steder/Transport) eller kategorien
+        const tell = new Map(), navn = x => f === "adresser" ? String(x.name || "").replace(/\s+\d.*$/, "") : f === "stier" ? (x.name || "") : "";
+        for (const j of med) { const x = pkt[j].s, k = kategoriAv(x.type), g = navn(x) || ((f === "steder" || f === "transport") ? (HOVED_AV[k] || k) : k); tell.set(g, (tell.get(g) || 0) + 1); }
+        const topp = [...tell.entries()].sort((a, b) => b[1] - a[1]).slice(0, 2).map(x => x[0]);
+        ut.push({ m, r, steder: med.map(j => pkt[j].s).sort((a, b) => meter(ekte(a), m) - meter(ekte(b), m)), topp, avst: meter(m, minPos || midt) });
+      }
+      return ut.sort((a, b) => b.steder.length - a.steder.length);
+    }
+    const tom = { type: "FeatureCollection", features: [] };
+    const sikreLag = () => {
+      if (kart.getSource("hotspots")) return;
+      kart.addSource("hotspots", { type: "geojson", data: tom });
+      // under ikonene, så de kan trykkes på som vanlig
+      kart.addLayer({ id: "hotspot-flate", type: "fill", source: "hotspots", paint: { "fill-color": ["get", "farge"], "fill-opacity": ["get", "fyll"] } }, "steder-ikon");
+      kart.addLayer({ id: "hotspot-kant", type: "line", source: "hotspots", paint: { "line-color": ["get", "farge"], "line-width": ["get", "kant"] } }, "steder-ikon");
+      kart.on("click", "hotspot-flate", e => {
+        if (panel.hidden || kart.queryRenderedFeatures(e.point, { layers: ["steder-ikon"] }).length) return;
+        const f = e.features && e.features[0]; if (f) velg(f.properties.i);
+      });
+    };
+    const sirkel = (m, r) => { const c = Math.cos(m.lat * Math.PI / 180), ring = []; for (let g = 0; g <= 48; g++) { const v = g / 48 * 2 * Math.PI; ring.push([m.lon + Math.sin(v) * r / (111320 * c), m.lat + Math.cos(v) * r / 111320]); } return ring; };
+    function tegnKart() {
+      if (!kart.isStyleLoaded() && !kart.getSource("hotspots")) { kart.once("idle", tegnKart); return; }
+      sikreLag();
+      const farge = getComputedStyle(document.body).getPropertyValue("--faneFarge").trim() || "#1a73e8";
+      kart.getSource("hotspots").setData(panel.hidden ? tom : { type: "FeatureCollection", features: soner.map((z, i) => ({ type: "Feature",
+        properties: { i, farge, fyll: valgtSone === i ? 0.28 : [0.2, 0.15, 0.11][i], kant: valgtSone === i ? 2.5 : [2, 1.5, 1.2][i] },
+        geometry: { type: "Polygon", coordinates: [sirkel(z.m, z.r)] } })) });
+      // nummer: på kanten øverst i hver sone
+      merker.forEach(x => x.remove()); merker = [];
+      if (panel.hidden) return;
+      soner.forEach((z, i) => {
+        const el = document.createElement("div"); el.className = "hsMerke"; el.textContent = String(i + 1);
+        el.addEventListener("click", e => { e.stopPropagation(); velg(i); });
+        merker.push(new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat([z.m.lon, z.m.lat + z.r / 111320]).addTo(kart));
+      });
+    }
+    // kartet viser hele søkeområdet, eller den valgte sonen
+    function visOmrade() {
+      const midt = senter || minPos; if (!midt) return;
+      const z = soner[valgtSone], m = z ? z.m : midt, r = z ? z.r * 1.6 : SOK_RADIUS;
+      const c = Math.cos(m.lat * Math.PI / 180), dLat = r / 111320, dLon = r / (111320 * c);
+      if (!fri) settFri(true);
+      kart.fitBounds([[m.lon - dLon, m.lat - dLat], [m.lon + dLon, m.lat + dLat]], { padding: 20, duration: 0 });
+    }
+    function settVis() {
+      const ids = new Set();
+      soner.forEach((z, i) => { if (valgtSone < 0 || valgtSone === i) z.steder.forEach(s => ids.add(s.id)); });
+      hotspotVis = panel.hidden ? null : { ids };
+      oppdaterSteder();
+    }
+    function tegnPanel() {
+      const f = fane, ord = ORD[f];
+      let h = '<div class="hsHode"><span class="hsIk">' + FLAMME + "</span><b>Hotspots</b>" + (FANENAVN[f] ? '<span class="hsUnder">' + FANENAVN[f] + " · innen " + avstTekst(SOK_RADIUS) + "</span>" : "") + "</div>";
+      if (!FANENAVN[f]) h += '<p class="hsHint">Velg en fane med steder for å finne hotspots.</p>';
+      else if (!soner.length) h += '<p class="hsHint">Ingen tydelige hotspots for ' + esc(FANENAVN[f]) + " innen " + avstTekst(SOK_RADIUS) + ".</p>";
+      else {
+        h += '<div class="hsListe">';
+        soner.forEach((z, i) => {
+          h += '<button type="button" class="hsRad' + (valgtSone === i ? " paa" : "") + '" data-i="' + i + '"><span class="hsNr">' + (i + 1) + '</span><span class="hsTekst"><b>' + z.steder.length + " " + ord[z.steder.length === 1 ? 0 : 1] + "</b> · " + esc(z.topp.join(", ")) + '</span><span class="hsAvst">' + avstTekst(z.avst) + "</span></button>";
+          if (valgtSone === i) h += '<div class="hsSteder">' + z.steder.map(s => '<button type="button" class="hsSted" data-id="' + esc(s.id) + '"><span>' + esc(visningsnavn(s)) + "</span><small>" + esc(kategoriAv(s.type)) + "</small></button>").join("") + "</div>";
+        });
+        h += "</div>";
+      }
+      if (panel.innerHTML !== h) panel.innerHTML = h;
+      plasser();
+    }
+    function velg(i) { valgtSone = valgtSone === i ? -1 : i; tegnPanel(); tegnKart(); settVis(); visOmrade(); }
+    // regnes på nytt når fanen eller dataene endres (ikke når ingenting er nytt)
+    function beregn(tving) {
+      const sig = fane + "|" + SOK_RADIUS + "|" + listeData.length + "|" + (listeData[0] && listeData[0].id) + "|" + (listeData[listeData.length - 1] && listeData[listeData.length - 1].id);
+      if (!tving && sig === signatur) return;
+      signatur = sig;
+      // samme soner som før (du har flyttet deg litt, eller lista er bygd på nytt): stedene oppdateres, men kartet og valget står i ro
+      const ny = finnSoner(), nokkel = z => z.map(x => x.steder.length + ":" + x.m.lat.toFixed(4) + "," + x.m.lon.toFixed(4)).join("|");
+      if (!tving && nokkel(ny) === nokkel(soner)) { soner = ny; tegnPanel(); settVis(); return; }
+      soner = ny; valgtSone = -1;
+      tegnPanel(); tegnKart(); settVis(); visOmrade();
+    }
+    // ny skjermstørrelse (snudd telefon): området tilpasses på nytt
+    let snuVent = 0;
+    window.addEventListener("resize", () => { if (!panel.hidden && !snuVent) snuVent = requestAnimationFrame(() => requestAnimationFrame(() => { snuVent = 0; if (!panel.hidden) visOmrade(); })); });
+    window.hotspotNyeData = () => { if (!panel.hidden) beregn(false); };
+    document.getElementById("faner").addEventListener("click", () => setTimeout(() => { if (!panel.hidden) beregn(false); }, 0));
+    const lukk = () => { document.body.classList.remove("hotspotModus"); panel.hidden = true; soner = []; valgtSone = -1; signatur = ""; hotspotVis = null; tegnKart(); oppdaterSteder(); kartModus(); };
+    window.lukkHotspots = () => { if (!panel.hidden) lukk(); };
+    window.apneHotspots = () => {
+      if (window.lukkTerrengRute) window.lukkTerrengRute();
+      document.body.classList.add("hotspotModus"); panel.hidden = false; window.scrollTo(0, 0); beregn(true);
+    };
+    panel.addEventListener("click", e => {
+      const st = e.target.closest(".hsSted"); if (st) { velgFraKart(st.dataset.id); return; }
+      const rad = e.target.closest(".hsRad"); if (rad) velg(+rad.dataset.i);
+    });
+    // krysset i søkefeltet avslutter hotspots (standard avslutning for en funksjon), når det ikke er tekst å tømme eller meny å lukke
+    document.addEventListener("click", e => {
+      if (panel.hidden || !e.target.closest || !e.target.closest("#sokLukk") || document.body.classList.contains("menyApen")) return;
+      const inp = document.getElementById("sok"); if (inp && inp.value) return;
+      e.preventDefault(); e.stopImmediatePropagation(); lukk();
+    }, true);
+  })();
 }
 
   // ===== HELT KART: kartet dekker hele skjermen (ett sammenhengende kart), kortet skjules; menylinjen og alle ikonene ligger gjennomsiktig oppå.
@@ -9813,7 +9984,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   })();
   // ===== MOBIL: skuffer. Knappen til høyre for «bytt fane» slår skuffene av/på (grå = av, fanefarge = på; alltid av ved oppstart).
   // På: et håndtak vises der det finnes en skuff; sveip det inn for å dra skuffen fram. Lukkes ved å sveipe tilbake eller trykke utenfor.
-  // Skuff 1: venstre kant, én kolonne med tre ikoner (1 = reiseguide, 2 = Wikipedia-søk, 3 mock-up), ikke høyere enn ikonene trenger. Bare på berøringsskjerm. =====
+  // Skuff 1: venstre kant, én kolonne med tre ikoner (1 = reiseguide, 2 = Wikipedia-søk, 3 = hotspots), ikke høyere enn ikonene trenger. Bare på berøringsskjerm. =====
   (function () {
     const mobil = (navigator.maxTouchPoints > 0 && matchMedia("(pointer: coarse)").matches) || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
     // testsiden (github.io) viser skuffene også på PC, så de kan prøves med mus
@@ -9828,11 +9999,12 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const knapp = document.createElement("button"); knapp.type = "button"; knapp.id = "skuffKnapp"; knapp.className = "pilKnapp"; knapp.title = "Skuffer"; knapp.setAttribute("aria-label", "Skuffer");
     window.skuffEl = knapp; // plasseres ved siden av «bytt fane» av koden som flytter knappene inn i kortet
     const skuff = document.createElement("div"); skuff.id = "skuff1"; skuff.className = "skuff"; skuff.hidden = true;
-    // 1: reiseguide (Wikivoyage); 2: Wikipedia-søk; 3: mock-up foreløpig
-    skuff.innerHTML = '<button type="button" class="skuffIk skuffGuide" data-skuff="guide" title="Reiseguide (Wikivoyage)" aria-label="Reiseguide (Wikivoyage)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 16l2 -6l6 -2l-2 6l-6 2"/><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/></svg></button><button type="button" class="skuffIk skuffGuide" data-skuff="wiki" title="Søk i Wikipedia" aria-label="Søk i Wikipedia"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19a9 9 0 0 1 9 0a9 9 0 0 1 9 0"/><path d="M3 6a9 9 0 0 1 9 0a9 9 0 0 1 9 0"/><path d="M3 6l0 13"/><path d="M12 6l0 13"/><path d="M21 6l0 13"/></svg></button><span class="skuffIk">3</span>';
+    // 1: reiseguide (Wikivoyage); 2: Wikipedia-søk; 3: hotspots
+    skuff.innerHTML = '<button type="button" class="skuffIk skuffGuide" data-skuff="guide" title="Reiseguide (Wikivoyage)" aria-label="Reiseguide (Wikivoyage)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 16l2 -6l6 -2l-2 6l-6 2"/><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/></svg></button><button type="button" class="skuffIk skuffGuide" data-skuff="wiki" title="Søk i Wikipedia" aria-label="Søk i Wikipedia"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19a9 9 0 0 1 9 0a9 9 0 0 1 9 0"/><path d="M3 6a9 9 0 0 1 9 0a9 9 0 0 1 9 0"/><path d="M3 6l0 13"/><path d="M12 6l0 13"/><path d="M21 6l0 13"/></svg></button><button type="button" class="skuffIk skuffGuide" data-skuff="hotspot" title="Hotspots" aria-label="Hotspots"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 10.941c2.333 -3.308 .167 -7.823 -1 -8.941c0 3.395 -2.235 5.299 -3.667 6.706c-1.43 1.408 -2.333 3.621 -2.333 5.588c0 3.704 3.134 6.706 7 6.706s7 -3.002 7 -6.706c0 -1.712 -1.232 -4.403 -2.333 -5.588c-2.084 3.353 -3.257 3.353 -4.667 2.235"/></svg></button>';
     skuff.addEventListener("click", e => {
       if (e.target.closest('[data-skuff="guide"]')) { apen = false; S1.apen = false; tegn(); if (window.apneGuideValg) window.apneGuideValg(); }
       else if (e.target.closest('[data-skuff="wiki"]')) { apen = false; S1.apen = false; tegn(); if (window.apneWikiSok) window.apneWikiSok(); }
+      else if (e.target.closest('[data-skuff="hotspot"]')) { apen = false; S1.apen = false; tegn(); if (window.apneHotspots) window.apneHotspots(); }
     });
     const hand = document.createElement("div"); hand.id = "skuffHand1"; hand.className = "skuffHand"; hand.setAttribute("aria-label", "Dra fram skuffen");
     // når en skuff er ute, tones alt annet på flaten ut (et lyst slør over alt, unntatt skuffen og håndtaket)
@@ -9932,7 +10104,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         // overskrifter uten egen struktur: resten av innholdet samles i én blokk under knappene. Søkeforslagene (#forslag) står fast rett
         // i overskriften (lagt der over); ble de samlet inn her, flyttet de to stedene dem fram og tilbake i det uendelige (Lagret hakket)
         if (!h2.classList.contains("sek") && !h2.querySelector(":scope > .hTekst")) {
-          const rest = [...h2.childNodes].filter(n => !onsket.includes(n) && n !== fs && !(n.nodeType === 1 && (n.classList.contains("hHode") || n.id === "menyListe" || n.id === "forslag" || n.id === "terrengRute")));
+          const rest = [...h2.childNodes].filter(n => !onsket.includes(n) && n !== fs && !(n.nodeType === 1 && (n.classList.contains("hHode") || n.id === "menyListe" || n.id === "forslag" || n.classList.contains("funkKort"))));
           if (rest.length && rest.some(n => n.nodeType !== 3 || n.textContent.trim())) {
             let blokk = h2.querySelector(":scope > .hHode");
             if (!blokk) { blokk = document.createElement("span"); blokk.className = "hHode"; h2.appendChild(blokk); }
