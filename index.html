@@ -6859,10 +6859,10 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       // et sted som ligger høyere enn deg (sett fra der du står), havner høyere opp; lavere steder lenger ned
       const yBase = H / 2 + Math.max(-0.15 * H, Math.min(0.15 * H, (kvHorisont - H / 2) * 0.35));
       // roligere lapper: de som allerede vises, beholdes til de er godt utenfor bildet (hysterese), får forrang og beholder høyden sin
-      // bare elementene i fanen som er valgt (Bilder: bildene med et lite bilde som ikon). Ekte plass, også for steder utenfor kartrammen.
+      // bare elementene i fanen som er valgt (Bilder: bildene med et lite bilde som ikon; Adresser: ingen lapper, bare de gule byggfeltene). Ekte plass, også for steder utenfor kartrammen.
       const pool = (typeof stederNaa !== "undefined" ? stederNaa : []).concat(typeof listeData !== "undefined" ? listeData : []), sett = new Set(), kand = [];
       const elementer = fane === "bilder" ? bilder.map((b, i) => ({ id: b.id, lat: b.lat, lon: b.lon, navn: b.tittel || "Bilde", ikon: '<img class="kvBildeIk" src="' + esc(b.liten || "") + '" alt="">', valgt: i === bildeApen, bilde: i }))
-        : fane === "huske" ? [] : pool.filter(st => st && iFane(st, fane)).map(st => ({ id: st.id, lat: st.olat ?? st.lat, lon: st.olon ?? st.lon, navn: visningsnavn(st), ikon: ikonHtml(kategoriAv(st.type), 22), valgt: st.id === valgt }));
+        : fane === "huske" || fane === "adresser" ? [] : pool.filter(st => st && iFane(st, fane)).map(st => ({ id: st.id, lat: st.olat ?? st.lat, lon: st.olon ?? st.lon, navn: visningsnavn(st), ikon: ikonHtml(kategoriAv(st.type), 22), valgt: st.id === valgt }));
       for (const st of elementer) {
         if (!Number.isFinite(st.lat) || sett.has(st.id)) continue; sett.add(st.id);
         const m = avstand(minPos, st); if (m > 3000 || m < 5) continue;
