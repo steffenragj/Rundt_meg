@@ -1798,7 +1798,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (el.dataset.b !== b) { el.dataset.b = b; el.querySelector(".megIkon").style.backgroundImage = "url(" + jegLerret(kant).toDataURL() + ")"; }
     if (!el.dataset.drar) m.setLngLat([pos.lon, pos.lat]); m.setRotation(retning || 0);
     // 3D-visning: samme ikon, men stående mot deg i stedet for flatt på bakken
-    if (k === kart) { const st = treD || vippPaa ? "viewport" : "map"; if (m.getPitchAlignment() !== st) m.setPitchAlignment(st); }
+    if (k === kart) { const st = treD ? "viewport" : "map"; if (m.getPitchAlignment() !== st) m.setPitchAlignment(st); }
     // kjeglen vises bare når appen vet hvilken vei du går (kompass eller GPS-retning)
     const kj = el.querySelector(".megKjegle"); if (kj) kj.style.display = retningHarVerdi && megRetning === "kjegle" ? "block" : "none";
   }
@@ -2013,7 +2013,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
 
   const kart = new maplibregl.Map({
     container: "kart", style: lagStil(), center: [(SIST_POS || FALLBACK).lon, (SIST_POS || FALLBACK).lat], zoom: 17, maxZoom: 22,
-    attributionControl: false, dragRotate: false, pitchWithRotate: false, fadeDuration: 0, maxPitch: 75
+    attributionControl: false, dragRotate: false, pitchWithRotate: false, fadeDuration: 0
   });
   // 3D: fast vinkel, brukeren kan ikke vippe eller rotere
   var treD = modus === "tre"; const TRE_VINKEL = 55;
@@ -4961,6 +4961,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   }
   function lasTilBoks(bounds, flytt) {
     boks = bounds;
+    // Vipp kart styrer utsnittet selv når det er i gang; rammen settes på igjen når det slås av
+    if (vippPaa && vippZoom != null) return;
     const kjor = () => {
       const rect = document.getElementById("kart").getBoundingClientRect();
       if (rect.width < 20 || rect.height < 20) { requestAnimationFrame(kjor); return; }
@@ -6681,23 +6683,34 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (e.beta == null || e.gamma == null) return;
     const d = Math.PI / 180, hold = Math.acos(Math.max(-1, Math.min(1, Math.cos(e.beta * d) * Math.cos(e.gamma * d)))) / d;
     vippJevn = vippJevn == null ? hold : vippJevn + (hold - vippJevn) * 0.15;
-    const v = treD || vippPaa ? 0 : Math.round(60 * (1 - Math.min(90, vippJevn) / 90));
+    const v = treD ? 0 : Math.round(60 * (1 - Math.min(90, vippJevn) / 90));
     if (v !== vippSatt) { vippSatt = v; document.documentElement.style.setProperty("--megVipp", v + "deg"); }
     if (vippPaa) vippKart();
   }
-  // Vipp kart (valg i menyen, huskes): kartet vipper med telefonen (0–75°) og dreies etter kompassretningen, så du ser framover dit du peker
+  // Vipp kart (valg i menyen, huskes): kartet holdes flatt (2D, nord opp). Jo mer telefonen vippes opp (0–75°), jo mer krymper kartet
+  // (opptil 2 zoomnivåer ut), og du skyves bakover: utsnittet utvides i kjegle-retningen, så det foran deg kommer inn.
   var vippPaa = false;
   try { vippPaa = localStorage.getItem("rundt-meg-vipp") === "1"; } catch (e) {}
-  let vippRamme = 0, vippDreid = null;
+  let vippRamme = 0, vippDreid = null, vippZoom = null;
+  const VIPP_UT = 2;
   function vippKart() {
     if (vippRamme) return;
     vippRamme = requestAnimationFrame(() => {
       vippRamme = 0;
       if (!vippPaa) return;
-      const p = Math.round(Math.min(75, vippJevn || 0));
+      if (vippZoom == null) { vippZoom = kart.getZoom(); kart.setMinZoom(0); kart.setMaxZoom(22); }
+      const f = Math.min(75, vippJevn || 0) / 75;
       if (retningHarVerdi && Number.isFinite(retning)) { const d = ((retning - (vippDreid ?? retning)) % 360 + 540) % 360 - 180; vippDreid = (vippDreid ?? retning) + d * 0.2; }
-      const b = vippDreid == null ? kart.getBearing() : Math.round(vippDreid);
-      if (Math.abs(kart.getPitch() - p) >= 1 || Math.abs(kart.getBearing() - b) >= 1) kart.jumpTo({ pitch: p, bearing: b });
+      const g = (vippDreid ?? 0) * Math.PI / 180, z = vippZoom - VIPP_UT * f;
+      const c = kart.getCanvas(), w = c.clientWidth, h = c.clientHeight;
+      const meg = minPos ? [minPos.lon, minPos.lat] : null;
+      if (!meg) { if (Math.abs(kart.getZoom() - z) > 0.01) kart.jumpTo({ zoom: z }); return; }
+      // midten av kartet flyttes foran deg i kjegle-retningen (opptil 40 % av bredden/høyden), så du havner mot motsatt kant
+      const mpp = 40075016.686 * Math.cos(meg[1] * Math.PI / 180) / (512 * Math.pow(2, z));
+      const dx = Math.sin(g) * f * 0.4 * w * mpp, dy = Math.cos(g) * f * 0.4 * h * mpp;
+      const sentrum = [meg[0] + dx / (111320 * Math.cos(meg[1] * Math.PI / 180)), meg[1] + dy / 110540];
+      const n = kart.getCenter();
+      if (Math.abs(kart.getZoom() - z) > 0.01 || Math.abs(n.lng - sentrum[0]) > 1e-7 || Math.abs(n.lat - sentrum[1]) > 1e-7) kart.jumpTo({ zoom: z, center: sentrum, bearing: 0, pitch: treD ? TRE_VINKEL : 0 });
     });
   }
   window.vippKartPaa = () => vippPaa;
@@ -6705,8 +6718,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     vippPaa = !vippPaa; vippDreid = null;
     try { localStorage.setItem("rundt-meg-vipp", vippPaa ? "1" : "0"); } catch (e) {}
     logg("Vipp kart: " + (vippPaa ? "på" : "av"));
-    if (vippPaa) { lyttKompass(); if (typeof beOmKompass === "function") beOmKompass(); vippKart(); }
-    else kart.jumpTo({ pitch: treD ? TRE_VINKEL : 0, bearing: 0 });
+    if (vippPaa) { vippZoom = null; lyttKompass(); if (typeof beOmKompass === "function") beOmKompass(); vippKart(); }
+    else { vippZoom = null; if (boks) lasTilBoks(boks, true); }
     try { rammeVis(); oppdaterMeg(); } catch (e) {}
   };
   function fraOrientering(e) {
