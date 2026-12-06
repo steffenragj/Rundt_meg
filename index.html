@@ -473,7 +473,6 @@
   .loggBoks .lF { color: #f14c4c; }
   .loggBoks .lK { color: #8a8a8a; }
   /* henter flere steder: lyset blinker blått, og beskjeden står i en egen brikke i statusmenyen */
-  #statusKnapp.laster:not(.feil) .statusLys { background: #1a73e8; }
   #ferskRad .sChip.sFeil { background: #fce8e6; color: #c5221f; white-space: normal; flex: 0 1 auto; }
   .fotBokstav { bottom: -6px; font-size: 8px; line-height: 11px; }
   /* tettere: menyen og fanene under */
@@ -622,8 +621,8 @@
   #kameraVis .nrBy.kultur polygon { fill: #f3ebe3; stroke: #8d5a2b; } #kameraVis .nrBy.kultur.valgt polygon { fill: #e0cbb6; stroke: #6d4321; }
   #kameraVis .nrBy text { fill: #202124; font-weight: 700; text-anchor: middle; dominant-baseline: middle; paint-order: stroke; stroke: #fff; stroke-width: 3px; }
   body.mork #kameraVis .nrBy polygon { fill: #4a3c12; stroke: #f9ab00; } body.mork #kameraVis .nrBy polygon.tak { fill: #574614; } body.mork #kameraVis .nrBy.valgt polygon { fill: #7a5c00; stroke: #fdd663; } body.mork #kameraVis .nrBy.kultur polygon { fill: #3e3024; stroke: #c58b56; } body.mork #kameraVis .nrBy.kultur.valgt polygon { fill: #5c4330; stroke: #e0a878; } body.mork #kameraVis .nrBy text { fill: #e8eaed; stroke: #202124; } body.mork #kameraVis .nrGattT { color: #8ab4f8; }
-  #kameraVis .nrStang { stroke: #5f6368; stroke-width: 1.4; } #kameraVis .nrSkygge { fill: rgba(0, 0, 0, .12); } #kameraVis .nrFot { fill: none; stroke: #1a73e8; stroke-width: 1.5; }
-  body.mork #kameraVis.naer3d { background: #1b1c1e; } body.mork #kameraVis .nrStang { stroke: #9aa0a6; } body.mork #kameraVis .nrFot { stroke: #8ab4f8; } body.mork #kameraVis .nrMerke { stroke: #8ab4f8; }
+  #kameraVis .nrStang { stroke: #5f6368; stroke-width: 1.4; }
+  body.mork #kameraVis.naer3d { background: #1b1c1e; } body.mork #kameraVis .nrStang { stroke: #9aa0a6; } body.mork #kameraVis .nrMerke { stroke: #8ab4f8; }
   /* 3D-filtrene: trådmodell (lysende blå rammer og rutenett) og 3D-kart (veier og bygg i standard-kartets farger) */
   #kameraVis .kv3d, #kameraVis .kv3dSvg { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
   #kameraVis .trBy { fill: none; stroke: #1a73e8; stroke-width: 1.6; stroke-linejoin: round; }
@@ -750,11 +749,8 @@
   #menyListe .mDel { gap: 10px; padding: 0 6px 0 6px; }
   #liste p.tom { font-size: 13px; color: #5f6368; margin: 4px 0; }
   /* «Utenfor kartet»: ingen blå kortfarge; kanten i valgt fanes farge, like tykk som rammen i kartet (2 px) */
-  /* samme tykkelse på begge: --kant er 2 px rundet til hele skjermpunkter (skarp, ingen glatting) */
-  /* PRØVE: kortkanten glattet som kartlinjen: 2 px heltrukket med en halvgjennomsiktig kant på begge sider */
+  /* kortkanten glattet som kartlinjen: 2 px heltrukket med en halvgjennomsiktig kant på begge sider */
   #liste .ute { background: #fff !important; border: 2px solid var(--faneFarge, #1a73e8) !important; box-shadow: 0 0 0 0.5px color-mix(in srgb, var(--faneFarge, #1a73e8) 45%, transparent), inset 0 0 0 0.5px color-mix(in srgb, var(--faneFarge, #1a73e8) 45%, transparent); }
-  #kartKant { position: absolute; inset: 0; border: var(--kant, 2px) solid #1a73e8; pointer-events: none; z-index: 2; box-sizing: border-box; }
-  #kartKant[hidden] { display: none; }
   body.mork #liste .ute { background: transparent !important; }
   /* ===== MOBIL: valgt rad / åpent kort har samme ramme som «Utenfor kartet»-kortet: fanens farge, 2 px, glattet kant ===== */
   #liste [data-id].valgt button, #sokFlate [data-id].valgt button, .infoBoks { box-shadow: 0 0 0 2px var(--faneFarge, #1a73e8), 0 0 0 2.5px color-mix(in srgb, var(--faneFarge, #1a73e8) 45%, transparent); }
@@ -1076,8 +1072,8 @@
   .wsTekst { display: flex; flex-direction: column; min-width: 0; }
   .wsTekst small { color: #5f6368; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* ===== avrundet design: store flater 12px, knapper, felt og fliser 8px, små ikoner 5px ===== */
-  #liste .inne, #sokFlate .inne, #kort > #status, .infoBoks, .avgangBoks, .ruteBoks, #guide, .gvKort, #terrengRute, #menyListe, #forslag, .wsBoks, #wikiSok > div, #guideLenke > div, #guideValg > div { border-radius: 12px !important; }
-  #topp button, #kort h2 > button, #kort button.iKort, #sokBar, #sok, #sokLukk, .pilKnapp, #liste [data-id] > button, #sokFlate [data-id] > button, .samlere > button, .sortKnapp, .trChip, .trLukk, .gFull, .skuffIk, #ferskRad .sChip, .bildeMosaikk button, .kFlis, #faner button { border-radius: 8px !important; }
+  #liste .inne, #sokFlate .inne, #kort > #status, .infoBoks, .avgangBoks, .ruteBoks, #guide, .gvKort, #terrengRute, #menyListe, #forslag, #wikiSok > div, #guideLenke > div, #guideValg > div { border-radius: 12px !important; }
+  #topp button, #kort h2 > button, #kort button.iKort, #sokBar, #sok, #sokLukk, .pilKnapp, #liste [data-id] > button, #sokFlate [data-id] > button, .samlere > button, .sortKnapp, .trChip, .gFull, .skuffIk, #ferskRad .sChip, .bildeMosaikk button, .kFlis, #faner button { border-radius: 8px !important; }
   /* knappene i menylinjen er fargede SVG-firkanter: de klippes med runde hjørner */
   #kort h2 > button > svg, #topp > button > svg, .pilKnapp > svg { clip-path: inset(0 round 7px); }
   .mIk, img.kurv, #liste .merke img { border-radius: 5px !important; }
@@ -1100,7 +1096,7 @@
   .ruteKnapp, .wikiKnapp, .lhwLenke, .ruteBoks .miniKnapper button, #kartKnapp, #fotsporKnapp, #linjalKnapp, #morkKnapp, #sprakKnapp, #huskKnapp, #heltKartKnapp, .under > [data-id] > button, .bildeKol figure, .bildeKol img, .gvKort button, .glKnapp { border-radius: 8px !important; }
   #sokFlate, #faner { border-radius: 12px !important; }
   /* kartet og den blå rammen rundt det */
-  #kart, #kartKant { border-radius: 12px; overflow: hidden; }
+  #kart { border-radius: 12px; overflow: hidden; }
   #liste [data-id].valgt:has(+ .infoBoks) > button, #sokFlate [data-id].valgt:has(+ .infoBoks) > button { border-radius: 8px 8px 0 0 !important; }
   #liste [data-id].valgt + .infoBoks, #sokFlate [data-id].valgt + .infoBoks { border-radius: 0 0 8px 8px !important; }
   .antall, .tall, .mTall { border-radius: 5px !important; }
@@ -1895,8 +1891,6 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const c = document.createElement("canvas");
     c.width = 64; c.height = 64;
     const g = c.getContext("2d");
-    const FARGE = "#00FF05";
-    // slank kloss: huset med litt dybde – front (full grønn), smal sidevegg og takflate i mørkere grønt, lys kant langs gavlen, skygge under
     // trekantet pyramide som peker framover: lys venstre flate og mørkere høyre flate (lyset kommer fra venstre), skygge under
     const omr = [[32, 10], [50, 46], [32, 52], [14, 46]];
     const flate = (pts, farge) => { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (const q of pts.slice(1)) g.lineTo(q[0], q[1]); g.closePath(); g.fillStyle = farge; g.fill(); };
@@ -5133,21 +5127,17 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   }
   let tilpassTimer = 0;
   // blå ramme langs kartkanten i låst visning (min posisjon); ingen i Lagret, 3D eller fritt kart
-  // rammen i kartet tegnes som en skarp CSS-kant langs kartets kant (ikke som glattet kartlinje), like tykk som kortkanten
-  // PRØVE: begge rammer glattet. Kartrammen er igjen kartmotorens glattede linje (2 px).
+  // rammen er kartmotorens glattede linje (2 px), som kortkanten
   // rammeVent: skjermen har fått ny størrelse (snudd telefon), og rammen står ikke lenger langs kanten. Den skjules med en gang,
   // i samme øyeblikk som størrelsen endres, og vises igjen først når kartet er tilpasset den nye skjermen.
   let rammeVent = false;
   function rammeVis() {
-    const k = document.getElementById("kartKant"); if (k) k.hidden = true;
     if (!kart.getLayer("boks-linje")) return;
     const skjul = rammeVent || fri || treD || (typeof vippPaa !== "undefined" && vippPaa) || fane === "huske";
     const v = skjul ? "none" : "visible";
     if (kart.getLayoutProperty("boks-linje", "visibility") !== v) kart.setLayoutProperty("boks-linje", "visibility", v);
   }
   try { rammeVis(); } catch (e) {}
-  function settKant() { const d = window.devicePixelRatio || 1; document.documentElement.style.setProperty("--kant", (Math.max(1, Math.round(2 * d)) / d) + "px"); }
-  settKant(); window.addEventListener("resize", settKant);
   // ny størrelse (snudd telefon, fullskjerm): kartet tilpasses rammen igjen. Flere signaler samme øyeblikk (resize + ResizeObserver) gir
   // én tilpasning, og den venter to skjermbilder, så nettleseren først rekker å vise den nye skjermen («Snu telefonen» av eller på).
   // Mens «Snu telefonen» dekker appen, tilpasses ingenting: det gjøres når telefonen er snudd tilbake.
@@ -9006,12 +8996,11 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   }).observe(document.body, { childList: true, subtree: true });
   nedFinn(document.body);
 
-  // ===== TERRENGRUTE (skuff 2 på kartets høyre kant): rute fra din posisjon til et punkt i kartet («Kart») eller et sted du velger fra lista
-  // over det nærmeste med navn på kartet («Sted»). Utregning: på sti/vei er ruta nøyaktig den samme som i «Gå»/veibeskrivelse (finnRute på
-  // appens veinett). Står du eller målet utenfor sti/vei, går ruta i en rett linje inn til stien/veien og fra stien/veien ut til målet (prikket).
-  // Finnes ingen sti/vei innen 150 m, er hele ruta én rett prikket linje. Kortet viser lengde, tid, stigning, fall og høydeprofil med det
-  // bratteste stykket hver vei. Ruta er rød i oppoverbakker og blå i nedoverbakker, både i profilen og på kartet; det bratteste stykket hver
-  // vei er tykk strek. Høydedata: Terrarium-fliser (AWS, åpne). Kortet har fast lysegrå farge. =====
+  // ===== TERRENGRUTE (skuff 2 på kartets høyre kant): rute fra din posisjon til et punkt du trykker på i kartet, eller et sted du velger fra lista
+  // over det nærmeste med navn på kartet. Utregning: ruta ut fra høydedataene alene (A* på et rutenett, stier og veier ses bort fra), med
+  // gangtid og tillegg for bratthet og sidehelling; terreng over 25° og det du velger å unngå er sperret (tillates bare som siste utvei).
+  // Kortet viser lengde, tid, stigning og fall, varsel over 20°, og grafene Høyde og Helling. Høydedata: Terrarium-fliser (AWS, åpne).
+  // Kortet har fast lysegrå farge. =====
   var ruteVelger = false;
   (function () {
     const panel = document.createElement("div"); panel.id = "terrengRute"; panel.hidden = true;
@@ -9030,9 +9019,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     let til = "punkt";
     // brukerens valg: hva ruta skal unngå
     const UNNGA = [["vann", "Vann"], ["myr", "Myr"], ["ur", "Ur og berg"], ["bre", "Bre"], ["skog", "Skog"], ["dyrket", "Dyrket mark"], ["bygg", "Bygninger"]];
-    // mal: «slakest» (minst bratt og minst sidehelling) eller «raskest» (kortest gangtid)
-    const valg = { unnga: ["vann", "myr"], mal: "slakest" };
-    try { const v = JSON.parse(localStorage.getItem("rundt-meg-terrengrute") || "{}"); if (Array.isArray(v.unnga)) valg.unnga = v.unnga; if (v.mal === "raskest") valg.mal = "raskest"; } catch (e) {}
+    const valg = { unnga: ["vann", "myr"] };
+    try { const v = JSON.parse(localStorage.getItem("rundt-meg-terrengrute") || "{}"); if (Array.isArray(v.unnga)) valg.unnga = v.unnga; } catch (e) {}
     try { if (JSON.parse(localStorage.getItem("rundt-meg-terrengrute") || "{}").til === "naer") til = "naer"; } catch (e) {}
     // «Sted»: alt med navn som er tegnet på kartet (appens steder og kartets egne navn), sortert etter avstand fra deg
     let naere = [], naerVis = 5, naerValgt = null;
@@ -9065,7 +9053,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       }
       naere = [...sett.values()].sort((a, b) => a.m - b.m);
     };
-    const lagre = () => { try { localStorage.setItem("rundt-meg-terrengrute", JSON.stringify({ til, unnga: valg.unnga, mal: valg.mal })); } catch (e) {} };
+    const lagre = () => { try { localStorage.setItem("rundt-meg-terrengrute", JSON.stringify({ til, unnga: valg.unnga })); } catch (e) {} };
     let punkter = [], resultat = null, feil = "", jobb = 0, regner = false;
     // grafen som vises: «hoyde» (høyde, rød opp / blå ned) eller «side» (helling til siden); ruta på kartet følger grafen
     let profVis = "hoyde", unngaApen = false;
@@ -9330,15 +9318,13 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x; gx[i] = (h[i + 1] - h[i - 1]) / (2 * cm); gy[i] = (h[i + W] - h[i - W]) / (2 * cm); if (gx[i] !== gx[i]) gx[i] = 0; if (gy[i] !== gy[i]) gy[i] = 0; }
       // terreng brattere enn 25° (nivå: hellingen uansett retning) er sperret; nærmeste 30 m rundt start og mål er unntatt (se under)
       { const T25 = Math.tan(25 * Math.PI / 180) ** 2; for (let i = 0; i < N; i++) if (gx[i] * gx[i] + gy[i] * gy[i] > T25) sperr[i] = 1; }
-      // «Raskest»: kortest gangtid etter Toblers gangfunksjon (6 km/t på flatt, mye tregere i bratt terreng), uten sidehelling.
-      // «Slakest»: også gangtid, men med tillegg for bratthet og sidehelling over 12°, som vokser raskt (20° gir 2 ×, 28° 5 × tiden), så ruta går utenom
+      // kostnad: gangtid etter Toblers gangfunksjon (6 km/t på flatt, mye tregere i bratt terreng), med tillegg for bratthet og sidehelling over 12°, som vokser raskt (20° gir 2 ×, 28° 5 × tiden), så ruta går utenom
       // bratte partier og sidebakker når det finnes en omvei – uten at helt slake bakker straffes (da blir lange slake omveier for dyre).
       const tillegg = t => { const g = Math.atan(t) * 180 / Math.PI; return g <= 12 ? 1 : 1 + ((g - 12) / 8) ** 2; };
       const sideFaktor = (i, dx, dy) => { const L = Math.hypot(dx, dy), al = (dx * gx[i] + dy * gy[i]) / L, s2 = gx[i] * gx[i] + gy[i] * gy[i], side = Math.sqrt(Math.max(0, s2 - al * al)); return tillegg(side); };
-      const RASK = false;   // «Raskest» er fjernet: ruta er alltid den slakeste
       const VMAKS = 6 / 3.6;   // høyeste fart (Tobler), nedre grense for tiden per meter, til A*-anslaget
       const kost = (a, b, dist) => { if (sperr[b] && !myk) return Infinity; const straff = sperr[b] ? 50 : 1; const ha = h[a], hb = h[b]; const dh = ha === ha && hb === hb ? hb - ha : 0, sl = dh / dist;
-        const tid = Math.hypot(dist, dh) / (6 / 3.6 * Math.exp(-3.5 * Math.abs(sl + 0.05))) * straff; return RASK ? tid : tid * tillegg(Math.abs(sl)); };
+        const tid = Math.hypot(dist, dh) / (6 / 3.6 * Math.exp(-3.5 * Math.abs(sl + 0.05))) * straff; return tid * tillegg(Math.abs(sl)); };
       const cx = p => Math.max(0, Math.min(W - 1, Math.floor(lon2x(p.lon, z) - x0))), cy = p => Math.max(0, Math.min(H - 1, Math.floor(lat2y(p.lat, z) - y0)));
       const s0 = cy(A) * W + cx(A), m0 = cy(B) * W + cx(B), mx = m0 % W, my = (m0 / W) | 0;
       // start og mål kan ligge i noe som skal unngås eller i bratt terreng (du står i et bygg, målet er en holme): innenfor 30 m fra dem gjelder ikke sperrene
@@ -9362,7 +9348,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
           let cst;
           if (l > 2) { const mid = (y + Math.round(dy / 2)) * W + (x + Math.round(dx / 2)); cst = kost(i, mid, l * cm / 2) + kost(mid, j, l * cm / 2); }
           else cst = kost(i, j, l * cm);
-          if (!RASK) cst *= (sideFaktor(i, dx, dy) + sideFaktor(j, dx, dy)) / 2;
+          cst *= (sideFaktor(i, dx, dy) + sideFaktor(j, dx, dy)) / 2;
           if (cst === Infinity) continue;
           const ng = gk[i] + cst; if (ng < gk[j]) { gk[j] = ng; fra[j] = i; push(j, ng + heur(j)); }
         }
