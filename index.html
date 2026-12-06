@@ -615,14 +615,14 @@
   #kameraVis .nrHim { position: absolute; transform: translate(-50%, -50%); min-width: 20px; height: 20px; padding: 0 4px; box-sizing: border-box; display: grid; place-items: center; border-radius: 5px; background: #1a73e8; color: #fff; font: 600 12px/1 system-ui, sans-serif; pointer-events: none; }
   #kameraVis .nrGatt { fill: none; stroke: #1a73e8; stroke-width: 2.5; stroke-dasharray: 6 5; stroke-linecap: round; }
   #kameraVis .nrGattT { position: absolute; left: 50%; bottom: 72px; transform: translateX(-50%); color: #1a73e8; font-size: 11px; font-weight: 600; white-space: nowrap; pointer-events: none; }
-  body.mork #kameraVis .nrVei.asfalt { fill: #a9adb3; } body.mork #kameraVis .nrVei.heller { fill: #d9d4cc; } body.mork #kameraVis .nrVei.grus { fill: #dcc9a6; } body.mork #kameraVis .nrVeiKant { stroke: #f8f9fa; }
+  body.mork #kameraVis .nrVei.asfalt { fill: #4a4d52; } body.mork #kameraVis .nrVei.heller { fill: #514b44; } body.mork #kameraVis .nrVei.grus { fill: #5c4f3b; } body.mork #kameraVis .nrVeiKant { stroke: #8a8d91; } body.mork #kameraVis .nrFlis polyline { stroke: rgba(255, 255, 255, .12); } body.mork #kameraVis .nrKorn ellipse { fill: rgba(255, 255, 255, .16); } body.mork #kameraVis .nrStraa line { stroke: #4c8a5a; } body.mork #kameraVis .nrFlate { stroke: rgba(255, 255, 255, .14); }
   #kameraVis .nrBy { pointer-events: auto; cursor: pointer; } #kameraVis .nrBy polygon { fill: #fef7e0; stroke: #f29900; stroke-width: 1.3; stroke-linejoin: round; } #kameraVis .nrBy polygon.tak { fill: #fff8e1; }
   #kameraVis .nrBy.valgt polygon { fill: #fde293; stroke: #e37400; stroke-width: 2; }
   #kameraVis .nrBy.kultur polygon { fill: #f3ebe3; stroke: #8d5a2b; } #kameraVis .nrBy.kultur.valgt polygon { fill: #e0cbb6; stroke: #6d4321; }
   #kameraVis .nrBy text { fill: #202124; font-weight: 700; text-anchor: middle; dominant-baseline: middle; paint-order: stroke; stroke: #fff; stroke-width: 3px; }
-  body.mork #kameraVis .nrBy polygon { fill: #fef7e0; stroke: #f29900; } body.mork #kameraVis .nrBy polygon.tak { fill: #fff8e1; } body.mork #kameraVis .nrBy.valgt polygon { fill: #fde293; stroke: #e37400; } body.mork #kameraVis .nrBy.kultur polygon { fill: #f3ebe3; stroke: #8d5a2b; } body.mork #kameraVis .nrBy.kultur.valgt polygon { fill: #e0cbb6; stroke: #6d4321; } body.mork #kameraVis .nrBy text { fill: #202124; stroke: #fff; }
+  body.mork #kameraVis .nrBy polygon { fill: #4a3c12; stroke: #f9ab00; } body.mork #kameraVis .nrBy polygon.tak { fill: #574614; } body.mork #kameraVis .nrBy.valgt polygon { fill: #7a5c00; stroke: #fdd663; } body.mork #kameraVis .nrBy.kultur polygon { fill: #3e3024; stroke: #c58b56; } body.mork #kameraVis .nrBy.kultur.valgt polygon { fill: #5c4330; stroke: #e0a878; } body.mork #kameraVis .nrBy text { fill: #e8eaed; stroke: #202124; } body.mork #kameraVis .nrGattT { color: #8ab4f8; }
   #kameraVis .nrStang { stroke: #5f6368; stroke-width: 1.4; } #kameraVis .nrSkygge { fill: rgba(0, 0, 0, .12); } #kameraVis .nrFot { fill: none; stroke: #1a73e8; stroke-width: 1.5; }
-  body.mork #kameraVis.naer3d { background: #fff; } body.mork #kameraVis .nrStang { stroke: #5f6368; } body.mork #kameraVis .nrFot { stroke: #1a73e8; }
+  body.mork #kameraVis.naer3d { background: #1b1c1e; } body.mork #kameraVis .nrStang { stroke: #9aa0a6; } body.mork #kameraVis .nrFot { stroke: #8ab4f8; } body.mork #kameraVis .nrMerke { stroke: #8ab4f8; }
   /* 3D-filtrene: trådmodell (lysende blå rammer og rutenett) og 3D-kart (veier og bygg i standard-kartets farger) */
   #kameraVis .kv3d, #kameraVis .kv3dSvg { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
   #kameraVis .trBy { fill: none; stroke: #1a73e8; stroke-width: 1.6; stroke-linejoin: round; }
@@ -646,7 +646,7 @@
   #kameraVis .kvBildeIk { width: 26px; height: 26px; object-fit: cover; border-radius: 6px; display: block; }
   #kameraVis .kvKomp { position: absolute; bottom: 10px; left: 10px; right: 10px; height: 26px; border-radius: 13px; background: rgba(32, 33, 36, .6); color: #fff; font-size: 12px; display: flex; justify-content: space-around; align-items: center; }
   #kameraVis .kvMelding { position: absolute; left: 16px; right: 16px; top: 45%; text-align: center; color: #5f6368; font-size: 14px; }
-  body.mork #kameraVis { border-color: #bdc1c6; background: #fff; }
+  body.mork #kameraVis { border-color: #bdc1c6; }
   .megMarkor.flyttbar { pointer-events: auto !important; cursor: grab; }
   .megMarkor.flyttbar:active { cursor: grabbing; }
   .megMarkor.flyttbar::before { content: ""; position: absolute; inset: -6px; border: 2px dashed #1a73e8; border-radius: 50%; }
@@ -7058,7 +7058,9 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       if (naerType === "sand" || naerType === "stein") return '<g class="nrKorn">' + prikker(NAER_R, 0.5, 0.35, (x, y) => { const a = P(x, y, 0), rr = Math.max(0.6, 0.035 * f / y); return '<ellipse cx="' + a[0].toFixed(1) + '" cy="' + a[1].toFixed(1) + '" rx="' + rr.toFixed(1) + '" ry="' + (rr * 0.45).toFixed(1) + '"/>'; }) + "</g>";
       return '<g class="nrFlis">' + flisLinjer(NAER_R, 1) + "</g>";
     };
-    let grunn = '<polygon points="' + pts(klipp(sirkel(NAER_R + 1))) + '" fill="' + naerUnderlag + '"/>' + grunnMonster();
+    // mørk modus: underlagets farge dempes mot mørkegrått
+    const morkM = document.body.classList.contains("mork"), grunnFarge = morkM ? (() => { const n = parseInt(naerUnderlag.slice(1), 16); return "rgb(" + [n >> 16 & 255, n >> 8 & 255, n & 255].map(v => Math.round(32 + (v - 32) * 0.22)).join(",") + ")"; })() : naerUnderlag;
+    let grunn = '<polygon points="' + pts(klipp(sirkel(NAER_R + 1))) + '" fill="' + grunnFarge + '"/>' + grunnMonster();
     const veiKlipp = { asfalt: "", heller: "", grus: "" };
     let veiFyll = "";
     for (const v of naerVeier) for (let i = 0; i < v.l.length - 1; i++) {
@@ -7142,7 +7144,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const blek = (hex, a) => { const n = parseInt(hex.slice(1), 16), c = [n >> 16 & 255, n >> 8 & 255, n & 255].map(v => Math.round(v + (255 - v) * a)); return "#" + c.map(v => v.toString(16).padStart(2, "0")).join(""); };
     function naerMesh(m, farge, t, skal, op, ut) {
       let f3 = [];
-      if (m === "hus") { const vegg = blek(farge, 0.72); f3 = kasse(-1, -1, 0, 1, 1, 1.6, vegg).concat([[[-1.1, -1.1, 1.6], [1.1, -1.1, 1.6], [1.1, 0, 2.5], [-1.1, 0, 2.5], farge], [[1.1, 1.1, 1.6], [-1.1, 1.1, 1.6], [-1.1, 0, 2.5], [1.1, 0, 2.5], farge], [[-1.1, 1.1, 1.6], [-1.1, -1.1, 1.6], [-1.1, 0, 2.5], vegg], [[1.1, -1.1, 1.6], [1.1, 1.1, 1.6], [1.1, 0, 2.5], vegg]]); }
+      if (m === "hus") { const vegg = document.body.classList.contains("mork") ? lys(farge, 0.55) : blek(farge, 0.72); f3 = kasse(-1, -1, 0, 1, 1, 1.6, vegg).concat([[[-1.1, -1.1, 1.6], [1.1, -1.1, 1.6], [1.1, 0, 2.5], [-1.1, 0, 2.5], farge], [[1.1, 1.1, 1.6], [-1.1, 1.1, 1.6], [-1.1, 0, 2.5], [1.1, 0, 2.5], farge], [[-1.1, 1.1, 1.6], [-1.1, -1.1, 1.6], [-1.1, 0, 2.5], vegg], [[1.1, -1.1, 1.6], [1.1, 1.1, 1.6], [1.1, 0, 2.5], vegg]]); }
       else if (m === "tre") f3 = kasse(-0.12, -0.12, 0, 0.12, 0.12, 0.8, "#795548").concat(pyramide(0.9, 0.6, 2.1, 8, "#66bb6a"), pyramide(0.65, 1.6, 3, 8, "#81c995"));
       else if (m === "benk") f3 = kasse(-0.8, -0.2, 0.42, 0.8, 0.2, 0.5, "#a1887f").concat(kasse(-0.8, 0.15, 0.5, 0.8, 0.22, 0.95, "#8d6e63"), kasse(-0.75, -0.15, 0, -0.65, 0.15, 0.42, "#6d4c41"), kasse(0.65, -0.15, 0, 0.75, 0.15, 0.42, "#6d4c41"));
       else if (m === "stopp") f3 = kasse(-0.04, -0.04, 0, 0.04, 0.04, 2, "#9aa0a6").concat(kasse(-0.35, -0.04, 1.95, 0.35, 0.04, 2.65, farge));
@@ -7152,7 +7154,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       const sk = []; for (let g = 0; g < 360; g += 30) { const v = g * Math.PI / 180; sk.push([Math.cos(v) * 1.25 * skal, Math.sin(v) * 0.9 * skal]); }
       const til = ([mx, my, mz]) => { const dx = t.ex + mx * skal, dy = t.ny + my * skal; return [dx * ca - dy * sa, dx * sa + dy * ca, mz * skal]; };
       const skp = klipp(sk.map(([a, b]) => til([a / skal, b / skal, 0])));
-      if (skp.length >= 3) ut.push({ d: t.d + 50, p: skp, farge: "rgba(0,0,0,0.13)", op: op.toFixed(2) });
+      if (skp.length >= 3) ut.push({ d: t.d + 50, p: skp, farge: document.body.classList.contains("mork") ? "rgba(0,0,0,0.4)" : "rgba(0,0,0,0.13)", op: op.toFixed(2) });
       for (const fl of f3) {
         const farge0 = fl[fl.length - 1], q = fl.slice(0, -1).map(til);
         // normal (i kamerarommet) og om flaten vender mot øyet
