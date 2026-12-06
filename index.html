@@ -7617,10 +7617,11 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (e.target.id === "forkastLukk") {
       forkastPanel.hidden = true;
       if (kart.getSource("forkastet")) kart.getSource("forkastet").setData({ type: "FeatureCollection", features: [] });
+      kartModus();
       return;
     }
     const rd = e.target.closest(".forkastRad");
-    if (rd && forkastPanel._liste) { const f = forkastPanel._liste[+rd.dataset.i]; if (f) kart.jumpTo({ center: [f.lon, f.lat], zoom: Math.max(kart.getZoom(), 17) }); }
+    if (rd && forkastPanel._liste) { const f = forkastPanel._liste[+rd.dataset.i]; if (f) { if (!fri) settFri(true); kart.jumpTo({ center: [f.lon, f.lat], zoom: Math.max(kart.getZoom(), 17) }); } }
   });
 
   // ---- TEST: stier og turveier ----
@@ -7988,7 +7989,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       punkter.forEach((p, i) => { if (p) f.push({ type: "Feature", properties: { start: i === 0 }, geometry: { type: "Point", coordinates: [p.lon, p.lat] } }); });
       kart.getSource("terrengrute").setData({ type: "FeatureCollection", features: f });
     };
-    const lukk = () => { document.body.classList.remove("terrengModus"); panel.hidden = true; ruteVelger = false; punkter = []; resultat = null; feil = ""; regner = false; jobb++; if (kart.getSource("terrengrute")) tegnKart(); };
+    const lukk = () => { document.body.classList.remove("terrengModus"); panel.hidden = true; ruteVelger = false; punkter = []; resultat = null; feil = ""; regner = false; jobb++; if (kart.getSource("terrengrute")) tegnKart(); kartModus(); };
     window.apneTerrengRute = () => { document.body.classList.add("terrengModus"); panel.hidden = false; ruteVelger = true; feil = ""; if (til === "naer") finnNaere(); tegnPanel(); plasser(); window.scrollTo(0, 0); };
     panel.addEventListener("click", e => {
       const pv = e.target.closest("[data-prof]"); if (pv) { profVis = pv.dataset.prof; tegnPanel(); tegnKart(); return; }
@@ -8332,7 +8333,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       r.nod = nodRute; resultat = r; regner = false; tegnPanel(); tegnKart();
       const linje = r.linje;
       // ruta vises i sin helhet hvis den går utenfor kartet
-      const bb = kart.getBounds(); if (!linje.every(p => bb.contains(p))) { const xs = linje.map(p => p[0]), ys = linje.map(p => p[1]); kart.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: 60, duration: 0 }); }
+      // går ruta utenfor kartet, blir kartet fritt (rammen skjules, zoomknappene vises) så hele ruta får plass; låses igjen når kortet lukkes
+      const bb = kart.getBounds(); if (!linje.every(p => bb.contains(p))) { const xs = linje.map(p => p[0]), ys = linje.map(p => p[1]); if (!fri) settFri(true); kart.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: 60, duration: 0 }); }
     }
   })();
 }
