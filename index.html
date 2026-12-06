@@ -1314,7 +1314,6 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
 :where(body.mork) #skuffHand1::before { background: #33363a; }
 :where(body.mork) #skuffHand1::after { background: #a3a6a8; }
 :where(body.mork) #skuffHand2::before { background: #182742 !important; }
-:where(body.mork) #himmel > span { color: #c4c5c7; text-shadow: 0 0 3px #202020, 0 0 3px #202020, 0 0 6px #202020; }
 :where(body.mork) #himmel .hTekst { text-shadow: 0 0 3px #202020, 0 0 3px #202020, 0 0 6px #202020; }
 :where(body.mork) #zoomPanel button, :where(body.mork) .ruteBoks .miniKnapper button:not(.paa) { background: rgba(43, 47, 48, 0.6) !important; }
 :where(body.mork) #zoomPanel button:hover, :where(body.mork) .ruteBoks .miniKnapper button:not(.paa):hover { background: rgba(51, 54, 58, 0.8) !important; }
@@ -1799,7 +1798,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (el.dataset.b !== b) { el.dataset.b = b; el.querySelector(".megIkon").style.backgroundImage = "url(" + jegLerret(kant).toDataURL() + ")"; }
     if (!el.dataset.drar) m.setLngLat([pos.lon, pos.lat]); m.setRotation(retning || 0);
     // 3D-visning: samme ikon, men stående mot deg i stedet for flatt på bakken
-    if (k === kart) { const st = treD ? "viewport" : "map"; if (m.getPitchAlignment() !== st) m.setPitchAlignment(st); }
+    if (k === kart) { const st = treD || vippPaa ? "viewport" : "map"; if (m.getPitchAlignment() !== st) m.setPitchAlignment(st); }
     // kjeglen vises bare når appen vet hvilken vei du går (kompass eller GPS-retning)
     const kj = el.querySelector(".megKjegle"); if (kj) kj.style.display = retningHarVerdi && megRetning === "kjegle" ? "block" : "none";
   }
@@ -2014,7 +2013,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
 
   const kart = new maplibregl.Map({
     container: "kart", style: lagStil(), center: [(SIST_POS || FALLBACK).lon, (SIST_POS || FALLBACK).lat], zoom: 17, maxZoom: 22,
-    attributionControl: false, dragRotate: false, pitchWithRotate: false, fadeDuration: 0
+    attributionControl: false, dragRotate: false, pitchWithRotate: false, fadeDuration: 0, maxPitch: 75
   });
   // 3D: fast vinkel, brukeren kan ikke vippe eller rotere
   var treD = modus === "tre"; const TRE_VINKEL = 55;
@@ -4967,8 +4966,10 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       if (rect.width < 20 || rect.height < 20) { requestAnimationFrame(kjor); return; }
       kart.resize();
       // 3D: rammen og «på kartet» regnes i flat visning, vinkelen settes på igjen etterpå
-      if (treD) kart.jumpTo({ pitch: 0 });
-      try { kjorFlat(); } finally { if (treD) kart.jumpTo({ pitch: TRE_VINKEL }); }
+      // vinkel og dreiing (3D, Vipp kart) tas av mens rammen regnes, og settes på igjen etterpå
+      const p0 = kart.getPitch(), b0 = kart.getBearing();
+      if (p0 || b0) kart.jumpTo({ pitch: 0, bearing: 0 });
+      try { kjorFlat(); } finally { if (p0 || b0) kart.jumpTo({ pitch: p0, bearing: b0 }); }
     };
     const kjorFlat = () => {
       if (flytt && fane !== "huske") {
@@ -5005,7 +5006,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   function rammeVis() {
     const k = document.getElementById("kartKant"); if (k) k.hidden = true;
     if (!kart.getLayer("boks-linje")) return;
-    const skjul = fri || treD || fane === "huske";
+    const skjul = fri || treD || (typeof vippPaa !== "undefined" && vippPaa) || fane === "huske";
     kart.setLayoutProperty("boks-linje", "visibility", skjul ? "none" : "visible");
   }
   try { rammeVis(); } catch (e) {}
@@ -6680,9 +6681,34 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (e.beta == null || e.gamma == null) return;
     const d = Math.PI / 180, hold = Math.acos(Math.max(-1, Math.min(1, Math.cos(e.beta * d) * Math.cos(e.gamma * d)))) / d;
     vippJevn = vippJevn == null ? hold : vippJevn + (hold - vippJevn) * 0.15;
-    const v = (typeof treD !== "undefined" && treD) ? 0 : Math.round(60 * (1 - Math.min(90, vippJevn) / 90));
+    const v = treD || vippPaa ? 0 : Math.round(60 * (1 - Math.min(90, vippJevn) / 90));
     if (v !== vippSatt) { vippSatt = v; document.documentElement.style.setProperty("--megVipp", v + "deg"); }
+    if (vippPaa) vippKart();
   }
+  // Vipp kart (valg i menyen, huskes): kartet vipper med telefonen (0–75°) og dreies etter kompassretningen, så du ser framover dit du peker
+  var vippPaa = false;
+  try { vippPaa = localStorage.getItem("rundt-meg-vipp") === "1"; } catch (e) {}
+  let vippRamme = 0, vippDreid = null;
+  function vippKart() {
+    if (vippRamme) return;
+    vippRamme = requestAnimationFrame(() => {
+      vippRamme = 0;
+      if (!vippPaa) return;
+      const p = Math.round(Math.min(75, vippJevn || 0));
+      if (retningHarVerdi && Number.isFinite(retning)) { const d = ((retning - (vippDreid ?? retning)) % 360 + 540) % 360 - 180; vippDreid = (vippDreid ?? retning) + d * 0.2; }
+      const b = vippDreid == null ? kart.getBearing() : Math.round(vippDreid);
+      if (Math.abs(kart.getPitch() - p) >= 1 || Math.abs(kart.getBearing() - b) >= 1) kart.jumpTo({ pitch: p, bearing: b });
+    });
+  }
+  window.vippPaa = () => vippPaa;
+  window.vippBytt = () => {
+    vippPaa = !vippPaa; vippDreid = null;
+    try { localStorage.setItem("rundt-meg-vipp", vippPaa ? "1" : "0"); } catch (e) {}
+    logg("Vipp kart: " + (vippPaa ? "på" : "av"));
+    if (vippPaa) { lyttKompass(); if (typeof beOmKompass === "function") beOmKompass(); vippKart(); }
+    else kart.jumpTo({ pitch: treD ? TRE_VINKEL : 0, bearing: 0 });
+    try { rammeVis(); oppdaterMeg(); } catch (e) {}
+  };
   function fraOrientering(e) {
     vippIkon(e);
     const slag = e.type + (e.webkitCompassHeading != null ? " (iOS)" : e.absolute === true ? " (absolutt)" : " (relativ)") + (e.alpha == null && e.webkitCompassHeading == null ? " uten verdi" : "");
@@ -8586,11 +8612,15 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       // Kompass har ingen knapp utenfor menyen: menyvalget slår laget av/på direkte
     const himmelDel = () => { const paa = window.himmelPaa && window.himmelPaa();
       return '<span class="mDel' + (paa ? " paa" : "") + '" role="menuitem" data-himmel="1">' + firkant(paa ? "#1a73e8" : "#5f6368", "#fff", '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><path d="M14.5 9.5l-4 1.5l-1.5 4l4 -1.5z"/></svg>') + '<span class="fTekst"><span class="fNavn">' + esc(EN ? "Compass" : "Kompass") + "</span><small>" + esc(paa ? (EN ? "On" : "På") : (EN ? "Off" : "Av")) + "</small></span></span>"; };
+    const vippDel = () => { const paa = window.vippPaa && window.vippPaa();
+      return '<span class="mDel' + (paa ? " paa" : "") + '" role="menuitem" data-vipp="1">' + firkant(paa ? "#1a73e8" : "#5f6368", "#fff", '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M6 7h12l4 11H2z"/><path d="M12 7v11M4 12.5h16"/></svg>') +
+        '<span class="fTekst"><span class="fNavn">Vipp kart</span><small>' + (paa ? "På" : "Av") + "</small></span></span>"; };
     // dobbeltknapp: jeg-ikonet og retningen hører sammen; fotspor har egen rad
       return '<li class="mTrippel" role="presentation">' + del("huskKnapp", "Lagret") + del("pekerKnapp", "Retning") + "</li>" +
         '<li class="mTrippel" role="presentation">' + del("fotsporKnapp", "Fotspor") + del("linjalKnapp", "Linjal") + "</li>" +
         '<li class="mTrippel" role="presentation">' + del("morkKnapp", "Mørk") + del("kartKnapp", "Karttype") + "</li>" +
-        '<li class="mTrippel" role="presentation">' + del("heltKartKnapp", "Helt kart") + himmelDel() + "</li>";
+        '<li class="mTrippel" role="presentation">' + del("heltKartKnapp", "Helt kart") + himmelDel() + "</li>" +
+        '<li class="mTrippel" role="presentation">' + vippDel() + '<span class="mDel" aria-hidden="true"></span></li>';
     }
     // status: øverst i menyen; trykk viser statusdetaljene inne i menyen (ikke i en linje utenfor)
     const fersk = document.getElementById("ferskRad");
@@ -8786,6 +8816,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       if (lg) { const L = LOGGER[lg.dataset.logg]; if (L) L.apen = !L.apen; const y2 = liste.scrollTop; tegnMeny(); liste.scrollTop = y2; return; }
       const st = e.target.closest("li[data-status]");
       if (st) { statusVis = !statusVis; const y0 = liste.scrollTop; tegnMeny(); liste.scrollTop = y0; return; }
+      if (e.target.closest("[data-vipp]")) { window.vippBytt(); const yh = liste.scrollTop; tegnMeny(); liste.scrollTop = yh; return; }
       if (e.target.closest("[data-himmel]")) { window.himmelBytt(); const yh = liste.scrollTop; tegnMeny(); liste.scrollTop = yh; return; }
       const li = e.target.closest("li[data-fane], [data-verktoy]"); if (!li) return;
       // menyen blir stående åpen etter et valg; den tegnes på nytt så «Valgt», «På/Av» og antall stemmer
