@@ -574,7 +574,7 @@
   #kameraVis .kvLapper { position: absolute; inset: 0; pointer-events: none; }
   /* bygg med adresse: halvgjennomsiktig felt i adressefargen; valgt adresse sterkere */
   #kameraVis .kvBygg { position: absolute; inset: 0; }
-  #kameraVis .kvBy { position: absolute; left: 0; top: 0; box-sizing: border-box; background: rgba(251, 188, 4, .3); border: 2.5px solid #fbbc04; border-radius: 3px; cursor: pointer; transition: transform .25s linear, width .25s linear, height .25s linear; }
+  #kameraVis .kvBy { position: absolute; left: 0; top: 0; box-sizing: border-box; background: rgba(251, 188, 4, .18); border: 2.5px solid #fbbc04; border-radius: 3px; cursor: pointer; transition: transform .25s linear, width .25s linear, height .25s linear; }
   #kameraVis .kvBy.valgt { background: rgba(251, 188, 4, .5); border-color: #f29900; }
   #kameraVis .kvLapp { pointer-events: auto; cursor: pointer; }
   /* valgt sted: samme som valgt ikon på kartet – blå kant, større og øverst */
@@ -6894,15 +6894,17 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
           lo = Math.min(lo, r); hi = Math.max(hi, r); dn = Math.min(dn, avstand(minPos, q));
         }
         if (hi - lo > 170 || hi < -HF / 2 || lo > HF / 2) continue;
+        // bygg du står inntil eller i (nærmere enn 15 m) dekker hele bildet: de tegnes ikke (unntatt valgt adresse)
+        if (dn < 15 && st.id !== valgt) continue;
         byggKand.push({ st, ring, lo, hi, dn: Math.max(3, dn) });
         byggNy.set(st.id, null);
       }
       byggKand.sort((a, b) => ((b.st.id === valgt) - (a.st.id === valgt)) || a.dn - b.dn);
       const byggVis = new Map();
-      for (const b of byggKand.slice(0, 10)) {
+      for (const b of byggKand.slice(0, 5)) {
         const hb = kvRingH.get(b.st.id) || { h: 8 }, grad = 180 / Math.PI;
         const x1 = Math.max(-10, W / 2 + b.lo / (HF / 2) * W / 2), x2 = Math.min(W + 10, W / 2 + b.hi / (HF / 2) * W / 2);
-        if (x2 - x1 < 6) continue;
+        if (x2 - x1 < 6 || (x2 - x1 > W * 0.6 && b.st.id !== valgt)) continue;
         const yBunn = kvHorisont + Math.atan2(1.6, b.dn) * grad / VF * H, yTopp = kvHorisont - Math.atan2(Math.max(3, hb.h) - 1.6, b.dn) * grad / VF * H;
         const y1 = Math.max(0, yTopp), y2 = Math.min(H, yBunn); if (y2 - y1 < 6) continue;
         let el = (kvByggVist.get(b.st.id) || {}).el;
