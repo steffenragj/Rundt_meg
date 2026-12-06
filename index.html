@@ -7934,7 +7934,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         tekst = (bo || bn ? "Brattest " + (bo >= bn ? bo + "° opp" : bn + "° ned") + " · " : "") + Math.round(lo) + "–" + Math.round(hi) + " moh.";
       }
       const faner = '<div class="trFaner">' + [["hoyde", "Høyde"], ["side", "Helling"]].map(([k, t]) => '<button type="button" class="trFane' + (profVis === k ? " paa" : "") + '" data-prof="' + k + '">' + t + "</button>").join("") + "</div>";
-      return faner + '<div class="trGraf"><svg class="trProfil" viewBox="0 0 ' + B + " " + H + '" preserveAspectRatio="none" aria-hidden="true">' + svg + o20 + "</svg>" + ekstra + "</div>" + '<div class="trForkl">' + tekst + "</div>";
+      return faner + '<div class="trGraf"><svg class="trProfil" viewBox="0 0 ' + B + " " + H + '" preserveAspectRatio="none" aria-hidden="true">' + svg + (profVis === "side" ? o20 : "") + "</svg>" + ekstra + "</div>" + '<div class="trForkl">' + tekst + "</div>";
     };
     const tegnPanel = () => {
       let info = "";
