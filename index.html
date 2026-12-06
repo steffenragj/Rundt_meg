@@ -1023,7 +1023,7 @@
   body.mork #skuffHand2::before { background: #1f3a5f !important; } body.mork #skuffHand2::after { background: #8ab4f8; }
   #liste > section, #sokFlate > section, .samlere > .under, input[type="search"], input[type="text"], .wsFelt, textarea, select { border-radius: 12px !important; }
   input[type="search"], input[type="text"], .wsFelt, select { border-radius: 8px !important; }
-  .ruteKnapp, .wikiKnapp, .lhwLenke, .ruteBoks .miniKnapper button, #finnMeg, #kartKnapp, #fotsporKnapp, #linjalKnapp, #morkKnapp, #sprakKnapp, #huskKnapp, #heltKartKnapp, #himmelKnapp, .under > [data-id] > button, .bildeKol figure, .bildeKol img, .gvKort button, .glKnapp { border-radius: 8px !important; }
+  .ruteKnapp, .wikiKnapp, .lhwLenke, .ruteBoks .miniKnapper button, #finnMeg, #kartKnapp, #fotsporKnapp, #linjalKnapp, #morkKnapp, #sprakKnapp, #huskKnapp, #heltKartKnapp, .under > [data-id] > button, .bildeKol figure, .bildeKol img, .gvKort button, .glKnapp { border-radius: 8px !important; }
   #sokFlate, #faner { border-radius: 12px !important; }
   /* kartet og den blå rammen rundt det */
   #kart, #kartKant { border-radius: 12px; overflow: hidden; }
@@ -1335,7 +1335,6 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     </button>
     <button id="kartKnapp" type="button" title="Karttype" aria-label="Karttype"></button>
     <button id="heltKartKnapp" type="button" title="Helt kart" aria-label="Helt kart" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 14l5 -4l4 3l3 -2l6 4" stroke-linecap="round"/></svg></button>
-    <button id="himmelKnapp" data-gruppe="2" type="button" title="Himmelretning" aria-label="Himmelretning" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><path d="M14.5 9.5l-4 1.5l-1.5 4l4 -1.5z"/></svg></button>
     <button id="linjalKnapp" type="button" title="Linjal" aria-label="Linjal" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l4 4l-14 14l-4 -4l14 -14"/><path d="M16 7l-1.5 -1.5"/><path d="M13 10l-1.5 -1.5"/><path d="M10 13l-1.5 -1.5"/><path d="M7 16l-1.5 -1.5"/></svg></button>
     <button id="huskKnapp" type="button" title="Lagret" aria-label="Lagret" aria-pressed="false"><svg width="28" height="18" viewBox="-4 -32 178 106" fill="none" stroke="currentColor" stroke-width="6.35" stroke-linejoin="miter" aria-hidden="true"><path d="M80.35 0H89.65V60.7H170V70H0V60.7H80.35Z"/><circle cx="85" cy="-21" r="7"/></svg></button>
     <button id="sprakKnapp" type="button" title="Language: English. Bytt til norsk" aria-label="Bytt språk">NO</button>
@@ -6759,7 +6758,6 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   // ===== HIMMELRETNING (verktøy, slås av/på og huskes): N, S, Ø og V midt på hver kartkant, uten kort bak. I tillegg snittretningen du har
   // gått over den siste strekningen like lang som radius-rammen (fra GPS-sporet): stiplet linje bak jeg-ikonet, fra kanten du kom fra og
   // fram til ikonet, med en pil rett bak ikonet som peker dit du gikk, og himmelretning og grader («NØ 45°») ved enden av linja. Vises ikke når appen ikke vet retningen (står stille, for kort spor). =====
-  const himmelKnapp = document.getElementById("himmelKnapp");
   const himmel = document.createElement("div"); himmel.id = "himmel"; himmel.hidden = true;
   himmel.innerHTML = '<span class="hN">N</span><span class="hS">S</span><span class="hO">' + (EN ? "E" : "Ø") + '</span><span class="hV">' + (EN ? "W" : "V") + '</span>' +
     '<svg class="hSvg" aria-hidden="true"><line class="hLinje"/><polygon class="hPil" points="0,-7 6,6 0,3 -6,6"/></svg><b class="hTekst"></b>';
@@ -6793,16 +6791,13 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const mx = (ex + ax) / 2 - dy * 46, my = (ey + ay) / 2 + dx * 46;
     nyStil(tekst, "left", Math.round(Math.max(50, Math.min(W - 50, mx))) + "px"); nyStil(tekst, "top", Math.round(Math.max(30, Math.min(H - 40, my))) + "px");
   }
-  function himmelKnappVis() {
-    himmelKnapp.classList.toggle("paa", himmelPaa); himmelKnapp.setAttribute("aria-pressed", String(himmelPaa));
-    himmelKnapp.title = (EN ? "Compass directions: " : "Himmelretning: ") + (himmelPaa ? (EN ? "On" : "På") : (EN ? "Off" : "Av"));
-  }
-  himmelKnapp.addEventListener("click", () => {
+  // av/på fra menyen (Verktøy, ved Helt kart); valget huskes
+  window.himmelPaa = () => himmelPaa;
+  window.himmelBytt = () => {
     himmelPaa = !himmelPaa;
     try { localStorage.setItem("rundt-meg-himmel", himmelPaa ? "1" : "0"); } catch (e) {}
-    himmelKnappVis(); himmelTegn();
-  });
-  himmelKnappVis();
+    himmelTegn();
+  };
   kart.on("move", () => { if (himmelPaa) himmelTegn(); }); kart.on("resize", () => { if (himmelPaa) himmelTegn(); });
   window.himmelTegn = himmelTegn;
   himmelTegn();
@@ -8483,7 +8478,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   // ===== MOBIL: menylinje. Fullskjerm fast til venstre, menyknapp som blar (start → 1 faner → 2, 3 … verktøy → start), lupe som åpner søkefeltet, fanene som ikon + tall. =====
   (function () {
     const topp = document.getElementById("topp"), fs = document.getElementById("fullskjerm");
-    const GRUPPER = { morkKnapp: 2, kartKnapp: 2, heltKartKnapp: 2, himmelKnapp: 2, fotsporKnapp: 2, linjalKnapp: 2, huskKnapp: 2, sprakKnapp: 2 };
+    const GRUPPER = { morkKnapp: 2, kartKnapp: 2, heltKartKnapp: 2, fotsporKnapp: 2, linjalKnapp: 2, huskKnapp: 2, sprakKnapp: 2 };
     for (const id in GRUPPER) { const b = document.getElementById(id); if (b) b.dataset.gruppe = GRUPPER[id]; }
     // menyikonet: samme blå ramme som «På kartet»-ikonet, med tre blå streker (eller trinnets nummer) i midten
     const RAMME = '<rect x="1.5" y="1.5" width="27" height="27" rx="5" fill="#fff" stroke="#1a73e8" stroke-width="3"/>';
@@ -8566,11 +8561,14 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         if (sv) { const c = sv.cloneNode(true); c.setAttribute("width", "14"); c.setAttribute("height", "14"); c.removeAttribute("class"); inni = c.outerHTML.replace(/#f1f3f4/gi, paa ? "#1a73e8" : "#5f6368"); }
         return '<span class="mDel' + (paa ? " paa" : "") + '" role="menuitem" data-verktoy="' + id + '">' + firkant(paa ? "#1a73e8" : "#5f6368", "#fff", inni) + '<span class="fTekst"><span class="fNavn">' + esc(navn) + "</span><small>" + esc(under) + "</small></span></span>";
       };
-      // dobbeltknapp: jeg-ikonet og retningen hører sammen; fotspor har egen rad
+      // himmelretning har ingen knapp utenfor menyen: menyvalget slår laget av/på direkte
+    const himmelDel = () => { const paa = window.himmelPaa && window.himmelPaa();
+      return '<span class="mDel' + (paa ? " paa" : "") + '" role="menuitem" data-himmel="1">' + firkant(paa ? "#1a73e8" : "#5f6368", "#fff", '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><path d="M14.5 9.5l-4 1.5l-1.5 4l4 -1.5z"/></svg>') + '<span class="fTekst"><span class="fNavn">' + esc(EN ? "Compass directions" : "Himmelretning") + "</span><small>" + esc(paa ? (EN ? "On" : "På") : (EN ? "Off" : "Av")) + "</small></span></span>"; };
+    // dobbeltknapp: jeg-ikonet og retningen hører sammen; fotspor har egen rad
       return '<li class="mTrippel" role="presentation">' + del("huskKnapp", "Lagret") + del("pekerKnapp", "Retning") + "</li>" +
         '<li class="mTrippel" role="presentation">' + del("fotsporKnapp", "Fotspor") + del("linjalKnapp", "Linjal") + "</li>" +
         '<li class="mTrippel" role="presentation">' + del("morkKnapp", "Mørk") + del("kartKnapp", "Karttype") + "</li>" +
-        '<li class="mTrippel" role="presentation">' + del("heltKartKnapp", "Helt kart") + del("himmelKnapp", "Himmelretning") + "</li>";
+        '<li class="mTrippel" role="presentation">' + del("heltKartKnapp", "Helt kart") + himmelDel() + "</li>";
     }
     // status: øverst i menyen; trykk viser statusdetaljene inne i menyen (ikke i en linje utenfor)
     const fersk = document.getElementById("ferskRad");
@@ -8766,6 +8764,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       if (lg) { const L = LOGGER[lg.dataset.logg]; if (L) L.apen = !L.apen; const y2 = liste.scrollTop; tegnMeny(); liste.scrollTop = y2; return; }
       const st = e.target.closest("li[data-status]");
       if (st) { statusVis = !statusVis; const y0 = liste.scrollTop; tegnMeny(); liste.scrollTop = y0; return; }
+      if (e.target.closest("[data-himmel]")) { window.himmelBytt(); const yh = liste.scrollTop; tegnMeny(); liste.scrollTop = yh; return; }
       const li = e.target.closest("li[data-fane], [data-verktoy]"); if (!li) return;
       // menyen blir stående åpen etter et valg; den tegnes på nytt så «Valgt», «På/Av» og antall stemmer
       const y = liste.scrollTop;
