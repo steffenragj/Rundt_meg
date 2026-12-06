@@ -570,7 +570,6 @@
   #kameraVis.utenGl video { inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 1; filter: grayscale(1) contrast(.85) brightness(1.1); }
   #kameraVis.utenGl .kvBilde { display: none; }
   #kameraVis .kvBilde { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  #kameraVis .kvMerke { position: absolute; z-index: 2; top: 0; right: 14px; background: #202124; color: #fff; font-size: 12px; font-weight: 600; padding: 2px 9px 4px; border-radius: 0 0 8px 8px; }
   #kameraVis .kvLapper { position: absolute; inset: 0; pointer-events: none; }
   #kameraVis .kvFilterListe { position: absolute; z-index: 3; top: 38px; left: 8px; width: 190px; max-height: 60%; overflow-y: auto; padding: 4px; border-radius: 12px; background: rgba(32, 33, 36, .88); display: flex; flex-direction: column; }
   #kameraVis .kvFilterListe[hidden] { display: none; }
@@ -647,7 +646,7 @@
   #kameraVis .kvBildeIk { width: 26px; height: 26px; object-fit: cover; border-radius: 6px; display: block; }
   #kameraVis .kvKomp { position: absolute; bottom: 10px; left: 10px; right: 10px; height: 26px; border-radius: 13px; background: rgba(32, 33, 36, .6); color: #fff; font-size: 12px; display: flex; justify-content: space-around; align-items: center; }
   #kameraVis .kvMelding { position: absolute; left: 16px; right: 16px; top: 45%; text-align: center; color: #5f6368; font-size: 14px; }
-  body.mork #kameraVis { border-color: #bdc1c6; background: #fff; } body.mork #kameraVis .kvMerke { background: #bdc1c6; color: #202124; }
+  body.mork #kameraVis { border-color: #bdc1c6; background: #fff; }
   .megMarkor.flyttbar { pointer-events: auto !important; cursor: grab; }
   .megMarkor.flyttbar:active { cursor: grabbing; }
   .megMarkor.flyttbar::before { content: ""; position: absolute; inset: -6px; border: 2px dashed #1a73e8; border-radius: 50%; }
@@ -862,7 +861,6 @@
   /* Helt kart + Nært 3D: 3D-visningen dekker hele skjermen (kartet skjules bak), med den gjennomsiktige menylinja over */
   body.heltKart.kameraModus #kameraVis, body.heltKart.kameraModus #kameraVis * { visibility: visible; }
   body.heltKart.kameraModus #kameraVis { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; height: 100dvh; margin: 0; z-index: 0; border-width: 0; border-radius: 0; pointer-events: auto; }
-  body.heltKart.kameraModus #kameraVis .kvMerke { top: calc(52px + env(safe-area-inset-top)); }
   body.heltKart.kameraModus #kort > #topp { position: relative; z-index: 2; }
   body.heltKart #kort .infoBoks.boble { position: fixed; z-index: 30; width: min(230px, 40vw); height: auto; max-height: min(150px, 42vh); margin: 0 !important; overflow: hidden; box-sizing: border-box; padding: 7px 10px; font-size: 12px; line-height: 1.3; background: #fff; border-radius: 10px; box-shadow: 0 2px 14px rgba(0,0,0,.3) !important; visibility: visible; pointer-events: auto; }
   body.heltKart #kort .infoBoks.boble * { visibility: visible; pointer-events: auto; }
@@ -6851,7 +6849,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   const KV_NAER = true;
   try { kameraPaa = localStorage.getItem("rundt-meg-kamera") === "1" || localStorage.getItem("rundt-meg-vipp") === "k"; } catch (e) {}
   const kv = document.createElement("div"); kv.id = "kameraVis"; kv.hidden = true;
-  kv.innerHTML = '<span class="kvMerke">3D</span><button type="button" class="kvKompKnapp" aria-label="Kompass" title="Kompass"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg></button><button type="button" class="kvFilterKnapp"></button><label class="kvFolsom" hidden>Følsomhet <input type="range" min="0" max="100" step="1"></label><div class="kvFilterListe" hidden></div><video playsinline muted autoplay></video><canvas class="kvBilde"></canvas><div class="kv3d"></div><div class="kvGater"></div><div class="kvBygg"></div><div class="kvLapper"></div><div class="kvKomp"></div><div class="kvMelding" hidden></div>';
+  kv.innerHTML = '<button type="button" class="kvKompKnapp" aria-label="Kompass" title="Kompass"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg></button><button type="button" class="kvFilterKnapp"></button><label class="kvFolsom" hidden>Følsomhet <input type="range" min="0" max="100" step="1"></label><div class="kvFilterListe" hidden></div><video playsinline muted autoplay></video><canvas class="kvBilde"></canvas><div class="kv3d"></div><div class="kvGater"></div><div class="kvBygg"></div><div class="kvLapper"></div><div class="kvKomp"></div><div class="kvMelding" hidden></div>';
   document.getElementById("liste").before(kv);
   const kvLerret = kv.querySelector(".kvBilde");
   // 3D-filtrene (velges i lista bak knappen oppe til venstre i rammen, huskes). Bildet tegnes med WebGL (skjermkortet):
