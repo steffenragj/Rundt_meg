@@ -609,6 +609,7 @@
   #kameraVis .nrMerke { fill: none; stroke: #8ab4f8; stroke-width: 1; stroke-dasharray: 3 5; opacity: .7; }
   #kameraVis .nrModell * { vector-effect: non-scaling-stroke; stroke-width: 1.4; } #kameraVis .nrModell .nrSkygge { stroke: none; }
   #kameraVis .nrModell.valgt * { stroke-width: 2.4; }
+  #kameraVis .kvLapp.nr { transition: transform .2s linear, opacity .3s; }
   #kameraVis .nrStaar { position: absolute; left: 50%; bottom: 44px; transform: translateX(-50%); padding: 3px 10px; border-radius: 11px; background: rgba(255, 255, 255, .9); color: #3c4043; font-size: 11px; white-space: nowrap; box-shadow: 0 1px 3px rgba(0, 0, 0, .15); }
   body.mork #kameraVis .nrVei { fill: #d5d8dc; } body.mork #kameraVis .nrVei.grus { fill: #e2d3b8; } body.mork #kameraVis .nrVei.sti { fill: #e8dcc6; } body.mork #kameraVis .nrStaar { background: rgba(255, 255, 255, .9); color: #3c4043; }
   #kameraVis .nrBy { pointer-events: auto; cursor: pointer; } #kameraVis .nrBy polygon { fill: #fef7e0; stroke: #f29900; stroke-width: 1.3; stroke-linejoin: round; } #kameraVis .nrBy polygon.tak { fill: #fff8e1; }
@@ -6928,7 +6929,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   //  · fanens elementer: enkle 3D-modeller der de står, med kort over (navn, avstand, ekstra info)
   //  · Adresser og Kultur/Historie: byggene i 3D (gult/brunt) innen 150 m, valgt sterkere, med infokort
   const NAER_R = 10, OYE = 1.6;
-  let naerVeier = [], naerVeierTid = 0, naerHz = null, naerUnderlag = "#eceff1";
+  let naerUtvalg = new Set(), naerVeier = [], naerVeierTid = 0, naerHz = null, naerUnderlag = "#eceff1";
   const VEI_BREDDE = { motorway: 10, trunk: 9, primary: 8, secondary: 7, tertiary: 6.5, minor: 5, service: 4, track: 2.5, path: 1.6 };
   function kvNaerTegn(W, H, h, HFgr) {
     const lat0 = minPos.lat, lon0 = minPos.lon, kx = 111320 * Math.cos(lat0 * Math.PI / 180), ky = 110540;
@@ -7043,56 +7044,85 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         kortNaer = '<div class="kvInfo" data-id="' + esc(va.st.id) + '"><b>' + esc(visningsnavn(va.st)) + "</b> · " + kvAvst(va.m) + (linje.length ? "<small>" + esc(linje.join(" · ")) + "</small>" : "") + "</div>";
       }
     }
-    // 3D-modeller og kort: fanens elementer (høyst 8, nærmest først, valgt alltid med) får en enkel modell der de står – hus i
-    // kategoriens farge, tre, benk, holdeplass-skilt, stiskilt eller bilderamme – med skygge, og kortet over. Alt i ekte perspektiv
-    // (minst 10 px per meter, så fjerne modeller fortsatt synes); mindre, svakere og bakerst med avstanden.
+    // 3D-modeller og kort: hver ting får en enkel modell der den står – hus i kategoriens farge, tre, benk, holdeplass-skilt, stiskilt
+    // eller bilderamme – med skygge, og kortet over. Ekte perspektiv (minst 10 px per meter, så fjerne modeller fortsatt synes).
     if (!kvUtvalg.naerTid || performance.now() - kvUtvalg.naerTid > 1000 || kvUtvalg.naerNokkel !== fane + "|" + valgt + "|" + bildeApen) {
       const pool0 = (typeof stederNaa !== "undefined" ? stederNaa : []).concat(typeof listeData !== "undefined" ? listeData : []);
       kvUtvalg.naerEl = kvLagElementer(pool0); kvUtvalg.naerTid = performance.now(); kvUtvalg.naerNokkel = fane + "|" + valgt + "|" + bildeApen;
     }
     const modellAv = e => e.bilde != null ? "bilde" : e.avg ? "stopp" : fane === "stier" ? "sti" : /benk/i.test(e.kat || "") ? "benk" : /park|natur|tre\b|skog|utsikt|topp|friluft|lekeplass|badeplass/i.test(e.kat || "") ? "tre" : "hus";
     const HOYDE = { hus: 2.5, tre: 3, benk: 0.95, stopp: 2.6, sti: 1.8, bilde: 2.3 };
-    const ting = [], sett = new Set();
+    // ROMLIG: et fast utvalg av de nærmeste tingene rundt deg (360°, høyst 12, med treghet så utvalget ikke bytter hele tiden) står på
+    // sin plass i rommet. Det som er bak eller ved siden av deg er der fortsatt – det kommer til syne når du snur deg. Det du nærmer deg,
+    // blir større (ekte perspektiv). Kortene er faste elementer som glir og tones inn/ut i stedet for å blinke, og beholder høyden sin.
+    const alle = [], sett = new Set();
     for (const e of kvUtvalg.naerEl || []) {
       if (!Number.isFinite(e.lat) || sett.has(e.id)) continue; sett.add(e.id);
-      const [x, y] = lok(e.lon, e.lat), d = Math.hypot(x, y);
-      if (d > 1500 || y < NEAR + 0.5 || Math.abs(x / y) * f > W / 2 + 40) continue;
-      ting.push({ e, x, y, d });
+      const [x, y] = lok(e.lon, e.lat), d = Math.hypot(x, y); if (d > 1500) continue;
+      alle.push({ e, x, y, d });
     }
-    ting.sort((a, b) => (b.e.valgt - a.e.valgt) || a.d - b.d);
-    const plassert = [], valgte = []; let lapper = "";
-    for (const t of ting) {
-      if (valgte.length >= 8) break;
-      const k = Math.max(0, Math.min(1, Math.log(Math.max(t.d, 3) / 3) / Math.log(500))), sk = 1.15 - 0.55 * k;
-      const bunn = P(t.x, t.y, 0), m = modellAv(t.e), ppm = Math.max(10, Math.min(120, f / t.y)), mTopp = bunn[1] - HOYDE[m] * ppm;
+    alle.sort((a, b) => (b.e.valgt - a.e.valgt) || a.d - b.d);
+    const rang = new Map(alle.map((t, i) => [t.e.id, i]));
+    const utvalg = new Set(alle.slice(0, 12).map(t => t.e.id));
+    for (const id of naerUtvalg) if (rang.has(id) && rang.get(id) < 16) utvalg.add(id); // treghet: blir med til den er godt ute av topp 12
+    naerUtvalg = utvalg;
+    const vis = alle.filter(t => utvalg.has(t.e.id)), plassert = [], ny = new Map();
+    // nærmest først ved plassering (de nære får ønsket plass), men tegnes fjernest først
+    const tegn = [];
+    for (const t of vis) {
+      const synlig = t.y > 0.25 && Math.abs(t.x / t.y) * f < W / 2 + 80;
+      const k = Math.max(0, Math.min(1, Math.log(Math.max(t.d, 2) / 2) / Math.log(750)));
+      const sk = Math.max(0.55, Math.min(1.45, 1.6 - 0.35 * Math.log10(Math.max(t.d, 1))));
+      const før = kvVist.get(t.e.id);
+      if (!synlig) { tegn.push({ t, synlig, før, k, sk }); continue; }
+      const bunn = P(t.x, t.y, 0), m = modellAv(t.e), ppm = Math.max(10, Math.min(900, f / t.y)), mTopp = bunn[1] - HOYDE[m] * ppm;
       const bw = (44 + 7.5 * t.e.navn.length) * sk, bh = 34 * sk;
-      let lvl = -1, yTopp = 0;
-      for (let l = 0; l < 5 && lvl < 0; l++) { const y = mTopp - 6 - l * (bh + 4); if (!plassert.some(p => Math.abs(p.x - bunn[0]) < (p.w + bw) / 2 && Math.abs(p.y - y) < (p.h + bh) / 2)) { lvl = l; yTopp = y; } }
-      if (lvl < 0 || yTopp < 30) continue;
-      plassert.push({ x: bunn[0], y: yTopp, w: bw, h: bh }); valgte.push({ t, bunn, yTopp, sk, k, m, ppm, mTopp });
+      const yAv = l => Math.max(34 + l * (bh + 4), mTopp - 6 - l * (bh + 4));
+      const fri = l => !plassert.some(p => Math.abs(p.x - bunn[0]) < (p.w + bw) / 2 && Math.abs(p.y - yAv(l)) < (p.h + bh) / 2);
+      let lvl = før && før.lvl != null && fri(før.lvl) ? før.lvl : -1;
+      if (lvl < 0) for (let l = 0; l < 4; l++) if (fri(l)) { lvl = l; break; }
+      if (lvl < 0) lvl = før && før.lvl != null ? før.lvl : 0; // ingen ledig plass: blir likevel stående (kan overlappe) – forsvinner ikke
+      const yTopp = yAv(lvl);
+      plassert.push({ x: bunn[0], y: yTopp, w: bw, h: bh });
+      tegn.push({ t, synlig, før, k, sk, bunn, m, ppm, mTopp, yTopp, lvl });
     }
-    for (const { t, bunn, yTopp, sk, k, m, ppm, mTopp } of valgte.slice().reverse()) {
-      const op = t.e.valgt ? 1 : (1 - 0.45 * k) * (t.e.stengt ? 0.55 : 1), farge = (KAT_IKON[t.e.kat] || [t.e.farge || "#5f6368"])[0];
+    for (const o of tegn.slice().reverse()) {
+      const { t, synlig, k, sk } = o;
+      let el = o.før && o.før.el;
+      if (!el) {
+        el = document.createElement("div"); el.className = "kvLapp nr"; el.dataset.id = t.e.id; el.style.opacity = "0";
+        if (t.e.bilde != null) el.dataset.bilde = t.e.bilde;
+        el.innerHTML = '<span class="kvIk">' + t.e.ikon + "</span><span><b>" + esc(t.e.navn) + "</b><small></small></span>";
+        kvLapper.appendChild(el);
+      }
+      ny.set(t.e.id, { el, lvl: synlig ? o.lvl : o.før && o.før.lvl });
+      const op = !synlig ? 0 : t.e.valgt ? 1 : (1 - 0.45 * k) * (t.e.stengt ? 0.55 : 1);
+      if (el.style.opacity !== op.toFixed(2)) el.style.opacity = op.toFixed(2);
+      el.style.pointerEvents = synlig ? "" : "none";
+      if (!synlig) continue;
+      const { bunn, m, ppm, mTopp, yTopp } = o, farge = (KAT_IKON[t.e.kat] || [t.e.farge || "#5f6368"])[0];
       let g = '<ellipse class="nrSkygge" cx="0" cy="0" rx="1.2" ry="0.32"/>';
       if (m === "hus") g += '<path d="M-1 0 V-1.6 H1 V0 Z" fill="' + farge + '" fill-opacity=".22" stroke="' + farge + '"/><path d="M-1.25 -1.6 L0 -2.5 L1.25 -1.6 Z" fill="' + farge + '" stroke="' + farge + '"/>';
       else if (m === "tre") g += '<path d="M0 0 V-0.8" stroke="#6d4c41" stroke-width="3"/><path d="M-0.85 -0.6 L0 -3 L0.85 -0.6 Z" fill="#81c995" stroke="#2e7d32"/>';
       else if (m === "benk") g += '<path d="M-0.8 -0.45 L0.8 -0.5 L0.9 -0.4 L-0.7 -0.35 Z" fill="#a1887f" stroke="#6d4c41"/><path d="M-0.7 -0.35 V0 M0.85 -0.42 V-0.05 M-0.8 -0.45 V-0.95 L0.8 -1 V-0.5" fill="none" stroke="#6d4c41" stroke-width="2"/>';
-      else if (m === "stopp") g += '<path d="M0 0 V-2" stroke="#5f6368" stroke-width="2.5"/><rect x="-0.35" y="-2.6" width="0.7" height="0.7" rx="0.12" fill="' + farge + '"/><path d="M-0.12 -2.4 h0.16 a0.11 0.11 0 0 1 0 0.22 h-0.16 z M-0.12 -2.18 h0.18 a0.12 0.12 0 0 1 0 0.24 h-0.18 z" fill="#fff"/>';
+      else if (m === "stopp") g += '<path d="M0 0 V-2" stroke="#5f6368" stroke-width="2.5"/><rect x="-0.35" y="-2.6" width="0.7" height="0.7" rx="0.12" fill="' + farge + '"/>';
       else if (m === "sti") g += '<path d="M0 0 V-1.8" stroke="#6d4c41" stroke-width="2.5"/><path d="M-0.1 -1.7 H0.75 L0.95 -1.5 L0.75 -1.3 H-0.1 Z" fill="#2e7d32"/>';
       else g += '<path d="M0 0 V-1.4" stroke="#5f6368" stroke-width="2"/><rect x="-0.6" y="-2.3" width="1.2" height="0.9" fill="#fff" stroke="#d81b60"/>';
       svg += '<g class="nrModell' + (t.e.valgt ? " valgt" : "") + '" opacity="' + op.toFixed(2) + '" transform="translate(' + bunn[0].toFixed(1) + " " + bunn[1].toFixed(1) + ") scale(" + ppm.toFixed(2) + ')">' + g + "</g>";
       if (yTopp < mTopp - 8) svg += '<line class="nrStang" x1="' + bunn[0].toFixed(1) + '" y1="' + (mTopp - 2).toFixed(1) + '" x2="' + bunn[0].toFixed(1) + '" y2="' + yTopp.toFixed(1) + '" opacity="' + (op * 0.6).toFixed(2) + '"/>';
-      const ekstra = (t.e.info ? " · " + t.e.info : "") + (t.e.avg && kvAvg.has(t.e.id) && kvAvg.get(t.e.id).tekst ? " · " + kvAvg.get(t.e.id).tekst : "");
+      const tf = "translate(" + Math.round(bunn[0]) + "px," + Math.round(yTopp) + "px) translate(-50%,-100%) scale(" + sk.toFixed(2) + ")";
+      if (el.style.transform !== tf) el.style.transform = tf;
+      const zi = String(t.e.valgt ? 1000 : Math.round(900 - k * 800)); if (el.style.zIndex !== zi) el.style.zIndex = zi;
+      const at = kvAvst(t.d) + (t.e.info ? " · " + t.e.info : "") + (t.e.avg && kvAvg.has(t.e.id) && kvAvg.get(t.e.id).tekst ? " · " + kvAvg.get(t.e.id).tekst : ""), sm = el.querySelector("small"); if (sm.textContent !== at) sm.textContent = at;
       if (t.e.avg) kvHentAvg(t.e);
-      lapper += '<div class="kvLapp' + (t.e.valgt ? " valgt" : "") + (t.e.bilde != null ? " vindu" : "") + '" data-id="' + esc(t.e.id) + '"' + (t.e.bilde != null ? ' data-bilde="' + t.e.bilde + '"' : "") +
-        ' style="opacity:' + op.toFixed(2) + ";z-index:" + (t.e.valgt ? 1000 : Math.round(900 - k * 800)) + ";transform:translate(" + Math.round(bunn[0]) + "px," + Math.round(yTopp) + "px) translate(-50%,-100%) scale(" + sk.toFixed(2) + ')">' +
-        '<span class="kvIk">' + t.e.ikon + "</span><span><b>" + esc(t.e.navn) + "</b><small>" + kvAvst(t.d) + esc(ekstra) + "</small></span></div>";
+      el.classList.toggle("valgt", !!t.e.valgt); el.classList.toggle("vindu", t.e.bilde != null);
     }
-    // hva du står på, nederst
-    if (underTekst) lapper += '<div class="nrStaar">Du står på: ' + esc(underTekst) + "</div>";
+    for (const [id, v] of kvVist) if (!ny.has(id)) { v.el.style.opacity = "0"; setTimeout(() => v.el.remove(), 300); }
+    kvVist = ny;
+    // hva du står på, nederst (sammen med infokortet)
+    if (underTekst) kortNaer += '<div class="nrStaar">Du står på: ' + esc(underTekst) + "</div>";
     const helt = '<svg class="kv3dSvg" width="' + W + '" height="' + H + '">' + svg + "</svg>";
     if (kv3dLag.dataset.h !== helt) { kv3dLag.dataset.h = helt; kv3dLag.innerHTML = helt; }
-    if (kvLapper.dataset.h !== lapper) { kvLapper.dataset.h = lapper; kvLapper.innerHTML = lapper; kvVist.clear(); }
     if (kvByggLag.dataset.h !== kortNaer) { kvByggLag.dataset.h = kortNaer; kvByggLag.innerHTML = kortNaer; }
     if (kvGateLag.innerHTML) { kvGateLag.innerHTML = ""; kvGateLag.dataset.h = ""; }
   }
