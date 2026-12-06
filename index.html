@@ -3376,8 +3376,9 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   let aktivFunnet = false;
   // seksjonsoverskrift: ikon + «Utenfor kartet (110)» + «innen 500 m» under. På kartet: én ramme. Utenfor kartet: to rammer inni hverandre.
   // ===== MOBIL: radiusikonene viser hvilken fane som er valgt (fanens farge og ikon) =====
-  const FANE_STREK = { steder: "#f4511e", adresser: "#e8a600", stier: "#2e7d32", transport: "#00897b", lokalhistorie: "#8d5a2b", historie: "#7b1fa2", bilder: "#d81b60" };
-  function faneNaa() { const b = document.querySelector("#faner button.paa"); return (b && b.dataset.fane) || "steder"; }
+  // ingen fane valgt: alt som følger fanen, blir nøytralt grått
+  const FANE_STREK = { steder: "#f4511e", adresser: "#e8a600", stier: "#2e7d32", transport: "#00897b", lokalhistorie: "#8d5a2b", historie: "#7b1fa2", bilder: "#d81b60", ingen: "#5f6368" };
+  function faneNaa() { if (document.body.classList.contains("ingenFane")) return "ingen"; const b = document.querySelector("#faner button.paa"); return (b && b.dataset.fane) || "steder"; }
   try { document.body.style.setProperty("--faneFarge", FANE_STREK[faneNaa()] || "#1a73e8"); } catch (e) {}
   function sekIkonFor(klasse) {
     try { document.body.style.setProperty("--faneFarge", FANE_STREK[faneNaa()] || "#1a73e8"); } catch (e) {}
@@ -3387,7 +3388,6 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     // som PC-versjonen: «på kartet» = tom ramme, «utenfor kartet» = ramme med fylt firkant inni
     return '<svg viewBox="0 0 30 30" aria-hidden="true"><rect x="1.5" y="1.5" width="27" height="27" rx="5" fill="none" stroke="' + farge + '" stroke-width="3"/>' + (klasse === "ute" ? '<rect x="10.5" y="10.5" width="9" height="9" rx="2" fill="none" stroke="' + farge + '" stroke-width="3"/>' : "") + "</svg>";
   }
-  const FANE_FYLL = { steder: "#f4511e", adresser: "#fbbc04", stier: "#2e7d32", transport: "#00897b", lokalhistorie: "#8d5a2b", historie: "#7b1fa2", bilder: "#d81b60" };
   function sekTittel(h2, tittel, under, klasse) {
     h2.className = "sek";
     h2.innerHTML = (sekIkonFor(klasse) ? '<span class="sekIkon">' + sekIkonFor(klasse) + "</span>" : "") + '<span class="sekTekst"><span class="sekTit">' + esc(tittel) + "</span>" + (under ? '<span class="sekSub">' + esc(under) + "</span>" : "") + "</span>";
@@ -3409,12 +3409,13 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       ["På kartet", "innen " + avstTekst(HALF), utvalg.filter(s => !s.outside).sort((a, b) => a.meter - b.meter), "inne"],
       ["Utenfor kartet", "innen " + avstTekst(SOK_RADIUS), utvalg.filter(s => s.outside).sort((a, b) => a.meter - b.meter), "ute"]
     ]) {
-      if (!items.length) continue;
+      if (!items.length && fane !== "ingen") continue;
       const seksjon = document.createElement("section");
       seksjon.className = klasse;
       const h2 = document.createElement("h2");
-      sekTittel(h2, tittel + " (" + items.length + ")", under, klasse);
+      sekTittel(h2, fane === "ingen" ? tittel : tittel + " (" + items.length + ")", under, klasse);
       seksjon.appendChild(h2);
+      if (fane === "ingen") { liste.appendChild(seksjon); continue; }
       if (fane === "adresser") {
         // Piler + m / Piler + abc rett bak «På kartet (N)» og «Utenfor kartet (N)»; begge styrer samme rekkefølge
         const tit = h2.querySelector(".sekTit");
@@ -3804,13 +3805,15 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   document.getElementById("huskKnapp").addEventListener("click", () => { if (fane !== "huske") slaaAvAndre("huske"); byttFane(fane === "huske" ? forFane : "huske"); });
   document.getElementById("faner").addEventListener("click", e => {
     const b = e.target.closest("button[data-fane]");
-    if (b) byttFane(b.dataset.fane);
+    // trykk på fanen som allerede er valgt, velger den bort: ingen fane (rent kart, kortene uten innhold)
+    if (b) byttFane(b.dataset.fane === fane ? "ingen" : b.dataset.fane);
   });
   function byttFane(ny) {
     if (!ny || ny === fane) return;
     const fraHuske = fane === "huske";
     if (ny === "huske") forFane = fane;
     fane = ny;
+    document.body.classList.toggle("ingenFane", fane === "ingen");
     setTimeout(oppdaterSteder, 0);
     const hk = document.getElementById("huskKnapp"); hk.classList.toggle("paa", fane === "huske"); document.body.classList.toggle("huskPaa", fane === "huske"); hk.setAttribute("aria-pressed", String(fane === "huske"));
     if (fane !== "huske") { huskFjernMarkor(); huskKartTom(); if (turVist) turTegn(null); if (huskApen) { huskApen = null; infoBoks.remove(); fjernUtsnitt(); ruteApen = false; gaModus = false; } }
@@ -3887,8 +3890,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const src = kart.getSource("steder");
     if (!src) return;
     tegnBilderKart();
-    // huskeliste, bilder og guidemodus: ikonene fra min posisjon skjules
-    if (fane === "huske" || fane === "bilder" || guide) { src.setData({ type: "FeatureCollection", features: [] }); return; }
+    // huskeliste, bilder, ingen fane og guidemodus: ikonene fra min posisjon skjules
+    if (fane === "huske" || fane === "bilder" || fane === "ingen" || guide) { src.setData({ type: "FeatureCollection", features: [] }); return; }
     const sok = sokAktiv;
     const iSok = new Set(sok ? stederNaa.map(s => s.id) : []);
     const pool = sok ? stederNaa.concat(listeData.filter(s => !iSok.has(s.id))) : stederNaa;
@@ -6621,7 +6624,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       // bytt automatisk til fanen med flest treff (beholder fanen ved likt antall)
       const FANER = ["steder", "adresser", "stier", "transport", "lokalhistorie", "historie"], ant = {};
       for (const f of FANER) ant[f] = steder.filter(x => iFane(x, f)).length;
-      const best = FANER.reduce((a, f) => ant[f] > ant[a] ? f : a, fane);
+      const best = FANER.reduce((a, f) => ant[f] > ant[a] ? f : a, fane in ant ? fane : "steder");
       const knapp = best !== fane && document.querySelector('#faner button[data-fane="' + best + '"]');
       if (knapp) knapp.click(); else visSokFane();
       window.scrollTo(0, 0);
@@ -9417,7 +9420,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const topp = document.getElementById("topp"), fs = document.getElementById("fullskjerm");
     const lag = (id, tittel, html) => { const b = document.createElement("button"); b.type = "button"; b.id = id; b.title = tittel; b.setAttribute("aria-label", tittel); b.innerHTML = html; return b; };
     // fanens farge (rammer, valg) følger fanen som er valgt
-    document.getElementById("faner").addEventListener("click", () => setTimeout(() => { const b = document.querySelector("#faner button.paa"); const F = { steder: "#f4511e", adresser: "#e8a600", stier: "#2e7d32", transport: "#00897b", lokalhistorie: "#8d5a2b", historie: "#7b1fa2", bilder: "#d81b60" }; document.body.style.setProperty("--faneFarge", F[b && b.dataset.fane] || "#1a73e8"); }, 0));
+    document.getElementById("faner").addEventListener("click", () => setTimeout(() => { const b = document.querySelector("#faner button.paa"); const F = { steder: "#f4511e", adresser: "#e8a600", stier: "#2e7d32", transport: "#00897b", lokalhistorie: "#8d5a2b", historie: "#7b1fa2", bilder: "#d81b60" }; document.body.style.setProperty("--faneFarge", document.body.classList.contains("ingenFane") ? "#5f6368" : F[b && b.dataset.fane] || "#1a73e8"); }, 0));
     const lukk = lag("sokLukk", "Lukk søket", '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>');
     const faner = document.getElementById("faner"); if (faner) topp.appendChild(faner);
     // navnet vises ikke på fanen, men som verktøytips og for skjermlesere
@@ -9692,8 +9695,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
 
   // ===== MOBIL: bytt fane (neste fane med innhold), til høyre for fullskjerm. Fylt firkant i fanens farge, hvit pil. =====
   (function () {
-    const FYLL = { steder: "#f4511e", adresser: "#fbbc04", stier: "#2e7d32", transport: "#00897b", lokalhistorie: "#8d5a2b", historie: "#7b1fa2", bilder: "#d81b60" };
-    const naa = () => { const b = document.querySelector("#faner button.paa"); return (b && b.dataset.fane) || "steder"; };
+    const FYLL = { steder: "#f4511e", adresser: "#fbbc04", stier: "#2e7d32", transport: "#00897b", lokalhistorie: "#8d5a2b", historie: "#7b1fa2", bilder: "#d81b60", ingen: "#5f6368" };
+    const naa = () => { if (document.body.classList.contains("ingenFane")) return "ingen"; const b = document.querySelector("#faner button.paa"); return (b && b.dataset.fane) || "steder"; };
     const svg = (farge, sti) => '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="7" fill="' + farge + '"/><path d="' + sti + '" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="square"/></svg>';
     const bytt = document.createElement("button"); bytt.type = "button"; bytt.id = "byttKnapp"; bytt.className = "pilKnapp"; bytt.title = "Neste fane"; bytt.setAttribute("aria-label", "Neste fane");
     window.byttEl = bytt; // holdes her, siden lista (og overskriften den står i) bygges på nytt
@@ -9720,8 +9723,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (!mobil && !/\.github\.io$/.test(location.hostname)) return;
     // kopien inne i høyre meny har ingen skuffer
     if (document.body.classList.contains("panel")) return;
-    const FYLL = { steder: "#f4511e", adresser: "#fbbc04", stier: "#2e7d32", transport: "#00897b", lokalhistorie: "#8d5a2b", historie: "#7b1fa2", bilder: "#d81b60" };
-    const naa = () => { const b = document.querySelector("#faner button.paa"); return (b && b.dataset.fane) || "steder"; };
+    const FYLL = { steder: "#f4511e", adresser: "#fbbc04", stier: "#2e7d32", transport: "#00897b", lokalhistorie: "#8d5a2b", historie: "#7b1fa2", bilder: "#d81b60", ingen: "#5f6368" };
+    const naa = () => { if (document.body.classList.contains("ingenFane")) return "ingen"; const b = document.querySelector("#faner button.paa"); return (b && b.dataset.fane) || "steder"; };
     // skuffene er alltid av ved oppstart (huskes ikke mellom lasting)
     let paa = false;
     try { localStorage.removeItem("rundt-meg-skuffer"); } catch (e) {}
@@ -9987,7 +9990,10 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     function synk(apning) {
       const d = barnDok(); if (!d) return;
       // stående er det én liste: høyre side følger fanen på venstre side
-      if (apen && (apning || matchMedia("(orientation: portrait)").matches)) { const f = faneI(document); if (faneI(d) !== f) { const b = d.querySelector('#faner button[data-fane="' + f + '"]'); if (b) b.click(); } }
+      if (apen && (apning || matchMedia("(orientation: portrait)").matches)) { const ingen = document.body.classList.contains("ingenFane"), f = faneI(document);
+        // ingen fane til venstre: høyre side velger også bort sin (trykk på den valgte)
+        if (ingen) { if (!d.body.classList.contains("ingenFane")) d.querySelector("#faner button.paa")?.click(); }
+        else if (faneI(d) !== f || d.body.classList.contains("ingenFane")) { const b = d.querySelector('#faner button[data-fane="' + f + '"]'); if (b) b.click(); } }
       const mork = document.body.classList.contains("mork");
       if (d.body.classList.contains("mork") !== mork) { const m = d.getElementById("morkKnapp"); if (m) m.click(); }
       const dob = apen && faneI(document) === faneI(d) && !document.body.classList.contains("huskPaa") && !d.body.classList.contains("huskPaa");
