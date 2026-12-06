@@ -5093,11 +5093,20 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   try { rammeVis(); } catch (e) {}
   function settKant() { const d = window.devicePixelRatio || 1; document.documentElement.style.setProperty("--kant", (Math.max(1, Math.round(2 * d)) / d) + "px"); }
   settKant(); window.addEventListener("resize", settKant);
+  // ny størrelse (snudd telefon, fullskjerm): kartet tilpasses rammen igjen. Flere signaler samme øyeblikk (resize + ResizeObserver) gir
+  // én tilpasning, og den venter to skjermbilder, så nettleseren først rekker å vise den nye skjermen («Snu telefonen» av eller på).
+  // Mens «Snu telefonen» dekker appen, tilpasses ingenting: det gjøres når telefonen er snudd tilbake.
+  let tilpassVent = 0;
+  const snuVises = () => { const e = document.getElementById("snu"); return !!e && getComputedStyle(e).display !== "none"; };
   function tilpassIgjen() {
-    if (!boks) return;
-    lasTilBoks(boks, true);
-    clearTimeout(tilpassTimer);
-    tilpassTimer = setTimeout(() => { if (boks) lasTilBoks(boks, true); }, 350);
+    if (!boks || tilpassVent) return;
+    tilpassVent = requestAnimationFrame(() => requestAnimationFrame(() => {
+      tilpassVent = 0;
+      if (!boks || snuVises()) return;
+      lasTilBoks(boks, true);
+      clearTimeout(tilpassTimer);
+      tilpassTimer = setTimeout(() => { if (boks && !snuVises()) lasTilBoks(boks, true); }, 350);
+    }));
   }
   new ResizeObserver(tilpassIgjen).observe(document.getElementById("hoyre"));
   window.addEventListener("resize", tilpassIgjen);
