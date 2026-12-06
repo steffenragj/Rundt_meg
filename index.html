@@ -609,8 +609,8 @@
   #kameraVis .nrKant { fill: none; stroke: #9aa0a6; stroke-width: 1.6; } #kameraVis .nrMidt { fill: none; stroke: #c4c7cb; stroke-width: 1.2; stroke-dasharray: 6 6; }
   #kameraVis .nrRing { fill: none; stroke: #e8eaed; stroke-width: 1; } #kameraVis .nrRing.ytre { stroke: #8ab4f8; stroke-dasharray: 3 4; }
   #kameraVis .nrRingT { fill: #1a73e8; font-size: 10px; }
-  #kameraVis .nrStang { stroke: #202124; stroke-width: 1.6; } #kameraVis .nrSkygge { fill: rgba(0, 0, 0, .12); }
-  body.mork #kameraVis.naer3d { background: #fff; } body.mork #kameraVis .nrVegg { fill: #f1f3f4; stroke: #5f6368; } body.mork #kameraVis .nrKant { stroke: #9aa0a6; } body.mork #kameraVis .nrMidt { stroke: #c4c7cb; } body.mork #kameraVis .nrRing { stroke: #e8eaed; } body.mork #kameraVis .nrStang { stroke: #202124; }
+  #kameraVis .nrStang { stroke: #5f6368; stroke-width: 1.4; } #kameraVis .nrSkygge { fill: rgba(0, 0, 0, .12); } #kameraVis .nrFot { fill: none; stroke: #1a73e8; stroke-width: 1.5; }
+  body.mork #kameraVis.naer3d { background: #fff; } body.mork #kameraVis .nrVegg { fill: #f1f3f4; stroke: #5f6368; } body.mork #kameraVis .nrKant { stroke: #9aa0a6; } body.mork #kameraVis .nrMidt { stroke: #c4c7cb; } body.mork #kameraVis .nrRing { stroke: #e8eaed; } body.mork #kameraVis .nrStang { stroke: #5f6368; } body.mork #kameraVis .nrFot { stroke: #1a73e8; }
   /* 3D-filtrene: trådmodell (lysende blå rammer og rutenett) og 3D-kart (veier og bygg i standard-kartets farger) */
   #kameraVis .kv3d, #kameraVis .kv3dSvg { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
   #kameraVis .trBy { fill: none; stroke: #1a73e8; stroke-width: 1.6; stroke-linejoin: round; }
@@ -1299,7 +1299,7 @@ body:where(.mork) { background: #202020; }
 :where(body.mork) #kameraVis .kvRingT { fill: #202020; stroke: rgba(232, 232, 232, 0.45); }
 :where(body.mork) #kameraVis.naer3d { background: #202020; }
 :where(body.mork) #kameraVis .nrVegg { fill: #2b2f30; stroke: #b0b1b3; }
-:where(body.mork) #kameraVis .nrStang { stroke: #d4d5d7; }
+:where(body.mork) #kameraVis .nrStang { stroke: #b0b1b3; }
 :where(body.mork) #kameraVis .k3Vegg { fill: #393b3f; }
 :where(body.mork) #kameraVis .k3Tak { fill: #2b2f30; }
 :where(body.mork) #kameraVis .kvLapp { background: #202020; color: #d4d5d7; }
@@ -6990,21 +6990,41 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     }
     vegger.sort((x, y) => y.mid - x.mid);
     for (const v of vegger) { const p = klipp(v.poly); if (p.length >= 3) svg += '<polygon class="nrVegg" points="' + pts(p) + '"/>'; }
-    // ting innen 10 m: stang, ring på bakken og lapp
-    const pool = (typeof stederNaa !== "undefined" ? stederNaa : []).concat(typeof listeData !== "undefined" ? listeData : []), sett = new Set(), ting = [];
-    for (const st of pool) {
-      if (!st || sett.has(st.id)) continue; sett.add(st.id);
-      const lo = st.olon ?? st.lon, la = st.olat ?? st.lat, [x, y] = lok(lo, la), d = Math.hypot(x, y);
-      if (d > NAER_R || y < NEAR + 0.5) continue;
-      ting.push({ st, x, y, d });
+    // lappene: fanens elementer (som før, høyst 8, nærmest først, valgt alltid med), stående i rommet på sitt ekte bakkepunkt –
+    // stang ned til bakken, flat ring i perspektiv og skygge. Størrelse, tydelighet og hvem som ligger foran etter avstand.
+    if (!kvUtvalg.naerTid || performance.now() - kvUtvalg.naerTid > 1000 || kvUtvalg.naerNokkel !== fane + "|" + valgt + "|" + bildeApen) {
+      const pool0 = (typeof stederNaa !== "undefined" ? stederNaa : []).concat(typeof listeData !== "undefined" ? listeData : []);
+      kvUtvalg.naerEl = kvLagElementer(pool0); kvUtvalg.naerTid = performance.now(); kvUtvalg.naerNokkel = fane + "|" + valgt + "|" + bildeApen;
     }
-    ting.sort((a, b) => b.d - a.d);
-    let lapper = "";
-    for (const t of ting.slice(-8)) {
-      const bunn = P(t.x, t.y, 0), topp = P(t.x, t.y, 1.3), rr = Math.max(4, 0.35 * f / t.y), erValgt = t.st.id === valgt;
-      svg += '<ellipse class="nrSkygge" cx="' + bunn[0].toFixed(1) + '" cy="' + bunn[1].toFixed(1) + '" rx="' + (rr * 1.6).toFixed(1) + '" ry="' + (rr * 0.45).toFixed(1) + '"/>' +
-        '<line class="nrStang" x1="' + bunn[0].toFixed(1) + '" y1="' + bunn[1].toFixed(1) + '" x2="' + topp[0].toFixed(1) + '" y2="' + topp[1].toFixed(1) + '"/>';
-      lapper += '<div class="kvLapp' + (erValgt ? " valgt" : "") + '" data-id="' + esc(t.st.id) + '" style="transform:translate(' + Math.round(topp[0]) + "px," + Math.round(topp[1]) + "px) translate(-50%,-100%) scale(" + Math.max(0.75, Math.min(1.15, 3 / t.d)).toFixed(2) + ')"><span class="kvIk">' + ikonHtml(kategoriAv(t.st.type), 22) + "</span><span><b>" + esc(visningsnavn(t.st)) + "</b><small>" + kvAvst(t.d) + "</small></span></div>";
+    const ting = [], sett = new Set();
+    for (const e of kvUtvalg.naerEl || []) {
+      if (!Number.isFinite(e.lat) || sett.has(e.id)) continue; sett.add(e.id);
+      const [x, y] = lok(e.lon, e.lat), d = Math.hypot(x, y);
+      if (d > 1500 || y < NEAR + 0.5 || Math.abs(x / y) * f > W / 2 + 40) continue;
+      ting.push({ e, x, y, d });
+    }
+    ting.sort((a, b) => (b.e.valgt - a.e.valgt) || a.d - b.d);
+    const plassert = [], valgte = []; let lapper = "";
+    for (const t of ting) {
+      if (valgte.length >= 8) break;
+      const k = Math.max(0, Math.min(1, Math.log(Math.max(t.d, 3) / 3) / Math.log(500))), sk = 1.15 - 0.55 * k;
+      const bunn = P(t.x, t.y, 0), bw = (44 + 7.5 * t.e.navn.length) * sk, bh = 34 * sk;
+      let lvl = -1, yTopp = 0;
+      for (let l = 0; l < 5 && lvl < 0; l++) { const y = bunn[1] - (28 + 55 * (1 - k)) - l * (bh + 4); if (!plassert.some(p => Math.abs(p.x - bunn[0]) < (p.w + bw) / 2 && Math.abs(p.y - y) < (p.h + bh) / 2)) { lvl = l; yTopp = y; } }
+      if (lvl < 0 || yTopp < 30) continue;
+      plassert.push({ x: bunn[0], y: yTopp, w: bw, h: bh }); valgte.push({ t, bunn, yTopp, sk, k });
+    }
+    // fjernest først, så de nære males over
+    for (const { t, bunn, yTopp, sk, k } of valgte.slice().reverse()) {
+      const rr = Math.max(2.5, 0.45 * f / t.y), op = t.e.valgt ? 1 : (1 - 0.45 * k) * (t.e.stengt ? 0.55 : 1);
+      svg += '<ellipse class="nrSkygge" cx="' + bunn[0].toFixed(1) + '" cy="' + bunn[1].toFixed(1) + '" rx="' + (rr * 1.7).toFixed(1) + '" ry="' + (rr * 0.5).toFixed(1) + '" opacity="' + op.toFixed(2) + '"/>' +
+        '<ellipse class="nrFot" cx="' + bunn[0].toFixed(1) + '" cy="' + bunn[1].toFixed(1) + '" rx="' + rr.toFixed(1) + '" ry="' + (rr * 0.3).toFixed(1) + '" opacity="' + op.toFixed(2) + '"/>' +
+        '<line class="nrStang" x1="' + bunn[0].toFixed(1) + '" y1="' + bunn[1].toFixed(1) + '" x2="' + bunn[0].toFixed(1) + '" y2="' + yTopp.toFixed(1) + '" opacity="' + op.toFixed(2) + '"/>';
+      const ekstra = (t.e.info ? " · " + t.e.info : "") + (t.e.avg && kvAvg.has(t.e.id) && kvAvg.get(t.e.id).tekst ? " · " + kvAvg.get(t.e.id).tekst : "");
+      if (t.e.avg) kvHentAvg(t.e);
+      lapper += '<div class="kvLapp' + (t.e.valgt ? " valgt" : "") + (t.e.bilde != null ? " vindu" : "") + '" data-id="' + esc(t.e.id) + '"' + (t.e.bilde != null ? ' data-bilde="' + t.e.bilde + '"' : "") +
+        ' style="opacity:' + op.toFixed(2) + ";z-index:" + (t.e.valgt ? 1000 : Math.round(900 - k * 800)) + ";transform:translate(" + Math.round(bunn[0]) + "px," + Math.round(yTopp) + "px) translate(-50%,-100%) scale(" + sk.toFixed(2) + ')">' +
+        '<span class="kvIk">' + t.e.ikon + "</span><span><b>" + esc(t.e.navn) + "</b><small>" + kvAvst(t.d) + esc(ekstra) + "</small></span></div>";
     }
     const helt = '<svg class="kv3dSvg" width="' + W + '" height="' + H + '">' + svg + "</svg>";
     if (kv3dLag.dataset.h !== helt) { kv3dLag.dataset.h = helt; kv3dLag.innerHTML = helt; }
