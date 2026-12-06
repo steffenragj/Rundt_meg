@@ -6766,27 +6766,32 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   kart.getContainer().appendChild(himmel);
   let himmelPaa = false;
   try { himmelPaa = localStorage.getItem("rundt-meg-himmel") === "1"; } catch (e) {}
+  // regelboka (Ytelse): skriv bare til siden når verdien faktisk endres – himmelTegn kalles for hver kompassmåling og hver kartbevegelse
+  const nyAttr = (el, k, v) => { v = String(v); if (el.getAttribute(k) !== v) el.setAttribute(k, v); };
+  const nyStil = (el, k, v) => { if (el.style[k] !== v) el.style[k] = v; };
   function himmelTegn() {
-    himmel.hidden = !himmelPaa; if (!himmelPaa) return;
+    if (himmel.hidden !== !himmelPaa) himmel.hidden = !himmelPaa;
+    if (!himmelPaa) return;
     const svg = himmel.querySelector(".hSvg"), linje = himmel.querySelector(".hLinje"), pil = himmel.querySelector(".hPil"), tekst = himmel.querySelector(".hTekst");
     const g = minPos ? snittRetning(boksRadius) : null, W = himmel.clientWidth, H = himmel.clientHeight;
     const p = g != null ? kart.project([minPos.lon, minPos.lat]) : null;
     const inne = p && p.x > 0 && p.y > 0 && p.x < W && p.y < H;
-    svg.style.display = tekst.style.display = inne ? "" : "none";
+    nyStil(svg, "display", inne ? "" : "none"); nyStil(tekst, "display", inne ? "" : "none");
     if (!inne) return;
     // retningen du HAR gått: linja ligger bak deg, fra kanten der du kom fra og fram til jeg-ikonet, med pila rett bak ikonet (peker dit du gikk)
     const m = 14, dx = -Math.sin(g * Math.PI / 180), dy = Math.cos(g * Math.PI / 180);
     let t = Infinity;
     if (dx > 1e-6) t = Math.min(t, (W - m - p.x) / dx); if (dx < -1e-6) t = Math.min(t, (m - p.x) / dx);
     if (dy > 1e-6) t = Math.min(t, (H - m - p.y) / dy); if (dy < -1e-6) t = Math.min(t, (m - p.y) / dy);
-    const ex = p.x + dx * t, ey = p.y + dy * t, ax = p.x + dx * 22, ay = p.y + dy * 22;
-    linje.setAttribute("x1", ex); linje.setAttribute("y1", ey); linje.setAttribute("x2", ax); linje.setAttribute("y2", ay);
-    pil.setAttribute("transform", "translate(" + ax.toFixed(1) + " " + ay.toFixed(1) + ") rotate(" + Math.round(g) + ")");
+    const r = v => v.toFixed(1), ex = p.x + dx * t, ey = p.y + dy * t, ax = p.x + dx * 22, ay = p.y + dy * 22;
+    nyAttr(linje, "x1", r(ex)); nyAttr(linje, "y1", r(ey)); nyAttr(linje, "x2", r(ax)); nyAttr(linje, "y2", r(ay));
+    nyAttr(pil, "transform", "translate(" + r(ax) + " " + r(ay) + ") rotate(" + Math.round(g) + ")");
     // forklaringen står under: hva linja betyr og hvor lang strekning den gjelder
-    tekst.innerHTML = esc(RETN_KORT[Math.round(g / 45) % 8] + " " + Math.round(g) + "°") + "<small>" + esc((EN ? "walked, last " : "gått, siste ") + avstTekst(boksRadius)) + "</small>";
+    const html = esc(RETN_KORT[Math.round(g / 45) % 8] + " " + Math.round(g) + "°") + "<small>" + esc((EN ? "walked, last " : "gått, siste ") + avstTekst(boksRadius)) + "</small>";
+    if (tekst.dataset.h !== html) { tekst.dataset.h = html; tekst.innerHTML = html; }
     // teksten står ved siden av linja, midt på (ikke ved kanten, der målestokken og bokstavene står)
     const mx = (ex + ax) / 2 - dy * 46, my = (ey + ay) / 2 + dx * 46;
-    tekst.style.left = Math.max(50, Math.min(W - 50, mx)) + "px"; tekst.style.top = Math.max(30, Math.min(H - 40, my)) + "px";
+    nyStil(tekst, "left", Math.round(Math.max(50, Math.min(W - 50, mx))) + "px"); nyStil(tekst, "top", Math.round(Math.max(30, Math.min(H - 40, my))) + "px");
   }
   function himmelKnappVis() {
     himmelKnapp.classList.toggle("paa", himmelPaa); himmelKnapp.setAttribute("aria-pressed", String(himmelPaa));
