@@ -592,6 +592,17 @@
   #kameraVis .kvPil { position: absolute; top: 45%; padding: 5px 9px; border-radius: 10px; background: #fbbc04; color: #202124; font-size: 12px; box-shadow: 0 1px 4px rgba(0, 0, 0, .3); }
   #kameraVis .kvPil.v { left: 6px; } #kameraVis .kvPil.h { right: 6px; text-align: right; }
   #kameraVis .kvPil b { display: block; } #kameraVis .kvPil small { display: block; font-size: 11px; }
+  /* lapper: stengte steder tonet ned; bilder som et lite «vindu» */
+  #kameraVis .kvLapp.stengt { opacity: .55; }
+  #kameraVis .kvLapp.vindu .kvBildeIk { width: 54px; height: 40px; border-radius: 6px; }
+  #kameraVis .kvBy.kultur .kvByF { fill: rgba(141, 90, 43, .22); stroke: #8d5a2b; } #kameraVis .kvBy.kultur .kvByK { stroke: rgba(141, 90, 43, .7); } #kameraVis .kvBy.kultur circle { display: none; }
+  #kameraVis .kvBy.kultur.valgt .kvByF { fill: rgba(141, 90, 43, .42); }
+  #kameraVis .kvWiki small { max-height: 6.5em; overflow: hidden; }
+  /* stier på bakken, avstandsringer, «før og nå»-bilde */
+  #kameraVis .kvSti { fill: none; stroke: #2e7d32; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; opacity: .85; } #kameraVis .kvSti.valgt { stroke: #1b5e20; stroke-width: 8; opacity: 1; }
+  #kameraVis .kvRing { stroke: rgba(255, 255, 255, .55); stroke-width: 1; stroke-dasharray: 4 5; }
+  #kameraVis .kvRingT { fill: #fff; font-size: 10px; text-anchor: end; paint-order: stroke; stroke: rgba(0, 0, 0, .45); stroke-width: 2px; }
+  #kameraVis .kvForNa { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .45; pointer-events: auto; cursor: pointer; } #kameraVis .kvForNa.sterk { opacity: .85; }
   /* 3D-filtrene: trådmodell (lysende blå rammer og rutenett) og 3D-kart (veier og bygg i standard-kartets farger) */
   #kameraVis .kv3d, #kameraVis .kv3dSvg { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
   #kameraVis .trBy { fill: none; stroke: #8ab4f8; stroke-width: 1.5; stroke-linejoin: round; }
@@ -1271,6 +1282,11 @@ body:where(.mork) { background: #202020; }
 :where(body.mork) #kameraVis .kvInfo { background: rgba(32, 32, 32, 0.95); color: #d4d5d7; }
 :where(body.mork) #kameraVis .kvInfo small { color: #b0b1b3; }
 :where(body.mork) #kameraVis .kvPil { color: #d4d5d7; }
+:where(body.mork) #kameraVis .kvBy.kultur .kvByF { stroke: #deb692; }
+:where(body.mork) #kameraVis .kvBy.kultur .kvByK { stroke: rgba(222, 182, 146, 0.7); }
+:where(body.mork) #kameraVis .kvSti { stroke: #97d99a; }
+:where(body.mork) #kameraVis .kvSti.valgt { stroke: #90df96; }
+:where(body.mork) #kameraVis .kvRingT { fill: #202020; stroke: rgba(232, 232, 232, 0.45); }
 :where(body.mork) #kameraVis .k3Vegg { fill: #393b3f; }
 :where(body.mork) #kameraVis .k3Tak { fill: #2b2f30; }
 :where(body.mork) #kameraVis .kvLapp { background: #202020; color: #d4d5d7; }
@@ -6845,6 +6861,43 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   const kvGateLag = kv.querySelector(".kvGater"), kv3dLag = kv.querySelector(".kv3d"), kvByggH = new WeakMap();
   let kvVeier = [], kvVeierTid = 0;
   const kvRing = new Map(), kvRingH = new Map();
+  let kvWiki = null, kvForNaSterk = false;
+  // ekstra tekst på lappene, etter fane: Steder – åpent/stengt nå (stengte tones ned); Transport – neste avganger; Stier – lengde;
+  // Kultur/Historie – årstall
+  const KV_STOPP = /^(bus_stop|platform|station|tram_stop|ferry_terminal|halt|subway_entrance|stop_position)$/;
+  function kvEkstra(st) {
+    const t = st.tags || {}, ut = {};
+    if (fane === "steder" && t.opening_hours) { try { const a = aapenNaa(t.opening_hours); if (a) { ut.info = a.aapen ? "Åpent" : "Stengt"; ut.stengt = !a.aapen; } } catch (e) {} }
+    else if (fane === "transport" && KV_STOPP.test(st.type)) ut.avg = true;
+    else if (fane === "stier" && t["@lengde"]) ut.info = kvAvst(t["@lengde"]) + " sti";
+    else if (fane === "lokalhistorie" || fane === "historie") { const aar = String(t.start_date || t.construction_date || t["heritage:date"] || t.year || "").match(/\d{4}/); if (aar) ut.info = aar[0]; }
+    return ut;
+  }
+  // neste avganger for holdeplasser i bildet (Entur), høyst 3 samtidig, husket i 60 sekunder
+  const kvAvg = new Map(); let kvAvgHenter = 0;
+  async function kvHentAvg(e) {
+    const f = kvAvg.get(e.id); if ((f && Date.now() - f.tid < 60000) || kvAvgHenter >= 3) return;
+    kvAvg.set(e.id, { tekst: f ? f.tekst : "", tid: Date.now() }); kvAvgHenter++;
+    try {
+      const q = "{ nearest(latitude: " + e.lat + ", longitude: " + e.lon + ", maximumDistance: 80, filterByPlaceTypes: [stopPlace], first: 1) { edges { node { place { ... on StopPlace { estimatedCalls(numberOfDepartures: 3) { expectedDepartureTime cancellation serviceJourney { line { publicCode } } } } } } } } }";
+      const svar = await fetch("https://api.entur.io/journey-planner/v3/graphql", { method: "POST", headers: { "Content-Type": "application/json", "ET-Client-Name": "rundtmeg-app" }, body: JSON.stringify({ query: q }) });
+      const d = await svar.json(), kall = (((d.data || {}).nearest || {}).edges || [])[0];
+      const liste = kall && kall.node.place && kall.node.place.estimatedCalls || [];
+      const tekst = liste.filter(c => !c.cancellation).slice(0, 2).map(c => { const min = Math.max(0, Math.round((new Date(c.expectedDepartureTime) - Date.now()) / 60000)); return ((c.serviceJourney && c.serviceJourney.line && c.serviceJourney.line.publicCode) || "") + " " + (min ? min + " min" : "nå"); }).join(", ");
+      kvAvg.set(e.id, { tekst, tid: Date.now() });
+    } catch (err) {} finally { kvAvgHenter--; }
+  }
+  // Wikipedia-innledning for kulturminner og historie (ved trykk)
+  async function kvHentWiki(id) {
+    const st = (typeof stederNaa !== "undefined" ? stederNaa : []).concat(typeof listeData !== "undefined" ? listeData : []).find(x => x && x.id === id);
+    const w = st && wikiAv(st), m = typeof w === "string" && w.match(/^([a-z]{2,3}):(.+)$/);
+    if (!m) { kvWiki = { id, tekst: "Ingen Wikipedia-artikkel." }; kameraTegn(); return; }
+    kvWiki = { id, tekst: "Henter …" }; kameraTegn();
+    try {
+      const d = await (await fetch("https://" + m[1] + ".wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(m[2].replace(/ /g, "_")))).json();
+      if (kvWiki && kvWiki.id === id) { const tx = String(d.extract || "").trim(); kvWiki.tekst = tx.length > 260 ? tx.slice(0, 257).replace(/\s+\S*$/, "") + " …" : tx || "Fant ingen innledning."; kameraTegn(); }
+    } catch (e) { if (kvWiki && kvWiki.id === id) { kvWiki.tekst = "Fikk ikke hentet artikkelen."; kameraTegn(); } }
+  }
   const kvByggLag = kv.querySelector(".kvBygg");
   // høyder (moh.) for deg og stedene med lapp, hentet fra høydedataene i bakgrunnen (høyst hvert 3. sekund) og husket
   const kvHoyde = new Map(); let kvMegH = null, kvMegPos = null, kvMangler = [], kvHenterH = false, kvHentetTid = 0;
@@ -6904,8 +6957,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       // roligere lapper: de som allerede vises, beholdes til de er godt utenfor bildet (hysterese), får forrang og beholder høyden sin
       // bare elementene i fanen som er valgt (Bilder: bildene med et lite bilde som ikon; Adresser: ingen lapper, bare de gule byggfeltene). Ekte plass, også for steder utenfor kartrammen.
       const pool = (typeof stederNaa !== "undefined" ? stederNaa : []).concat(typeof listeData !== "undefined" ? listeData : []), sett = new Set(), kand = [];
-      const elementer = fane === "bilder" ? bilder.map((b, i) => ({ id: b.id, lat: b.lat, lon: b.lon, navn: b.tittel || "Bilde", ikon: '<img class="kvBildeIk" src="' + esc(b.liten || "") + '" alt="">', valgt: i === bildeApen, bilde: i }))
-        : fane === "huske" || fane === "adresser" ? [] : pool.filter(st => st && iFane(st, fane)).map(st => ({ id: st.id, lat: st.olat ?? st.lat, lon: st.olon ?? st.lon, navn: visningsnavn(st), ikon: ikonHtml(kategoriAv(st.type), 22), valgt: st.id === valgt }));
+      const elementer = fane === "bilder" ? bilder.map((b, i) => ({ id: b.id, lat: b.lat, lon: b.lon, navn: b.tittel || "Bilde", ikon: '<img class="kvBildeIk" src="' + esc(b.liten || "") + '" alt="">', valgt: i === bildeApen, bilde: i, info: b.dag ? b.dag.slice(0, 4) : "" }))
+        : fane === "huske" || fane === "adresser" ? [] : pool.filter(st => st && iFane(st, fane)).map(st => ({ id: st.id, lat: st.olat ?? st.lat, lon: st.olon ?? st.lon, navn: visningsnavn(st), ikon: ikonHtml(kategoriAv(st.type), 22), valgt: st.id === valgt, ...kvEkstra(st) }));
       for (const st of elementer) {
         if (!Number.isFinite(st.lat) || sett.has(st.id)) continue; sett.add(st.id);
         const m = avstand(minPos, st); if (m > 3000 || m < 5) continue;
@@ -6939,8 +6992,9 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         }
         const tf = "translate(" + Math.round(x) + "px," + Math.round(y) + "px) translate(-50%,-100%) scale(" + sk.toFixed(2) + ")";
         if (el.style.transform !== tf) el.style.transform = tf;
-        const at = kvAvst(k.m), sm = el.querySelector("small"); if (sm.textContent !== at) sm.textContent = at;
-        el.classList.toggle("valgt", k.st.valgt);
+        const at = kvAvst(k.m) + (k.st.info ? " · " + k.st.info : "") + (k.st.avg && kvAvg.has(k.st.id) && kvAvg.get(k.st.id).tekst ? " · " + kvAvg.get(k.st.id).tekst : ""), sm = el.querySelector("small"); if (sm.textContent !== at) sm.textContent = at;
+        if (k.st.avg) kvHentAvg(k.st);
+        el.classList.toggle("valgt", k.st.valgt); el.classList.toggle("stengt", !!k.st.stengt); el.classList.toggle("vindu", k.st.bilde != null);
         ny.set(k.st.id, { el, lvl });
       }
       for (const [id, v] of kvVist) if (!ny.has(id)) v.el.remove();
@@ -6966,9 +7020,11 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       };
       const byggKand = [];
       let valgtAdr = null;
-      if (fane === "adresser") for (const st of pool) {
-        if (!st || st.type !== "adresse") continue;
-        if (st.id === valgt) valgtAdr = st;
+      // Kultur og Historie: vernede/historiske bygg tegnes på samme måte, i brunt
+      const kulturFane = fane === "lokalhistorie" || fane === "historie";
+      if (fane === "adresser" || kulturFane) for (const st of pool) {
+        if (!st || (fane === "adresser" ? st.type !== "adresse" : !(iFane(st, fane) && st.tags && (st.tags.heritage || st.tags.building || st.tags.historic === "building")))) continue;
+        if (st.id === valgt && fane === "adresser") valgtAdr = st;
         const m = avstand(minPos, st); if (m > 150) continue;
         // omriss, høyde og bygginfo slås opp én gang per adresse og huskes (oppslaget er tungt, og dette kjøres mange ganger i sekundet)
         let ring = kvRing.get(st.id);
@@ -7006,9 +7062,9 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         let kanter = '<polyline points="' + pts(topp.concat([topp[0]])) + '"/>';
         for (let i = 0; i < bunn.length - 1; i++) kanter += '<line x1="' + bunn[i].x.toFixed(1) + '" y1="' + bunn[i].y.toFixed(1) + '" x2="' + topp[i].x.toFixed(1) + '" y2="' + topp[i].y.toFixed(1) + '"/>';
         // husnummer midt på fasaden, inngangen som prikk
-        const nr = (visningsnavn(b.st).match(/\d+\s*[A-Za-z]?$/) || [""])[0], sx = (bx[0] + bx[1]) / 2, sy = (bx[2] + bx[3]) / 2, fs = Math.max(10, Math.min(20, 400 / b.dn));
+        const nr = kulturFane ? "" : (visningsnavn(b.st).match(/\d+\s*[A-Za-z]?$/) || [""])[0], sx = (bx[0] + bx[1]) / 2, sy = (bx[2] + bx[3]) / 2, fs = Math.max(10, Math.min(20, 400 / b.dn));
         const inng = proj(b.st.olon ?? b.st.lon, b.st.olat ?? b.st.lat, bakke + 1);
-        svg += '<g class="kvBy' + (erValgt ? " valgt" : "") + '" data-id="' + b.st.id + '" mask="url(#' + mid + ')"><polygon class="kvByF" points="' + pts(omr) + '"/><g class="kvByK">' + kanter + "</g>" +
+        svg += '<g class="kvBy' + (erValgt ? " valgt" : "") + (kulturFane ? " kultur" : "") + '" data-id="' + b.st.id + '" mask="url(#' + mid + ')"><polygon class="kvByF" points="' + pts(omr) + '"/><g class="kvByK">' + kanter + "</g>" +
           (nr ? '<text x="' + sx.toFixed(1) + '" y="' + sy.toFixed(1) + '" font-size="' + fs.toFixed(0) + '">' + esc(nr) + "</text>" : "") +
           '<circle cx="' + inng.x.toFixed(1) + '" cy="' + inng.y.toFixed(1) + '" r="4"/></g>';
         tegnet.push({ omr: pts(omr), bx });
@@ -7019,6 +7075,17 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         const q = { lat: valgtAdr.olat ?? valgtAdr.lat, lon: valgtAdr.olon ?? valgtAdr.lon }, r = ((peiling(minPos, q) - h) % 360 + 540) % 360 - 180;
         pil = '<div class="kvPil ' + (r < 0 ? "v" : "h") + '"><b>' + (r < 0 ? "◀ " : "") + esc(visningsnavn(valgtAdr)) + (r < 0 ? "" : " ▶") + "</b><small>" + kvAvst(avstand(minPos, q)) + "</small></div>";
       }
+      // valgt element i andre faner (sted, holdeplass, sti, kulturminne, bilde) utenfor bildet: samme pil i kanten
+      const valgtEl = elementer.find(e => e.valgt);
+      if (!pil && valgtEl && !ny.has(valgtEl.id)) {
+        const r = ((peiling(minPos, valgtEl) - h) % 360 + 540) % 360 - 180;
+        pil = '<div class="kvPil ' + (r < 0 ? "v" : "h") + '"><b>' + (r < 0 ? "◀ " : "") + esc(valgtEl.navn) + (r < 0 ? "" : " ▶") + "</b><small>" + kvAvst(avstand(minPos, valgtEl)) + "</small></div>";
+      }
+      // Transport uten noe valgt og ingen holdeplass i bildet: pil til nærmeste holdeplass
+      if (!pil && fane === "transport" && !valgtEl && !kand.some(k => k.st.avg)) {
+        let best = null; for (const e of elementer) if (e.avg) { const m = avstand(minPos, e); if (!best || m < best.m) best = { e, m }; }
+        if (best) { const r = ((peiling(minPos, best.e) - h) % 360 + 540) % 360 - 180; pil = '<div class="kvPil ' + (r < 0 ? "v" : "h") + '"><b>' + (r < 0 ? "◀ " : "") + esc(best.e.navn) + (r < 0 ? "" : " ▶") + "</b><small>nærmeste holdeplass · " + kvAvst(best.m) + "</small></div>"; }
+      }
       // infokort for valgt adresse
       let kort = "";
       if (valgtAdr) {
@@ -7027,7 +7094,29 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         const hb = ring ? kvRingH.get(valgtAdr.id) : null; if (!info?.etasjer && hb && hb.h > 3) linje.push("ca. " + Math.round(hb.h) + " m høyt");
         kort = '<div class="kvInfo"><b>' + esc(visningsnavn(valgtAdr)) + "</b> · " + kvAvst(avstand(minPos, { lat: valgtAdr.olat ?? valgtAdr.lat, lon: valgtAdr.olon ?? valgtAdr.lon })) + (linje.length ? "<small>" + esc(linje.join(" · ")) + "</small>" : "") + "</div>";
       }
-      const helt = '<svg class="kvByggSvg" width="' + W + '" height="' + H + '">' + svg + "</svg>" + pil + kort;
+      // Kultur og Historie: valgt element får et kort med innledningen fra Wikipedia (hentes ved første trykk)
+      if (!kort && valgtEl && (kulturFane) && kvWiki && kvWiki.id === valgtEl.id)
+        kort = '<div class="kvInfo kvWiki"><b>' + esc(valgtEl.navn) + "</b>" + (valgtEl.info ? " · " + esc(valgtEl.info) : "") + "<small>" + esc(kvWiki.tekst) + "</small></div>";
+      // Stier: stien tegnes på bakken som en grønn linje (de innen 300 m)
+      let stiSvg = "";
+      if (fane === "stier") for (const st of pool) {
+        if (!st || st.type !== "sti" || !st.tags || !Array.isArray(st.tags["@linje"])) continue;
+        const lin = st.tags["@linje"]; if (!lin.some(([x, y]) => avstand(minPos, { lat: y, lon: x }) < 300)) continue;
+        let p = [];
+        const ut = () => { if (p.length > 1) stiSvg += '<polyline class="kvSti' + (st.id === valgt ? " valgt" : "") + '" points="' + p.map(q => q.x.toFixed(1) + "," + q.y.toFixed(1)).join(" ") + '"/>'; p = []; };
+        for (const [x, y] of lin) { const q = proj(x, y, 0); if (Math.abs(q.r) < 80 && q.d > 1.5) p.push(q); else ut(); }
+        ut();
+      }
+      // avstandsringer på bakken (alle faner): 50, 100 og 200 m
+      let ringer = "";
+      for (const dm of [50, 100, 200]) { const y = kvHorisont + Math.atan2(1.6, dm) * grad / VF * H; if (y > 0 && y < H - 40) ringer += '<line class="kvRing" x1="0" x2="' + W + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '"/><text class="kvRingT" x="' + (W - 6) + '" y="' + (y - 3).toFixed(1) + '">' + dm + " m</text>"; }
+      // Bilder: valgt bilde legges halvgjennomsiktig over kamerabildet når du peker omtrent dit det ble tatt («før og nå»)
+      let forNa = "";
+      if (fane === "bilder" && bildeApen >= 0 && bilder[bildeApen]) {
+        const b = bilder[bildeApen], r = ((peiling(minPos, b) - h) % 360 + 540) % 360 - 180;
+        if (Math.abs(r) < 20 && avstand(minPos, b) < 300) forNa = '<img class="kvForNa' + (kvForNaSterk ? " sterk" : "") + '" src="' + esc(b.stor || b.liten || "") + '" alt="">';
+      }
+      const helt = forNa + '<svg class="kvByggSvg" width="' + W + '" height="' + H + '">' + ringer + stiSvg + svg + "</svg>" + pil + kort;
       if (kvByggLag.dataset.h !== helt) { kvByggLag.dataset.h = helt; kvByggLag.innerHTML = helt; }
       // gatenavn langs veiene (Adresser-fanen): nærmeste punkt på hver navngitte vei innen 150 m, lagt på bakken (oppdateres hvert 2. sekund fra kartdataene)
       if (fane !== "adresser") kvGater = [];
@@ -7117,9 +7206,15 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   kvLapper.addEventListener("click", e => {
     const l = e.target.closest(".kvLapp"); if (!l) return;
     if (l.dataset.bilde != null) { const i = bilder.findIndex(b => b.id === l.dataset.id); if (i >= 0) apneBilde(i); } else velgFraKart(l.dataset.id);
+    if ((fane === "lokalhistorie" || fane === "historie") && valgt === l.dataset.id) kvHentWiki(l.dataset.id);
     kameraTegn();
   });
-  kvByggLag.addEventListener("click", e => { const l = e.target.closest(".kvBy, .kvInfo"); if (!l) return; velgFraKart(l.dataset.id || valgt); kameraTegn(); });
+  kvByggLag.addEventListener("click", e => {
+    if (e.target.closest(".kvForNa")) { kvForNaSterk = !kvForNaSterk; kameraTegn(); return; }
+    const l = e.target.closest(".kvBy, .kvInfo"); if (!l) return; velgFraKart(l.dataset.id || valgt);
+    if ((fane === "lokalhistorie" || fane === "historie") && valgt) kvHentWiki(valgt);
+    kameraTegn();
+  });
   // to egne valg i menyen (huskes hver for seg, kan være på samtidig): Vipp kart og Kamera
   window.vippKartPaa = () => vippPaa;
   window.vippKartBytt = () => {
