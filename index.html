@@ -7883,7 +7883,14 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   };
   new MutationObserver(forslagTomSjekk).observe(forslagListe, { childList: true });
   sokInput.addEventListener("input", () => setTimeout(forslagTomSjekk, 0));
-  function velgForslag(navn, sted) { sokInput.value = navn; skjulForslag(); sokEtter(navn, sted); }
+  // Helt kart: lista med søketreff er skjult, så treffet som passer best (samme navn, ellers det første) velges og vises som boble på kartet
+  async function velgForslag(navn, sted) {
+    sokInput.value = navn; skjulForslag();
+    await sokEtter(navn, sted);
+    if (!document.body.classList.contains("heltKart") || !sokAktiv || !stederNaa.length) return;
+    const n = navn.trim().toLowerCase(), treff = stederNaa.find(x => (visningsnavn(x) || "").toLowerCase() === n) || stederNaa.find(x => (x.name || "").toLowerCase() === n) || stederNaa[0];
+    if (treff && valgt !== treff.id) { bobleFor = null; velgFraKart(treff.id); }
+  }
   sokInput.addEventListener("input", () => {
     nomiForslag = [];
     const q = sokInput.value.trim();
