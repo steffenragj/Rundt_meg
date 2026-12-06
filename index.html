@@ -3837,8 +3837,15 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const sok = sokAktiv;
     const iSok = new Set(sok ? stederNaa.map(s => s.id) : []);
     const pool = sok ? stederNaa.concat(listeData.filter(s => !iSok.has(s.id))) : stederNaa;
-    // Vipp kart (kartet krympet): stedene utenfor kartrammen vises også, på sin ekte plass
+    // Vipp kart (kartet krympet): stedene utenfor kartrammen vises også, på sin ekte plass …
     const utvidet = typeof vippPaa !== "undefined" && vippPaa && vippZoom != null && kart.getZoom() < vippZoom - 0.2;
+    // … men bare de som ligger i kjegle-retningen (innenfor ±30° av retningen du peker)
+    const iKjegle = s => {
+      if (!minPos || s.olat == null) return false;
+      const d = Math.PI / 180, a = minPos, y = Math.sin((s.olon - a.lon) * d) * Math.cos(s.olat * d), x = Math.cos(a.lat * d) * Math.sin(s.olat * d) - Math.sin(a.lat * d) * Math.cos(s.olat * d) * Math.cos((s.olon - a.lon) * d);
+      const rel = ((Math.atan2(y, x) / d - (vippDreid ?? 0)) % 360 + 540) % 360 - 180;
+      return Math.abs(rel) <= 30;
+    };
     const ekte = s => (sok || utvidet) && s.olat != null ? { lat: s.olat, lon: s.olon } : { lat: s.lat, lon: s.lon };
     const iKat = s => !!aktivKat && !!aktivIds && aktivIds.has(s.id);
     const valgtS = valgt ? pool.find(s => s.id === valgt) : null;
@@ -3854,7 +3861,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     // valgt adresse (klikk eller søk på én adresse): alltid farge + ikon
     const skjulMerke = null;
     const apneInne = apneInneGrupper();
-    const synlige = pool.filter(s => s.id !== skjulMerke && !skjulAdr.has(s.id)).filter(s => fane !== "adresser" || sok || s.type === "adresse" || s.id === valgt).filter(s => s.id === valgt || iKat(s) || ((sok ? iSok.has(s.id) : (utvidet || !s.outside) && (fane === "stier" ? iFane(s, "stier") : (fane === "lokalhistorie" || fane === "historie") ? iFane(s, fane) : (iFane(s, fane === "transport" ? "transport" : "steder") && (!mangeKat(s) || kategoriAv(s.type) === "Benk" || apneInne.has(HOVED_AV[kategoriAv(s.type)] || "Annet")))))));
+    const synlige = pool.filter(s => s.id !== skjulMerke && !skjulAdr.has(s.id)).filter(s => fane !== "adresser" || sok || s.type === "adresse" || s.id === valgt).filter(s => s.id === valgt || iKat(s) || ((sok ? iSok.has(s.id) : (!s.outside || (utvidet && iKjegle(s))) && (fane === "stier" ? iFane(s, "stier") : (fane === "lokalhistorie" || fane === "historie") ? iFane(s, fane) : (iFane(s, fane === "transport" ? "transport" : "steder") && (!mangeKat(s) || kategoriAv(s.type) === "Benk" || apneInne.has(HOVED_AV[kategoriAv(s.type)] || "Annet")))))));
     const fokus = !!(valgt || aktivKat);
     // åpen kategori i lista (Steder/Transport): kategoriens ikoner i full styrke, resten tones ut på kartet
     // søk: treffene tones også ut til en kategori åpnes (da gjelder åpne kategorier både på og utenfor kartet)
