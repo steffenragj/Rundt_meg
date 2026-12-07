@@ -3435,12 +3435,31 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     h2.innerHTML = (sekIkonFor(klasse) ? '<span class="sekIkon">' + sekIkonFor(klasse) + "</span>" : "") + '<span class="sekTekst"><span class="sekTit">' + esc(tittel) + "</span>" + (under ? '<span class="sekSub">' + esc(under) + "</span>" : "") + "</span>";
   }
   // erSok: vis søketreffene i fanene (vanlig listeoppsett), uten å erstatte den vanlige lista
+  // seksjonen som bærer menylinjen (fullskjerm, søkefelt, meny, forslag, funksjonskort) tas ikke ut av siden når lista bygges på nytt:
+  // da mistet søkefeltet fokus, en åpen meny ble lukket, og siden hoppet til toppen (målt: fra 267 til 0 px med hotspots åpne).
+  // Den tømmes for sitt eget innhold og får innholdet til den første nye seksjonen.
+  function holdSeksjon() {
+    const fs = document.getElementById("fullskjerm"), sek = fs && fs.closest("#liste > section"), h2 = sek && sek.querySelector(":scope > h2");
+    if (!h2 || !h2.contains(fs)) return null;
+    for (const c of [...liste.children]) if (c !== sek) c.remove();
+    for (const c of [...sek.children]) if (c !== h2) c.remove();
+    for (const c of [...h2.childNodes]) if (c.nodeType !== 1 || c.matches(".sekIkon, .sekTekst, .hTekst, .hHode")) c.remove();
+    return sek;
+  }
+  function flettInn(hold, sek) {
+    const h2 = hold.querySelector(":scope > h2"), ny = sek.querySelector(":scope > h2");
+    if (hold.className !== sek.className) hold.className = sek.className;
+    if (ny) { if (h2.className !== ny.className) h2.className = ny.className; h2.append(...ny.childNodes); ny.remove(); }
+    hold.append(...sek.childNodes);
+  }
   function visListe(steder, erSok) {
     aktivFunnet = false;
     if (!erSok) listeData = steder;
     // Lagret bygges ikke på nytt ved hver oppdatering av posisjon/data: åpent kort og kartutsnitt står i ro
     if (fane === "huske" && document.getElementById("huskRad")) { oppdaterFaner(steder); return; }
-    liste.replaceChildren();
+    let hold = holdSeksjon();
+    if (!hold) liste.replaceChildren();
+    const leggTil = sek => { if (hold) { flettInn(hold, sek); hold = null; } else liste.appendChild(sek); };
     felter.length = 0;
     oppdaterFaner(steder);
     if (fane === "huske") { byggHuskeliste(); return; }
@@ -3457,7 +3476,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       const h2 = document.createElement("h2");
       sekTittel(h2, fane === "ingen" ? tittel : tittel + " (" + items.length + ")", under, klasse);
       seksjon.appendChild(h2);
-      if (fane === "ingen") { liste.appendChild(seksjon); continue; }
+      if (fane === "ingen") { leggTil(seksjon); continue; }
       if (fane === "adresser") {
         // Piler + m / Piler + abc rett bak «På kartet (N)» og «Utenfor kartet (N)»; begge styrer samme rekkefølge
         const tit = h2.querySelector(".sekTit");
@@ -3476,8 +3495,10 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         for (const s of items) grid.appendChild(kortFor(s));
         seksjon.appendChild(grid);
       } else byggHovedgrupper(seksjon, items, klasse);
-      liste.appendChild(seksjon);
+      leggTil(seksjon);
     }
+    // ingen seksjoner bygd: den gamle tas ut (menylinjen flyttes da til toppen som før)
+    if (hold) hold.remove();
     if (aktivKat && aktivKilde !== "sok" && !aktivFunnet) { aktivKat = null; aktivIds = null; }
     merkValgt();
     if (!erSok && window.hotspotNyeData) window.hotspotNyeData();
@@ -9686,13 +9707,13 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       kart.getSource("hotspots").setData(panel.hidden ? tom : { type: "FeatureCollection", features: soner.map((z, i) => ({ type: "Feature",
         properties: { i, farge, fyll: valgtSone === i ? 0.28 : [0.2, 0.15, 0.11][i], kant: valgtSone === i ? 2.5 : [2, 1.5, 1.2][i] },
         geometry: { type: "Polygon", coordinates: [firkant(z)] } })) });
-      // nummer: midt i hver hotspot
+      // nummer: på kanten øverst i hver hotspot
       merker.forEach(x => x.remove()); merker = [];
       if (panel.hidden) return;
       soner.forEach((z, i) => {
         const el = document.createElement("div"); el.className = "hsMerke"; el.textContent = String(i + 1);
         el.addEventListener("click", e => { e.stopPropagation(); velg(i); });
-        merker.push(new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat([z.m.lon, z.m.lat]).addTo(kart));
+        merker.push(new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat([z.m.lon, z.m.lat + z.hy / 111320]).addTo(kart));
       });
     }
     // kartet viser hele søkeområdet, eller den valgte sonen
