@@ -2137,7 +2137,9 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
 
   const kart = new maplibregl.Map({
     container: "kart", style: lagStil(), center: [(SIST_POS || FALLBACK).lon, (SIST_POS || FALLBACK).lat], zoom: 17, maxZoom: 22,
-    attributionControl: false, dragRotate: false, pitchWithRotate: false, fadeDuration: 0
+    attributionControl: false, dragRotate: false, pitchWithRotate: false, fadeDuration: 0,
+    // kartbildet beholdes etter tegning, så linseglasset alltid kan lese det (ellers kan nettleseren ha tømt det, og glasset viser feil)
+    canvasContextAttributes: { preserveDrawingBuffer: true }
   });
   // 3D: fast vinkel, brukeren kan ikke vippe eller rotere
   var treD = modus === "tre"; const TRE_VINKEL = 55;
@@ -4415,11 +4417,13 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (miniKart) return;
     miniKart = new maplibregl.Map({
       container: ruteBoks.querySelector(".miniKart"), style: lagStil(), center: [FALLBACK.lon, FALLBACK.lat], zoom: 16,
-      attributionControl: false, fadeDuration: 0, dragRotate: false, pitchWithRotate: false, touchPitch: false, maxZoom: 19.5
+      attributionControl: false, fadeDuration: 0, dragRotate: false, pitchWithRotate: false, touchPitch: false, maxZoom: 19.5,
+      canvasContextAttributes: { preserveDrawingBuffer: true }
     });
     miniKart.touchZoomRotate.disableRotation();
     miniKart.on("load", () => fargeKart(miniKart));
-    miniKart.on("render", () => linseFra(miniKart, ruteBoks.querySelectorAll(".miniKnapper button:not(.paa)")));
+    const miniLinser = () => linseFra(miniKart, ruteBoks.querySelectorAll(".miniKnapper button:not(.paa)"));
+    miniKart.on("render", miniLinser); miniKart.on("idle", miniLinser);
     miniKart.keyboard.disableRotation();
     miniKart.on("dragstart", e => { if (e.originalEvent && miniFolg) { miniFolg = false; miniKnappStatus(); } });
     miniKart.on("style.load", leggRuteLag);
@@ -5366,7 +5370,9 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   }
   {
     const MAL = "#himmel > span, #skuffHand1, #skuffHand2, #hoyreHand, #zoomPanel button, .skuff, #radiusMerke";
-    kart.on("render", () => linseFra(kart, document.querySelectorAll(MAL)));
+    const tegnAlle = () => linseFra(kart, document.querySelectorAll(MAL));
+    // under hver opptegning, og én gang til når kartet har lagt seg (det endelige bildet)
+    kart.on("render", tegnAlle); kart.on("idle", tegnAlle);
     window.tegnLinser = () => kart.triggerRepaint();
   }
   function lasTilBoks(bounds, flytt) {
