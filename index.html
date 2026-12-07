@@ -247,8 +247,10 @@
   .hoydeProfil .hp-forkl span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
   .ruteBoks.ga .hp-forkl path { stroke: #2e7d32; }
   .hoydeProfil .hp-flate > svg { position: absolute; inset: 0; width: 100%; height: 100%; border-bottom: 1px solid #dadce0; }
-  .hp-m { position: absolute; transform: translate(-50%, -100%); margin-top: -10px; color: #1a73e8; font-size: 13px; font-weight: 800; line-height: 1; white-space: nowrap; }
-  .hp-stav { position: absolute; height: 9px; margin-top: -9px; width: 0; border-left: 1px solid #1a73e8; }
+  .hoydeProfil .hp-strek, .hp-forkl path { stroke: var(--faneFarge, #1a73e8); }
+  .hp-flate > svg > path:first-child { fill: color-mix(in srgb, var(--faneFarge, #1a73e8) 15%, transparent); }
+  .hp-m { position: absolute; transform: translate(-50%, -100%); margin-top: -10px; color: var(--faneFarge, #1a73e8); font-size: 13px; font-weight: 800; line-height: 1; white-space: nowrap; }
+  .hp-stav { position: absolute; height: 9px; margin-top: -9px; width: 0; border-left: 1px solid var(--faneFarge, #1a73e8); }
   .hp-stav.forste { border-color: #00FF05; }
   .ruteBoks.ga { box-shadow: 0 1px 3px rgba(0,0,0,.12), 0 0 0 1.5px #2e7d32; }
   .ruteBoks.ga .hp-strek { stroke: #2e7d32; }
@@ -4234,7 +4236,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     return rute;
   }
   const HIMMEL = ["nord", "nordøst", "øst", "sørøst", "sør", "sørvest", "vest", "nordvest"];
-  const STEG_FARGER = ["#1a73e8"];
+  // ruta og høydeprofilen har fanens farge (Steder rød, Adresser gul, Stier grønn …)
+  const fargeFane = () => getComputedStyle(document.body).getPropertyValue("--faneFarge").trim() || "#1a73e8";
   const GENERISK = new Set(["gangveien", "fortauet", "stien", "trappen", "veien", "atkomstveien", "fotgjengerfeltet", "direkte"]);
   const BILVEI = /^(residential|living_street|unclassified|tertiary|tertiary_link|secondary|secondary_link|primary|primary_link|service|road|pedestrian)$/;
   function veiLangs(p) {
@@ -4731,10 +4734,10 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     }
     const yProfil = x => { let i = 1; while (i < Q.length - 1 && Q[i].x < x) i++; const p = Q[i - 1], q = Q[i]; const f = q.x > p.x ? Math.min(1, Math.max(0, (x - p.x) / (q.x - p.x))) : 1; return p.y + (q.y - p.y) * f; };
     const brukt = STREK_REKKE.filter(x => biter.some(b => b.kat === x));
-    const streker = biter.map(b => { const S = STREK[b.kat]; return '<path class="hp-strek" d="' + b.d + '" fill="none" stroke="#1a73e8" stroke-width="' + S.w + '"' + (S.dash ? ' stroke-dasharray="' + S.dash + '"' : "") + ' stroke-linecap="' + (b.kat === "natur" ? "round" : "butt") + '" vector-effect="non-scaling-stroke"/>'; }).join("");
-    const forkl = brukt.length && !(brukt.length === 1 && brukt[0] === "ukjent" && !dTot) ? '<div class="hp-forkl">' + brukt.map(x => { const S = STREK[x]; return '<span><svg width="22" height="8"><path d="' + (x === "trapp" ? "M1 1.5H7V4H14V6.5H21" : "M1 4H21") + '" fill="none" stroke="#1a73e8" stroke-width="' + S.w + '"' + (S.dash ? ' stroke-dasharray="' + S.dash + '"' : "") + ' stroke-linecap="' + (x === "natur" ? "round" : "butt") + '"/></svg>' + S.navn + "</span>"; }).join("") + "</div>" : "";
+    const streker = biter.map(b => { const S = STREK[b.kat]; return '<path class="hp-strek" d="' + b.d + '" fill="none" stroke-width="' + S.w + '"' + (S.dash ? ' stroke-dasharray="' + S.dash + '"' : "") + ' stroke-linecap="' + (b.kat === "natur" ? "round" : "butt") + '" vector-effect="non-scaling-stroke"/>'; }).join("");
+    const forkl = brukt.length && !(brukt.length === 1 && brukt[0] === "ukjent" && !dTot) ? '<div class="hp-forkl">' + brukt.map(x => { const S = STREK[x]; return '<span><svg width="22" height="8"><path d="' + (x === "trapp" ? "M1 1.5H7V4H14V6.5H21" : "M1 4H21") + '" fill="none" stroke-width="' + S.w + '"' + (S.dash ? ' stroke-dasharray="' + S.dash + '"' : "") + ' stroke-linecap="' + (x === "natur" ? "round" : "butt") + '"/></svg>' + S.navn + "</span>"; }).join("") + "</div>" : "";
     boksEl.innerHTML = '<div class="hp-topp">' + (Math.round(opp) ? '<span>Stigning <b>' + Math.round(opp) + ' m</b></span>' : "") + (Math.round(ned) ? '<span>Fall <b>' + Math.round(ned) + ' m</b></span>' : "") + '<span>' + Math.round(min) + '–' + Math.round(maks) + ' moh.</span></div>'
-      + '<div class="hp-flate"><svg viewBox="0 0 ' + B + ' ' + H + '" preserveAspectRatio="none"><path d="' + linje + 'L' + B + ' ' + H + 'L0 ' + H + 'Z" fill="rgba(26,115,232,.15)"/>' + streker + '</svg>' + hpMerker(starter || [], malNr, k, seg, total, punkt, g, y, H, d => yProfil(d / total * B)) + '</div>' + forkl;
+      + '<div class="hp-flate"><svg viewBox="0 0 ' + B + ' ' + H + '" preserveAspectRatio="none"><path d="' + linje + 'L' + B + ' ' + H + 'L0 ' + H + 'Z"/>' + streker + '</svg>' + hpMerker(starter || [], malNr, k, seg, total, punkt, g, y, H, d => yProfil(d / total * B)) + '</div>' + forkl;
   }
   let ruteApen = false;
   const ruteKnapp = document.createElement("span");
@@ -4828,13 +4831,13 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       const min = Math.max(1, Math.round(tid != null ? tid : total / 80));
       const stiFakta = stiLinje ? '<dl class="stiFakta" style="display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:4px 0 0;font-size:13px">' + stiFelt(s).map(([k, v]) => "<dt style=\"color:#5f6368\">" + esc(k) + "</dt><dd style=\"margin:0\">" + esc(v) + "</dd>").join("") + "</dl>" : "";
       tekst.innerHTML = stiLinje ? "<p class=\"ruteSum\"><b>" + avstTekst(total) + "</b> · ca. " + min + " min å gå" + (tilStartLinje ? '<span class="ruteKcal"></span>' : "") + "</p>" + stiFakta : "<p class=\"ruteSum\"><b>" + avstTekst(total) + "</b> · ca. " + min + " min å gå</p><ol>" +
-        steg.map((x, i) => "<li" + (i === steg.length - 1 ? " class=\"fremme\" data-nr=\"" + steg.length + "\"" : i === 0 ? " class=\"forste\"" : "") + " style=\"--f:" + STEG_FARGER[0] + "\">" + esc(x) + "</li>").join("") + "</ol>";
+        steg.map((x, i) => "<li" + (i === steg.length - 1 ? " class=\"fremme\" data-nr=\"" + steg.length + "\"" : i === 0 ? " class=\"forste\"" : "") + " style=\"--f:" + fargeFane() + "\">" + esc(x) + "</li>").join("") + "</ol>";
       // «Langs ruten» står nederst i kortet, under høydeprofilen, i full bredde (bare i «Gå»)
       if (stiLinje) { const l = langsSeksjon(s, stiLinje), bunn = ruteBoks.querySelector(".ruteBunn"); if (bunn && bunn.nextElementSibling !== l) bunn.after(l); }
       alle = stiLinje ? (tilStartLinje ? tilStartLinje.concat(stiLinje.slice(1)) : stiLinje.slice()) : [[ruteFra.lon, ruteFra.lat]].concat(rute.punkter.map(p => [p.lon, p.lat])).concat([[til.lon, til.lat]]);
-      const rf = stiLinje ? "#2e7d32" : STEG_FARGER[0];
+      const rf = stiLinje ? "#2e7d32" : fargeFane();
       feats.push({ type: "Feature", properties: { farge: rf }, geometry: { type: "LineString", coordinates: stiLinje || alle } });
-      if (tilStartLinje) feats.push({ type: "Feature", properties: { farge: STEG_FARGER[0], stiplet: true }, geometry: { type: "LineString", coordinates: tilStartLinje } });
+      if (tilStartLinje) feats.push({ type: "Feature", properties: { farge: fargeFane(), stiplet: true }, geometry: { type: "LineString", coordinates: tilStartLinje } });
       hpStarter = starter;
       starter.forEach((c, i) => i > 0 && nummer.push({ type: "Feature", properties: { nr: i + 1, farge: rf }, geometry: { type: "Point", coordinates: c } }));
     }
