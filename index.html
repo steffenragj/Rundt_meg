@@ -10243,7 +10243,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const BREDDE = 56;
     const S1 = { skuff, hand, apen: false }, S2 = { skuff: skuff2, hand: hand2, apen: false, hoyre: true }; // S2 står på høyre kant: alt speilvendt
     const ALLE = [S1, S2];
-    let apen = false;
+    let apen = false, lukkTid = 0;
     const tegn = () => {
       const f = paa ? (FYLL[naa()] || "#1a73e8") : "#9aa0a6";
       const html = '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="7" fill="' + f + '"/><rect x="7" y="9" width="16" height="12" rx="2" fill="none" stroke="#fff" stroke-width="2.2"/><path d="M12 15h6" stroke="#fff" stroke-width="2.2" stroke-linecap="square"/></svg>';
@@ -10261,6 +10261,9 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         D.skuff.style.transform = ""; D.skuff.style.clipPath = "";
       }
       slor.hidden = !(S1.apen || S2.apen);
+      // en skuff som er ute, lukker seg selv etter 10 sekunder (som et trykk utenfor). Klokka starter på nytt hver gang en skuff dras ut.
+      if (!(S1.apen || S2.apen)) { clearTimeout(lukkTid); lukkTid = 0; }
+      else if (!lukkTid) lukkTid = setTimeout(() => { lukkTid = 0; if (dra) return; S1.apen = S2.apen = apen = false; tegn(); }, 10000);
     };
     knapp.addEventListener("click", () => { paa = !paa; tegn(); });
     document.getElementById("faner").addEventListener("click", () => setTimeout(tegn, 0));
@@ -10281,7 +10284,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       const ap = (dra.vist != null ? dra.vist : (dra.fra ? BREDDE : 0)) > BREDDE / 2;
       // bare én skuff ute om gangen
       for (const D of ALLE) D.apen = D === dra.D ? ap : (ap ? false : D.apen);
-      apen = S1.apen; dra = null; tegn();
+      apen = S1.apen; dra = null; clearTimeout(lukkTid); lukkTid = 0; tegn();
     };
     for (const D of ALLE) {
       D.hand.addEventListener("pointerdown", e => start(e, D, D.apen));
