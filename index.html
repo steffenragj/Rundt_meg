@@ -766,8 +766,8 @@
   #menyListe .mDel small { font-size: 12px; }
   #menyListe .mDel { gap: 10px; padding: 0 6px 0 6px; }
   #liste p.tom { font-size: 13px; color: #5f6368; margin: 4px 0; }
-  /* «Utenfor kartet»: ingen ramme og ingen skillelinje */
-  #liste .ute { background: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+  /* «Utenfor kartet»: samme ramme som «På kartet» (hvit, 1 px grå, 12 px hjørner) */
+  #liste .ute { background: #fff !important; border: 1px solid #dadce0 !important; border-radius: 12px !important; box-shadow: none !important; }
   /* ===== MOBIL: valgt rad / åpent kort har samme ramme som «Utenfor kartet»-kortet: fanens farge, 2 px, glattet kant ===== */
   #liste [data-id].valgt button, #sokFlate [data-id].valgt button, .infoBoks { box-shadow: 0 0 0 2px var(--faneFarge, #1a73e8), 0 0 0 2.5px color-mix(in srgb, var(--faneFarge, #1a73e8) 45%, transparent); }
   #liste [data-id].valgt:has(+ .infoBoks) button { box-shadow: -2px 0px 0 var(--faneFarge, #1a73e8), 2px 0px 0 var(--faneFarge, #1a73e8), 0px -2px 0 var(--faneFarge, #1a73e8), -2px -2px 0 var(--faneFarge, #1a73e8), 2px -2px 0 var(--faneFarge, #1a73e8), -2.5px 0px 0 color-mix(in srgb, var(--faneFarge, #1a73e8) 45%, transparent), 2.5px 0px 0 color-mix(in srgb, var(--faneFarge, #1a73e8) 45%, transparent), 0px -2.5px 0 color-mix(in srgb, var(--faneFarge, #1a73e8) 45%, transparent), -2.5px -2.5px 0 color-mix(in srgb, var(--faneFarge, #1a73e8) 45%, transparent), 2.5px -2.5px 0 color-mix(in srgb, var(--faneFarge, #1a73e8) 45%, transparent); }
@@ -1397,7 +1397,7 @@ body:where(.mork) { background: #202020; }
 :where(body.mork) #menyListe .mDel + .mDel { border-left: 1px solid #2e2e2e; }
 :where(body.mork) #menyListe .mDel:hover { background: #182742; }
 :where(body.mork) #liste p.tom { color: #b0b1b3; }
-:where(body.mork) #liste .ute { background: #121212 !important; }
+:where(body.mork) #liste .ute { background: #121212 !important; border-color: #3a3a3a !important; }
 :where(body.mork) .samlere > button.paa .antall { color: #b0b1b3 !important; }
 body:where(.mork).menyApen :is(#menyListe, #forslag) { border: 1px solid #505257 !important; background: #202020; }
 :where(body.mork) #sokBar > #sokLukk { background: #1e1e1e !important; color: #c4c5c7 !important; }
