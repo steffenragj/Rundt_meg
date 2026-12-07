@@ -7177,7 +7177,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       // nord opp: forover kan peke hvor som helst på skjermen (bredde og høyde hver for seg); retning opp: forover er alltid opp (høyden)
       const opp = !!(window.retningOppPaa && window.retningOppPaa()) && !fri;
       const dx = Math.sin(g) * f * 0.4 * (opp ? h : w) * mpp, dy = Math.cos(g) * f * 0.4 * h * mpp;
-      const b = opp ? (vippDreid ?? 0) : 0;
+      const b = opp ? ((window.holdtRetning && window.holdtRetning()) ?? vippDreid ?? 0) : 0;
       const sentrum = [meg[0] + dx / (111320 * Math.cos(meg[1] * Math.PI / 180)), meg[1] + dy / 110540];
       const n = kart.getCenter();
       if (Math.abs(kart.getZoom() - z) > 0.01 || Math.abs(n.lng - sentrum[0]) > 1e-7 || Math.abs(n.lat - sentrum[1]) > 1e-7 || Math.abs(((kart.getBearing() - b) % 360 + 540) % 360 - 180) > 0.5) kart.jumpTo({ zoom: z, center: sentrum, bearing: b, pitch: treD ? TRE_VINKEL : 0 });
@@ -8108,15 +8108,25 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   const aktivDreiing = () => retningOpp && himmelPaa && !fri;
   const vippStyrer = () => typeof vippPaa !== "undefined" && vippPaa;
   let dreiVent = 0, klassTid = 0;
+  // let (ikke var): en var her blir en global variabel med samme navn som window-funksjonen, og overskrives
+  let holdtRetning = null, glirMot = null;
+  window.holdtRetning = () => holdtRetning;
   window.dreiKart = () => {
     if (dreiVent) return;
     dreiVent = requestAnimationFrame(() => {
       dreiVent = 0;
       const paa = aktivDreiing() && retningHarVerdi && Number.isFinite(retning);
       if (nal.hidden !== !(retningOpp && himmelPaa)) nal.hidden = !(retningOpp && himmelPaa);
-      const mal = paa ? retning : 0, naa = kart.getBearing();
-      const d = ((mal - naa) % 360 + 540) % 360 - 180;
-      if (!vippStyrer() && Math.abs(d) > 0.5) kart.jumpTo({ bearing: mal });
+      // dødsone: kartet ligger stille til retningen har endret seg mer enn 12° fra der kartet står, og glir da rolig dit (0,4 s).
+      // Ellers dreier skjelving i hånden kartet hele tiden, og alt på kartet flytter seg.
+      const vri = x => ((x % 360) + 540) % 360 - 180;
+      if (!paa) holdtRetning = 0;
+      else if (holdtRetning == null || Math.abs(vri(retning - holdtRetning)) > 12) holdtRetning = retning;
+      const mal = holdtRetning || 0, naa = kart.getBearing();
+      const d = vri(mal - naa);
+      // ny glidning bare når målet er nytt (en glidning som startes på nytt hvert skjermbilde, kommer aldri fram)
+      if (!vippStyrer() && Math.abs(d) > 0.5 && mal !== glirMot) { glirMot = mal; kart.easeTo({ bearing: mal, duration: 400 }); }
+      else if (Math.abs(d) <= 0.5) glirMot = null;
       else if (vippStyrer() && paa) vippKart(); // Vipp kart dreier etter samme retning
       const t = "rotate(" + Math.round(-kart.getBearing()) + "deg)", sv = nal.querySelector("svg"); if (sv.style.transform !== t) sv.style.transform = t;
       // «på kartet» følger dreiingen når den har roet seg
