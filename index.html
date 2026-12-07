@@ -119,6 +119,9 @@
   @container (max-width: 479px) { .infoBoks .huskKart { float: none; width: 100%; height: 120px; margin: 0 0 8px; } }
   .infoBoks dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; margin: 0; }
   .infoBoks dl, .stiFakta { align-items: baseline; }
+  /* smale kort: kolonnene kan krympe, og ord som er for lange brytes i stedet for å stikke ut av kortet */
+  .stiFakta { grid-template-columns: auto minmax(0, 1fr) !important; }
+  .stiFakta dt, .stiFakta dd { min-width: 0; overflow-wrap: anywhere; }
   .infoBoks dl:not(:last-child) { margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid #e8eaed; }
   .infoBoks dt, .stiFakta dt { color: #80868b !important; }
   .infoBoks dd { margin: 0; overflow-wrap: anywhere; }
@@ -275,14 +278,6 @@
   .ruteBoks.ga .miniKnapper button:hover { background: #e6f4ea; }
   .ruteBoks.ga .miniKnapper button.paa { background: #2e7d32; color: #fff !important; }
   .ruteTekst { padding: 8px 12px 10px; font-size: 13px; }
-  /* «Til start» + «Turen» + «Totalt» når både veibeskrivelse og «Gå» er på; streken viser linja i kartet (til start er stiplet) */
-  .ruteTotal { width: 100%; border-collapse: collapse; margin: 2px 0 4px; }
-  .ruteTotal td { padding: 2px 0; text-align: right; white-space: nowrap; }
-  .ruteTotal td:first-child { text-align: left; color: #5f6368; }
-  .ruteTotal tr:not(.sum) td { color: #5f6368; }
-  .ruteTotal tr.sum td { border-top: 1px solid #dadce0; padding-top: 4px; font-weight: 600; color: inherit; }
-  .ruteTotal .strek { display: inline-block; width: 16px; vertical-align: middle; margin-right: 6px; border-top: 3px solid; }
-  .ruteTotal .strek.stiplet { border-top-style: dashed; }
   .ruteTekst p { margin: 0 0 6px; }
   .ruteTekst ol { margin: 0; padding-left: 20px; }
   .ruteTekst li { margin: 2px 0; }
@@ -4704,16 +4699,17 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       else til = { lat: linje[0][1], lon: linje[0][0] };
     }
     const rute = stiLinje ? { sti: true } : finnRute(ruteFra, til);
-    // begge på: veibeskrivelsen fra deg til turens start (stiplet), regnet som en vanlig veibeskrivelse; uten gangvei: luftlinje
-    let tilStartLinje = null, tilStartM = 0, tilStartTid = 0;
+    // begge på: veibeskrivelsen fra deg til turens start (stiplet i kartet) og turen slås sammen til én rute – én lengde, tid,
+    // høydeprofil og kaloritall for hele veien. Uten gangvei til start: luftlinje.
+    let tilStartLinje = null, tilStartM = 0, tilStartTid = 0, tilStartDeler = null;
     if (stiLinje && tilStart) {
       const st = { lat: stiLinje[0][1], lon: stiLinje[0][0] }, vr = finnRute(ruteFra, st);
-      if (vr) { const v = lagSteg(vr, ruteFra, st, navn); tilStartM = v.total; tilStartTid = v.tid != null ? v.tid : v.total / 80; tilStartLinje = [[ruteFra.lon, ruteFra.lat]].concat(vr.punkter.map(q => [q.lon, q.lat])).concat([stiLinje[0]]); }
-      else { tilStartLinje = [[ruteFra.lon, ruteFra.lat], stiLinje[0]]; tilStartM = linjeLengde(tilStartLinje); tilStartTid = tilStartM / 80; }
+      if (vr) { const v = lagSteg(vr, ruteFra, st, navn); tilStartM = v.total; tilStartTid = v.tid != null ? v.tid : v.total / 80; tilStartDeler = v.deler; tilStartLinje = [[ruteFra.lon, ruteFra.lat]].concat(vr.punkter.map(q => [q.lon, q.lat])).concat([stiLinje[0]]); }
+      else { tilStartLinje = [[ruteFra.lon, ruteFra.lat], stiLinje[0]]; tilStartM = linjeLengde(tilStartLinje); tilStartTid = tilStartM / 80; tilStartDeler = [{ l: tilStartM, k: null }]; }
     }
     const feats = [];
     const nummer = [];
-    let alle, malNr = 0, hpStarter = null, deler = null;
+    let alle, malNr = 0, hpStarter = null, deler = null, ruteM = 0;
     if (!rute) {
       tekst.innerHTML = "<p class=\"ruteIngen\">Fant ingen gangvei hit. Stedet ligger " + avstand(ruteFra, til) + " m unna i luftlinje.</p>";
       alle = [[ruteFra.lon, ruteFra.lat], [til.lon, til.lat]];
@@ -4727,40 +4723,34 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         starter = [stiLinje[0]];
         deler = stiDeler(stiLinje);
         tid = deler.reduce((a, x) => a + x.l * (x.k ? tidFaktor(x.k) : 1.15), 0) / 80;
+        if (tilStartLinje) { total += tilStartM; tid += tilStartTid; deler = tilStartDeler.concat(deler); starter = [tilStartLinje[0], stiLinje[0]]; steg.unshift("Gå til starten av " + navn); }
       } else ({ steg, total, starter, tid, deler } = lagSteg(rute, ruteFra, til, navn));
-      malNr = steg.length;
+      malNr = steg.length; ruteM = total;
       const min = Math.max(1, Math.round(tid != null ? tid : total / 80));
       const stiFakta = stiLinje ? '<dl class="stiFakta" style="display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:4px 0 0;font-size:13px">' + stiFelt(s).map(([k, v]) => "<dt style=\"color:#5f6368\">" + esc(k) + "</dt><dd style=\"margin:0\">" + esc(v) + "</dd>").join("") + "</dl>" : "";
-      const tusenM = v => mellomrom(v) + " m";
-      const minA = Math.max(1, Math.round(tilStartTid));
-      const totalTabell = () => '<table class="ruteTotal"><tr><td><span class="strek stiplet" style="color:' + STEG_FARGER[0] + '"></span>Til start</td><td>' + tusenM(tilStartM) + '</td><td>' + minA + ' min</td><td class="kcalA">… kcal</td></tr>'
-        + '<tr><td><span class="strek" style="color:#2e7d32"></span>Turen</td><td>' + tusenM(total) + '</td><td>' + min + ' min</td><td class="kcalB">… kcal</td></tr>'
-        + '<tr class="sum"><td>Totalt</td><td>' + tusenM(tilStartM + total) + '</td><td>' + (minA + min) + ' min</td><td class="kcalSum">… kcal</td></tr></table>';
-      tekst.innerHTML = stiLinje && tilStartLinje ? totalTabell() + stiFakta : stiLinje ? "<p class=\"ruteSum\"><b>" + Math.round(total) + " m</b> · ca. " + min + " min å gå</p>" + stiFakta : "<p class=\"ruteSum\"><b>" + Math.round(total) + " m</b> · ca. " + min + " min å gå</p><ol>" +
+      tekst.innerHTML = stiLinje ? "<p class=\"ruteSum\"><b>" + Math.round(total) + " m</b> · ca. " + min + " min å gå" + (tilStartLinje ? '<span class="ruteKcal"></span>' : "") + "</p>" + stiFakta : "<p class=\"ruteSum\"><b>" + Math.round(total) + " m</b> · ca. " + min + " min å gå</p><ol>" +
         steg.map((x, i) => "<li" + (i === steg.length - 1 ? " class=\"fremme\" data-nr=\"" + steg.length + "\"" : i === 0 ? " class=\"forste\"" : "") + " style=\"--f:" + STEG_FARGER[0] + "\">" + esc(x) + "</li>").join("") + "</ol>";
-      alle = stiLinje ? stiLinje.slice() : [[ruteFra.lon, ruteFra.lat]].concat(rute.punkter.map(p => [p.lon, p.lat])).concat([[til.lon, til.lat]]);
+      alle = stiLinje ? (tilStartLinje ? tilStartLinje.concat(stiLinje.slice(1)) : stiLinje.slice()) : [[ruteFra.lon, ruteFra.lat]].concat(rute.punkter.map(p => [p.lon, p.lat])).concat([[til.lon, til.lat]]);
       const rf = stiLinje ? "#2e7d32" : STEG_FARGER[0];
-      feats.push({ type: "Feature", properties: { farge: rf }, geometry: { type: "LineString", coordinates: alle } });
+      feats.push({ type: "Feature", properties: { farge: rf }, geometry: { type: "LineString", coordinates: stiLinje || alle } });
       if (tilStartLinje) feats.push({ type: "Feature", properties: { farge: STEG_FARGER[0], stiplet: true }, geometry: { type: "LineString", coordinates: tilStartLinje } });
       hpStarter = starter;
       starter.forEach((c, i) => i > 0 && nummer.push({ type: "Feature", properties: { nr: i + 1, farge: rf }, geometry: { type: "Point", coordinates: c } }));
     }
     feats.push({ type: "Feature", properties: malNr ? { rolle: "mal", nr: malNr } : { rolle: "mal" }, geometry: { type: "Point", coordinates: [til.lon, til.lat] } });
     for (const x of nummer) feats.push(x);
-    if (stiLinje) feats.push({ type: "Feature", properties: { rolle: "start", nr: 1 }, geometry: { type: "Point", coordinates: stiLinje[0] } });
-    // veibeskrivelse: grønn 1 der ruten starter, som i «Gå»
-    else if (rute) feats.push({ type: "Feature", properties: { rolle: "start", nr: 1 }, geometry: { type: "Point", coordinates: alle[0] } });
+    // grønn 1 der ruten starter (ved begge på: der du står, og turens start blir 2)
+    if (rute) feats.push({ type: "Feature", properties: { rolle: "start", nr: 1 }, geometry: { type: "Point", coordinates: alle[0] } });
     let w = Infinity, e = -Infinity, so = Infinity, n = -Infinity;
-    for (const [x, y] of tilStartLinje ? alle.concat(tilStartLinje) : alle) { w = Math.min(w, x); e = Math.max(e, x); so = Math.min(so, y); n = Math.max(n, y); }
+    for (const [x, y] of alle) { w = Math.min(w, x); e = Math.max(e, x); so = Math.min(so, y); n = Math.max(n, y); }
     ruteData = { bbox: [[w, so], [e, n]], geo: { type: "FeatureCollection", features: feats } };
     ruteBoks.classList.toggle("ga", !!stiLinje);
     tegnHoyde(rute ? alle : null, hpStarter, malNr, deler);
-    // kaloriene i tabellen: samme utregning som hotspotene, for hver del; totalen er summen av de to
-    if (tilStartLinje) Promise.all([hoydeLangs(tilStartLinje).catch(() => null), hoydeLangs(stiLinje).catch(() => null)]).then(([pa, pb]) => {
-      if (ruteFor !== ruteNokkel) return;
-      const a = kcalFor(tilStartM, gyldigOpp(pa)), b = kcalFor(linjeLengde(stiLinje), gyldigOpp(pb));
-      for (const [k, v] of [["kcalA", a], ["kcalB", b], ["kcalSum", a + b]]) { const c = tekst.querySelector("." + k), t = mellomrom(v) + " kcal"; if (c && c.textContent !== t) c.textContent = t; }
-    });
+    // kaloriene for hele den sammenslåtte ruten: samme formel som hotspotene, på samme linje som høydeprofilen
+    if (tilStartLinje) hoydeLangs(alle).then(p => {
+      const c = ruteFor === ruteNokkel && tekst.querySelector(".ruteKcal"), t = " · " + mellomrom(kcalFor(ruteM, gyldigOpp(p))) + " kcal";
+      if (c && c.textContent !== t) c.textContent = t;
+    }).catch(() => {});
     if (stiLinje) hoydeLangs(stiLinje).then(prof => { const dl = tekst.querySelector(".stiFakta"); if (prof.g && dl && !dl.querySelector(".anslag")) dl.insertAdjacentHTML("beforeend", "<dt class=\"anslag\" style=\"color:#5f6368\">Bratteste stigning</dt><dd style=\"margin:0\">" + Math.round(brattest(prof) * 100) + " % (over 40 m)</dd>"); }).catch(() => {});
     sikreMiniKart();
     requestAnimationFrame(tegnMiniRute);
