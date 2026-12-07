@@ -4433,7 +4433,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     miniKart.touchZoomRotate.disableRotation();
     miniKart.on("load", () => fargeKart(miniKart));
     const miniLinser = () => linseFra(miniKart, ruteBoks.querySelectorAll(".miniKnapper button:not(.paa)"));
-    miniKart.on("render", miniLinser); miniKart.on("idle", miniLinser);
+    let miniSist = 0;
+    miniKart.on("render", () => { const na = performance.now(); if (na - miniSist >= 150) { miniSist = na; miniLinser(); } }); miniKart.on("idle", miniLinser);
     miniKart.keyboard.disableRotation();
     miniKart.on("dragstart", e => { if (e.originalEvent && miniFolg) { miniFolg = false; miniKnappStatus(); } });
     miniKart.on("style.load", leggRuteLag);
@@ -5381,9 +5382,13 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   {
     const MAL = "#himmel > span, #skuffHand1, #skuffHand2, #hoyreHand, #zoomPanel button, .skuff, #radiusMerke, #kompassNal";
     const tegnAlle = () => linseFra(kart, document.querySelectorAll(MAL));
-    // under hver opptegning, og én gang til når kartet har lagt seg (det endelige bildet)
-    kart.on("render", tegnAlle); kart.on("idle", tegnAlle);
-    window.tegnLinser = () => kart.triggerRepaint();
+    // å lese kartbildet tvinger skjermkortet til å bli ferdig, og koster mer enn å tegne kartet (målt: 10,7 av 11,6 ms per bilde).
+    // Mens kartet beveger seg (dreies, flyttes, lastes), tegnes glasset derfor høyst hvert 150. ms, og alltid når kartet har lagt seg.
+    // Når en linse selv flyttes (en skuff som dras), tegnes neste bilde med en gang, så glasset følger skuffen.
+    let sistLinse = 0, nesteLinse = false;
+    kart.on("render", () => { const na = performance.now(); if (nesteLinse || na - sistLinse >= 150) { nesteLinse = false; sistLinse = na; tegnAlle(); } });
+    kart.on("idle", tegnAlle);
+    window.tegnLinser = () => { nesteLinse = true; kart.triggerRepaint(); };
   }
   function lasTilBoks(bounds, flytt) {
     boks = bounds;
@@ -7137,7 +7142,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (vippPaa) vippKart();
     if (typeof kameraPaa !== "undefined" && kameraPaa) kameraTegn();
   }
-  // Vipp kart (valg i menyen, huskes): kartet holdes flatt (2D, nord opp). Jo mer telefonen vippes opp (0–75°), jo mer krymper kartet
+  // Vipp kart (valg i menyen, huskes): kartet holdes flatt (2D) og følger kompass-modusen (nord opp, eller retning opp når den er valgt). Jo mer telefonen vippes opp (0–75°), jo mer krymper kartet
   // (opptil 2 zoomnivåer ut), og du skyves bakover: utsnittet utvides i kjegle-retningen, så det foran deg kommer inn.
   var vippPaa = false;
   try { vippPaa = localStorage.getItem("rundt-meg-vipp") === "1"; } catch (e) {}
@@ -7166,10 +7171,13 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       if (!meg) { if (Math.abs(kart.getZoom() - z) > 0.01) kart.jumpTo({ zoom: z }); return; }
       // midten av kartet flyttes foran deg i kjegle-retningen (opptil 40 % av bredden/høyden), så du havner mot motsatt kant
       const mpp = 40075016.686 * Math.cos(meg[1] * Math.PI / 180) / (512 * Math.pow(2, z));
-      const dx = Math.sin(g) * f * 0.4 * w * mpp, dy = Math.cos(g) * f * 0.4 * h * mpp;
+      // nord opp: forover kan peke hvor som helst på skjermen (bredde og høyde hver for seg); retning opp: forover er alltid opp (høyden)
+      const opp = !!(window.retningOppPaa && window.retningOppPaa()) && !fri;
+      const dx = Math.sin(g) * f * 0.4 * (opp ? h : w) * mpp, dy = Math.cos(g) * f * 0.4 * h * mpp;
+      const b = opp ? (vippDreid ?? 0) : 0;
       const sentrum = [meg[0] + dx / (111320 * Math.cos(meg[1] * Math.PI / 180)), meg[1] + dy / 110540];
       const n = kart.getCenter();
-      if (Math.abs(kart.getZoom() - z) > 0.01 || Math.abs(n.lng - sentrum[0]) > 1e-7 || Math.abs(n.lat - sentrum[1]) > 1e-7) kart.jumpTo({ zoom: z, center: sentrum, bearing: 0, pitch: treD ? TRE_VINKEL : 0 });
+      if (Math.abs(kart.getZoom() - z) > 0.01 || Math.abs(n.lng - sentrum[0]) > 1e-7 || Math.abs(n.lat - sentrum[1]) > 1e-7 || Math.abs(((kart.getBearing() - b) % 360 + 540) % 360 - 180) > 0.5) kart.jumpTo({ zoom: z, center: sentrum, bearing: b, pitch: treD ? TRE_VINKEL : 0 });
       vippSteder();
     });
   }
@@ -8093,7 +8101,9 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   const nal = document.createElement("button"); nal.type = "button"; nal.id = "kompassNal"; nal.hidden = true; nal.title = "Nord opp"; nal.setAttribute("aria-label", "Nord opp");
   nal.innerHTML = '<svg viewBox="0 0 26 26" aria-hidden="true"><path d="M13 2 L17 13 L9 13Z" fill="#d93025"/><path d="M13 24 L17 13 L9 13Z" fill="#9aa0a6"/><circle cx="13" cy="13" r="1.8" fill="#fff"/></svg>';
   kart.getContainer().appendChild(nal);
-  const aktivDreiing = () => retningOpp && himmelPaa && !fri && !(typeof vippPaa !== "undefined" && vippPaa);
+  // Vipp kart dreier selv (og flytter deg bakover i kjegle-retningen); da styrer dreiKart bare nåla og «på kartet»
+  const aktivDreiing = () => retningOpp && himmelPaa && !fri;
+  const vippStyrer = () => typeof vippPaa !== "undefined" && vippPaa;
   let dreiVent = 0, klassTid = 0;
   window.dreiKart = () => {
     if (dreiVent) return;
@@ -8103,7 +8113,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       if (nal.hidden !== !(retningOpp && himmelPaa)) nal.hidden = !(retningOpp && himmelPaa);
       const mal = paa ? retning : 0, naa = kart.getBearing();
       const d = ((mal - naa) % 360 + 540) % 360 - 180;
-      if (Math.abs(d) > 0.5) kart.jumpTo({ bearing: mal });
+      if (!vippStyrer() && Math.abs(d) > 0.5) kart.jumpTo({ bearing: mal });
+      else if (vippStyrer() && paa) vippKart(); // Vipp kart dreier etter samme retning
       const t = "rotate(" + Math.round(-kart.getBearing()) + "deg)", sv = nal.querySelector("svg"); if (sv.style.transform !== t) sv.style.transform = t;
       // «på kartet» følger dreiingen når den har roet seg
       const ny = paa ? Math.round(mal) : 0;
@@ -8117,6 +8128,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     document.body.classList.toggle("retningOpp", v && himmelPaa);
     if (v) { lyttKompass(); if (typeof beOmKompass === "function") beOmKompass(); }
     window.dreiKart();
+    if (typeof vippPaa !== "undefined" && vippPaa) vippKart();
   };
   nal.addEventListener("click", e => { e.stopPropagation(); settRetningOpp(false); if (window.tegnMenyIgjen) window.tegnMenyIgjen(); });
   window.retningOppPaa = () => retningOpp && himmelPaa;
