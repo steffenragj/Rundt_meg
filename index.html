@@ -936,11 +936,11 @@
   #hotspots .hsInfo { flex-basis: 100%; font-size: 12px; font-weight: 600; color: #202124; }
   /* Stier: valg av måling med ord (Antall, Lengde, Kalorier) */
   #hotspots .hsGang button.hsOrd { min-width: 0; height: 24px; padding: 0 9px; font-size: 12px; }
-  body.mork #hotspots .hsInfo { color: #d4d5d7; }
+  body.mork #hotspots .hsInfo { color: #f1f1f1; }
   #hotspots .hsAvst { flex: none; color: #5f6368; font-size: 12px; white-space: nowrap; }
   /* stedene i den valgte hotspoten: vanlige rader som i lista (valgt rad og infokort henger sammen som ett kort) */
   #hotspots .hsSteder { margin: 2px 0 6px; }
-  body.mork #hotspots { background: #202020; color: #c4c5c7; }
+  body.mork #hotspots { background: #000000; color: #c4c5c7; }
   body.mork #hotspots :is(.hsUnder, .hsHint, .hsAvst, .hsDetalj) { color: #b0b1b3; }
   body.mork #hotspots .hsRad { border-top-color: #3c4043; }
   /* inne i overskriften: egen linje mellom menylinjen (knappene) og ikonet/tittelen, med vanlig tekst */
@@ -981,7 +981,7 @@
   #terrengRute .trUnnga { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 0 52px; }
   #terrengRute .trU { border: 1px solid #cfd8dc; background: #fff; color: #455a64; border-radius: 8px; padding: 3px 9px; font: inherit; font-size: 13px; cursor: pointer; }
   #terrengRute .trU.paa { background: #455a64; border-color: #455a64; color: #fff; }
-  body.mork #terrengRute .trU:not(.paa) { background: transparent; color: #c4c5c7; border-color: #505257; } body.mork #terrengRute .trU.paa { background: #78909c; border-color: #78909c; color: #202124; }
+  body.mork #terrengRute .trU:not(.paa) { background: transparent; color: #c4c5c7; border-color: #333333; } body.mork #terrengRute .trU.paa { background: #78909c; border-color: #78909c; color: #202124; }
   #terrengRute .trRad { display: flex; align-items: flex-start; gap: 8px; margin-top: 8px; }
   #terrengRute .trRad > .trT { padding-top: 5px; }
   #terrengRute .trT { min-width: 44px; flex: none; font-size: 12px; font-weight: 600; color: #5f6368; }
@@ -1191,7 +1191,7 @@ body.mork #hoyreHand::before { background: #1f3a5f; } body.mork #hoyreHand::afte
 #hoyreMeny { position: fixed; z-index: 58; top: 0; right: 0; width: 50%; height: 100vh; height: 100dvh; padding-right: env(safe-area-inset-right); box-sizing: border-box; background: #fff; transform: translateY(-100%); box-shadow: 0 2px 12px rgba(0,0,0,.25); border-radius: 0 0 12px 12px; overflow: hidden; will-change: transform; contain: strict; }
 #hoyreMeny.glir { transition: transform .22s ease-out; }
 #hoyreMeny iframe { display: block; width: 100%; height: 100%; border: 0; background: transparent; }
-body.mork #hoyreMeny { background: #202020; }
+body.mork #hoyreMeny { background: #000000; }
 body.hoyreApen :is(#skuff2, #skuffHand2, #zoomPanel) { display: none !important; }
 /* samme fane på begge sider («dobbel»): venstre viser «På kartet», høyre viser «Utenfor kartet» (ikke mens et søk vises) */
 @media (orientation: landscape) { body.dobbel:not(.panel) #sokFlate.skjult ~ #liste > section.ute { display: none !important; } }
@@ -1213,68 +1213,68 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
   body.hoyreApen #snu, body.heltKart #snu { display: none !important; }
 }
   /* Terrengrute i mørk modus (håndlaget av den andre økten; gjenopprettet) */
-  body.mork #terrengRute { --tr: #90a4ae; background: #202020; color: #c4c5c7; }
+  body.mork #terrengRute { --tr: #90a4ae; background: #000000; color: #c4c5c7; }
   body.mork #terrengRute :is(.trHint, .trT, .trTall, .trForkl, .trUnngaTekst) { color: #b0b1b3; } body.mork #terrengRute .trTall b { color: #e8eaed; }
-  body.mork #terrengRute :is(.trSeg, .trChip) { border-color: #505257; }
+  body.mork #terrengRute :is(.trSeg, .trChip) { border-color: #333333; }
   body.mork #terrengRute .trChip:not(.paa) { color: #c4c5c7; }
   body.mork #terrengRute .trChip.paa { background: #3c4449; color: #e8eaed; }
-  body.mork #terrengRute :is(.trObj, .trFlere) { border-top-color: #3c4043; } body.mork #terrengRute .trObj.paa { background: #2b2f30; }
+  body.mork #terrengRute :is(.trObj, .trFlere) { border-top-color: #3c4043; } body.mork #terrengRute .trObj.paa { background: #141414; }
 </style>
 <style id="morkAuto">
 /* Mørk modus (nøytral mørkegrå), generert fra hovedstilarket av verktoy/lag_mork.py – ikke rediger for hånd */
 body:where(.mork) { background: #202020; }
-:where(body.mork) #kort { background: #202020; }
-:where(body.mork) #topp { background: #202020; }
+:where(body.mork) #kort { background: #000000; }
+:where(body.mork) #topp { background: #000000; }
 :where(body.mork) #ferskRad { color: #b0b1b3; }
-:where(body.mork) #ferskRad b { color: #d4d5d7; }
+:where(body.mork) #ferskRad b { color: #f1f1f1; }
 :where(body.mork) #ferskRad b.gammel, :where(body.mork) .fersk.gammel { background: #493e1a; color: #ffbe70; box-shadow: 0 0 0 2px #493e1a; }
 :where(body.mork) .fersk { color: #b0b1b3; }
 :where(body.mork) #kilder .kFlis { background: #182742; }
 :where(body.mork) #kilder .kFlis span { color: #b0b1b3; }
 :where(body.mork) #kilder .kFlis:hover { background: #1f2f47; }
-:where(body.mork) #fotsporKnapp { background: #2b2f30; color: #d4d5d7; }
-:where(body.mork) .fotBokstav { box-shadow: 0 0 0 1px #202020; }
-:where(body.mork) #kartKnapp { background: #2b2f30; color: #d4d5d7; }
-:where(body.mork) #sokBar { border: 1px solid #616161; background: #202020; }
-:where(body.mork) #forslag { background: #202020; border: 1px solid #656766; }
-:where(body.mork) #forslag li + li { border-top: 1px solid #3e4346; }
+:where(body.mork) #fotsporKnapp { background: #141414; color: #f1f1f1; }
+:where(body.mork) .fotBokstav { box-shadow: 0 0 0 1px #000000; }
+:where(body.mork) #kartKnapp { background: #141414; color: #f1f1f1; }
+:where(body.mork) #sokBar { border: 1px solid #616161; background: #000000; }
+:where(body.mork) #forslag { background: #000000; border: 1px solid #656766; }
+:where(body.mork) #forslag li + li { border-top: 1px solid #262626; }
 :where(body.mork) #forslag li.aktiv, :where(body.mork) #forslag li:hover { background: #182742; }
 :where(body.mork) #forslag li small { color: #9c9fa1; }
-:where(body.mork) #kort h2 > #forslag { color: #d4d5d7; }
+:where(body.mork) #kort h2 > #forslag { color: #f1f1f1; }
 :where(body.mork) .gaKnapp { color: #97d99a; }
 :where(body.mork) .gaKnapp:hover { background: #2a3c2f; }
 :where(body.mork) .ruteKnapp:hover { background: #182742; }
-:where(body.mork) .ruteBoks { background: #202020; }
-:where(body.mork) .infoBoks { background: #202020; }
-:where(body.mork) .infoBoks .huskKart { background: #2b2f30; }
-:where(body.mork) .infoBoks dl:not(:last-child) { border-bottom: 1px solid #44484d; }
+:where(body.mork) .ruteBoks { background: #000000; }
+:where(body.mork) .infoBoks { background: #000000; }
+:where(body.mork) .infoBoks .huskKart { background: #141414; }
+:where(body.mork) .infoBoks dl:not(:last-child) { border-bottom: 1px solid #2a2a2a; }
 :where(body.mork) .infoBoks dt, :where(body.mork) .stiFakta dt { color: #9c9fa1 !important; }
 :where(body.mork) .infoBoks dd.aapen { color: #87e8a5; }
 :where(body.mork) .infoBoks .kilde { color: #9c9fa1; }
 :where(body.mork) .infoBoks .diskret { color: #9c9fa1; }
 :where(body.mork) .wikiW { color: #b0b1b3; }
-:where(body.mork) .yrBoks { border-bottom: 1px solid #44484d; }
+:where(body.mork) .yrBoks { border-bottom: 1px solid #2a2a2a; }
 :where(body.mork) .yrMin .yrTopp a { color: #b0b1b3; }
-:where(body.mork) .yrMin .yrNaa { color: #d4d5d7; }
+:where(body.mork) .yrMin .yrNaa { color: #f1f1f1; }
 :where(body.mork) .yrLinjer .yrKl { color: #b0b1b3; }
 :where(body.mork) .yrLinjer .yrSvak { color: #b0b1b3; }
-:where(body.mork) .sortKnapp { background: #202020; color: #c4c5c7; }
-:where(body.mork) .wikiBoks { border-bottom: 1px solid #44484d; }
+:where(body.mork) .sortKnapp { background: #000000; color: #c4c5c7; }
+:where(body.mork) .wikiBoks { border-bottom: 1px solid #2a2a2a; }
 :where(body.mork) .artKilde { color: #b0b1b3; }
 :where(body.mork) a.artRadB:hover { background: #23262a; }
 :where(body.mork) .artRadB .artIngress { color: #c4c5c7; }
 :where(body.mork) .artRadB .artIngress.tom { color: #9c9fa1; }
-:where(body.mork) .artRadB .artTittel { color: #d4d5d7; }
+:where(body.mork) .artRadB .artTittel { color: #f1f1f1; }
 :where(body.mork) .wikiBoks p.artIngress { color: #c4c5c7; }
-:where(body.mork) .nevntListe li { border-bottom: 1px solid #40464b; }
+:where(body.mork) .nevntListe li { border-bottom: 1px solid #2a2a2a; }
 :where(body.mork) .nevntListe li p { color: #c4c5c7; }
-:where(body.mork) .nevntListe li p b { color: #d4d5d7; background: #493e1a; }
+:where(body.mork) .nevntListe li p b { color: #f1f1f1; background: #493e1a; }
 :where(body.mork) .wikiKred { color: #9c9fa1; }
-:where(body.mork) .avgangBoks { background: #202020; }
+:where(body.mork) .avgangBoks { background: #000000; }
 :where(body.mork) .avgangBoks h3 small { color: #9c9fa1; }
-:where(body.mork) .avgangBoks li + li { border-top: 1px solid #3e4346; }
+:where(body.mork) .avgangBoks li + li { border-top: 1px solid #262626; }
 :where(body.mork) .avgangBoks .tid.sanntid { color: #7cf4b5; }
-:where(body.mork) .avgangBoks .varsel { color: #d4d5d7; }
+:where(body.mork) .avgangBoks .varsel { color: #f1f1f1; }
 :where(body.mork) .avgangBoks .avvik { background: #493e1a; }
 :where(body.mork) .avgangBoks .avvik span { color: #c4c5c7; }
 :where(body.mork) .avgangBoks .tom { color: #b0b1b3; }
@@ -1282,93 +1282,93 @@ body:where(.mork) { background: #202020; }
 :where(body.mork) .avgangBoks .gaa { color: #b0b1b3; }
 :where(body.mork) .hoydeProfil { color: #9c9fa1; }
 :where(body.mork) .hoydeProfil .hp-topp { color: #c4c5c7; }
-:where(body.mork) .hoydeProfil .hp-topp b { color: #d4d5d7; }
+:where(body.mork) .hoydeProfil .hp-topp b { color: #f1f1f1; }
 :where(body.mork) .hoydeProfil .hp-topp span:last-child { color: #9c9fa1; }
 :where(body.mork) .hoydeProfil .hp-forkl { color: #b0b1b3; }
 :where(body.mork) .ruteBoks.ga .hp-forkl path { stroke: #97d99a; }
-:where(body.mork) .hoydeProfil .hp-flate > svg { border-bottom: 1px solid #505257; }
+:where(body.mork) .hoydeProfil .hp-flate > svg { border-bottom: 1px solid #333333; }
 :where(body.mork) .ruteBoks.ga .hp-strek { stroke: #97d99a; }
 :where(body.mork) .ruteBoks.ga .hp-m:not(.forste):not(.mal) { color: #97d99a; }
-:where(body.mork) .miniKnapper { background: #424448; border: 1px solid #505257; }
-:where(body.mork) .ruteBoks .miniKnapper button { background: #202020; color: #d4d5d7; }
-:where(body.mork) .ruteBoks .miniKnapper button:hover { background: #2b2f30; }
-:where(body.mork) .ruteBoks .miniKnapper button { background: #202020; }
+:where(body.mork) .miniKnapper { background: #424448; border: 1px solid #333333; }
+:where(body.mork) .ruteBoks .miniKnapper button { background: #000000; color: #f1f1f1; }
+:where(body.mork) .ruteBoks .miniKnapper button:hover { background: #141414; }
+:where(body.mork) .ruteBoks .miniKnapper button { background: #000000; }
 :where(body.mork) .ruteBoks .miniKnapper button:hover { background: #182742; }
 :where(body.mork) .ruteBoks.ga .miniKnapper button { color: #97d99a !important; }
 :where(body.mork) .ruteBoks.ga .miniKnapper button:hover { background: #2a3c2f; }
 :where(body.mork) .ruteIngen { color: #b0b1b3; }
-:where(body.mork) #hoyre { background: #332f26; }
-:where(body.mork) #linjalKnapp { background: #2b2f30; color: #d4d5d7; }
-:where(body.mork) #radiusMerke { color: #d4d5d7; text-shadow: 0 0 2px #202020, 0 0 2px #202020, 0 0 3px #202020; }
-:where(body.mork) #radiusMerke .skala { border: 1.5px solid #e0e0e1; box-shadow: 0 1px 0 #202020, 1px 0 0 #202020, -1px 0 0 #202020; }
-:where(body.mork) #fullskjerm { background: #2b2f30; color: #d4d5d7; }
+:where(body.mork) #hoyre { background: #000000; }
+:where(body.mork) #linjalKnapp { background: #141414; color: #f1f1f1; }
+:where(body.mork) #radiusMerke { color: #f1f1f1; text-shadow: 0 0 2px #000000, 0 0 2px #000000, 0 0 3px #000000; }
+:where(body.mork) #radiusMerke .skala { border: 1.5px solid #e0e0e1; box-shadow: 0 1px 0 #000000, 1px 0 0 #000000, -1px 0 0 #000000; }
+:where(body.mork) #fullskjerm { background: #141414; color: #f1f1f1; }
 :where(body.mork) #sokFlate { background: #4a3f1c; }
-:where(body.mork) #sprakKnapp { background: #2b2f30; color: #d4d5d7; }
-:where(body.mork) #sprakKnapp:hover { background: #33363a; }
-:where(body.mork) #huskKnapp { background: #2b2f30; color: #d4d5d7; }
+:where(body.mork) #sprakKnapp { background: #141414; color: #f1f1f1; }
+:where(body.mork) #sprakKnapp:hover { background: #1c1c1c; }
+:where(body.mork) #huskKnapp { background: #141414; color: #f1f1f1; }
 :where(body.mork) #liste .lagrePos:disabled { background: #85888c; }
-:where(body.mork) #turRad li { border-top: 1px solid #3e4346; }
-:where(body.mork) #turRad li:hover { background: #2b2f30; }
-:where(body.mork) #turRad .turValg button { border: 1px solid #505257; background: #202020; color: #d4d5d7; }
+:where(body.mork) #turRad li { border-top: 1px solid #262626; }
+:where(body.mork) #turRad li:hover { background: #141414; }
+:where(body.mork) #turRad .turValg button { border: 1px solid #333333; background: #000000; color: #f1f1f1; }
 :where(body.mork) #turRad .tom { color: #b0b1b3; }
-:where(body.mork) :is(#huskRad, #posRad) > li { border-top: 1px solid #3e4346; }
-:where(body.mork) :is(#huskRad, #posRad) > li:hover { background: #2b2f30; }
+:where(body.mork) :is(#huskRad, #posRad) > li { border-top: 1px solid #262626; }
+:where(body.mork) :is(#huskRad, #posRad) > li:hover { background: #141414; }
 :where(body.mork) :is(#huskRad, #posRad) .huskNavn span, :where(body.mork) #turRad .huskNavn span { color: #b0b1b3; }
 :where(body.mork) :is(#huskRad, #posRad) .hvor { color: #b0b1b3; }
 :where(body.mork) :is(#huskRad, #posRad) .huskFjern, :where(body.mork) #turRad .huskFjern { color: #9c9fa1; }
-:where(body.mork) #leser { background: #202020; }
+:where(body.mork) #leser { background: #000000; }
 :where(body.mork) .solIkon.ned { border: 1px solid #e0e0e1; }
-:where(body.mork) .leserTopp { background: #202020; border-bottom: 1px solid #40464b; }
-:where(body.mork) .kMerke.w { background: #202020; color: #d4d5d7; box-shadow: inset 0 0 0 1px #54575b; }
+:where(body.mork) .leserTopp { background: #000000; border-bottom: 1px solid #2a2a2a; }
+:where(body.mork) .kMerke.w { background: #000000; color: #f1f1f1; box-shadow: inset 0 0 0 1px #54575b; }
 :where(body.mork) .leserInnhold { color: #d5d6d7; }
-:where(body.mork) .leseArt { border-top: 1px solid #3e4346; }
-:where(body.mork) .leseArt img { background: #2b2f30; }
-:where(body.mork) #liste .inne { background: #202020; border: 1px solid #505257; }
+:where(body.mork) .leseArt { border-top: 1px solid #262626; }
+:where(body.mork) .leseArt img { background: #141414; }
+:where(body.mork) #liste .inne { background: #000000; border: 1px solid #333333; }
 :where(body.mork) #liste .ute { background: #192943; }
-:where(body.mork) .visSeg button { background: #202020; }
-:where(body.mork) #liste h2.sek .sekTit { color: #d4d5d7; }
+:where(body.mork) .visSeg button { background: #000000; }
+:where(body.mork) #liste h2.sek .sekTit { color: #f1f1f1; }
 :where(body.mork) #liste h2.sek .sekSub { color: #a6b3c9; }
 :where(body.mork) .under { background: rgba(32, 32, 32, 0.55); }
-:where(body.mork) .samlere button, :where(body.mork) .under button { color: #d4d5d7; }
+:where(body.mork) .samlere button, :where(body.mork) .under button { color: #f1f1f1; }
 :where(body.mork) .samlere button:hover, :where(body.mork) .under button:hover { background: rgba(32, 32, 32, 0.7); }
-:where(body.mork) .samlere > button.paa { background: #202020; }
-:where(body.mork) #liste [data-id].valgt button, :where(body.mork) #sokFlate [data-id].valgt button { background: #202020; }
+:where(body.mork) .samlere > button.paa { background: #000000; }
+:where(body.mork) #liste [data-id].valgt button, :where(body.mork) #sokFlate [data-id].valgt button { background: #000000; }
 :where(body.mork) .antall { color: #b0b1b3; }
 :where(body.mork) .samlere > button.paa .antall { background: #182742; }
 :where(body.mork) .meter { color: #b0b1b3; }
 :where(body.mork) #status { color: #bbbbbb; }
-:where(body.mork) #kort > #status { border: 1px solid #505257; background: #202020; color: #c4c5c7; }
+:where(body.mork) #kort > #status { border: 1px solid #333333; background: #000000; color: #c4c5c7; }
 :where(body.mork) #faner { background: #2d3034; }
 :where(body.mork) #faner button { color: #b0b1b3; }
-:where(body.mork) #faner button:hover:not(.paa) { color: #d4d5d7; }
-:where(body.mork) #faner button.paa { background: #202020; }
+:where(body.mork) #faner button:hover:not(.paa) { color: #f1f1f1; }
+:where(body.mork) #faner button.paa { background: #000000; }
 :where(body.mork) #faner .tall { background: #424448; color: #c4c5c7; }
 :where(body.mork) #faner button.paa .tall { background: #182742; }
 :where(body.mork) .hoved { border-top: 1px solid rgba(224, 224, 224, 0.08); }
 :where(body.mork) .hoved > summary small { color: #b0b1b3; }
 :where(body.mork) #snu .snuTlf { border: 3.5px solid #383838; }
-:where(body.mork) #snu .snuTlf::before { background: #202020; }
+:where(body.mork) #snu .snuTlf::before { background: #000000; }
 @media (orientation: portrait) and (pointer: coarse) { :where(body.mork) #snu { background: rgba(32, 32, 32, 0.96); } }
 :where(body.mork) #statusKnapp .antIk { color: #e8e8e8; }
 :where(body.mork) .loggBoks .lK { color: #9c9c9c; }
 :where(body.mork) #ferskRad .sChip.sFeil { background: #42201d; }
 :where(body.mork) #faner.stablet button:not(.paa) { background: #2d3034; box-shadow: -1px 0 0 #595c60, 1px 0 0 #595c60; }
-:where(body.mork) #ferskRad .sChip { background: #2b2f30; color: #d4d5d7; }
+:where(body.mork) #ferskRad .sChip { background: #141414; color: #f1f1f1; }
 :where(body.mork) #ferskRad .sChip .sIk { color: #b0b1b3; }
 :where(body.mork) #ferskRad .sPos:hover { background: #182742; }
 :where(body.mork) #ferskRad #pekerKnapp { color: #b0b1b3; }
-:where(body.mork) #kameraVis { background: #202020; border: 6px solid #e0e0e1; }
+:where(body.mork) #kameraVis { background: #000000; border: 6px solid #e0e0e1; }
 :where(body.mork) #kameraVis .kvFilterListe button.paa { background: rgba(32, 32, 32, 0.18); }
-:where(body.mork) #kameraVis .kvBy circle { fill: #202020; }
-:where(body.mork) #kameraVis .kvInfo { background: rgba(32, 32, 32, 0.95); color: #d4d5d7; }
+:where(body.mork) #kameraVis .kvBy circle { fill: #000000; }
+:where(body.mork) #kameraVis .kvInfo { background: rgba(32, 32, 32, 0.95); color: #f1f1f1; }
 :where(body.mork) #kameraVis .kvInfo small { color: #b0b1b3; }
-:where(body.mork) #kameraVis .kvPil { color: #d4d5d7; }
+:where(body.mork) #kameraVis .kvPil { color: #f1f1f1; }
 :where(body.mork) #kameraVis .kvBy.kultur .kvByF { stroke: #deb692; }
 :where(body.mork) #kameraVis .kvBy.kultur .kvByK { stroke: rgba(222, 182, 146, 0.7); }
 :where(body.mork) #kameraVis .kvSti { stroke: #97d99a; }
 :where(body.mork) #kameraVis .kvSti.valgt { stroke: #90df96; }
-:where(body.mork) #kameraVis .kvRingT { fill: #202020; stroke: rgba(232, 232, 232, 0.45); }
-:where(body.mork) #kameraVis.naer3d { background: #202020; }
+:where(body.mork) #kameraVis .kvRingT { fill: #000000; stroke: rgba(232, 232, 232, 0.45); }
+:where(body.mork) #kameraVis.naer3d { background: #000000; }
 :where(body.mork) #kameraVis .nrVei.asfalt { fill: #75787d; }
 :where(body.mork) #kameraVis .nrVei.heller { fill: #57524b; }
 :where(body.mork) #kameraVis .nrFlis polyline { stroke: rgba(176, 177, 179, 0.22); }
@@ -1380,88 +1380,88 @@ body:where(.mork) { background: #202020; }
 :where(body.mork) #kameraVis .nrBy.kultur.valgt polygon { stroke: #deb491; }
 :where(body.mork) #kameraVis .nrStang { stroke: #b0b1b3; }
 :where(body.mork) #kameraVis .k3Vegg { fill: #393b3f; }
-:where(body.mork) #kameraVis .k3Tak { fill: #2b2f30; }
-:where(body.mork) #kameraVis .kvLapp { background: #202020; color: #d4d5d7; }
+:where(body.mork) #kameraVis .k3Tak { fill: #141414; }
+:where(body.mork) #kameraVis .kvLapp { background: #000000; color: #f1f1f1; }
 :where(body.mork) #kameraVis .kvLapp small { color: #b0b1b3; }
 :where(body.mork) #kameraVis .kvMelding { color: #b0b1b3; }
-:where(body.mork) #ferskRad #pekerKnapp.paa { color: #d4d5d7; }
+:where(body.mork) #ferskRad #pekerKnapp.paa { color: #f1f1f1; }
 :where(body.mork) #topp #faner button { background: #2d3034; }
-:where(body.mork) #topp #faner button.paa { background: #202020; }
-:where(body.mork) #liste [data-id].valgt + .infoBoks { border-top: 1px solid #44484d; }
-:where(body.mork) :is(#huskRad, #posRad) > li.valgt + .infoBoks { border-top: 1px solid #44484d; }
-:where(body.mork) #menyListe { background: #202020; border: 1px solid #656766; }
-:where(body.mork) #menyListe li + li { border-top: 1px solid #3e4346; }
+:where(body.mork) #topp #faner button.paa { background: #000000; }
+:where(body.mork) #liste [data-id].valgt + .infoBoks { border-top: 1px solid #2a2a2a; }
+:where(body.mork) :is(#huskRad, #posRad) > li.valgt + .infoBoks { border-top: 1px solid #2a2a2a; }
+:where(body.mork) #menyListe { background: #000000; border: 1px solid #656766; }
+:where(body.mork) #menyListe li + li { border-top: 1px solid #262626; }
 :where(body.mork) #menyListe li:hover { background: #182742; }
 :where(body.mork) #menyListe li small { color: #9c9fa1; }
 :where(body.mork) #menyListe li.mSek { color: #b0b1b3; }
-:where(body.mork) #menyListe .mDel + .mDel { border-left: 1px solid #3e4346; }
+:where(body.mork) #menyListe .mDel + .mDel { border-left: 1px solid #262626; }
 :where(body.mork) #menyListe .mDel:hover { background: #182742; }
 :where(body.mork) #liste p.tom { color: #b0b1b3; }
-:where(body.mork) #liste .ute { background: #202020 !important; }
+:where(body.mork) #liste .ute { background: #000000 !important; }
 :where(body.mork) .samlere > button.paa .antall { color: #b0b1b3 !important; }
 body:where(.mork).menyApen :is(#menyListe, #forslag) { border: 1px solid #505257 !important; background: #202020; }
-:where(body.mork) #sokBar > #sokLukk { background: #2b2f30 !important; color: #c4c5c7 !important; }
+:where(body.mork) #sokBar > #sokLukk { background: #141414 !important; color: #c4c5c7 !important; }
 body:where(.mork).menyApen h2 > #menyListe { color: #d4d5d7; }
-:where(body.mork) .skuff { background: #202020; border: 1px solid #505257; }
-:where(body.mork) .skuffIk { background: #33363a; color: #b0b1b3; }
+:where(body.mork) .skuff { background: #000000; border: 1px solid #333333; }
+:where(body.mork) .skuffIk { background: #1c1c1c; color: #b0b1b3; }
 :where(body.mork) .skuffSlor { background: rgba(32, 32, 32, 0.65); }
 body:where(.mork).heltKart #kort #sokBar { background: rgba(43, 47, 48, 0.6) !important; }
 body:where(.mork).heltKart #kort :is(#menyListe, #forslag) { background: rgba(43, 47, 48, 0.6) !important; }
 body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
 :where(body.mork) #skuff2 .skuffIk { background: #182742 !important; }
-:where(body.mork) #terrengRute { background: #202020; }
-:where(body.mork) #kort h2 > .funkKort { color: #d4d5d7; }
+:where(body.mork) #terrengRute { background: #000000; }
+:where(body.mork) #kort h2 > .funkKort { color: #f1f1f1; }
 :where(body.mork) #terrengRute .trHint { color: #b0b1b3; }
 :where(body.mork) #terrengRute .trTall { color: #b0b1b3; }
-:where(body.mork) #terrengRute .trTall b { color: #d4d5d7; }
+:where(body.mork) #terrengRute .trTall b { color: #f1f1f1; }
 :where(body.mork) #terrengRute .trFaner { border-bottom: 1px solid #515151; }
 :where(body.mork) #terrengRute .trFane { color: #9c9fa1; }
-:where(body.mork) #terrengRute .trFane.paa { color: #d4d5d7; border-bottom-color: #e0e0e1; }
+:where(body.mork) #terrengRute .trFane.paa { color: #f1f1f1; border-bottom-color: #e0e0e1; }
 :where(body.mork) #terrengRute .trPkt { border: 2px solid #383838; }
 :where(body.mork) #terrengRute .trForkl { color: #b0b1b3; }
 :where(body.mork) #terrengRute .trUnngaTekst { color: #c4c5c7; }
-:where(body.mork) #terrengRute .trU { border: 1px solid #525c60; background: #202020; color: #abbcc5; }
+:where(body.mork) #terrengRute .trU { border: 1px solid #525c60; background: #000000; color: #abbcc5; }
 :where(body.mork) #terrengRute .trT { color: #b0b1b3; }
-:where(body.mork) #terrengRute .trSeg { border: 1px solid #505257; }
-:where(body.mork) #terrengRute .trChip { border-left: 1px solid #505257; color: #c4c5c7; }
+:where(body.mork) #terrengRute .trSeg { border: 1px solid #333333; }
+:where(body.mork) #terrengRute .trChip { border-left: 1px solid #333333; color: #c4c5c7; }
 :where(body.mork) #terrengRute .trChip.paa { background: #353b3f; color: #aabcc5; }
-:where(body.mork) #terrengRute .trObj { border-top: 1px solid #40464b; }
+:where(body.mork) #terrengRute .trObj { border-top: 1px solid #2a2a2a; }
 :where(body.mork) #terrengRute .trObj.paa { background: #2c3134; }
 :where(body.mork) #terrengRute .trObjN small { color: #9c9fa1; }
 :where(body.mork) #terrengRute .trObjM { color: #b0b1b3; }
-:where(body.mork) #terrengRute .trFlere { border-top: 1px solid #40464b; }
+:where(body.mork) #terrengRute .trFlere { border-top: 1px solid #2a2a2a; }
 :where(body.mork) .skuffHand::before { background: #a3a6a8; }
-:where(body.mork) .bildeMosaikk button { background: #2b2f30; }
+:where(body.mork) .bildeMosaikk button { background: #141414; }
 :where(body.mork) .bildeMosaikk button::after { background: linear-gradient(135deg, rgba(65, 65, 65, 0.68), rgba(147, 147, 147, 0.7)); }
-:where(body.mork) .bildeKol img { background: #2b2f30; }
+:where(body.mork) .bildeKol img { background: #141414; }
 :where(body.mork) .bildeKol figcaption { color: #b0b1b3; }
-:where(body.mork) .bildeKol figcaption b { color: #d4d5d7; }
-:where(body.mork) #guide { border: 1px solid #505257; background: #202020; }
-:where(body.mork) #guide .gFull { background: #2b2f30; color: #c4c5c7; }
+:where(body.mork) .bildeKol figcaption b { color: #f1f1f1; }
+:where(body.mork) #guide { border: 1px solid #333333; background: #000000; }
+:where(body.mork) #guide .gFull { background: #141414; color: #c4c5c7; }
 :where(body.mork) #guide > .gUnder { color: #b0b1b3; }
 :where(body.mork) .gKilde { color: #b0b1b3; }
 :where(body.mork) #guideValg { background: rgba(32, 32, 32, 0.65); }
-:where(body.mork) .gvKort { background: #202020; border: 1px solid #505257; }
+:where(body.mork) .gvKort { background: #000000; border: 1px solid #333333; }
 :where(body.mork) .gvTom { color: #b0b1b3; }
-:where(body.mork) .gvKort button { border-top: 1px solid #40464b; }
-:where(body.mork) .gvKort button:hover { background: #2b2f30; }
+:where(body.mork) .gvKort button { border-top: 1px solid #2a2a2a; }
+:where(body.mork) .gvKort button:hover { background: #141414; }
 :where(body.mork) .gvKort button small { color: #b0b1b3; }
-:where(body.mork) .skuffGuide { background: #33363a; color: #d4d5d7; }
+:where(body.mork) .skuffGuide { background: #1c1c1c; color: #f1f1f1; }
 :where(body.mork) #guideLenke { background: rgba(32, 32, 32, 0.65); }
 :where(body.mork) .glUrl { color: #b0b1b3; }
 :where(body.mork) .glKilde { color: #b0b1b3; }
 :where(body.mork) #wikiSok { background: rgba(32, 32, 32, 0.65); }
-:where(body.mork) .wsFelt { border: 1px solid #656766; background: #202020; }
-:where(body.mork) .wsTreff img, :where(body.mork) .wsTreff .wsTom { background: #2b2f30; }
+:where(body.mork) .wsFelt { border: 1px solid #656766; background: #000000; }
+:where(body.mork) .wsTreff img, :where(body.mork) .wsTreff .wsTom { background: #141414; }
 :where(body.mork) .wsTekst small { color: #b0b1b3; }
-:where(body.mork) #skuffHand1::before { background: #33363a; }
+:where(body.mork) #skuffHand1::before { background: #1c1c1c; }
 :where(body.mork) #skuffHand1::after { background: #a3a6a8; }
 :where(body.mork) #skuffHand2::before { background: #182742 !important; }
-:where(body.mork) #himmel .hTekst { text-shadow: 0 0 3px #202020, 0 0 3px #202020, 0 0 6px #202020; }
+:where(body.mork) #himmel .hTekst { text-shadow: 0 0 3px #000000, 0 0 3px #000000, 0 0 6px #000000; }
 :where(body.mork) #zoomPanel button, :where(body.mork) .ruteBoks .miniKnapper button:not(.paa) { background: rgba(43, 47, 48, 0.6) !important; }
 :where(body.mork) #zoomPanel button:hover, :where(body.mork) .ruteBoks .miniKnapper button:not(.paa):hover { background: rgba(51, 54, 58, 0.8) !important; }
 :where(body.mork) #hoyreHand::before { background: #182742; }
-:where(body.mork) #hoyreMeny { background: #202020; }
+:where(body.mork) #hoyreMeny { background: #000000; }
 </style>
 </head>
 <body>
@@ -1989,8 +1989,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   let inn = lesInn();
   // ---- mørk modus for kartet: nøytral mørkegrå. Standardfargene har skreddersydde mørke verdier; farger en karttype setter selv
   // (og alle andre kartlag) gjøres mørke med samme fargetone, slik at lyst-mot-lyst-forhold beholdes (veier lysere enn bakgrunnen osv.).
-  const MORK_STANDARD = { bakgrunn: "#262626", vann: "#1f2c36", gront: "#28322b", bygg: "#333333", vei: "#3d3d3d", sti: "#555555", tekst: "#b4b4b4", hoyde: "#3a3a3a", adresse: "#8a6d1f" };
-  const MORK_M = { byggLinje: "#3f3f3f", veiKant: "#2f2f2f" };
+  const MORK_STANDARD = { bakgrunn: "#0a0a0a", vann: "#0f1d2b", gront: "#0f1a12", bygg: "#1c1c1c", vei: "#272727", sti: "#4a4a4a", tekst: "#a8a8a8", hoyde: "#242424", adresse: "#8a6d1f" };
+  const MORK_M = { byggLinje: "#2c2c2c", veiKant: "#161616" };
   const erMork = () => document.body.classList.contains("mork");
   function hexRgb(c) {
     if (typeof c !== "string") return null;
