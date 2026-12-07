@@ -2039,8 +2039,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   const KART_ORIG = new Map();
   const STYRT = new Set(["bakgrunn|background-color", "vann|fill-color", "elv|line-color", "gront|fill-color", "gront-park|fill-color", "gront-skog|fill-color", "bygg|fill-color", "vei|line-color", "sti|line-color", "bygg-linje|line-color", "vei-kant|line-color", "veinavn|text-color", "veinavn|text-halo-color", "hoyde-linje|line-color", "hoyde-tall|text-color", "hoyde-tall|text-halo-color"]);
   const FARGE_EGENSKAPER = ["background-color", "fill-color", "fill-outline-color", "line-color", "fill-extrusion-color", "text-color", "text-halo-color"];
-  function morkeKartlag(bak) {
-    const mk = erMork(), st = kart.getStyle();
+  function morkeKartlag(bak, k = kart) {
+    const mk = erMork(), st = k.getStyle();
     if (!st || !st.layers) return;
     for (const L of st.layers) {
       if (!(L.source === "openmaptiles" || L.source === "hoyde")) continue;
@@ -2050,13 +2050,13 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         if (!KART_ORIG.has(nokkel)) { if (!L.paint || L.paint[e] == null) continue; KART_ORIG.set(nokkel, L.paint[e]); }
         const o = KART_ORIG.get(nokkel);
         const ny = !mk ? o : e === "text-halo-color" ? bak : morkVerdi(o, e === "text-color" ? "tekst" : "flate");
-        try { kart.setPaintProperty(L.id, e, ny); } catch (err) {}
+        try { k.setPaintProperty(L.id, e, ny); } catch (err) {}
       }
     }
     // Detaljert (OpenStreetMaps ferdige bilder): lysheten snus, men fargetonen beholdes, og fargene dempes
-    if (kart.getLayer("x-d-osm")) {
+    if (k.getLayer("x-d-osm")) {
       const P = mk ? { "raster-brightness-min": 0.84, "raster-brightness-max": 0.1, "raster-hue-rotate": 180, "raster-saturation": -0.3, "raster-contrast": 0.05 } : { "raster-brightness-min": 0, "raster-brightness-max": 1, "raster-hue-rotate": 0, "raster-saturation": 0, "raster-contrast": 0 };
-      for (const k in P) kart.setPaintProperty("x-d-osm", k, P[k]);
+      for (const k in P) k.setPaintProperty("x-d-osm", k, P[k]);
     }
   }
   let visAllePrikker = false;
@@ -2591,6 +2591,46 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     src.setData({ type: "FeatureCollection", features });
   }
   kart.on("moveend", oppdaterTopperSnart);
+  // kartets farger (også mørk modus) på ett kart: hovedkartet eller et minikart. Lag som ikke finnes i kartet, hoppes over.
+  const sp = (k, id, e, v) => { if (k.getLayer(id)) k.setPaintProperty(id, e, v); };
+  const sl = (k, id, e, v) => { if (k.getLayer(id)) k.setLayoutProperty(id, e, v); };
+  const sf = (k, id, v) => { if (k.getLayer(id)) k.setFilter(id, v); };
+  function fargeKart(k) {
+    const { f, m: mF } = kartFarger();
+    const veiKl = ["match", ["get", "class"], ["motorway","trunk","primary","secondary","tertiary","minor","service"], true, false];
+    for (const id of ["vei-kant", "vei"]) sf(k, id, modus === "transport" ? ["all", veiKl, ["!=", ["get", "brunnel"], "tunnel"]] : veiKl);
+    for (const id of ["x-sted-tur", "x-sted-by", "x-sted-tr", "x-vannnavn", "x-vannnavn-linje", "x-elvnavn", "x-parknavn-tur", "x-parknavn-by", "x-topp", "x-flynavn"]) if (k.getLayer(id)) sp(k, id, "text-halo-color", f.bakgrunn);
+    sp(k, "bakgrunn", "background-color", f.bakgrunn);
+    sp(k, "vann", "fill-color", f.vann);
+    sp(k, "elv", "line-color", f.vann);
+    for (const id of ["gront", "gront-park", "gront-skog"]) sp(k, id, "fill-color", f.gront);
+    sp(k, "bygg", "fill-color", f.bygg);
+    sp(k, "bygg", "fill-opacity", modus === "detaljert" ? 0 : 1);
+    if (k.getLayer("bygg-linje")) sl(k, "bygg-linje", "visibility", modus === "detaljert" ? "none" : vis("bygg"));
+    sp(k, "vei", "line-color", f.vei);
+    sp(k, "sti", "line-color", f.sti);
+    const m = mF;
+    sp(k, "sti", "line-width", m.sti);
+    sp(k, "bygg-linje", "line-color", m.byggLinje);
+    sp(k, "vei-kant", "line-color", m.veiKant);
+    sp(k, "vei-kant", "line-width", ["interpolate", ["linear"], ["zoom"], 15, 1.2 * m.k, 19, 8 * m.k]);
+    sp(k, "vei", "line-width", ["interpolate", ["linear"], ["zoom"], 15, 0.6 * m.k, 19, 5.5 * m.k]);
+    sl(k, "veinavn", "text-size", m.navnStr);
+    sp(k, "veinavn", "text-color", f.tekst);
+    sp(k, "veinavn", "text-halo-color", f.bakgrunn);
+    if (k.getLayer("valgt-bygg")) {
+      sp(k, "valgt-bygg", "fill-color", f.adresse);
+      sp(k, "valgt-bygg-linje", "line-color", f.adresse);
+      if (k.getLayer("valgt-bygg-3d")) sp(k, "valgt-bygg-3d", "fill-extrusion-color", f.adresse);
+    }
+    if (k.getLayer("hoyde-linje")) {
+      sp(k, "hoyde-linje", "line-color", f.hoyde);
+      sp(k, "hoyde-tall", "text-color", f.hoyde);
+      sp(k, "hoyde-tall", "text-halo-color", f.bakgrunn);
+      sp(k, "hoyde-linje", "line-width", ["match", ["get", "level"], 1, 1.3 * m.hoydeBredde, 0.6 * m.hoydeBredde]);
+    }
+    morkeKartlag(f.bakgrunn, k);
+  }
   function brukUtseende() {
     // stilen er lastet når kartet først har lastet; isStyleLoaded() er false mens fliser lastes, og da ble kartbyttet ikke brukt
     if (!kartLastet && !kart.isStyleLoaded()) return;
@@ -2599,40 +2639,9 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       const v = vis(key);
       for (const id of LAG_IDS[key]) if (kart.getLayer(id)) kart.setLayoutProperty(id, "visibility", v);
     }
-    const { f, m: mF } = kartFarger();
-    const veiKl = ["match", ["get", "class"], ["motorway","trunk","primary","secondary","tertiary","minor","service"], true, false];
-    for (const id of ["vei-kant", "vei"]) kart.setFilter(id, modus === "transport" ? ["all", veiKl, ["!=", ["get", "brunnel"], "tunnel"]] : veiKl);
-    for (const id of ["x-sted-tur", "x-sted-by", "x-sted-tr", "x-vannnavn", "x-vannnavn-linje", "x-elvnavn", "x-parknavn-tur", "x-parknavn-by", "x-topp", "x-flynavn"]) if (kart.getLayer(id)) kart.setPaintProperty(id, "text-halo-color", f.bakgrunn);
-    kart.setPaintProperty("bakgrunn", "background-color", f.bakgrunn);
-    kart.setPaintProperty("vann", "fill-color", f.vann);
-    kart.setPaintProperty("elv", "line-color", f.vann);
-    for (const id of ["gront", "gront-park", "gront-skog"]) kart.setPaintProperty(id, "fill-color", f.gront);
-    kart.setPaintProperty("bygg", "fill-color", f.bygg);
-    kart.setPaintProperty("bygg", "fill-opacity", modus === "detaljert" ? 0 : 1);
-    if (kart.getLayer("bygg-linje")) kart.setLayoutProperty("bygg-linje", "visibility", modus === "detaljert" ? "none" : vis("bygg"));
-    kart.setPaintProperty("vei", "line-color", f.vei);
-    kart.setPaintProperty("sti", "line-color", f.sti);
-    const m = mF;
-    kart.setPaintProperty("sti", "line-width", m.sti);
-    kart.setPaintProperty("bygg-linje", "line-color", m.byggLinje);
-    kart.setPaintProperty("vei-kant", "line-color", m.veiKant);
-    kart.setPaintProperty("vei-kant", "line-width", ["interpolate", ["linear"], ["zoom"], 15, 1.2 * m.k, 19, 8 * m.k]);
-    kart.setPaintProperty("vei", "line-width", ["interpolate", ["linear"], ["zoom"], 15, 0.6 * m.k, 19, 5.5 * m.k]);
-    kart.setLayoutProperty("veinavn", "text-size", m.navnStr);
-    kart.setPaintProperty("veinavn", "text-color", f.tekst);
-    kart.setPaintProperty("veinavn", "text-halo-color", f.bakgrunn);
-    if (kart.getLayer("valgt-bygg")) {
-      kart.setPaintProperty("valgt-bygg", "fill-color", f.adresse);
-      kart.setPaintProperty("valgt-bygg-linje", "line-color", f.adresse);
-      if (kart.getLayer("valgt-bygg-3d")) kart.setPaintProperty("valgt-bygg-3d", "fill-extrusion-color", f.adresse);
-    }
-    if (kart.getLayer("hoyde-linje")) {
-      kart.setPaintProperty("hoyde-linje", "line-color", f.hoyde);
-      kart.setPaintProperty("hoyde-tall", "text-color", f.hoyde);
-      kart.setPaintProperty("hoyde-tall", "text-halo-color", f.bakgrunn);
-      kart.setPaintProperty("hoyde-linje", "line-width", ["match", ["get", "level"], 1, 1.3 * m.hoydeBredde, 0.6 * m.hoydeBredde]);
-    }
-    morkeKartlag(f.bakgrunn);
+    fargeKart(kart);
+    // minikartene (veibeskrivelse/«Gå» og infokortet) følger samme farger og mørk modus som hovedkartet
+    try { for (const m of [miniKart, utsnittKart]) if (m && m.isStyleLoaded()) fargeKart(m); } catch (e) {}
     lagre();
     oppdaterTopperSnart();
   }
@@ -3848,6 +3857,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     utsnittFor = x;
     utsnittKart = new maplibregl.Map({ container: el, style: lagStil(), center: [Number.isFinite(x.lon) ? x.lon : FALLBACK.lon, Number.isFinite(x.lat) ? x.lat : FALLBACK.lat], zoom: 16.5, interactive: false, attributionControl: false, fadeDuration: 0 });
     utsnittKart.on("load", tegnUtsnitt);
+    utsnittKart.on("load", () => fargeKart(utsnittKart));
     utsnittKart.on("styledata", () => { if (utsnittKart && !utsnittKart.getSource("utsnitt")) tegnUtsnitt(); });
     // sikkerhetsnett: tegn så snart stilen er klar, selv om load-hendelsen uteblir
     const k = utsnittKart, t0 = Date.now();
@@ -4405,6 +4415,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       attributionControl: false, fadeDuration: 0, dragRotate: false, pitchWithRotate: false, touchPitch: false, maxZoom: 19.5
     });
     miniKart.touchZoomRotate.disableRotation();
+    miniKart.on("load", () => fargeKart(miniKart));
     miniKart.on("render", () => linseFra(miniKart, ruteBoks.querySelectorAll(".miniKnapper button:not(.paa)")));
     miniKart.keyboard.disableRotation();
     miniKart.on("dragstart", e => { if (e.originalEvent && miniFolg) { miniFolg = false; miniKnappStatus(); } });
