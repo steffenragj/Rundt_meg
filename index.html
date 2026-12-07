@@ -275,6 +275,9 @@
   .ruteBoks.ga .miniKnapper button:hover { background: #e6f4ea; }
   .ruteBoks.ga .miniKnapper button.paa { background: #2e7d32; color: #fff !important; }
   .ruteTekst { padding: 8px 12px 10px; font-size: 13px; }
+  .langsRuten .langsTittel { margin: 8px 0 2px; font-size: 12px; color: #80868b; }
+  .langsRuten .langsValgt button { box-shadow: inset 0 0 0 1.5px #2e7d32; }
+  .langsRuten .langsInfo { grid-column: 1 / -1; margin: 2px 0 6px; }
   .ruteTekst p { margin: 0 0 6px; }
   .ruteTekst ol { margin: 0; padding-left: 20px; }
   .ruteTekst li { margin: 2px 0; }
@@ -698,7 +701,7 @@
   :is(#huskRad, #posRad) > li.valgt:has(+ .infoBoks) { box-shadow: inset 1.5px 0 0 #1a73e8, inset -1.5px 0 0 #1a73e8, inset 0 1.5px 0 #1a73e8; }
   :is(#huskRad, #posRad) > li.valgt + .infoBoks { margin-top: 0; box-shadow: inset 1.5px 0 0 #1a73e8, inset -1.5px 0 0 #1a73e8, inset 0 -1.5px 0 #1a73e8; border-top: 1px solid #e8eaed; }
   /* ===== MOBIL: detaljkort med navnet over verdien (Navn / Gjenvinningscontainer) – også sti-faktaene i «Gå» ===== */
-  .infoBoks dl, .stiFakta { grid-template-columns: 1fr !important; gap: 0 !important; }
+  .infoBoks dl, .stiFakta { grid-template-columns: minmax(0, 1fr) !important; gap: 0 !important; }
   .infoBoks dt, .stiFakta dt { margin-top: 8px; font-size: 12px; line-height: 1.3; }
   .infoBoks dt:first-child, .stiFakta dt:first-child { margin-top: 0; }
   .infoBoks dd, .stiFakta dd { overflow-wrap: break-word; font-size: 14px; line-height: 1.35; }
@@ -3271,7 +3274,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       aktivKat = apen || null;
       aktivKilde = kilde || "liste";
       aktivIds = apen ? new Set(grupper.get(apen).map(s => s.id)) : null;
-      if (valgt && !(apen && grupper.get(apen).some(s => s.id === valgt))) valgt = null;
+      // i «Gå» er det stien som er valgt (kortet hører til den): den blir stående
+      if (kilde !== "ga" && valgt && !(apen && grupper.get(apen).some(s => s.id === valgt))) valgt = null;
       oppdaterSteder();
       merkValgt();
     }
@@ -3305,7 +3309,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       d.dataset.g = g; d.dataset.klasse = klasse;
       const s = document.createElement("summary");
       const kats = [...new Set(del.slice().sort((a, b) => a.meter - b.meter).map(x => kategoriAv(x.type)))].slice(0, 5);
-      s.innerHTML = "<span>" + esc(g) + " (" + del.length + ")</span><small>nærmest " + avstTekst(nearmest(del)) + "</small><span class=\"mini\">" + kats.map(k => ikonHtml(k, 20)).join("") + "</span>";
+      // «Langs ruten» i «Gå»: meter er hvor langt ut på turen stedet ligger
+      s.innerHTML = "<span>" + esc(g) + " (" + del.length + ")</span><small>" + (klasse === "ga" ? "først etter " : "nærmest ") + avstTekst(nearmest(del)) + "</small><span class=\"mini\">" + kats.map(k => ikonHtml(k, 20)).join("") + "</span>";
       d.appendChild(s);
       const innhold = document.createElement("div");
       d.appendChild(innhold);
@@ -3476,7 +3481,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (!hold) liste.replaceChildren();
     const leggTil = sek => { if (hold) { flettInn(hold, sek); hold = null; } else liste.appendChild(sek); };
     // lista bygges på nytt: dens grupper glemmes, men hotspot-kortets grupper (kilde «hs») står fortsatt og må kunne finnes fra kartet
-    for (let i = felter.length - 1; i >= 0; i--) if (felter[i].kilde !== "hs") felter.splice(i, 1);
+    for (let i = felter.length - 1; i >= 0; i--) if (felter[i].kilde !== "hs" && felter[i].kilde !== "ga") felter.splice(i, 1);
     oppdaterFaner(steder);
     if (fane === "huske") { byggHuskeliste(); return; }
     if (fane === "bilder") { byggBilder(); oppdaterSteder(); return; }
@@ -3516,7 +3521,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     // ingen seksjoner bygd: den gamle tas ut (menylinjen flyttes da til toppen som før)
     if (hold) hold.remove();
     // en kategori åpnet i hotspot-kortet («hs») står i ro når lista under bygges på nytt
-    if (aktivKat && aktivKilde !== "sok" && aktivKilde !== "hs" && !aktivFunnet) { aktivKat = null; aktivIds = null; }
+    if (aktivKat && aktivKilde !== "sok" && aktivKilde !== "hs" && aktivKilde !== "ga" && !aktivFunnet) { aktivKat = null; aktivIds = null; }
     merkValgt();
     if (!erSok && window.hotspotNyeData) window.hotspotNyeData();
     oppdaterSteder();
@@ -3970,7 +3975,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   var hotspotVis = null;
   // hotspots i 2× og 3× dekker mer enn søkeradien: stedene der er ikke i lista, men skal kunne vises og velges
   var hotspotSteder = [];
-  const kjente = () => stederNaa.concat(listeData, hotspotSteder);
+  const kjente = () => stederNaa.concat(listeData, hotspotSteder, langsSteder);
   function oppdaterSteder() {
     if (typeof kameraPaa !== "undefined" && kameraPaa) kameraTegn();
     const src = kart.getSource("steder");
@@ -4534,6 +4539,70 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     for (let i = 0; i < p.punkt.length; i++) for (let q = i + 1; q < p.punkt.length; q++) { const dd = p.punkt[q].d - p.punkt[i].d; if (dd >= 40) { b = Math.max(b, Math.abs(p.h[q] - p.h[i]) / dd); break; } }
     return b;
   }
+  // ELEMENTER LANGS RUTEN («Gå»): alt appen har lastet (unntatt adresser og stier) som ligger høyst 50 m fra turen, med hvor langt ut
+  // på turen det ligger (meter fra start). Bare det som er hentet i området rundt deg kommer med.
+  var langsSteder = [];
+  function langsRuten(linje) {
+    const alle = (hurtig && hurtig.steder) || [], ut = [], sett = new Set();
+    if (linje.length < 2 || !alle.length) return ut;
+    const k = 111320, c = Math.cos(linje[0][1] * Math.PI / 180), xy = p => [(p[0] - linje[0][0]) * k * c, (p[1] - linje[0][1]) * k];
+    const P = linje.map(xy), cum = [0];
+    for (let i = 1; i < P.length; i++) cum.push(cum[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (const [x, y] of P) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    for (const s of alle) {
+      if (s.type === "adresse" || s.type === "sti" || s.type === "lhw") continue;
+      const [px, py] = xy([s.lon, s.lat]);
+      if (px < x0 - 50 || px > x1 + 50 || py < y0 - 50 || py > y1 + 50) continue;
+      let best = Infinity, langs = 0;
+      for (let i = 1; i < P.length; i++) {
+        const ax = P[i - 1][0], ay = P[i - 1][1], dx = P[i][0] - ax, dy = P[i][1] - ay, L2 = dx * dx + dy * dy;
+        const t = L2 ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / L2)) : 0;
+        const d = Math.hypot(px - ax - t * dx, py - ay - t * dy);
+        if (d < best) { best = d; langs = cum[i - 1] + t * Math.sqrt(L2); }
+      }
+      if (best > 50) continue;
+      const id = (s.name || s.type) + s.lat.toFixed(5) + s.lon.toFixed(5);
+      if (sett.has(id)) continue;
+      sett.add(id);
+      ut.push({ id, name: s.name, type: s.type, lat: s.lat, lon: s.lon, olat: s.lat, olon: s.lon, outside: false, meter: Math.round(langs), tags: s.tags });
+    }
+    return ut;
+  }
+  // seksjonen beholdes så lenge det er samme tur i samme retning (en åpen gruppe lukkes ikke når du går og kortet tegnes på nytt)
+  let langsEl = null, langsNokkel = "";
+  function langsSeksjon(s, linje) {
+    const nokkel = s.id + "|" + linje[0].join(",") + "|" + linje.length + "|" + ((hurtig && hurtig.steder) || []).length;
+    if (nokkel === langsNokkel && langsEl) return langsEl;
+    langsNokkel = nokkel;
+    langsSteder = langsRuten(linje);
+    for (let i = felter.length - 1; i >= 0; i--) if (felter[i].kilde === "ga") felter.splice(i, 1);
+    langsEl = document.createElement("div"); langsEl.className = "langsRuten";
+    // trykk på et element: infoen vises rett under det, inne i «Gå»-kortet. Stien blir stående som valgt (ellers lukkes kortet).
+    // Trykk igjen lukker; bare én om gangen.
+    const el = langsEl;
+    el.addEventListener("click", e => {
+      const b = e.target.closest("[data-id] > button");
+      if (!b || !el.contains(b)) return;
+      e.stopPropagation(); e.preventDefault();
+      const li = b.parentElement, st = langsSteder.find(x => x.id === li.dataset.id);
+      const varApen = li.classList.contains("langsValgt");
+      el.querySelectorAll(".langsInfo").forEach(x => x.remove());
+      el.querySelectorAll(".langsValgt").forEach(x => x.classList.remove("langsValgt"));
+      if (varApen || !st) return;
+      const felt = infoFelt(st);
+      if (!felt.some(f => f[0] === "Navn")) felt.unshift(["Navn", visningsnavn(st)]);
+      felt.push(["Langs turen", "etter " + avstTekst(st.meter)]);
+      const boks = document.createElement("div"); boks.className = "infoBoks langsInfo";
+      boks.innerHTML = faktaHtml(felt) + wikiHtml(st) + lhwHtml(st) + kmHtml(st);
+      li.classList.add("langsValgt"); li.after(boks);
+    }, true);
+    if (langsSteder.length) {
+      langsEl.innerHTML = '<div class="langsTittel">Langs ruten (' + langsSteder.length + ")</div>";
+      byggHovedgrupper(langsEl, langsSteder, "ga");
+    }
+    return langsEl;
+  }
   let hoydeNokkel = "", hoydeTur = 0;
   function hpMerker(starter, malNr, k, seg, total, punkt, g, y, H, yD) {
     const hoydePaa = d => { let i = 1; while (i < punkt.length - 1 && punkt[i].d < d) i++; const a = punkt[i - 1], b = punkt[i]; const f = b.d > a.d ? (d - a.d) / (b.d - a.d) : 0; return g[i - 1] + (g[i] - g[i - 1]) * f; };
@@ -4743,6 +4812,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       const stiFakta = stiLinje ? '<dl class="stiFakta" style="display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:4px 0 0;font-size:13px">' + stiFelt(s).map(([k, v]) => "<dt style=\"color:#5f6368\">" + esc(k) + "</dt><dd style=\"margin:0\">" + esc(v) + "</dd>").join("") + "</dl>" : "";
       tekst.innerHTML = stiLinje ? "<p class=\"ruteSum\"><b>" + avstTekst(total) + "</b> · ca. " + min + " min å gå" + (tilStartLinje ? '<span class="ruteKcal"></span>' : "") + "</p>" + stiFakta : "<p class=\"ruteSum\"><b>" + avstTekst(total) + "</b> · ca. " + min + " min å gå</p><ol>" +
         steg.map((x, i) => "<li" + (i === steg.length - 1 ? " class=\"fremme\" data-nr=\"" + steg.length + "\"" : i === 0 ? " class=\"forste\"" : "") + " style=\"--f:" + STEG_FARGER[0] + "\">" + esc(x) + "</li>").join("") + "</ol>";
+      if (stiLinje) { const sum = tekst.querySelector(".ruteSum"); if (sum) sum.after(langsSeksjon(s, stiLinje)); }
       alle = stiLinje ? (tilStartLinje ? tilStartLinje.concat(stiLinje.slice(1)) : stiLinje.slice()) : [[ruteFra.lon, ruteFra.lat]].concat(rute.punkter.map(p => [p.lon, p.lat])).concat([[til.lon, til.lat]]);
       const rf = stiLinje ? "#2e7d32" : STEG_FARGER[0];
       feats.push({ type: "Feature", properties: { farge: rf }, geometry: { type: "LineString", coordinates: stiLinje || alle } });
@@ -4921,6 +4991,10 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   function erKollektiv(s) { return s && SANNTID_KAT.has(kategoriAv(s.type)) && !/taxi/.test(s.type || ""); }
   const infoBoks = document.createElement("div");
   infoBoks.className = "infoBoks";
+  // faktalisten i et infokort (Navn, Type …): felles for infokortet og infoen under et element langs ruten
+  function faktaHtml(felt) {
+    return felt.length ? "<dl>" + felt.map(([k, v, kl, href]) => "<dt" + (kl ? ' class="' + kl + '"' : "") + ">" + esc(k) + "</dt><dd" + (kl ? ' class="' + kl + '"' : "") + ">" + (href ? '<a href="' + esc(href) + '" target="_blank" rel="noopener">' + esc(v) + "</a>" : esc(v)) + "</dd>").join("") + "</dl>" : "";
+  }
   function plasserInfo() {
     if (fane === "huske") { huskKortOppdater(); return; }
     if (infoBoks.classList.contains("huskKort")) { fjernUtsnitt(); infoBoks.classList.remove("huskKort"); }
@@ -4935,7 +5009,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     // fullt navn som første rad, siden det kan bli kuttet i ruten
     const nb = li.querySelector("b"), navn = (nb && nb.textContent) || visningsnavn(s);
     if (navn && !felt.some(f => f[0] === "Navn")) felt.unshift(["Navn", navn]);
-    const fakta = felt.length ? "<dl>" + felt.map(([k, v, kl, href]) => "<dt" + (kl ? ' class="' + kl + '"' : "") + ">" + esc(k) + "</dt><dd" + (kl ? ' class="' + kl + '"' : "") + ">" + (href ? '<a href="' + esc(href) + '" target="_blank" rel="noopener">' + esc(v) + "</a>" : esc(v)) + "</dd>").join("") + "</dl>" : "";
+    const fakta = faktaHtml(felt);
     const kilde = s.type === "adresse" || s.type === "lhw" ? "" : '<p class="kilde">Kilde: OpenStreetMap' + (s.tags && s.tags["@wiki"] ? " · Wikipedia" : "") + "</p>";
     const art = s.type === "adresse" ? "adresse" : s.type === "sti" ? "sti" : "sted";
     const stjerne = huskStjerne({ id: "s:" + s.id, art, navn, info: art === "sted" ? kategoriAv(s.type) : art === "sti" && s.tags && s.tags["@hoved"] ? avstTekst(s.tags["@hoved"]) + " sti" : "", lat: s.olat != null ? s.olat : s.lat, lon: s.olon != null ? s.olon : s.lon, sted: { id: s.id, type: s.type, name: s.name, tags: s.tags, lat: s.lat, lon: s.lon, olat: s.olat, olon: s.olon } });
