@@ -4468,6 +4468,50 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const [a, b, c, d] = await Promise.all([px(x0, y0), px(x0 + 1, y0), px(x0, y0 + 1), px(x0 + 1, y0 + 1)]);
     return (a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + d * tx) * ty;
   }
+  // «Gå»-turen langs en sti: hele stiens hovedlinje, fra den enden som er nærmest fra-punktet. Kortet og hotspotene bruker den samme.
+  function gaaLinje(s, fra) {
+    const L = s.tags && s.tags["@linje"];
+    if (!L || L.length < 2) return null;
+    const A = { lat: L[0][1], lon: L[0][0] }, B = { lat: L[L.length - 1][1], lon: L[L.length - 1][0] };
+    return fra && avstandPresis(fra, B) < avstandPresis(fra, A) ? L.slice().reverse() : L;
+  }
+  function linjeLengde(k) { let t = 0; for (let i = 1; i < k.length; i++) t += avstandPresis({ lat: k[i - 1][1], lon: k[i - 1][0] }, { lat: k[i][1], lon: k[i][0] }); return t; }
+  // høyden langs en linje (hver 5. meter, høyst 150 punkter, glattet over 5 punkter) med stigning og fall regnet i linjas retning.
+  // Én utregning for høydeprofilen i kortet og for kaloriene i hotspotene; samme linje gir samme svar (de siste 300 lagres).
+  const hoydeLager = new Map();
+  function hoydeLangs(k) {
+    const nokkel = k.map(p => p[0].toFixed(5) + "," + p[1].toFixed(5)).join(";");
+    if (hoydeLager.has(nokkel)) return hoydeLager.get(nokkel);
+    const svar = (async () => {
+      const seg = [0];
+      for (let i = 1; i < k.length; i++) seg.push(seg[i - 1] + avstandPresis({ lat: k[i - 1][1], lon: k[i - 1][0] }, { lat: k[i][1], lon: k[i][0] }));
+      const total = seg[seg.length - 1];
+      if (total < 5) return { total, g: null };
+      const N = Math.max(2, Math.min(150, Math.round(total / 5) + 1));
+      const punkt = [];
+      for (let j = 0, i = 1; j < N; j++) {
+        const d = total * j / (N - 1);
+        while (i < seg.length - 1 && seg[i] < d) i++;
+        const f = seg[i] > seg[i - 1] ? (d - seg[i - 1]) / (seg[i] - seg[i - 1]) : 0;
+        punkt.push({ d, lon: k[i - 1][0] + (k[i][0] - k[i - 1][0]) * f, lat: k[i - 1][1] + (k[i][1] - k[i - 1][1]) * f });
+      }
+      const h = await Promise.all(punkt.map(p => hoydeVed(p.lon, p.lat)));
+      const g = h.map((v, i) => { let s = 0, n = 0; for (let j = Math.max(0, i - 2); j <= Math.min(h.length - 1, i + 2); j++) { s += h[j]; n++; } return s / n; });
+      let opp = 0, ned = 0, ref = g[0];
+      for (const v of g) { if (v - ref >= 1) { opp += v - ref; ref = v; } else if (ref - v >= 1) { ned += ref - v; ref = v; } }
+      return { seg, total, punkt, h, g, opp, ned, min: Math.min(...g), maks: Math.max(...g) };
+    })();
+    svar.catch(() => hoydeLager.delete(nokkel));
+    hoydeLager.set(nokkel, svar);
+    if (hoydeLager.size > 300) hoydeLager.delete(hoydeLager.keys().next().value);
+    return svar;
+  }
+  // bratteste stigning over minst 40 m (ujevnet høyde)
+  function brattest(p) {
+    let b = 0;
+    for (let i = 0; i < p.punkt.length; i++) for (let q = i + 1; q < p.punkt.length; q++) { const dd = p.punkt[q].d - p.punkt[i].d; if (dd >= 40) { b = Math.max(b, Math.abs(p.h[q] - p.h[i]) / dd); break; } }
+    return b;
+  }
   let hoydeNokkel = "", hoydeTur = 0;
   function hpMerker(starter, malNr, k, seg, total, punkt, g, y, H, yD) {
     const hoydePaa = d => { let i = 1; while (i < punkt.length - 1 && punkt[i].d < d) i++; const a = punkt[i - 1], b = punkt[i]; const f = b.d > a.d ? (d - a.d) / (b.d - a.d) : 0; return g[i - 1] + (g[i] - g[i - 1]) * f; };
@@ -4491,26 +4535,13 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (nokkel === hoydeNokkel) return;
     hoydeNokkel = nokkel;
     const tur = ++hoydeTur;
-    const seg = [0];
-    for (let i = 1; i < k.length; i++) seg.push(seg[i - 1] + avstandPresis({ lat: k[i - 1][1], lon: k[i - 1][0] }, { lat: k[i][1], lon: k[i][0] }));
-    const total = seg[seg.length - 1];
-    if (total < 5) { boksEl.innerHTML = ""; return; }
-    const N = Math.max(2, Math.min(150, Math.round(total / 5) + 1));
-    const punkt = [];
-    for (let j = 0, i = 1; j < N; j++) {
-      const d = total * j / (N - 1);
-      while (i < seg.length - 1 && seg[i] < d) i++;
-      const f = seg[i] > seg[i - 1] ? (d - seg[i - 1]) / (seg[i] - seg[i - 1]) : 0;
-      punkt.push({ d, lon: k[i - 1][0] + (k[i][0] - k[i - 1][0]) * f, lat: k[i - 1][1] + (k[i][1] - k[i - 1][1]) * f });
-    }
-    let h;
-    try { h = await Promise.all(punkt.map(p => hoydeVed(p.lon, p.lat))); }
+    let p;
+    try { p = await hoydeLangs(k); }
     catch (e) { if (tur === hoydeTur) boksEl.innerHTML = '<div class="hp-topp"><span>Ingen høydedata</span></div>'; return; }
     if (tur !== hoydeTur) return;
-    const g = h.map((v, i) => { let s = 0, n = 0; for (let j = Math.max(0, i - 2); j <= Math.min(h.length - 1, i + 2); j++) { s += h[j]; n++; } return s / n; });
-    let opp = 0, ned = 0, ref = g[0];
-    for (const v of g) { if (v - ref >= 1) { opp += v - ref; ref = v; } else if (ref - v >= 1) { ned += ref - v; ref = v; } }
-    const min = Math.min(...g), maks = Math.max(...g), span = Math.max(10, maks - min);
+    if (!p.g) { boksEl.innerHTML = ""; return; }
+    const { seg, total, punkt, g, opp, ned, min, maks } = p;
+    const span = Math.max(10, maks - min);
     const B = 300, H = 64, y = v => H - 4 - (v - min) / span * (H - 10);
     // strektype per bit etter underlag
     const dTot = deler && deler.length ? deler.reduce((a, x) => a + x.l, 0) : 0;
@@ -4653,9 +4684,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const tekst = ruteBoks.querySelector(".ruteTekst");
     let stiLinje = null;
     if (s.type === "sti" && s.tags && s.tags["@linje"]) {
-      const L = s.tags["@linje"], A = { lat: L[0][1], lon: L[0][0] }, B = { lat: L[L.length - 1][1], lon: L[L.length - 1][0] };
-      const fraB = avstandPresis(ruteFra, B) < avstandPresis(ruteFra, A);
-      const linje = fraB ? L.slice().reverse() : L;
+      const linje = gaaLinje(s, ruteFra);
       if (gaModus) { stiLinje = linje; til = { lat: linje[linje.length - 1][1], lon: linje[linje.length - 1][0] }; }
       else til = { lat: linje[0][1], lon: linje[0][0] };
     }
@@ -4671,8 +4700,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       let steg, total, starter, tid = null;
       deler = null;
       if (stiLinje) {
-        total = 0;
-        for (let i = 1; i < stiLinje.length; i++) total += avstandPresis({ lat: stiLinje[i - 1][1], lon: stiLinje[i - 1][0] }, { lat: stiLinje[i][1], lon: stiLinje[i][0] });
+        total = linjeLengde(stiLinje);
         steg = ["Følg " + navn + " fra enden nærmest deg", "Du er ved den andre enden av " + navn];
         starter = [stiLinje[0]];
         deler = stiDeler(stiLinje);
@@ -4699,7 +4727,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     ruteData = { bbox: [[w, so], [e, n]], geo: { type: "FeatureCollection", features: feats } };
     ruteBoks.classList.toggle("ga", !!stiLinje);
     tegnHoyde(rute ? alle : null, hpStarter, malNr, deler);
-    if (stiLinje) stiProfil(s).then(prof => { const dl = tekst.querySelector(".stiFakta"); if (prof && dl && !dl.querySelector(".anslag")) dl.insertAdjacentHTML("beforeend", "<dt class=\"anslag\" style=\"color:#5f6368\">Bratteste stigning</dt><dd style=\"margin:0\">" + Math.round(prof.bratt * 100) + " % (over 40 m)</dd>"); });
+    if (stiLinje) hoydeLangs(stiLinje).then(prof => { const dl = tekst.querySelector(".stiFakta"); if (prof.g && dl && !dl.querySelector(".anslag")) dl.insertAdjacentHTML("beforeend", "<dt class=\"anslag\" style=\"color:#5f6368\">Bratteste stigning</dt><dd style=\"margin:0\">" + Math.round(brattest(prof) * 100) + " % (over 40 m)</dd>"); }).catch(() => {});
     sikreMiniKart();
     requestAnimationFrame(tegnMiniRute);
   }
@@ -8951,34 +8979,6 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     stiPunkter = pkt;
   }
   const SAC = { hiking: ["Enkel", "T1"], mountain_hiking: ["Middels", "T2"], demanding_mountain_hiking: ["Krevende", "T3"], alpine_hiking: ["Alpin", "T4"], demanding_alpine_hiking: ["Krevende alpin", "T5"], difficult_alpine_hiking: ["Svært krevende alpin", "T6"] };
-  const stiProfilCache = new Map();
-  async function stiProfil(s) {
-    const t = s.tags || {}, k = t["@linje"];
-    if (!k || k.length < 2) return null;
-    const nokkel = s.id;
-    if (stiProfilCache.has(nokkel)) return stiProfilCache.get(nokkel);
-    const seg = [0];
-    for (let i = 1; i < k.length; i++) seg.push(seg[i - 1] + avstandPresis({ lat: k[i - 1][1], lon: k[i - 1][0] }, { lat: k[i][1], lon: k[i][0] }));
-    const total = seg[seg.length - 1];
-    const N = Math.max(2, Math.min(150, Math.ceil(total / 20) + 1));
-    const punkt = [];
-    let j = 1;
-    for (let i = 0; i < N; i++) {
-      const d = total * i / (N - 1);
-      while (j < seg.length - 1 && seg[j] < d) j++;
-      const f = seg[j] > seg[j - 1] ? (d - seg[j - 1]) / (seg[j] - seg[j - 1]) : 0;
-      punkt.push({ d, lon: k[j - 1][0] + (k[j][0] - k[j - 1][0]) * f, lat: k[j - 1][1] + (k[j][1] - k[j - 1][1]) * f });
-    }
-    let g;
-    try { g = await Promise.all(punkt.map(p => hoydeVed(p.lon, p.lat))); } catch (e) { return null; }
-    let opp = 0, ned = 0, ref = g[0];
-    for (const v of g) { if (v - ref >= 1) { opp += v - ref; ref = v; } else if (ref - v >= 1) { ned += ref - v; ref = v; } }
-    let bratt = 0;
-    for (let i = 0; i < punkt.length; i++) for (let q = i + 1; q < punkt.length; q++) { const dd = punkt[q].d - punkt[i].d; if (dd >= 40) { bratt = Math.max(bratt, Math.abs(g[q] - g[i]) / dd); break; } }
-    const ut = { total, opp, ned, min: Math.min(...g), maks: Math.max(...g), bratt, g, punkt };
-    stiProfilCache.set(nokkel, ut);
-    return ut;
-  }
   function stiGrad(s) {
     const t = s.tags || {};
     return SAC[t["@sac"]] ? SAC[t["@sac"]][0] + " (" + SAC[t["@sac"]][1] + ", fra OSM)" : null;
@@ -9602,28 +9602,34 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     // rammens bredde, og ligger alltid helt innenfor den største rammen. Ved likt antall vinner plasseringen der stedene ligger mest midt i.
     // De neste hotspotene kan ikke overlappe dem som allerede er funnet. Minst 3 steder i en hotspot.
     // kalorier for en sti (75 kg): ca. 55 kcal per km og 0,7 kcal per høydemeter opp. Uten høydedata (ennå): bare lengden.
+    // Turen er den samme som «Gå» i kortet: hele hovedlinja, fra enden nærmest deg – lengde og stigning blir dermed de samme tallene.
     const stiHoyde = new Map();
     let stiVent = "", stiKlar = 0, stiTur = 0;
-    // lengden er stiens hovedlinje (den lengste veien gjennom den, slik lista viser i parentes), ikke summen av alle bitene: et nett av
-    // navnløse stier kan være 40 km til sammen, men er ikke én tur. Stigningen måles på den samme linja. Høydedata som ikke kan stemme
-    // (over 2500 moh., under −50 moh. eller mer enn 1 m opp per meter) brukes ikke.
+    // Høydedata som ikke kan stemme (over 2500 moh., under −50 moh. eller mer enn 1 m opp per meter) brukes ikke.
+    const lengdeAv = new Map();
+    function gaaTurFor(s) {
+      const linje = gaaLinje(s, minPos);
+      return linje && { linje, nokkel: s.id + (linje === s.tags["@linje"] ? "" : "|motsatt") };
+    }
     function stiKcal(s) {
-      const t = s.tags || {}, m = +t["@hoved"] || +t["@lengde"] || 0, p = stiHoyde.get(s.id);
-      const gyldig = p && p.total > 0 && p.maks < 2500 && p.min > -50 && p.opp <= p.total;
-      const opp = gyldig ? p.opp * m / p.total : null;
+      const tur = gaaTurFor(s);
+      if (!tur) return { m: 0, opp: null, kcal: 0 };
+      if (!lengdeAv.has(s.id)) lengdeAv.set(s.id, linjeLengde(tur.linje));
+      const m = lengdeAv.get(s.id), p = stiHoyde.get(tur.nokkel);
+      const opp = p && p.g && p.maks < 2500 && p.min > -50 && p.opp <= p.total ? p.opp : null;
       return { m, opp: opp != null ? Math.round(opp) : null, kcal: Math.round(55 * m / 1000 + 0.7 * (opp || 0)) };
     }
     const kmTekst = m => (m >= 1000 ? (m / 1000).toFixed(1).replace(".", ",") + " km" : Math.round(m) + " m");
     const tusen = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
     // høydedataene for stiene i området hentes én gang (fire om gangen); deretter regnes hotspotene på nytt med kaloriene
     async function hentStiHoyder(liste) {
-      const tur = ++stiTur, mangler = liste.filter(s => s.type === "sti" && !stiHoyde.has(s.id));
+      const tur = ++stiTur, mangler = liste.filter(s => s.type === "sti").map(gaaTurFor).filter(t => t && !stiHoyde.has(t.nokkel));
       if (!mangler.length) return;
       let ferdig = 0;
       const vis = () => { stiVent = ferdig + " av " + mangler.length; tegnPanel(); };
       vis();
       for (let i = 0; i < mangler.length; i += 4) {
-        await Promise.all(mangler.slice(i, i + 4).map(async s => { const p = await stiProfil(s).catch(() => null); stiHoyde.set(s.id, p); }));
+        await Promise.all(mangler.slice(i, i + 4).map(async t => { const p = await hoydeLangs(t.linje).catch(() => null); stiHoyde.set(t.nokkel, p); }));
         if (tur !== stiTur || panel.hidden || fane !== "stier" || maal !== "kcal") { stiVent = ""; return; }
         ferdig = Math.min(mangler.length, i + 4); vis();
       }
