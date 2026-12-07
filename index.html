@@ -299,7 +299,12 @@
   /* linseglass (tegnLinser): kompassbokstavene og skuffhåndtakene viser kartet under seg forstørret, med glans og kant. Bokstaven og kula
      er mørk over lyst kart og lys over mørkt (data-u). */
   .lb { position: absolute; z-index: -1; pointer-events: none; display: block; }
-  :is(#himmel > span, #skuffHand1, #skuffHand2, #hoyreHand) { isolation: isolate; }
+  :is(#himmel > span, #skuffHand1, #skuffHand2, #hoyreHand, #zoomPanel button, .skuff, #sokBar) { isolation: isolate; }
+  :is(#zoomPanel button, .skuff, #sokBar) > .lb { inset: 0; width: 100%; height: 100%; border-radius: inherit; }
+  #zoomPanel button { position: relative; overflow: hidden; border-radius: 8px; }
+  #sokBar > .lb { display: none; } body.heltKart #kort #sokBar > .lb { display: block; }
+  :is(#zoomPanel button, .skuff, body.heltKart #kort #sokBar) { background: linear-gradient(135deg, rgba(255,255,255,.55) 0, rgba(255,255,255,.1) 40%, rgba(255,255,255,0) 60%, rgba(0,0,0,.12) 100%) !important; border-color: transparent !important; box-shadow: inset 1px 1px 0 rgba(255,255,255,.9), inset -1px -1px 0 rgba(0,0,0,.15), 0 1px 3px rgba(0,0,0,.3) !important; color: #202124; }
+  :is(#zoomPanel button, .skuff, body.heltKart #kort #sokBar)[data-u="mork"] { color: #fff; }
   #himmel > span > .lb { inset: 0; width: 100%; height: 100%; border-radius: 5px; }
   #skuffHand1 > .lb { left: 0; top: 0; width: 22px; height: 60px; border-radius: 0 8px 8px 0; }
   #skuffHand2 > .lb { right: 0; top: 0; width: 22px; height: 60px; border-radius: 8px 0 0 8px; }
@@ -877,7 +882,7 @@
   .skuff[hidden], .skuffHand[hidden], .skuffSlor[hidden], body:not(.klar) :is(.skuff, .skuffHand, .skuffSlor) { display: none; }
   .skuffSlor { position: fixed; inset: 0; z-index: 59; background: rgba(255, 255, 255, .65); pointer-events: none; }
   body.mork .skuffSlor { background: rgba(32, 33, 36, .65); }
-  body.mork .skuff { background: #202124; border-color: #3c4043; }
+  
   .skuffHand { position: absolute; z-index: 60; left: env(safe-area-inset-left); top: 50%; width: 24px; height: 64px; margin-top: -32px; touch-action: none; cursor: grab; }
   /* helt kart: kartet over hele skjermen; av kortet vises bare menylinjen (gjennomsiktig) og menyen/forslagene */
   body.heltKart { overflow: hidden; }
@@ -887,7 +892,6 @@
   body.heltKart #kort :is(#fullskjerm, #byttKnapp, #skuffKnapp, #sokBar, #menyListe, #forslag),
   body.heltKart #kort :is(#fullskjerm, #byttKnapp, #skuffKnapp, #sokBar, #menyListe, #forslag) * { visibility: visible; pointer-events: auto; }
   body.heltKart #kort :is(#fullskjerm, #byttKnapp, #skuffKnapp) { opacity: .8; }
-  body.heltKart #kort #sokBar { background: rgba(241, 243, 244, .6) !important; border-color: transparent !important; -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
   body.heltKart #kort #sok { background: transparent !important; }
   body.mork.heltKart #kort #sokBar { background: rgba(48, 49, 52, .6) !important; }
   /* menyen og forslagene: samme gjennomsiktige grå som søkefeltet */
@@ -1181,10 +1185,10 @@
 body.mork #himmel .hTekst { color: #8ab4f8; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 0 6px #000; }
 body.mork #himmel .hLinje { stroke: #8ab4f8; } body.mork #himmel .hPil { fill: #8ab4f8; stroke: #202124; }
 /* ===== kartknappene (zoom inn/ut, ramme, trekant) er alltid gjennomsiktige, i samme stil som menyen i «Helt kart» ===== */
-#zoomPanel button, .ruteBoks .miniKnapper button:not(.paa) { background: rgba(241, 243, 244, .6) !important; -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); box-shadow: 0 1px 2px rgba(0,0,0,.15) !important; }
-#zoomPanel button:hover, .ruteBoks .miniKnapper button:not(.paa):hover { background: rgba(232, 234, 237, .8) !important; }
-body.mork #zoomPanel button, body.mork .ruteBoks .miniKnapper button:not(.paa) { background: rgba(43, 47, 48, .6) !important; }
-body.mork #zoomPanel button:hover, body.mork .ruteBoks .miniKnapper button:not(.paa):hover { background: rgba(60, 64, 67, .8) !important; }
+.ruteBoks .miniKnapper button:not(.paa) { background: rgba(241, 243, 244, .6) !important; -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); box-shadow: 0 1px 2px rgba(0,0,0,.15) !important; }
+.ruteBoks .miniKnapper button:not(.paa):hover { background: rgba(232, 234, 237, .8) !important; }
+body.mork .ruteBoks .miniKnapper button:not(.paa) { background: rgba(43, 47, 48, .6) !important; }
+body.mork .ruteBoks .miniKnapper button:not(.paa):hover { background: rgba(60, 64, 67, .8) !important; }
 /* ===== HØYRE MENY: dras ned over kartsiden fra et håndtak på kartets toppkant. Inni ligger en egen kopi av appen (panel-modus). ===== */
 #hoyreHand { position: fixed; z-index: 61; top: 0; left: 75%; will-change: transform; width: 64px; height: 24px; margin-left: -32px; touch-action: none; cursor: grab; }
 /* samme håndtak som de andre skuffene: lys grå flate helt i toppkanten, grå kule halvt nedenfor (utenfor telefonens sveip-ned-sone) */
@@ -1410,7 +1414,6 @@ body:where(.mork) { background: #202020; }
 body:where(.mork).menyApen :is(#menyListe, #forslag) { border: 1px solid #505257 !important; background: #202020; }
 :where(body.mork) #sokBar > #sokLukk { background: #1e1e1e !important; color: #c4c5c7 !important; }
 body:where(.mork).menyApen h2 > #menyListe { color: #d4d5d7; }
-:where(body.mork) .skuff { background: #121212; border: 1px solid #3a3a3a; }
 :where(body.mork) .skuffIk { background: #262626; color: #b0b1b3; }
 :where(body.mork) .skuffSlor { background: rgba(32, 32, 32, 0.65); }
 body:where(.mork).heltKart #kort #sokBar { background: rgba(43, 47, 48, 0.6) !important; }
@@ -1461,8 +1464,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
 :where(body.mork) .wsTreff img, :where(body.mork) .wsTreff .wsTom { background: #1e1e1e; }
 :where(body.mork) .wsTekst small { color: #b0b1b3; }
 :where(body.mork) #himmel .hTekst { text-shadow: 0 0 3px #121212, 0 0 3px #121212, 0 0 6px #121212; }
-:where(body.mork) #zoomPanel button, :where(body.mork) .ruteBoks .miniKnapper button:not(.paa) { background: rgba(43, 47, 48, 0.6) !important; }
-:where(body.mork) #zoomPanel button:hover, :where(body.mork) .ruteBoks .miniKnapper button:not(.paa):hover { background: rgba(51, 54, 58, 0.8) !important; }
+:where(body.mork) .ruteBoks .miniKnapper button:not(.paa) { background: rgba(43, 47, 48, 0.6) !important; }
+:where(body.mork) .ruteBoks .miniKnapper button:not(.paa):hover { background: rgba(51, 54, 58, 0.8) !important; }
 :where(body.mork) #hoyreMeny { background: #121212; }
 </style>
 </head>
@@ -5335,7 +5338,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   // bilde, forstørret 2,2 ×, og lysheten der avgjør om bokstaven/kula skal være mørk eller lys. Glasset følger dermed kartet uten forsinkelse.
   // Står kartet i ro, tegnes det ikke, og da gjøres ingenting. Flyttes et håndtak, bes kartet om ett nytt bilde.
   (() => {
-    const F = 2.2, MAL = ["#himmel > span", "#skuffHand1", "#skuffHand2", "#hoyreHand"];
+    const F = 2.2, MAL = ["#himmel > span", "#skuffHand1", "#skuffHand2", "#hoyreHand", "#zoomPanel button", ".skuff", "body.heltKart #kort #sokBar"];
     const tegn = () => {
       const c = kart.getCanvas(), cr = c.getBoundingClientRect(); if (!c.width || !cr.width) return;
       const dpr = c.width / cr.width;
@@ -8386,7 +8389,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   }
   const zoomPanel = document.createElement("div"); zoomPanel.id = "zoomPanel";
   zoomPanel.style.cssText = "position:absolute;top:10px;right:10px;z-index:5;display:flex;flex-direction:column;gap:4px";
-  const zk = (txt, tittel, fn) => { const b = document.createElement("button"); b.type = "button"; b.textContent = txt; b.title = tittel; b.style.cssText = "width:36px;height:36px;border:0;background:#fff;color:#1a73e8;font:700 20px Manrope, Arial, sans-serif;box-shadow:0 1px 3px rgba(0,0,0,.3);cursor:pointer"; b.addEventListener("click", e => { e.stopPropagation(); fn(); }); zoomPanel.appendChild(b); return b; };
+  const zk = (txt, tittel, fn) => { const b = document.createElement("button"); b.type = "button"; b.textContent = txt; b.title = tittel; b.style.cssText = "width:36px;height:36px;border:0;font:700 20px Manrope, Arial, sans-serif;cursor:pointer"; b.addEventListener("click", e => { e.stopPropagation(); fn(); }); zoomPanel.appendChild(b); return b; };
   zk("+", "Zoom inn", () => { settFri(true); kart.zoomIn(); });
   zk("−", "Zoom ut", () => { settFri(true); kart.zoomOut(); });
   // knappen «Tilbake til vanlig visning» er fjernet
