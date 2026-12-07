@@ -907,6 +907,14 @@
   #hotspots .hsNr, .hsMerke { flex: none; width: 20px; height: 20px; border-radius: 5px; background: var(--faneFarge, #1a73e8); color: #fff; font: 700 12px Manrope, Arial, sans-serif; display: grid; place-items: center; }
   .hsMerke { box-shadow: 0 1px 3px rgba(0, 0, 0, .3); cursor: pointer; }
   #hotspots .hsTekst { flex: 1; min-width: 0; overflow-wrap: break-word; } #hotspots .hsTekst b { font-weight: 600; }
+  /* Stier: lengde · stigning · kalorier under navnet, og nivå som tre streker */
+  #hotspots .hsSteder .navnMerk { flex-wrap: wrap; }
+  #hotspots .hsInfo { flex-basis: 100%; font-size: 12px; font-weight: 400; color: #5f6368; }
+  #hotspots .hsInfo b { font-weight: 600; color: #202124; }
+  #hotspots .hsNiva { display: inline-flex; gap: 2px; margin-left: 6px; vertical-align: -1px; }
+  #hotspots .hsNiva i { width: 4px; height: 10px; border-radius: 1px; background: color-mix(in srgb, var(--faneFarge, #1a73e8) 25%, transparent); }
+  #hotspots .hsNiva i.f { background: var(--faneFarge, #1a73e8); }
+  body.mork #hotspots .hsInfo { color: #b0b1b3; } body.mork #hotspots .hsInfo b { color: #d4d5d7; }
   #hotspots .hsAvst { flex: none; color: #5f6368; font-size: 12px; white-space: nowrap; }
   /* stedene i den valgte hotspoten: vanlige rader som i lista (valgt rad og infokort henger sammen som ett kort) */
   #hotspots .hsSteder { margin: 2px 0 6px; }
@@ -9555,6 +9563,36 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     // hotspotene er de plasseringene der utsnittet får med seg flest av det fanen inneholder. Utsnittet flyttes i steg på en sjettedel av
     // rammens bredde, og ligger alltid helt innenfor den største rammen. Ved likt antall vinner plasseringen der stedene ligger mest midt i.
     // De neste hotspotene kan ikke overlappe dem som allerede er funnet. Minst 3 steder i en hotspot.
+    // kalorier for en sti (75 kg): ca. 55 kcal per km og 0,7 kcal per høydemeter opp. Uten høydedata (ennå): bare lengden. Nivå: stigning per km under 40 m lett,
+    // under 100 m middels, ellers krevende.
+    const stiHoyde = new Map();
+    let stiVent = "", stiKlar = 0, stiTur = 0;
+    // lengden er stiens hovedlinje (den lengste veien gjennom den, slik lista viser i parentes), ikke summen av alle bitene: et nett av
+    // navnløse stier kan være 40 km til sammen, men er ikke én tur. Stigningen måles på den samme linja. Høydedata som ikke kan stemme
+    // (over 2500 moh., under −50 moh. eller mer enn 1 m opp per meter) brukes ikke.
+    function stiKcal(s) {
+      const t = s.tags || {}, m = +t["@hoved"] || +t["@lengde"] || 0, p = stiHoyde.get(s.id);
+      const gyldig = p && p.total > 0 && p.maks < 2500 && p.min > -50 && p.opp <= p.total;
+      const opp = gyldig ? p.opp * m / p.total : null, perKm = opp != null && m > 0 ? opp / (m / 1000) : 0;
+      return { m, opp: opp != null ? Math.round(opp) : null, kcal: Math.round(55 * m / 1000 + 0.7 * (opp || 0)), niva: perKm < 40 ? 1 : perKm < 100 ? 2 : 3 };
+    }
+    const kmTekst = m => (m >= 1000 ? (m / 1000).toFixed(1).replace(".", ",") + " km" : Math.round(m) + " m");
+    const tusen = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+    // høydedataene for stiene i området hentes én gang (fire om gangen); deretter regnes hotspotene på nytt med kaloriene
+    async function hentStiHoyder(liste) {
+      const tur = ++stiTur, mangler = liste.filter(s => s.type === "sti" && !stiHoyde.has(s.id));
+      if (!mangler.length) return;
+      let ferdig = 0;
+      const vis = () => { stiVent = ferdig + " av " + mangler.length; tegnPanel(); };
+      vis();
+      for (let i = 0; i < mangler.length; i += 4) {
+        await Promise.all(mangler.slice(i, i + 4).map(async s => { const p = await stiProfil(s).catch(() => null); stiHoyde.set(s.id, p); }));
+        if (tur !== stiTur || panel.hidden || fane !== "stier") return;
+        ferdig = Math.min(mangler.length, i + 4); vis();
+      }
+      stiVent = ""; stiKlar++;
+      beregn(true);
+    }
     function finnSoner() {
       const f = fane, midt = senter || minPos;
       if (!FANENAVN[f] || !midt) return [];
@@ -9572,12 +9610,14 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       // nøyaktig 6 × 6 celler, og hver plassering telles på et øyeblikk (også med over tusen adresser)
       const sx = hx / 3, sy = hy / 3, ut = [];
       const NX = Math.ceil(2 * RR / sx), NY = Math.ceil(2 * RR / sy), W = NX + 1;
-      const tall = new Float64Array(W * (NY + 1)), sumX = new Float64Array(W * (NY + 1)), sumY = new Float64Array(W * (NY + 1));
+      // vekt: 1 per sted; i Stier kaloriene for hele stien (lange, bratte turer veier mest)
+      const vektAv = f === "stier" ? q => stiKcal(q.s).kcal : () => 1;
+      const tall = new Float64Array(W * (NY + 1)), sumX = new Float64Array(W * (NY + 1)), sumY = new Float64Array(W * (NY + 1)), vekt = new Float64Array(W * (NY + 1));
       for (const q of pkt) {
         const i = Math.min(NX - 1, Math.max(0, Math.floor((q.x + RR) / sx))), j = Math.min(NY - 1, Math.max(0, Math.floor((q.y + RR) / sy)));
-        const o = (j + 1) * W + i + 1; tall[o]++; sumX[o] += q.x; sumY[o] += q.y;
+        const o = (j + 1) * W + i + 1; tall[o]++; sumX[o] += q.x; sumY[o] += q.y; vekt[o] += vektAv(q);
       }
-      for (const t of [tall, sumX, sumY]) for (let j = 1; j <= NY; j++) for (let i = 1; i <= NX; i++) t[j * W + i] += t[(j - 1) * W + i] + t[j * W + i - 1] - t[(j - 1) * W + i - 1];
+      for (const t of [tall, sumX, sumY, vekt]) for (let j = 1; j <= NY; j++) for (let i = 1; i <= NX; i++) t[j * W + i] += t[(j - 1) * W + i] + t[j * W + i - 1] - t[(j - 1) * W + i - 1];
       const sum = (t, i0, j0) => t[(j0 + 6) * W + i0 + 6] - t[j0 * W + i0 + 6] - t[(j0 + 6) * W + i0] + t[j0 * W + i0];
       while (ut.length < 3) {
         let best = null;
@@ -9586,10 +9626,10 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
           const x = -RR + (i0 + 3) * sx, y = -RR + (j0 + 3) * sy;
           if (Math.abs(x) + hx > RR + 1e-6 || Math.abs(y) + hy > RR + 1e-6) continue;
           if (ut.some(z => Math.abs(z.x - x) < 2 * hx - 1e-6 && Math.abs(z.y - y) < 2 * hy - 1e-6)) continue;
-          const n = sum(tall, i0, j0);
+          const n = sum(tall, i0, j0), v = sum(vekt, i0, j0);
           if (n < 3) continue;
           const skjev = Math.hypot(sum(sumX, i0, j0) / n - x, sum(sumY, i0, j0) / n - y);
-          if (!best || n > best.n || (n === best.n && skjev < best.skjev)) best = { x, y, n, skjev };
+          if (!best || v > best.v + 1e-9 || (Math.abs(v - best.v) <= 1e-9 && skjev < best.skjev)) best = { x, y, n, v, skjev };
         }
         if (!best) break;
         const med = pkt.filter(q => Math.abs(q.x - best.x) <= hx && Math.abs(q.y - best.y) <= hy);
@@ -9650,21 +9690,34 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       const f = fane, ord = ORD[f];
       let h = '<div class="hsHode"><span class="hsIk">' + FLAMME + '</span><b>Hotspots</b><span class="hsGang">' + TYPER.map(([t, navn, ik]) => '<button type="button" data-type="' + t + '" title="' + navn + '" aria-label="' + navn + '"' + (t === type ? ' class="paa"' : "") + ">" + ik + "</button>").join("") + '</span><span class="hsGang">' + GANGER.map(([g, ik]) => '<button type="button" data-gang="' + g + '" title="Rekkevidde ' + g + '×" aria-label="Rekkevidde ' + g + '×"' + (g === gang ? ' class="paa"' : "") + ">" + ik + "</button>").join("") + "</span>" + (FANENAVN[f] ? '<span class="hsUnder">' + FANENAVN[f] + " · innen " + avstTekst(SOK_RADIUS * gang) + "</span>" : "") + "</div>";
       if (!FANENAVN[f]) h += '<p class="hsHint">Velg en fane med steder for å finne hotspots.</p>';
+      else if (f === "stier" && stiVent) h += '<p class="hsHint">Henter høydedata for kaloriene … ' + stiVent + "</p>";
       else if (!soner.length) h += '<p class="hsHint">Ingen tydelige hotspots for ' + esc(FANENAVN[f]) + " innen " + avstTekst(SOK_RADIUS * gang) + ".</p>";
       else {
         h += '<div class="hsListe">';
         soner.forEach((z, i) => {
-          h += '<button type="button" class="hsRad' + (valgtSone === i ? " paa" : "") + '" data-i="' + i + '"><span class="hsNr">' + (i + 1) + '</span><span class="hsTekst"><b>' + z.steder.length + " " + ord[z.steder.length === 1 ? 0 : 1] + "</b> · " + esc(z.topp.join(", ")) + '</span><span class="hsAvst">' + avstTekst(z.avst) + "</span></button>";
+          // Stier: antall · samlet lengde · kalorier (rangeringen følger kaloriene); ellers antall · det som dominerer
+          const tekst = f === "stier"
+            ? "<b>" + z.steder.length + " " + ord[z.steder.length === 1 ? 0 : 1] + "</b> · " + kmTekst(z.steder.reduce((t, x) => t + stiKcal(x).m, 0)) + " · <b>" + tusen(z.steder.reduce((t, x) => t + stiKcal(x).kcal, 0)) + " kcal</b>"
+            : "<b>" + z.steder.length + " " + ord[z.steder.length === 1 ? 0 : 1] + "</b> · " + esc(z.topp.join(", "));
+          h += '<button type="button" class="hsRad' + (valgtSone === i ? " paa" : "") + '" data-i="' + i + '"><span class="hsNr">' + (i + 1) + '</span><span class="hsTekst">' + tekst + '</span><span class="hsAvst">' + avstTekst(z.avst) + "</span></button>";
           if (valgtSone === i) h += '<div class="hsSteder under"></div>';
         });
         h += "</div>";
       }
       // bygges bare på nytt når innholdet er endret (ellers forsvinner infokortet til det valgte stedet)
-      const nokkel = h + "|" + (soner[valgtSone] ? soner[valgtSone].steder.map(s => s.id).join(",") : "");
+      const nokkel = h + "|" + stiKlar + "|" + (soner[valgtSone] ? soner[valgtSone].steder.map(s => s.id).join(",") : "");
       if (nokkel !== panelNokkel) {
         panelNokkel = nokkel; panel.innerHTML = h;
         const ut = panel.querySelector(".hsSteder");
-        if (ut) for (const s of soner[valgtSone].steder) ut.appendChild(kortFor(s));
+        if (ut) for (const s of soner[valgtSone].steder) {
+          const rad = kortFor(s);
+          // Stier: lengde · stigning · kalorier, og nivå som tre streker (lett, middels, krevende)
+          if (fane === "stier") {
+            const k = stiKcal(s), nm = rad.querySelector(".navnMerk");
+            if (nm) nm.insertAdjacentHTML("beforeend", '<small class="hsInfo">' + kmTekst(k.m) + (k.opp != null ? " · ↑ " + tusen(k.opp) + " m" : "") + " · <b>" + tusen(k.kcal) + ' kcal</b><span class="hsNiva" title="' + ["Lett", "Middels", "Krevende"][k.niva - 1] + '">' + [1, 2, 3].map(x => "<i" + (x <= k.niva ? ' class="f"' : "") + "></i>").join("") + "</span></small>");
+          }
+          ut.appendChild(rad);
+        }
         merkValgt();
       }
       plasser();
@@ -9680,6 +9733,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       if (!tving && nokkel(ny) === nokkel(soner)) { soner = ny; tegnPanel(); settVis(); return; }
       soner = ny; valgtSone = -1;
       tegnPanel(); tegnKart(); visOmrade(); settVis();
+      if (fane === "stier" && !stiVent) hentStiHoyder(hotspotSteder.filter(s => iFane(s, "stier")));
     }
     // ny skjermstørrelse (snudd telefon): området tilpasses på nytt
     let snuVent = 0;
