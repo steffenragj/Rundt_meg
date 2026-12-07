@@ -896,9 +896,13 @@
   #hotspots .hsIk { color: var(--faneFarge, #1a73e8); display: grid; }
   #hotspots .hsUnder { margin-left: auto; color: #5f6368; font-size: 12px; white-space: nowrap; }
   /* type (sted/område) og rekkevidde (1×, 2×, 3×): små ikonknapper; den valgte er fylt i fanens farge */
-  #hotspots .hsGang { display: flex; gap: 4px; margin-top: 8px; }
-  #hotspots .hsGang button { display: inline-grid; place-items: center; min-width: 30px; height: 26px; padding: 0 6px; border: 1px solid var(--faneFarge, #1a73e8); border-radius: 8px; background: none; color: var(--faneFarge, #1a73e8); font: 600 12px Manrope, Arial, sans-serif; cursor: pointer; }
+  #hotspots .hsGang { display: flex; align-items: center; gap: 4px; margin-top: 8px; }
+  #hotspots .hsSkille { width: 1px; height: 22px; background: #dadce0; margin: 0 6px; }
+  body.mork #hotspots .hsSkille { background: #3c4043; }
+  #hotspots .hsGang button { display: inline-grid; place-items: center; min-width: 32px; height: 28px; padding: 0 6px; border: 1px solid var(--faneFarge, #1a73e8); border-radius: 8px; background: none; color: var(--faneFarge, #1a73e8); font: 600 12px Manrope, Arial, sans-serif; cursor: pointer; }
   #hotspots .hsGang button.paa { background: var(--faneFarge, #1a73e8); color: #fff; }
+  #hotspots .hsGang button.hsLiten { min-width: 26px; height: 24px; padding: 0 4px; }
+  #hotspots .hsGang button.hsLiten svg { width: 13px; height: 13px; }
   #hotspots .hsHint { color: #5f6368; margin: 6px 0 2px; }
   #hotspots .hsListe { margin-top: 8px; }
   #hotspots .hsRad { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; column-gap: 10px; row-gap: 1px; align-items: center; width: 100%; padding: 8px 4px; border: 0; border-top: 1px solid #eceff1; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
@@ -9691,9 +9695,9 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     function tegnPanel() {
       const f = fane, ord = ORD[f];
       let h = '<div class="hsHode"><span class="hsIk">' + FLAMME + '</span><b>Hotspots</b>' + (FANENAVN[f] ? '<span class="hsUnder">' + FANENAVN[f] + " · " + avstTekst(SOK_RADIUS * gang) + "</span>" : "") + "</div>"
-        // knappene på egne rader: typen, så rekkevidden
-        + '<div class="hsGang">' + TYPER.map(([t, navn, ik]) => '<button type="button" data-type="' + t + '" title="' + navn + '" aria-label="' + navn + '"' + (t === type ? ' class="paa"' : "") + ">" + ik + "</button>").join("") + "</div>"
-        + '<div class="hsGang">' + GANGER.map(([g, ik]) => '<button type="button" data-gang="' + g + '" title="Rekkevidde ' + g + '×" aria-label="Rekkevidde ' + g + '×"' + (g === gang ? ' class="paa"' : "") + ">" + ik + "</button>").join("") + "</div>";
+        // knappene på én rad under tittelen: typen, en skillevegg, og rekkevidden (litt mindre)
+        + '<div class="hsGang">' + TYPER.map(([t, navn, ik]) => '<button type="button" data-type="' + t + '" title="' + navn + '" aria-label="' + navn + '"' + (t === type ? ' class="paa"' : "") + ">" + ik + "</button>").join("")
+        + '<span class="hsSkille"></span>' + GANGER.map(([g, ik]) => '<button type="button" class="hsLiten' + (g === gang ? " paa" : "") + '" data-gang="' + g + '" title="Rekkevidde ' + g + '×" aria-label="Rekkevidde ' + g + '×">' + ik + "</button>").join("") + "</div>";
       if (!FANENAVN[f]) h += '<p class="hsHint">Velg en fane med steder for å finne hotspots.</p>';
       else if (f === "stier" && stiVent) h += '<p class="hsHint">Henter høydedata for kaloriene … ' + stiVent + "</p>";
       else if (!soner.length) h += '<p class="hsHint">Ingen tydelige hotspots for ' + esc(FANENAVN[f]) + " innen " + avstTekst(SOK_RADIUS * gang) + ".</p>";
