@@ -10373,7 +10373,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       const html = '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="7" fill="' + f + '"/><rect x="7" y="9" width="16" height="12" rx="2" fill="none" stroke="#fff" stroke-width="2.2"/><path d="M12 15h6" stroke="#fff" stroke-width="2.2" stroke-linecap="square"/></svg>';
       // tegnes bare på nytt når fargen endres (ellers forsvinner det som ble trykket på, og klikket når ikke fram)
       if (knapp.dataset.farge !== f) { knapp.innerHTML = html; knapp.dataset.farge = f; }
-      knapp.setAttribute("aria-pressed", String(paa));
+      if (knapp.getAttribute("aria-pressed") !== String(paa)) knapp.setAttribute("aria-pressed", String(paa));
       if (!paa) { apen = false; S2.apen = false; }
       S1.apen = apen;
       // håndtaket følger skuffens ytterkant: inne ved kanten når skuffen er lukket, utenfor skuffen når den er ute
@@ -10386,10 +10386,15 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       }
       slor.hidden = !(S1.apen || S2.apen);
       if (window.tegnLinser) window.tegnLinser(); // håndtakene kan ha flyttet seg: linseglasset tegnes på nytt
-      // en skuff som er ute, lukker seg selv etter 10 sekunder (som et trykk utenfor). Klokka starter på nytt hver gang en skuff dras ut.
-      if (!(S1.apen || S2.apen)) { clearTimeout(lukkTid); lukkTid = 0; }
-      else if (!lukkTid) lukkTid = setTimeout(() => { lukkTid = 0; if (dra) return; S1.apen = S2.apen = apen = false; tegn(); }, 10000);
+      // alle skuffene lukker seg selv etter 10 sekunder uten berøring: skuffene glir inn, og skuffknappen slår seg av (håndtakene forsvinner).
+      // Hver berøring av knappen, et håndtak eller en skuff starter klokka på nytt (rorSkuff).
+      if (!paa) { clearTimeout(lukkTid); lukkTid = 0; }
+      else if (!lukkTid) rorSkuff();
     };
+    function rorSkuff() {
+      clearTimeout(lukkTid);
+      lukkTid = setTimeout(() => { lukkTid = 0; if (dra) { rorSkuff(); return; } S1.apen = S2.apen = apen = false; paa = false; tegn(); }, 10000);
+    }
     knapp.addEventListener("click", () => { paa = !paa; tegn(); });
     document.getElementById("faner").addEventListener("click", () => setTimeout(tegn, 0));
     // dra: skuffen følger fingeren og står helt åpen eller helt lukket når du slipper
@@ -10409,8 +10414,9 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       const ap = (dra.vist != null ? dra.vist : (dra.fra ? BREDDE : 0)) > BREDDE / 2;
       // bare én skuff ute om gangen
       for (const D of ALLE) D.apen = D === dra.D ? ap : (ap ? false : D.apen);
-      apen = S1.apen; dra = null; clearTimeout(lukkTid); lukkTid = 0; tegn();
+      apen = S1.apen; dra = null; if (paa) rorSkuff(); tegn();
     };
+    for (const el of [knapp, ...ALLE.flatMap(D => [D.hand, D.skuff])]) el.addEventListener("pointerdown", () => { if (paa) rorSkuff(); });
     for (const D of ALLE) {
       D.hand.addEventListener("pointerdown", e => start(e, D, D.apen));
       D.skuff.addEventListener("pointerdown", e => start(e, D, true));
@@ -10581,11 +10587,18 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       if (document.body.classList.contains("klar")) forhand();
       else { const mo = new MutationObserver(() => { if (document.body.classList.contains("klar")) { mo.disconnect(); forhand(); } }); mo.observe(document.body, { attributes: true, attributeFilter: ["class"] }); }
     }
+    // høyre meny er også en skuff: den glir opp av seg selv etter 10 sekunder uten berøring (i menyen eller i kopien inni den)
+    let menyTid = 0;
+    const rorMeny = () => { clearTimeout(menyTid); menyTid = apen ? setTimeout(() => { menyTid = 0; if (apen && !dra) lukk(); else rorMeny(); }, 10000) : 0; };
+    meny.addEventListener("pointerdown", rorMeny);
     function apne() {
       apen = true; meny.hidden = false; document.body.classList.add("hoyreApen"); sett(hoyde(), true); hand.hidden = true; synk(true);
+      rorMeny();
+      const d = barnDok();
+      if (d && !d.__rorMeny) { d.__rorMeny = true; for (const t of ["pointerdown", "keydown", "wheel", "touchmove", "scroll"]) d.addEventListener(t, rorMeny, { passive: true, capture: true }); }
     }
     function lukk() {
-      apen = false; document.body.classList.remove("hoyreApen", "dobbel");
+      apen = false; clearTimeout(menyTid); menyTid = 0; document.body.classList.remove("hoyreApen", "dobbel");
       const d = barnDok(); if (d) d.body.classList.remove("dobbel");
       sett(0, true); setTimeout(() => { if (!apen && !dra) { meny.hidden = true; tegn(); } }, 240);
     }
@@ -10646,6 +10659,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     };
     hand.addEventListener("pointerup", slipp); hand.addEventListener("pointercancel", slipp);
     new MutationObserver(tegn).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+    // skuffene kan slå seg av selv (etter 10 s): håndtaket følger skuffknappen
+    if (skuffK) new MutationObserver(tegn).observe(skuffK, { attributes: true, attributeFilter: ["aria-pressed"] });
     document.addEventListener("click", () => setTimeout(tegn, 0), true);
     // «Helt kart» slått på mens menyen er nede: menyen lukkes
     new MutationObserver(() => { if (apen && document.body.classList.contains("heltKart")) lukk(); }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
