@@ -9668,8 +9668,17 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         const f = e.features && e.features[0]; if (f) velg(f.properties.i);
       });
     };
-    // hotspoten er en firkant like stor som den minste rammen
-    const firkant = z => { const c = Math.cos(z.m.lat * Math.PI / 180), dx = z.hx / (111320 * c), dy = z.hy / 111320; return [[z.m.lon - dx, z.m.lat - dy], [z.m.lon + dx, z.m.lat - dy], [z.m.lon + dx, z.m.lat + dy], [z.m.lon - dx, z.m.lat + dy], [z.m.lon - dx, z.m.lat - dy]]; };
+    // hotspoten er en firkant like stor som den minste rammen, med avrundede hjørner (radius 15 % av den korteste halve siden)
+    const firkant = z => {
+      const c = Math.cos(z.m.lat * Math.PI / 180), rr = Math.min(z.hx, z.hy) * 0.15, ring = [];
+      const hj = [[z.hx - rr, z.hy - rr, 0], [-(z.hx - rr), z.hy - rr, 90], [-(z.hx - rr), -(z.hy - rr), 180], [z.hx - rr, -(z.hy - rr), 270]];
+      for (const [cx, cy, start] of hj) for (let g = 0; g <= 16; g++) {
+        const v = (start + g * 90 / 16) * Math.PI / 180, x = cx + rr * Math.cos(v), y = cy + rr * Math.sin(v);
+        ring.push([z.m.lon + x / (111320 * c), z.m.lat + y / 111320]);
+      }
+      ring.push(ring[0]);
+      return ring;
+    };
     function tegnKart() {
       if (!kart.isStyleLoaded() && !kart.getSource("hotspots")) { kart.once("idle", tegnKart); return; }
       sikreLag();
@@ -9677,13 +9686,13 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       kart.getSource("hotspots").setData(panel.hidden ? tom : { type: "FeatureCollection", features: soner.map((z, i) => ({ type: "Feature",
         properties: { i, farge, fyll: valgtSone === i ? 0.28 : [0.2, 0.15, 0.11][i], kant: valgtSone === i ? 2.5 : [2, 1.5, 1.2][i] },
         geometry: { type: "Polygon", coordinates: [firkant(z)] } })) });
-      // nummer: på kanten øverst i hver sone
+      // nummer: midt i hver hotspot
       merker.forEach(x => x.remove()); merker = [];
       if (panel.hidden) return;
       soner.forEach((z, i) => {
         const el = document.createElement("div"); el.className = "hsMerke"; el.textContent = String(i + 1);
         el.addEventListener("click", e => { e.stopPropagation(); velg(i); });
-        merker.push(new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat([z.m.lon, z.m.lat + z.hy / 111320]).addTo(kart));
+        merker.push(new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat([z.m.lon, z.m.lat]).addTo(kart));
       });
     }
     // kartet viser hele søkeområdet, eller den valgte sonen
