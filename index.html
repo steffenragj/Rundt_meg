@@ -826,8 +826,9 @@
   .pilKnapp:disabled { cursor: default; }
   #heltMelding { position: fixed; z-index: 30; left: 50%; top: calc(64px + env(safe-area-inset-top)); transform: translate(-50%, -6px); padding: 7px 14px; border-radius: 16px; background: rgba(32, 33, 36, .88); color: #fff; font-size: 13px; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; max-width: 80vw; text-align: center; }
   #heltMelding.vis { opacity: 1; transform: translate(-50%, 0); }
-  /* mens søkeforslagene er åpne blar bytt-fane-knappen i forslagene: da får den nøytral farge */
-  body.forslagApen #byttKnapp rect { fill: #5f6368; }
+  /* mens søkeforslagene til noe du har skrevet er åpne, blar bytt-fane-knappen i forslagene: da får den nøytral farge.
+     Er feltet tomt, er den vanlig bytt-fane-knapp i fanens farge. */
+  body.forslagApen:not(.tomtSok) #byttKnapp rect { fill: #5f6368; }
   #liste h2:has(> #fullskjerm) { gap: 4px !important; }
   #liste h2:has(> #fullskjerm) > .sekTekst, #liste h2:has(> #fullskjerm) > .hTekst { margin-left: 6px; }
   #byttKnapp.iKort, #skuffKnapp.iKort { order: -3 !important; }
@@ -8009,9 +8010,9 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const rb = b.getBoundingClientRect(), re = el.getBoundingClientRect();
     if (re.top < rb.top) b.scrollTop -= rb.top - re.top; else if (re.bottom > rb.bottom) b.scrollTop += re.bottom - rb.bottom;
   }
-  // bytt-fane-knappen blar gjennom forslagene mens forslagslista er åpen (markerer neste; trykk på forslaget for å velge). Knappen tar
+  // bytt-fane-knappen blar gjennom forslagene mens forslagslista til noe du har skrevet er åpen (markerer neste; trykk på forslaget for å velge). Knappen tar
   // ikke fokus fra søkefeltet, så lista blir stående.
-  const forslagApen = () => forslagListe.children.length > 0 && forslagListe.offsetParent !== null;
+  const forslagApen = () => forslagListe.children.length > 0 && forslagListe.offsetParent !== null && !!sokInput.value.trim();
   document.addEventListener("pointerdown", e => { if (e.target.closest && e.target.closest("#byttKnapp") && forslagApen()) e.preventDefault(); }, true);
   document.addEventListener("click", e => {
     if (!e.target.closest || !e.target.closest("#byttKnapp") || !forslagApen()) return;
