@@ -296,6 +296,20 @@
   body.kartUnder #kort { position: relative; z-index: 6; background: transparent !important; pointer-events: none; }
   body.kartUnder #kort > :not(#liste), body.kartUnder #liste > * { pointer-events: auto; }
   body.kartUnder #liste { pointer-events: none; }
+  /* linseglass (tegnLinser): kompassbokstavene og skuffhåndtakene viser kartet under seg forstørret, med glans og kant. Bokstaven og kula
+     er mørk over lyst kart og lys over mørkt (data-u). Bare der kartet faktisk ligger under (data-linse); ellers vanlig utseende. */
+  .lb { position: absolute; z-index: -1; pointer-events: none; display: none; }
+  [data-linse] > .lb { display: block; }
+  [data-linse] { isolation: isolate; }
+  #himmel > span > .lb { inset: 0; width: 100%; height: 100%; border-radius: 5px; }
+  #skuffHand1 > .lb { left: 0; top: 0; width: 22px; height: 60px; border-radius: 0 8px 8px 0; }
+  #skuffHand2 > .lb { right: 0; top: 0; width: 22px; height: 60px; border-radius: 8px 0 0 8px; }
+  #hoyreHand > .lb { left: 0; top: 0; width: 60px; height: 22px; border-radius: 0 0 8px 8px; }
+  #himmel > span[data-linse] { overflow: hidden; background: linear-gradient(135deg, rgba(255,255,255,.55) 0, rgba(255,255,255,.1) 40%, rgba(255,255,255,0) 60%, rgba(0,0,0,.12) 100%) !important; box-shadow: inset 1px 1px 0 rgba(255,255,255,.9), inset -1px -1px 0 rgba(0,0,0,.15), 0 1px 3px rgba(0,0,0,.3); }
+  :is(#skuffHand1, #skuffHand2, #hoyreHand)[data-linse]::before { background: linear-gradient(135deg, rgba(255,255,255,.55) 0, rgba(255,255,255,.1) 40%, rgba(255,255,255,0) 60%, rgba(0,0,0,.12) 100%) !important; box-shadow: inset 1px 1px 0 rgba(255,255,255,.9), inset -1px -1px 0 rgba(0,0,0,.15), 0 1px 3px rgba(0,0,0,.3); }
+  #himmel > span[data-u="lys"] { color: #202124 !important; } #himmel > span[data-u="mork"] { color: #fff !important; }
+  :is(#skuffHand1, #skuffHand2, #hoyreHand)[data-u="lys"]::after { background: rgba(32,33,36,.6) !important; }
+  :is(#skuffHand1, #skuffHand2, #hoyreHand)[data-u="mork"]::after { background: rgba(255,255,255,.8) !important; }
   /* menylinjen og funksjonskort som står rett i kortet (hotspots, terrengrute) får luft og runde hjørner, som kortene i lista */
   body.kartUnder #kort > #topp { margin: 4px 10px 0; border-radius: 12px; }
   body.kartUnder #kort > :is(.funkKort, #terrengRute) { margin-left: 10px !important; margin-right: 10px !important; }
@@ -5320,6 +5334,36 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     new MutationObserver(planlegg).observe(document.body, { attributes: true, attributeFilter: ["class"] });
     addEventListener("resize", planlegg);
     planlegg();
+  })();
+  // linseglass: når kartet er ferdig tegnet, kopieres kartet under hver linse inn i linsens eget bilde, forstørret 2,2 ×, og lysheten der
+  // avgjør om bokstaven/kula skal være mørk eller lys. Skjer etter at kartet har flyttet seg og når et håndtak har flyttet seg, aldri i tomgang.
+  (() => {
+    const F = 2.2, MAL = ["#himmel > span", "#skuffHand1", "#skuffHand2", "#hoyreHand"];
+    const tegn = () => {
+      const c = kart.getCanvas(), cr = c.getBoundingClientRect(); if (!c.width || !cr.width) return;
+      const dpr = c.width / cr.width;
+      for (const el of document.querySelectorAll(MAL.join(","))) {
+        let lb = el.querySelector(":scope > .lb");
+        if (!lb) { lb = document.createElement("canvas"); lb.className = "lb"; el.prepend(lb); }
+        if (el.hidden || el.closest("[hidden]")) continue;
+        // lerretet må vises for å få størrelse: data-linse settes, og tas av igjen hvis kartet ikke ligger under
+        if (!el.hasAttribute("data-linse")) el.setAttribute("data-linse", "");
+        const r = lb.getBoundingClientRect();
+        const over = r.width > 0 && r.left >= cr.left && r.right <= cr.right && r.top >= cr.top && r.bottom <= cr.bottom;
+        if (!over) { el.removeAttribute("data-linse"); if (el.dataset.u) delete el.dataset.u; continue; }
+        const bw = Math.max(1, Math.round(r.width * dpr)), bh = Math.max(1, Math.round(r.height * dpr));
+        if (lb.width !== bw) lb.width = bw; if (lb.height !== bh) lb.height = bh;
+        const cx = (r.left + r.width / 2 - cr.left) * dpr, cy = (r.top + r.height / 2 - cr.top) * dpr, sw = bw / F, sh = bh / F;
+        const g = lb.getContext("2d", { willReadFrequently: true });
+        g.clearRect(0, 0, bw, bh); g.drawImage(c, cx - sw / 2, cy - sh / 2, sw, sh, 0, 0, bw, bh);
+        let u = "lys";
+        try { const d = g.getImageData(0, 0, bw, bh).data; let L = 0, n = 0; for (let i = 0; i < d.length; i += 16) { L += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; n++; } u = n && L / n < 140 ? "mork" : "lys"; } catch (e) {}
+        if (el.dataset.u !== u) el.dataset.u = u;
+      }
+    };
+    const planlegg = () => etterKart("linser", () => { kart.once("render", tegn); kart.triggerRepaint(); });
+    window.tegnLinser = planlegg;
+    kart.on("moveend", planlegg); kart.on("load", planlegg); kart.on("styledata", planlegg); kart.on("resize", planlegg);
   })();
   function lasTilBoks(bounds, flytt) {
     boks = bounds;
@@ -10349,6 +10393,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         D.skuff.style.transform = ""; D.skuff.style.clipPath = "";
       }
       slor.hidden = !(S1.apen || S2.apen);
+      if (window.tegnLinser) window.tegnLinser(); // håndtakene kan ha flyttet seg: linseglasset tegnes på nytt
       // en skuff som er ute, lukker seg selv etter 10 sekunder (som et trykk utenfor). Klokka starter på nytt hver gang en skuff dras ut.
       if (!(S1.apen || S2.apen)) { clearTimeout(lukkTid); lukkTid = 0; }
       else if (!lukkTid) lukkTid = setTimeout(() => { lukkTid = 0; if (dra) return; S1.apen = S2.apen = apen = false; tegn(); }, 10000);
