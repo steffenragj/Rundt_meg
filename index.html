@@ -766,8 +766,8 @@
   #menyListe .mDel small { font-size: 12px; }
   #menyListe .mDel { gap: 10px; padding: 0 6px 0 6px; }
   #liste p.tom { font-size: 13px; color: #5f6368; margin: 4px 0; }
-  /* «Utenfor kartet»: ingen ramme, men en skillelinje i valgt fanes farge (2 px) over overskriften */
-  #liste .ute { background: none !important; border: 0 !important; border-top: 4px solid var(--faneFarge, #1a73e8) !important; border-radius: 0 !important; box-shadow: none !important; }
+  /* «Utenfor kartet»: ingen ramme og ingen skillelinje */
+  #liste .ute { background: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
   /* ===== MOBIL: valgt rad / åpent kort har samme ramme som «Utenfor kartet»-kortet: fanens farge, 2 px, glattet kant ===== */
   #liste [data-id].valgt button, #sokFlate [data-id].valgt button, .infoBoks { box-shadow: 0 0 0 2px var(--faneFarge, #1a73e8), 0 0 0 2.5px color-mix(in srgb, var(--faneFarge, #1a73e8) 45%, transparent); }
   #liste [data-id].valgt:has(+ .infoBoks) button { box-shadow: -2px 0px 0 var(--faneFarge, #1a73e8), 2px 0px 0 var(--faneFarge, #1a73e8), 0px -2px 0 var(--faneFarge, #1a73e8), -2px -2px 0 var(--faneFarge, #1a73e8), 2px -2px 0 var(--faneFarge, #1a73e8), -2.5px 0px 0 color-mix(in srgb, var(--faneFarge, #1a73e8) 45%, transparent), 2.5px 0px 0 color-mix(in srgb, var(--faneFarge, #1a73e8) 45%, transparent), 0px -2.5px 0 color-mix(in srgb, var(--faneFarge, #1a73e8) 45%, transparent), -2.5px -2.5px 0 color-mix(in srgb, var(--faneFarge, #1a73e8) 45%, transparent), 2.5px -2.5px 0 color-mix(in srgb, var(--faneFarge, #1a73e8) 45%, transparent); }
