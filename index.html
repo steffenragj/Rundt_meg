@@ -9609,7 +9609,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     // Stier: én måling om gangen – antall stier, samlet lengde eller kalorier – avgjør rangeringen og er det som vises. Starter på antall.
     const MAAL = [["antall", "Antall"], ["lengde", "Lengde"], ["kcal", "Kalorier"]];
     const maalAv = s => maal === "lengde" ? stiKcal(s).m : maal === "kcal" ? stiKcal(s).kcal : 1;
-    const maalTekst = (v, n) => maal === "lengde" ? kmTekst(v) : maal === "kcal" ? mellomrom(v) + " kcal" : n + (n === 1 ? " sti" : " stier");
+    const maalTekst = (v, n) => maal === "lengde" ? avstTekst(v) : maal === "kcal" ? mellomrom(v) + " kcal" : n + (n === 1 ? " sti" : " stier");
     const SVG = d => '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + d + "</svg>";
     const TYPER = [["sted", "Steder å gå til: hotspoten er like stor som den minste rammen", SVG('<path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z"/><circle cx="12" cy="10" r="2"/>')],
       ["omrade", "Områder: hotspoten vokser med rekkevidden", SVG('<path d="M3 7l6-3 6 3 6-3v13l-6 3-6-3-6 3z"/><path d="M9 4v13M15 7v13"/>')]];
@@ -9639,7 +9639,6 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       const opp = gyldigOpp(p);
       return { m, opp: opp != null ? Math.round(opp) : null, kcal: kcalFor(m, opp) };
     }
-    const kmTekst = m => (m >= 1000 ? (m / 1000).toFixed(1).replace(".", ",") + " km" : Math.round(m) + " m");
     // høydedataene for stiene i området hentes én gang (fire om gangen); deretter regnes hotspotene på nytt med kaloriene
     async function hentStiHoyder(liste) {
       const tur = ++stiTur, mangler = liste.filter(s => s.type === "sti").map(gaaTurFor).filter(t => t && !stiHoyde.has(t.nokkel));
