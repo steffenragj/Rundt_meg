@@ -288,12 +288,6 @@
   .ruteTekst li.fremme::marker { color: #d93025; }
   .ruteIngen { color: #5f6368; }
   #hoyre { position: fixed; top: 0; right: 0; width: 50%; height: 100vh; height: 100dvh; padding-right: env(safe-area-inset-right); box-sizing: border-box; min-width: 0; display: flex; align-items: center; justify-content: center; background: #f7f5f0; container-type: size; }
-  /* glasslinse helt ute i kartets venstre kant, over kartet: en glassstav som viser kartet under forstørret på tvers (glassLinse), med glans og lys kant. Ikke i helt kart */
-  #glassLinse { position: absolute; left: var(--kartV, 0px); top: 0; bottom: 0; width: 12px; z-index: 5; pointer-events: none; box-shadow: 1px 0 3px rgba(0,0,0,.18); }
-  #glassLinse canvas { display: block; width: 100%; height: 100%; }
-  #glassLinse::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(255,255,255,.55) 0, rgba(255,255,255,.08) 35%, rgba(255,255,255,0) 60%, rgba(0,0,0,.08) 100%); box-shadow: inset 1px 0 0 rgba(255,255,255,.9), inset -1px 0 0 rgba(0,0,0,.12); }
-  body.heltKart #glassLinse { display: none; }
-  body.mork #glassLinse::after { background: linear-gradient(90deg, rgba(255,255,255,.22) 0, rgba(255,255,255,.04) 35%, rgba(255,255,255,0) 60%, rgba(0,0,0,.2) 100%); box-shadow: inset 1px 0 0 rgba(255,255,255,.35), inset -1px 0 0 rgba(0,0,0,.3); }
   #kart { position: absolute; inset: 0; }
   /* kart under lista (kartUnder): kartet fyller hele skjermen, og kortene til venstre står hvite oppå det. Rammen («på kartet») står
      fortsatt på høyre side: kartets venstre del er dekket av lista (--kartV = listas bredde, også kartets padding). Mellomrommene slipper
@@ -2484,24 +2478,6 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (!kart._etikettLytter) { kart._etikettLytter = true; kart.on("moveend", oppdaterSteder); kart.once("idle", oppdaterSteder); }
   }
   kart.on("load", leggKilder);
-  // glasslinsen: når kartet er ferdig tegnet etter en flytting eller et stilbytte, kopieres en smal stripe av kartet under linsen
-  // inn i linsens eget bilde, forstørret på tvers (som en glassstav). Ingenting skjer i tomgang.
-  (() => {
-    const hoyre = document.getElementById("hoyre"), boks = document.createElement("div"), lerret = document.createElement("canvas");
-    boks.id = "glassLinse"; boks.appendChild(lerret); hoyre.appendChild(boks);
-    const FORST = 2.2;
-    const tegn = () => {
-      try {
-        const c = kart.getCanvas(), B = boks.clientWidth, H = boks.clientHeight; if (!B || !H || !c.width) return;
-        const dpr = c.width / (c.clientWidth || 1), bw = Math.round(B * dpr), bh = Math.round(H * dpr);
-        if (lerret.width !== bw) lerret.width = bw; if (lerret.height !== bh) lerret.height = bh;
-        const sw = B / FORST, sx = (B - sw) / 2;
-        lerret.getContext("2d").drawImage(c, sx * dpr, 0, sw * dpr, c.height, 0, 0, bw, bh);
-      } catch (e) {}
-    };
-    const planlegg = () => etterKart("glass", () => { kart.once("render", tegn); kart.triggerRepaint(); });
-    kart.on("moveend", planlegg); kart.on("load", planlegg); kart.on("styledata", planlegg); kart.on("resize", planlegg);
-  })();
   // feil i kartet (kartfliser, høydedata, stil) vises i status; avbrutte fliser (du flyttet kartet) er ikke feil
   kart.on("error", e => { const m = (e && e.error && e.error.message) || ""; if (m && !/abort/i.test(m)) appFeilSett("Kart: " + m); });
   // målestokk nede til høyre: en strek med rund lengde (1, 2 eller 5 × 10ⁿ m) som følger zoomen
