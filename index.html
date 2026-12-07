@@ -4725,7 +4725,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       malNr = steg.length; ruteM = total;
       const min = Math.max(1, Math.round(tid != null ? tid : total / 80));
       const stiFakta = stiLinje ? '<dl class="stiFakta" style="display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:4px 0 0;font-size:13px">' + stiFelt(s).map(([k, v]) => "<dt style=\"color:#5f6368\">" + esc(k) + "</dt><dd style=\"margin:0\">" + esc(v) + "</dd>").join("") + "</dl>" : "";
-      tekst.innerHTML = stiLinje ? "<p class=\"ruteSum\"><b>" + Math.round(total) + " m</b> · ca. " + min + " min å gå" + (tilStartLinje ? '<span class="ruteKcal"></span>' : "") + "</p>" + stiFakta : "<p class=\"ruteSum\"><b>" + Math.round(total) + " m</b> · ca. " + min + " min å gå</p><ol>" +
+      tekst.innerHTML = stiLinje ? "<p class=\"ruteSum\"><b>" + avstTekst(total) + "</b> · ca. " + min + " min å gå" + (tilStartLinje ? '<span class="ruteKcal"></span>' : "") + "</p>" + stiFakta : "<p class=\"ruteSum\"><b>" + avstTekst(total) + "</b> · ca. " + min + " min å gå</p><ol>" +
         steg.map((x, i) => "<li" + (i === steg.length - 1 ? " class=\"fremme\" data-nr=\"" + steg.length + "\"" : i === 0 ? " class=\"forste\"" : "") + " style=\"--f:" + STEG_FARGER[0] + "\">" + esc(x) + "</li>").join("") + "</ol>";
       alle = stiLinje ? (tilStartLinje ? tilStartLinje.concat(stiLinje.slice(1)) : stiLinje.slice()) : [[ruteFra.lon, ruteFra.lat]].concat(rute.punkter.map(p => [p.lon, p.lat])).concat([[til.lon, til.lat]]);
       const rf = stiLinje ? "#2e7d32" : STEG_FARGER[0];
