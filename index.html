@@ -908,14 +908,15 @@
   #hotspots .hsRad .hsNr { grid-row: 1 / 3; }
   #hotspots .hsTekst { font-weight: 600; min-width: 0; }
   #hotspots .hsDetalj { grid-column: 2 / 4; min-width: 0; font-size: 12px; color: #5f6368; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  /* Stier: lengde · stigning · kalorier under navnet, og nivå som tre streker */
-  #hotspots .hsSteder .navnMerk { flex-wrap: wrap; }
-  #hotspots .hsInfo { flex-basis: 100%; font-size: 12px; font-weight: 400; color: #5f6368; }
-  #hotspots .hsInfo b { font-weight: 600; color: #202124; }
-  #hotspots .hsNiva { display: inline-flex; gap: 2px; margin-left: 6px; vertical-align: -1px; }
+  /* Stier: én kolonne; navn · lengde, og under kalorier med nivå som tre streker */
+  #hotspots .hsSteder.hsStier { grid-template-columns: minmax(0, 1fr); }
+  #hotspots .hsStier .navnMerk { flex-wrap: wrap; row-gap: 1px; }
+  #hotspots .hsStier .navnMerk > b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; max-width: 100%; }
+  #hotspots .hsInfo { flex-basis: 100%; display: flex; align-items: center; font-size: 12px; font-weight: 600; color: #202124; }
+  #hotspots .hsNiva { display: inline-flex; gap: 2px; margin-left: 6px; }
   #hotspots .hsNiva i { width: 4px; height: 10px; border-radius: 1px; background: color-mix(in srgb, var(--faneFarge, #1a73e8) 25%, transparent); }
   #hotspots .hsNiva i.f { background: var(--faneFarge, #1a73e8); }
-  body.mork #hotspots .hsInfo { color: #b0b1b3; } body.mork #hotspots .hsInfo b { color: #d4d5d7; }
+  body.mork #hotspots .hsInfo { color: #d4d5d7; }
   #hotspots .hsAvst { flex: none; color: #5f6368; font-size: 12px; white-space: nowrap; }
   /* stedene i den valgte hotspoten: vanlige rader som i lista (valgt rad og infokort henger sammen som ett kort) */
   #hotspots .hsSteder { margin: 2px 0 6px; }
@@ -9714,14 +9715,22 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       if (nokkel !== panelNokkel) {
         panelNokkel = nokkel; panel.innerHTML = h;
         const ut = panel.querySelector(".hsSteder");
-        if (ut) for (const s of soner[valgtSone].steder) {
-          const rad = kortFor(s);
-          // Stier: lengde · stigning · kalorier, og nivå som tre streker (lett, middels, krevende)
-          if (fane === "stier") {
-            const k = stiKcal(s), nm = rad.querySelector(".navnMerk");
-            if (nm) nm.insertAdjacentHTML("beforeend", '<small class="hsInfo">' + kmTekst(k.m) + (k.opp != null ? " · ↑ " + tusen(k.opp) + " m" : "") + " · <b>" + tusen(k.kcal) + ' kcal</b><span class="hsNiva" title="' + ["Lett", "Middels", "Krevende"][k.niva - 1] + '">' + [1, 2, 3].map(x => "<i" + (x <= k.niva ? ' class="f"' : "") + "></i>").join("") + "</span></small>");
+        const stier = fane === "stier";
+        if (ut) {
+          // Stier: én kolonne, de største turene først; navn · lengde øverst, kalorier og nivå (tre streker) under, avstanden til høyre
+          ut.classList.toggle("hsStier", stier);
+          const liste = soner[valgtSone].steder.slice();
+          if (stier) liste.sort((a, b) => stiKcal(b).kcal - stiKcal(a).kcal);
+          for (const s of liste) {
+            const rad = kortFor(s);
+            if (stier) {
+              const k = stiKcal(s), b = rad.querySelector(".navnMerk > b"), mt = rad.querySelector(".meter");
+              if (b) b.textContent = visningsnavn(s) + " · " + kmTekst(k.m);
+              if (mt) mt.textContent = avstTekst(s.meter);
+              if (b) b.insertAdjacentHTML("afterend", '<small class="hsInfo">' + tusen(k.kcal) + ' kcal<span class="hsNiva" title="' + ["Lett", "Middels", "Krevende"][k.niva - 1] + (k.opp != null ? ", ↑ " + tusen(k.opp) + " m" : "") + '">' + [1, 2, 3].map(x => "<i" + (x <= k.niva ? ' class="f"' : "") + "></i>").join("") + "</span></small>");
+            }
+            ut.appendChild(rad);
           }
-          ut.appendChild(rad);
         }
         merkValgt();
       }
