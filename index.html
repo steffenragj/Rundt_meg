@@ -291,8 +291,8 @@
   body.kartUnder #kort { position: relative; z-index: 6; background: transparent !important; pointer-events: none; }
   body.kartUnder #kort > :not(#liste), body.kartUnder #liste > * { pointer-events: auto; }
   body.kartUnder #liste { pointer-events: none; }
-  /* linseglass (tegnLinser): kompassbokstavene og skuffhåndtakene viser kartet under seg forstørret, med glans og kant. Bokstaven og kula
-     er mørk over lyst kart og lys over mørkt (data-u). */
+  /* glass (tegnLinser): kompassbokstavene, skuffene, zoomknappene, målestokken, kompassnåla og knappene over minikartet viser kartet under
+     seg forskjøvet og litt uskarpt (brytning), med glans og kant. Tegnet på glasset er mørkt over lyst kart og lyst over mørkt (data-u). */
   .lb { position: absolute; z-index: -1; pointer-events: none; display: block; }
   :is(#himmel > span, #skuffHand1, #skuffHand2, #hoyreHand, #zoomPanel button, .skuff, #radiusMerke, .ruteBoks .miniKnapper button, #kompassNal) { isolation: isolate; }
   :is(#zoomPanel button, .skuff, #radiusMerke, .ruteBoks .miniKnapper button, #kompassNal) > .lb { inset: 0; width: 100%; height: 100%; border-radius: inherit; }
@@ -5357,13 +5357,13 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     addEventListener("resize", planlegg);
     planlegg();
   })();
-  // linseglass: hver gang et kart tegnes (mens det flyttes, lastes eller bytter farger), kopieres kartet under hver linse inn i linsens eget
-  // bilde, forstørret 2,2 ×, og lysheten der avgjør om tegnet på linsen skal være mørkt eller lyst (data-u). Glasset følger dermed kartet
+  // glass (brytning): hver gang et kart tegnes (mens det flyttes, lastes eller bytter farger), kopieres kartet under hver glassbit inn i dens
+  // eget bilde, forskjøvet og litt uskarpt (ikke rett gjennom), og lysheten der avgjør om tegnet på glasset skal være mørkt eller lyst (data-u). Glasset følger dermed kartet
   // uten forsinkelse. Står kartet i ro, tegnes det ikke, og da gjøres ingenting. Flyttes en linse (et håndtak eller en skuff som dras),
   // bes kartet om ett nytt bilde (tegnLinser). Hovedkartet og minikartet i veibeskrivelse/«Gå» har hver sine linser.
   function linseFra(m, elementer) {
     const c = m.getCanvas(), cr = c.getBoundingClientRect(); if (!c.width || !cr.width) return;
-    const dpr = c.width / cr.width, F = 2.2;
+    const dpr = c.width / cr.width;
     for (const el of elementer) {
       let lb = el.querySelector(":scope > .lb");
       if (!lb) { lb = document.createElement("canvas"); lb.className = "lb"; el.prepend(lb); }
@@ -5371,9 +5371,12 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       const r = lb.getBoundingClientRect(); if (!r.width || !r.height) continue;
       const bw = Math.max(1, Math.round(r.width * dpr)), bh = Math.max(1, Math.round(r.height * dpr));
       if (lb.width !== bw) lb.width = bw; if (lb.height !== bh) lb.height = bh;
-      const cx = (r.left + r.width / 2 - cr.left) * dpr, cy = (r.top + r.height / 2 - cr.top) * dpr, sw = bw / F, sh = bh / F;
+      // brytning: kartet under vises forskjøvet (7 px til høyre, 5 px ned) og litt uskarpt, med et lett hvitt slør – som gjennom tykt glass
+      const sx = (r.left - cr.left + 7) * dpr, sy = (r.top - cr.top + 5) * dpr;
       const g = lb.getContext("2d", { willReadFrequently: true });
-      g.clearRect(0, 0, bw, bh); g.drawImage(c, cx - sw / 2, cy - sh / 2, sw, sh, 0, 0, bw, bh);
+      g.clearRect(0, 0, bw, bh); g.filter = "blur(" + (0.8 * dpr).toFixed(1) + "px)";
+      g.drawImage(c, sx, sy, bw, bh, 0, 0, bw, bh);
+      g.filter = "none"; g.fillStyle = "rgba(255,255,255,.18)"; g.fillRect(0, 0, bw, bh);
       let u = "lys";
       try { const d = g.getImageData(0, 0, bw, bh).data; let L = 0, n = 0; for (let i = 0; i < d.length; i += 16) { L += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; n++; } u = n && L / n < 140 ? "mork" : "lys"; } catch (e) {}
       if (el.dataset.u !== u) el.dataset.u = u;
