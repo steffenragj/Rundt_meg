@@ -288,9 +288,9 @@
   .ruteTekst li.fremme::marker { color: #d93025; }
   .ruteIngen { color: #5f6368; }
   #hoyre { position: fixed; top: 0; right: 0; width: 50%; height: 100vh; height: 100dvh; padding-right: env(safe-area-inset-right); box-sizing: border-box; min-width: 0; display: flex; align-items: center; justify-content: center; background: #f7f5f0; container-type: size; }
-  /* lys grå skillevegg mellom kartsiden og kortsiden (ikke i helt kart, der kartet fyller skjermen); mørk modus får en mørkere grå */
-  body:not(.heltKart) #hoyre { border-left: 4px solid #bdc1c6; }
-  body.mork:not(.heltKart) #hoyre { border-left-color: #5f6368; }
+  /* glassaktig grå stripe helt ute i kartets venstre kant, over kartet (som menyen i «Helt kart»); ikke i helt kart, der kartet fyller skjermen. Mørk modus: mørkere grå */
+  body:not(.heltKart) #hoyre::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; z-index: 5; pointer-events: none; background: rgba(189, 193, 198, .6); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
+  body.mork:not(.heltKart) #hoyre::before { background: rgba(95, 99, 104, .6); }
   #kart { position: absolute; inset: 0; }
   #kart, #kart .maplibregl-canvas-container, #kart canvas { touch-action: pan-y !important; }
   #linjalKnapp { width: 40px; height: 40px; flex: none; border: 0; border-radius: 0; background: #f1f3f4; color: #202124; cursor: pointer; padding: 0; display: grid; place-items: center; }
