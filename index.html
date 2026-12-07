@@ -9529,7 +9529,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     }
   })();
   // ===== HOTSPOTS (skuff 1, ikon 3): de stedene innenfor den største rammen («Utenfor kartet») der det er tettest med det fanen inneholder.
-  // Størrelse 1×, 2× eller 3× i kortets overskrift: begge rammene ganges med tallet (erstatter de gamle Interessepunktene).
+  // Størrelse 1×, 2× eller 3× i kortets overskrift: den største rammen ganges med tallet, den minste er like stor (erstatter de gamle Interessepunktene).
   // Inntil 3 hotspots, rangert etter hvor mange de har. Hver er en firkant like stor som den minste rammen, i fanens farge med nummer. Kartet blir fritt
   // og viser hele området med bare rammene (ingen ikoner). Trykk på en sone eller rad: den velges, og stedene i den vises på kartet og
   // listes som vanlige rader; trykk igjen: tilbake til oversikten. Avsluttes med krysset i søkefeltet. =====
@@ -9539,7 +9539,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const FLAMME = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 10.941c2.333 -3.308 .167 -7.823 -1 -8.941c0 3.395 -2.235 5.299 -3.667 6.706c-1.43 1.408 -2.333 3.621 -2.333 5.588c0 3.704 3.134 6.706 7 6.706s7 -3.002 7 -6.706c0 -1.712 -1.232 -4.403 -2.333 -5.588c-2.084 3.353 -3.257 3.353 -4.667 2.235"/></svg>';
     const FANENAVN = { steder: "Steder", adresser: "Adresser", stier: "Stier", transport: "Transport", lokalhistorie: "Kultur", historie: "Historie" };
     const ORD = { steder: ["sted", "steder"], adresser: ["adresse", "adresser"], stier: ["sti", "stier"], transport: ["sted", "steder"], lokalhistorie: ["treff", "treff"], historie: ["artikkel", "artikler"] };
-    // størrelse: 1×, 2× eller 3× – begge rammene (utsnittet og søkeområdet) ganges med tallet. Starter alltid på 1×.
+    // størrelse: 1×, 2× eller 3× – søkeområdet (den største rammen) ganges med tallet; utsnittet (den minste rammen) er like stort. Starter alltid på 1×.
     let soner = [], valgtSone = -1, signatur = "", merker = [], panelNokkel = "", gang = 1;
     // meter mellom to punkter (flat tilnærming, godt nok innen noen kilometer)
     const meter = (a, b) => { const k = 111320, c = Math.cos((a.lat + b.lat) / 2 * Math.PI / 180); return Math.hypot((a.lat - b.lat) * k, (a.lon - b.lon) * k * c); };
@@ -9551,7 +9551,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     function finnSoner() {
       const f = fane, midt = senter || minPos;
       if (!FANENAVN[f] || !midt) return [];
-      const k = 111320, c = Math.cos(midt.lat * Math.PI / 180), RR = SOK_RADIUS * gang, hx = halv.x * gang, hy = halv.y * gang;
+      const k = 111320, c = Math.cos(midt.lat * Math.PI / 180), RR = SOK_RADIUS * gang, hx = halv.x, hy = halv.y;
       // stedene samles på samme måte som lista, men innenfor det forstørrede søkeområdet (fra alt som er hentet)
       hotspotSteder = listeData;
       if (hurtig && hurtig.steder) {
