@@ -297,19 +297,18 @@
   body.kartUnder #kort > :not(#liste), body.kartUnder #liste > * { pointer-events: auto; }
   body.kartUnder #liste { pointer-events: none; }
   /* linseglass (tegnLinser): kompassbokstavene og skuffhåndtakene viser kartet under seg forstørret, med glans og kant. Bokstaven og kula
-     er mørk over lyst kart og lys over mørkt (data-u). Bare der kartet faktisk ligger under (data-linse); ellers vanlig utseende. */
-  .lb { position: absolute; z-index: -1; pointer-events: none; display: none; }
-  [data-linse] > .lb { display: block; }
-  [data-linse] { isolation: isolate; }
+     er mørk over lyst kart og lys over mørkt (data-u). */
+  .lb { position: absolute; z-index: -1; pointer-events: none; display: block; }
+  :is(#himmel > span, #skuffHand1, #skuffHand2, #hoyreHand) { isolation: isolate; }
   #himmel > span > .lb { inset: 0; width: 100%; height: 100%; border-radius: 5px; }
   #skuffHand1 > .lb { left: 0; top: 0; width: 22px; height: 60px; border-radius: 0 8px 8px 0; }
   #skuffHand2 > .lb { right: 0; top: 0; width: 22px; height: 60px; border-radius: 8px 0 0 8px; }
   #hoyreHand > .lb { left: 0; top: 0; width: 60px; height: 22px; border-radius: 0 0 8px 8px; }
-  #himmel > span[data-linse] { overflow: hidden; background: linear-gradient(135deg, rgba(255,255,255,.55) 0, rgba(255,255,255,.1) 40%, rgba(255,255,255,0) 60%, rgba(0,0,0,.12) 100%) !important; box-shadow: inset 1px 1px 0 rgba(255,255,255,.9), inset -1px -1px 0 rgba(0,0,0,.15), 0 1px 3px rgba(0,0,0,.3); }
-  :is(#skuffHand1, #skuffHand2, #hoyreHand)[data-linse]::before { background: linear-gradient(135deg, rgba(255,255,255,.55) 0, rgba(255,255,255,.1) 40%, rgba(255,255,255,0) 60%, rgba(0,0,0,.12) 100%) !important; box-shadow: inset 1px 1px 0 rgba(255,255,255,.9), inset -1px -1px 0 rgba(0,0,0,.15), 0 1px 3px rgba(0,0,0,.3); }
-  #himmel > span[data-u="lys"] { color: #202124 !important; } #himmel > span[data-u="mork"] { color: #fff !important; }
-  :is(#skuffHand1, #skuffHand2, #hoyreHand)[data-u="lys"]::after { background: rgba(32,33,36,.6) !important; }
-  :is(#skuffHand1, #skuffHand2, #hoyreHand)[data-u="mork"]::after { background: rgba(255,255,255,.8) !important; }
+  #himmel > span { overflow: hidden; background: linear-gradient(135deg, rgba(255,255,255,.55) 0, rgba(255,255,255,.1) 40%, rgba(255,255,255,0) 60%, rgba(0,0,0,.12) 100%); box-shadow: inset 1px 1px 0 rgba(255,255,255,.9), inset -1px -1px 0 rgba(0,0,0,.15), 0 1px 3px rgba(0,0,0,.3); }
+  :is(#skuffHand1, #skuffHand2, #hoyreHand)::before { background: linear-gradient(135deg, rgba(255,255,255,.55) 0, rgba(255,255,255,.1) 40%, rgba(255,255,255,0) 60%, rgba(0,0,0,.12) 100%); box-shadow: inset 1px 1px 0 rgba(255,255,255,.9), inset -1px -1px 0 rgba(0,0,0,.15), 0 1px 3px rgba(0,0,0,.3); }
+  #himmel > span { color: #202124; } #himmel > span[data-u="mork"] { color: #fff; }
+  :is(#skuffHand1, #skuffHand2, #hoyreHand)::after { background: rgba(32,33,36,.6); }
+  :is(#skuffHand1, #skuffHand2, #hoyreHand)[data-u="mork"]::after { background: rgba(255,255,255,.8); }
   /* menylinjen og funksjonskort som står rett i kortet (hotspots, terrengrute) får luft og runde hjørner, som kortene i lista */
   body.kartUnder #kort > #topp { margin: 4px 10px 0; border-radius: 12px; }
   body.kartUnder #kort > :is(.funkKort, #terrengRute) { margin-left: 10px !important; margin-right: 10px !important; }
@@ -1011,7 +1010,7 @@
   #terrengRute .trObjN { flex: 1; min-width: 0; display: flex; flex-direction: column; } #terrengRute .trObjN span { overflow-wrap: break-word; } #terrengRute .trObjN small { font-size: 11px; color: #80868b; }
   #terrengRute .trObjM { flex: none; color: #5f6368; font-size: 12px; white-space: nowrap; }
   #terrengRute .trFlere { width: 100%; padding: 7px; border: 0; border-top: 1px solid #eceff1; background: none; color: #1a73e8; font: inherit; cursor: pointer; }
-  .skuffHand::before { content: ""; position: absolute; left: 0; top: 8px; width: 6px; height: 48px; background: #80868b; }
+  .skuffHand::before { content: ""; position: absolute; left: 0; top: 8px; width: 6px; height: 48px; }
   #topp#topp > .pilKnapp { width: 30px !important; min-width: 30px !important; height: 30px !important; background: none; margin: 3px 0; }
   #topp#topp > .pilKnapp svg { width: 30px !important; height: 30px !important; }
   /* smalt kort: knappene på første linje, tittelen på egen linje under */
@@ -1151,12 +1150,12 @@
   #skuffHand2::before { border-radius: 4px 0 0 4px; }
   /* menyskuffens håndtak: lys flate i kanten og en kule halvt utenfor, så kula ligger utenfor telefonens sveip-tilbake-sone */
   #skuffHand1 { width: 44px; height: 60px; margin-top: -30px; }
-  #skuffHand1::before { top: 0; width: 22px; height: 60px; background: #e8eaed; border-radius: 0 8px 8px 0; }
-  #skuffHand1::after { content: ""; position: absolute; left: 14px; top: 22px; width: 16px; height: 16px; border-radius: 50%; background: #80868b; }
+  #skuffHand1::before { top: 0; width: 22px; height: 60px; border-radius: 0 8px 8px 0; }
+  #skuffHand1::after { content: ""; position: absolute; left: 14px; top: 22px; width: 16px; height: 16px; border-radius: 50%; }
   /* kartskuffens håndtak: det samme, speilvendt (samme grå som menyskuffen; den var blå bare fordi kartrammen var blå) */
   #skuffHand2 { width: 44px; height: 60px; margin-top: -30px; }
-  #skuffHand2::before { top: 0; width: 22px; height: 60px; background: #e8eaed; border-radius: 8px 0 0 8px; }
-  #skuffHand2::after { content: ""; position: absolute; right: 14px; top: 22px; width: 16px; height: 16px; border-radius: 50%; background: #80868b; }
+  #skuffHand2::before { top: 0; width: 22px; height: 60px; border-radius: 8px 0 0 8px; }
+  #skuffHand2::after { content: ""; position: absolute; right: 14px; top: 22px; width: 16px; height: 16px; border-radius: 50%; }
   #liste > section, #sokFlate > section, .samlere > .under, input[type="search"], input[type="text"], .wsFelt, textarea, select { border-radius: 12px !important; }
   input[type="search"], input[type="text"], .wsFelt, select { border-radius: 8px !important; }
   .ruteKnapp, .wikiKnapp, .lhwLenke, .ruteBoks .miniKnapper button, #kartKnapp, #fotsporKnapp, #linjalKnapp, #morkKnapp, #sprakKnapp, #huskKnapp, #heltKartKnapp, .under > [data-id] > button, .bildeKol figure, .bildeKol img, .gvKort button, .glKnapp { border-radius: 8px !important; }
@@ -1171,7 +1170,7 @@
 /* ===== Kompass: N, S, Ø, V midt på kartkantene i blå kort med hvit skrift (samme blå som rammen), snittretningen som stiplet linje og pil ===== */
 #himmel { position: absolute; inset: 0; left: var(--kartV, 0px); z-index: 2; pointer-events: none; }
 #himmel[hidden] { display: none; }
-#himmel > span { position: absolute; min-width: 20px; height: 20px; padding: 0 4px; box-sizing: border-box; display: grid; place-items: center; border-radius: 5px; background: #1a73e8; color: #fff; font: 600 12px/1 system-ui, sans-serif; }
+#himmel > span { position: absolute; min-width: 20px; height: 20px; padding: 0 4px; box-sizing: border-box; display: grid; place-items: center; border-radius: 5px; font: 600 12px/1 system-ui, sans-serif; }
 #himmel .hN { top: 6px; left: 50%; transform: translateX(-50%); } #himmel .hS { bottom: 6px; left: 50%; transform: translateX(-50%); }
 #himmel .hO { right: 8px; top: 50%; transform: translateY(-50%); } #himmel .hV { left: 8px; top: 50%; transform: translateY(-50%); }
 #himmel .hSvg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
@@ -1190,8 +1189,8 @@ body.mork #zoomPanel button:hover, body.mork .ruteBoks .miniKnapper button:not(.
 #hoyreHand { position: fixed; z-index: 61; top: 0; left: 75%; will-change: transform; width: 64px; height: 24px; margin-left: -32px; touch-action: none; cursor: grab; }
 /* samme håndtak som de andre skuffene: lys grå flate helt i toppkanten, grå kule halvt nedenfor (utenfor telefonens sveip-ned-sone) */
 #hoyreHand { width: 60px; height: 44px; margin-left: -30px; }
-#hoyreHand::before { content: ""; position: absolute; left: 0; top: 0; width: 60px; height: 22px; background: #e8eaed; border-radius: 0 0 8px 8px; }
-#hoyreHand::after { content: ""; position: absolute; left: 22px; top: 14px; width: 16px; height: 16px; border-radius: 50%; background: #80868b; }
+#hoyreHand::before { content: ""; position: absolute; left: 0; top: 0; width: 60px; height: 22px; border-radius: 0 0 8px 8px; }
+#hoyreHand::after { content: ""; position: absolute; left: 22px; top: 14px; width: 16px; height: 16px; border-radius: 50%; }
 #hoyreHand[hidden] { display: none; }
 /* skuffknappen er tonet ut og virker ikke før høyre meny er ferdig lastet */
 #skuffKnapp.venter, body:not(.fanerKlar) #byttKnapp, body.forhandsLaster #sokBar { opacity: .35 !important; pointer-events: none !important; }
@@ -1438,7 +1437,6 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
 :where(body.mork) #terrengRute .trObjN small { color: #9c9fa1; }
 :where(body.mork) #terrengRute .trObjM { color: #b0b1b3; }
 :where(body.mork) #terrengRute .trFlere { border-top: 1px solid #333333; }
-:where(body.mork) .skuffHand::before { background: #a3a6a8; }
 :where(body.mork) .bildeMosaikk button { background: #1e1e1e; }
 :where(body.mork) .bildeMosaikk button::after { background: linear-gradient(135deg, rgba(65, 65, 65, 0.68), rgba(147, 147, 147, 0.7)); }
 :where(body.mork) .bildeKol img { background: #1e1e1e; }
@@ -1462,8 +1460,6 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
 :where(body.mork) .wsFelt { border: 1px solid #656766; background: #121212; }
 :where(body.mork) .wsTreff img, :where(body.mork) .wsTreff .wsTom { background: #1e1e1e; }
 :where(body.mork) .wsTekst small { color: #b0b1b3; }
-:where(body.mork) :is(#skuffHand1, #skuffHand2, #hoyreHand)::before { background: #262626; }
-:where(body.mork) :is(#skuffHand1, #skuffHand2, #hoyreHand)::after { background: #a3a6a8; }
 :where(body.mork) #himmel .hTekst { text-shadow: 0 0 3px #121212, 0 0 3px #121212, 0 0 6px #121212; }
 :where(body.mork) #zoomPanel button, :where(body.mork) .ruteBoks .miniKnapper button:not(.paa) { background: rgba(43, 47, 48, 0.6) !important; }
 :where(body.mork) #zoomPanel button:hover, :where(body.mork) .ruteBoks .miniKnapper button:not(.paa):hover { background: rgba(51, 54, 58, 0.8) !important; }
@@ -5346,11 +5342,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         let lb = el.querySelector(":scope > .lb");
         if (!lb) { lb = document.createElement("canvas"); lb.className = "lb"; el.prepend(lb); }
         if (el.hidden || el.closest("[hidden]")) continue;
-        // lerretet må vises for å få størrelse: data-linse settes, og tas av igjen hvis kartet ikke ligger under
-        if (!el.hasAttribute("data-linse")) el.setAttribute("data-linse", "");
-        const r = lb.getBoundingClientRect();
-        const over = r.width > 0 && r.left >= cr.left && r.right <= cr.right && r.top >= cr.top && r.bottom <= cr.bottom;
-        if (!over) { el.removeAttribute("data-linse"); if (el.dataset.u) delete el.dataset.u; continue; }
+        const r = lb.getBoundingClientRect(); if (!r.width || !r.height) continue;
         const bw = Math.max(1, Math.round(r.width * dpr)), bh = Math.max(1, Math.round(r.height * dpr));
         if (lb.width !== bw) lb.width = bw; if (lb.height !== bh) lb.height = bh;
         const cx = (r.left + r.width / 2 - cr.left) * dpr, cy = (r.top + r.height / 2 - cr.top) * dpr, sw = bw / F, sh = bh / F;
