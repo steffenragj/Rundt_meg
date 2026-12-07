@@ -259,21 +259,14 @@
   .hp-m.forste { color: #00FF05; }
   .hp-m.mal { color: #d93025; }
   .ruteBunn { display: flex; align-items: stretch; gap: 10px; padding: 8px 12px 10px; }
-  .ruteBoks > .miniKnapper { position: absolute; top: 10px; right: 10px; z-index: 3; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
   .ruteBunn .ruteTekst { flex: 0 1 auto; min-width: 0; max-width: 65%; padding: 0; }
   .miniKnapper { flex: none; display: flex; flex-direction: column; gap: 1px; background: #dadce0; border: 1px solid #dadce0; }
-  .ruteBoks .miniKnapper button { box-sizing: border-box; width: 27px; height: 27px; margin: 0; border: 0; border-radius: 0; padding: 7px; background: #fff; color: #202124; display: block; min-width: 0; text-align: center; cursor: pointer; }
+  .ruteBoks .miniKnapper button { box-sizing: border-box; width: 27px; height: 27px; margin: 0; border: 0; border-radius: 0; padding: 7px; color: #202124; display: block; min-width: 0; text-align: center; cursor: pointer; }
   .ruteBoks .miniKnapper button svg { display: block; width: 13px; height: 13px; }
-  .ruteBoks .miniKnapper button:hover { background: #f1f3f4; }
-  .ruteBoks .miniKnapper button.paa { background: #00FF05; color: #fff; }
   .ruteBoks > .miniKnapper { position: absolute; top: 10px; right: 10px; z-index: 3; box-shadow: none; gap: 3px; background: transparent; border: 0; }
-  .ruteBoks .miniKnapper button { width: 28px !important; height: 28px !important; padding: 0 !important; display: grid !important; place-items: center; background: #fff; color: #1a73e8 !important; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+  .ruteBoks .miniKnapper button { width: 28px !important; height: 28px !important; padding: 0 !important; display: grid !important; place-items: center; color: #1a73e8 !important; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
   .ruteBoks .miniKnapper button svg { width: 13px !important; height: 13px !important; }
-  .ruteBoks .miniKnapper button:hover { background: #e8f0fe; }
-  .ruteBoks .miniKnapper button.paa { background: #1a73e8; color: #fff !important; }
   .ruteBoks.ga .miniKnapper button { color: #2e7d32 !important; }
-  .ruteBoks.ga .miniKnapper button:hover { background: #e6f4ea; }
-  .ruteBoks.ga .miniKnapper button.paa { background: #2e7d32; color: #fff !important; }
   .ruteTekst { padding: 8px 12px 10px; font-size: 13px; }
   .ruteBoks > .langsRuten { padding: 0 12px 10px; }
   .ruteBoks > .langsRuten:empty { display: none; }
@@ -299,12 +292,15 @@
   /* linseglass (tegnLinser): kompassbokstavene og skuffhåndtakene viser kartet under seg forstørret, med glans og kant. Bokstaven og kula
      er mørk over lyst kart og lys over mørkt (data-u). */
   .lb { position: absolute; z-index: -1; pointer-events: none; display: block; }
-  :is(#himmel > span, #skuffHand1, #skuffHand2, #hoyreHand, #zoomPanel button, .skuff, #sokBar) { isolation: isolate; }
-  :is(#zoomPanel button, .skuff, #sokBar) > .lb { inset: 0; width: 100%; height: 100%; border-radius: inherit; }
+  :is(#himmel > span, #skuffHand1, #skuffHand2, #hoyreHand, #zoomPanel button, .skuff, #radiusMerke, .ruteBoks .miniKnapper button) { isolation: isolate; }
+  :is(#zoomPanel button, .skuff, #radiusMerke, .ruteBoks .miniKnapper button) > .lb { inset: 0; width: 100%; height: 100%; border-radius: inherit; }
   #zoomPanel button { position: relative; overflow: hidden; border-radius: 8px; }
-  #sokBar > .lb { display: none; } body.heltKart #kort #sokBar > .lb { display: block; }
-  :is(#zoomPanel button, .skuff, body.heltKart #kort #sokBar) { background: linear-gradient(135deg, rgba(255,255,255,.55) 0, rgba(255,255,255,.1) 40%, rgba(255,255,255,0) 60%, rgba(0,0,0,.12) 100%) !important; border-color: transparent !important; box-shadow: inset 1px 1px 0 rgba(255,255,255,.9), inset -1px -1px 0 rgba(0,0,0,.15), 0 1px 3px rgba(0,0,0,.3) !important; color: #202124; }
-  :is(#zoomPanel button, .skuff, body.heltKart #kort #sokBar)[data-u="mork"] { color: #fff; }
+  #radiusMerke { padding: 3px 6px; border-radius: 5px; overflow: hidden; }
+  .ruteBoks .miniKnapper button { position: relative; overflow: hidden; }
+  .ruteBoks .miniKnapper button.paa > .lb { display: none; }
+  :is(#zoomPanel button, .skuff, #radiusMerke, .ruteBoks .miniKnapper button:not(.paa)) { background: linear-gradient(135deg, rgba(255,255,255,.55) 0, rgba(255,255,255,.1) 40%, rgba(255,255,255,0) 60%, rgba(0,0,0,.12) 100%) !important; border-color: transparent !important; box-shadow: inset 1px 1px 0 rgba(255,255,255,.9), inset -1px -1px 0 rgba(0,0,0,.15), 0 1px 3px rgba(0,0,0,.3) !important; color: #202124; }
+  :is(#zoomPanel button, .skuff, #radiusMerke)[data-u="mork"] { color: #fff !important; text-shadow: none !important; }
+  #radiusMerke { color: #202124 !important; text-shadow: none !important; }
   #himmel > span > .lb { inset: 0; width: 100%; height: 100%; border-radius: 5px; }
   #skuffHand1 > .lb { left: 0; top: 0; width: 22px; height: 60px; border-radius: 0 8px 8px 0; }
   #skuffHand2 > .lb { right: 0; top: 0; width: 22px; height: 60px; border-radius: 8px 0 0 8px; }
@@ -895,6 +891,7 @@
   body.heltKart #kort #sok { background: transparent !important; }
   body.mork.heltKart #kort #sokBar { background: rgba(48, 49, 52, .6) !important; }
   /* menyen og forslagene: samme gjennomsiktige grå som søkefeltet */
+  body.heltKart #kort #sokBar { background: rgba(241, 243, 244, .6) !important; border-color: transparent !important; -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
   body.heltKart #kort :is(#menyListe, #forslag) { background: rgba(241, 243, 244, .6) !important; -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); max-height: calc(100dvh - 60px) !important; overflow-y: auto !important; }
   body.mork.heltKart #kort :is(#menyListe, #forslag) { background: rgba(48, 49, 52, .6) !important; }
   /* boblen med kortet for valgt sted (plassert ved ikonet fra skriptet); kortet ellers er skjult */
@@ -1185,10 +1182,6 @@
 body.mork #himmel .hTekst { color: #8ab4f8; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 0 6px #000; }
 body.mork #himmel .hLinje { stroke: #8ab4f8; } body.mork #himmel .hPil { fill: #8ab4f8; stroke: #202124; }
 /* ===== kartknappene (zoom inn/ut, ramme, trekant) er alltid gjennomsiktige, i samme stil som menyen i «Helt kart» ===== */
-.ruteBoks .miniKnapper button:not(.paa) { background: rgba(241, 243, 244, .6) !important; -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); box-shadow: 0 1px 2px rgba(0,0,0,.15) !important; }
-.ruteBoks .miniKnapper button:not(.paa):hover { background: rgba(232, 234, 237, .8) !important; }
-body.mork .ruteBoks .miniKnapper button:not(.paa) { background: rgba(43, 47, 48, .6) !important; }
-body.mork .ruteBoks .miniKnapper button:not(.paa):hover { background: rgba(60, 64, 67, .8) !important; }
 /* ===== HØYRE MENY: dras ned over kartsiden fra et håndtak på kartets toppkant. Inni ligger en egen kopi av appen (panel-modus). ===== */
 #hoyreHand { position: fixed; z-index: 61; top: 0; left: 75%; will-change: transform; width: 64px; height: 24px; margin-left: -32px; touch-action: none; cursor: grab; }
 /* samme håndtak som de andre skuffene: lys grå flate helt i toppkanten, grå kule halvt nedenfor (utenfor telefonens sveip-ned-sone) */
@@ -1302,12 +1295,8 @@ body:where(.mork) { background: #202020; }
 :where(body.mork) .ruteBoks.ga .hp-strek { stroke: #97d99a; }
 :where(body.mork) .ruteBoks.ga .hp-m:not(.forste):not(.mal) { color: #97d99a; }
 :where(body.mork) .miniKnapper { background: #424448; border: 1px solid #3a3a3a; }
-:where(body.mork) .ruteBoks .miniKnapper button { background: #121212; color: #f1f1f1; }
-:where(body.mork) .ruteBoks .miniKnapper button:hover { background: #1e1e1e; }
-:where(body.mork) .ruteBoks .miniKnapper button { background: #121212; }
-:where(body.mork) .ruteBoks .miniKnapper button:hover { background: #182742; }
+:where(body.mork) .ruteBoks .miniKnapper button { color: #f1f1f1; }
 :where(body.mork) .ruteBoks.ga .miniKnapper button { color: #97d99a !important; }
-:where(body.mork) .ruteBoks.ga .miniKnapper button:hover { background: #2a3c2f; }
 :where(body.mork) .ruteIngen { color: #b0b1b3; }
 :where(body.mork) #hoyre { background: #121212; }
 :where(body.mork) #linjalKnapp { background: #1e1e1e; color: #f1f1f1; }
@@ -1464,8 +1453,6 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
 :where(body.mork) .wsTreff img, :where(body.mork) .wsTreff .wsTom { background: #1e1e1e; }
 :where(body.mork) .wsTekst small { color: #b0b1b3; }
 :where(body.mork) #himmel .hTekst { text-shadow: 0 0 3px #121212, 0 0 3px #121212, 0 0 6px #121212; }
-:where(body.mork) .ruteBoks .miniKnapper button:not(.paa) { background: rgba(43, 47, 48, 0.6) !important; }
-:where(body.mork) .ruteBoks .miniKnapper button:not(.paa):hover { background: rgba(51, 54, 58, 0.8) !important; }
 :where(body.mork) #hoyreMeny { background: #121212; }
 </style>
 </head>
@@ -2485,6 +2472,12 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   // feil i kartet (kartfliser, høydedata, stil) vises i status; avbrutte fliser (du flyttet kartet) er ikke feil
   kart.on("error", e => { const m = (e && e.error && e.error.message) || ""; if (m && !/abort/i.test(m)) appFeilSett("Kart: " + m); });
   // målestokk nede til høyre: en strek med rund lengde (1, 2 eller 5 × 10ⁿ m) som følger zoomen
+  // teksten står i et eget felt, så linseglasset bak den (et eget lerret i merket) ikke forsvinner når teksten byttes; skrives bare ved endring
+  function settMerkeTekst(el, t) {
+    let sp = el.querySelector(":scope > .rmTekst"); if (!sp) { sp = document.createElement("span"); sp.className = "rmTekst"; el.appendChild(sp); }
+    for (const n of [...el.childNodes]) if (n.nodeType === 3) n.remove();
+    if (sp.textContent !== t) sp.textContent = t;
+  }
   function oppdaterMalestokk() {
     const el = document.getElementById("radiusMerke"); if (!el) return;
     const c = kart.getCenter(), mpp = 40075016.686 * Math.cos(c.lat * Math.PI / 180) / (512 * Math.pow(2, kart.getZoom()));
@@ -2497,10 +2490,10 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (guide) {
       const b = synligeGrenser(), sor = b.getSouth(), nor = b.getNorth(), mid = (sor + nor) / 2;
       const hoy = (nor - sor) * 111320, bre = (b.getEast() - b.getWest()) * 111320 * Math.cos(mid * Math.PI / 180);
-      el.textContent = iM(Math.round(Math.min(hoy, bre) / 2 / 10) * 10);
+      settMerkeTekst(el, iM(Math.round(Math.min(hoy, bre) / 2 / 10) * 10));
       return;
     }
-    el.textContent = iM(HALF) + " / " + iM(SOK_RADIUS);
+    settMerkeTekst(el, iM(HALF) + " / " + iM(SOK_RADIUS));
   }
   kart.on("move", oppdaterMalestokk); kart.on("load", oppdaterMalestokk); oppdaterMalestokk();
 
@@ -4412,6 +4405,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       attributionControl: false, fadeDuration: 0, dragRotate: false, pitchWithRotate: false, touchPitch: false, maxZoom: 19.5
     });
     miniKart.touchZoomRotate.disableRotation();
+    miniKart.on("render", () => linseFra(miniKart, ruteBoks.querySelectorAll(".miniKnapper button:not(.paa)")));
     miniKart.keyboard.disableRotation();
     miniKart.on("dragstart", e => { if (e.originalEvent && miniFolg) { miniFolg = false; miniKnappStatus(); } });
     miniKart.on("style.load", leggRuteLag);
@@ -5334,32 +5328,33 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     addEventListener("resize", planlegg);
     planlegg();
   })();
-  // linseglass: hver gang kartet tegnes (mens det flyttes, lastes eller bytter farger), kopieres kartet under hver linse inn i linsens eget
-  // bilde, forstørret 2,2 ×, og lysheten der avgjør om bokstaven/kula skal være mørk eller lys. Glasset følger dermed kartet uten forsinkelse.
-  // Står kartet i ro, tegnes det ikke, og da gjøres ingenting. Flyttes et håndtak, bes kartet om ett nytt bilde.
-  (() => {
-    const F = 2.2, MAL = ["#himmel > span", "#skuffHand1", "#skuffHand2", "#hoyreHand", "#zoomPanel button", ".skuff", "body.heltKart #kort #sokBar"];
-    const tegn = () => {
-      const c = kart.getCanvas(), cr = c.getBoundingClientRect(); if (!c.width || !cr.width) return;
-      const dpr = c.width / cr.width;
-      for (const el of document.querySelectorAll(MAL.join(","))) {
-        let lb = el.querySelector(":scope > .lb");
-        if (!lb) { lb = document.createElement("canvas"); lb.className = "lb"; el.prepend(lb); }
-        if (el.hidden || el.closest("[hidden]")) continue;
-        const r = lb.getBoundingClientRect(); if (!r.width || !r.height) continue;
-        const bw = Math.max(1, Math.round(r.width * dpr)), bh = Math.max(1, Math.round(r.height * dpr));
-        if (lb.width !== bw) lb.width = bw; if (lb.height !== bh) lb.height = bh;
-        const cx = (r.left + r.width / 2 - cr.left) * dpr, cy = (r.top + r.height / 2 - cr.top) * dpr, sw = bw / F, sh = bh / F;
-        const g = lb.getContext("2d", { willReadFrequently: true });
-        g.clearRect(0, 0, bw, bh); g.drawImage(c, cx - sw / 2, cy - sh / 2, sw, sh, 0, 0, bw, bh);
-        let u = "lys";
-        try { const d = g.getImageData(0, 0, bw, bh).data; let L = 0, n = 0; for (let i = 0; i < d.length; i += 16) { L += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; n++; } u = n && L / n < 140 ? "mork" : "lys"; } catch (e) {}
-        if (el.dataset.u !== u) el.dataset.u = u;
-      }
-    };
-    kart.on("render", tegn);
+  // linseglass: hver gang et kart tegnes (mens det flyttes, lastes eller bytter farger), kopieres kartet under hver linse inn i linsens eget
+  // bilde, forstørret 2,2 ×, og lysheten der avgjør om tegnet på linsen skal være mørkt eller lyst (data-u). Glasset følger dermed kartet
+  // uten forsinkelse. Står kartet i ro, tegnes det ikke, og da gjøres ingenting. Flyttes en linse (et håndtak eller en skuff som dras),
+  // bes kartet om ett nytt bilde (tegnLinser). Hovedkartet og minikartet i veibeskrivelse/«Gå» har hver sine linser.
+  function linseFra(m, elementer) {
+    const c = m.getCanvas(), cr = c.getBoundingClientRect(); if (!c.width || !cr.width) return;
+    const dpr = c.width / cr.width, F = 2.2;
+    for (const el of elementer) {
+      let lb = el.querySelector(":scope > .lb");
+      if (!lb) { lb = document.createElement("canvas"); lb.className = "lb"; el.prepend(lb); }
+      if (el.hidden || el.closest("[hidden]")) continue;
+      const r = lb.getBoundingClientRect(); if (!r.width || !r.height) continue;
+      const bw = Math.max(1, Math.round(r.width * dpr)), bh = Math.max(1, Math.round(r.height * dpr));
+      if (lb.width !== bw) lb.width = bw; if (lb.height !== bh) lb.height = bh;
+      const cx = (r.left + r.width / 2 - cr.left) * dpr, cy = (r.top + r.height / 2 - cr.top) * dpr, sw = bw / F, sh = bh / F;
+      const g = lb.getContext("2d", { willReadFrequently: true });
+      g.clearRect(0, 0, bw, bh); g.drawImage(c, cx - sw / 2, cy - sh / 2, sw, sh, 0, 0, bw, bh);
+      let u = "lys";
+      try { const d = g.getImageData(0, 0, bw, bh).data; let L = 0, n = 0; for (let i = 0; i < d.length; i += 16) { L += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; n++; } u = n && L / n < 140 ? "mork" : "lys"; } catch (e) {}
+      if (el.dataset.u !== u) el.dataset.u = u;
+    }
+  }
+  {
+    const MAL = "#himmel > span, #skuffHand1, #skuffHand2, #hoyreHand, #zoomPanel button, .skuff, #radiusMerke";
+    kart.on("render", () => linseFra(kart, document.querySelectorAll(MAL)));
     window.tegnLinser = () => kart.triggerRepaint();
-  })();
+  }
   function lasTilBoks(bounds, flytt) {
     boks = bounds;
     // Vipp kart styrer utsnittet selv når det er i gang; rammen settes på igjen når det slås av
@@ -10411,6 +10406,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       dra.D.skuff.style.clipPath = vist < BREDDE ? (dra.D.hoyre ? "inset(-20px " + (BREDDE - vist) + "px -20px -20px)" : "inset(-20px -20px -20px " + (BREDDE - vist) + "px)") : "";
       dra.D.hand.style.transform = "translateX(" + (dra.D.hoyre ? -vist : vist) + "px)";
       dra.vist = vist;
+      if (window.tegnLinser) window.tegnLinser(); // glasset følger skuffen mens den dras
     };
     const slipp = e => {
       if (!dra || e.pointerId !== dra.id) return;
