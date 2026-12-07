@@ -896,9 +896,9 @@
   #hotspots .hsIk { color: var(--faneFarge, #1a73e8); display: grid; }
   #hotspots .hsHode { flex-wrap: wrap; }
   #hotspots .hsUnder { margin-left: auto; color: #5f6368; font-size: 12px; white-space: nowrap; }
-  /* størrelse 1× 2× 3×: små knapper; den valgte er fylt i fanens farge */
+  /* type (sted/område) og rekkevidde (1×, 2×, 3×): små ikonknapper; den valgte er fylt i fanens farge */
   #hotspots .hsGang { display: inline-flex; gap: 4px; }
-  #hotspots .hsGang button { min-width: 30px; height: 24px; padding: 0 6px; border: 1px solid var(--faneFarge, #1a73e8); border-radius: 8px; background: none; color: var(--faneFarge, #1a73e8); font: 600 12px Manrope, Arial, sans-serif; cursor: pointer; }
+  #hotspots .hsGang button { display: inline-grid; place-items: center; min-width: 30px; height: 26px; padding: 0 6px; border: 1px solid var(--faneFarge, #1a73e8); border-radius: 8px; background: none; color: var(--faneFarge, #1a73e8); font: 600 12px Manrope, Arial, sans-serif; cursor: pointer; }
   #hotspots .hsGang button.paa { background: var(--faneFarge, #1a73e8); color: #fff; }
   #hotspots .hsHint { color: #5f6368; margin: 6px 0 2px; }
   #hotspots .hsListe { margin-top: 6px; }
@@ -9529,7 +9529,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     }
   })();
   // ===== HOTSPOTS (skuff 1, ikon 3): de stedene innenfor den største rammen («Utenfor kartet») der det er tettest med det fanen inneholder.
-  // Størrelse 1×, 2× eller 3× i kortets overskrift: den største rammen ganges med tallet, den minste er like stor (erstatter de gamle Interessepunktene).
+  // I kortets overskrift: type (sted: hotspoten er like stor som den minste rammen; område: den vokser med rekkevidden) og rekkevidde 1×, 2×, 3×
+  // (den største rammen ganges med tallet). Erstatter de gamle Interessepunktene.
   // Inntil 3 hotspots, rangert etter hvor mange de har. Hver er en firkant like stor som den minste rammen, i fanens farge med nummer. Kartet blir fritt
   // og viser hele området med bare rammene (ingen ikoner). Trykk på en sone eller rad: den velges, og stedene i den vises på kartet og
   // listes som vanlige rader; trykk igjen: tilbake til oversikten. Avsluttes med krysset i søkefeltet. =====
@@ -9539,8 +9540,14 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const FLAMME = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 10.941c2.333 -3.308 .167 -7.823 -1 -8.941c0 3.395 -2.235 5.299 -3.667 6.706c-1.43 1.408 -2.333 3.621 -2.333 5.588c0 3.704 3.134 6.706 7 6.706s7 -3.002 7 -6.706c0 -1.712 -1.232 -4.403 -2.333 -5.588c-2.084 3.353 -3.257 3.353 -4.667 2.235"/></svg>';
     const FANENAVN = { steder: "Steder", adresser: "Adresser", stier: "Stier", transport: "Transport", lokalhistorie: "Kultur", historie: "Historie" };
     const ORD = { steder: ["sted", "steder"], adresser: ["adresse", "adresser"], stier: ["sti", "stier"], transport: ["sted", "steder"], lokalhistorie: ["treff", "treff"], historie: ["artikkel", "artikler"] };
-    // størrelse: 1×, 2× eller 3× – søkeområdet (den største rammen) ganges med tallet; utsnittet (den minste rammen) er like stort. Starter alltid på 1×.
-    let soner = [], valgtSone = -1, signatur = "", merker = [], panelNokkel = "", gang = 1;
+    // type: «sted» (hotspoten er like stor som den minste rammen; bare området det letes i vokser) eller «omrade» (begge rammene vokser).
+    // rekkevidde: 1×, 2× eller 3× – den største rammen ganges med tallet. Starter alltid på «sted» og 1×.
+    let soner = [], valgtSone = -1, signatur = "", merker = [], panelNokkel = "", gang = 1, type = "sted";
+    const SVG = d => '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + d + "</svg>";
+    const TYPER = [["sted", "Steder å gå til: hotspoten er like stor som den minste rammen", SVG('<path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z"/><circle cx="12" cy="10" r="2"/>')],
+      ["omrade", "Områder: hotspoten vokser med rekkevidden", SVG('<path d="M3 7l6-3 6 3 6-3v13l-6 3-6-3-6 3z"/><path d="M9 4v13M15 7v13"/>')]];
+    const GANGER = [[1, SVG('<rect x="8" y="8" width="8" height="8" rx="1"/>')], [2, SVG('<rect x="9" y="9" width="6" height="6" rx="1"/><rect x="4" y="4" width="16" height="16" rx="2"/>')],
+      [3, SVG('<rect x="10" y="10" width="4" height="4" rx="1"/><rect x="6" y="6" width="12" height="12" rx="1.5"/><rect x="2" y="2" width="20" height="20" rx="2"/>')]];
     // meter mellom to punkter (flat tilnærming, godt nok innen noen kilometer)
     const meter = (a, b) => { const k = 111320, c = Math.cos((a.lat + b.lat) / 2 * Math.PI / 180); return Math.hypot((a.lat - b.lat) * k, (a.lon - b.lon) * k * c); };
     const ekte = s => s.olat != null ? { lat: s.olat, lon: s.olon } : { lat: s.lat, lon: s.lon };
@@ -9551,7 +9558,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     function finnSoner() {
       const f = fane, midt = senter || minPos;
       if (!FANENAVN[f] || !midt) return [];
-      const k = 111320, c = Math.cos(midt.lat * Math.PI / 180), RR = SOK_RADIUS * gang, hx = halv.x, hy = halv.y;
+      const k = 111320, c = Math.cos(midt.lat * Math.PI / 180), RR = SOK_RADIUS * gang, hg = type === "omrade" ? gang : 1, hx = halv.x * hg, hy = halv.y * hg;
       // stedene samles på samme måte som lista, men innenfor det forstørrede søkeområdet (fra alt som er hentet)
       hotspotSteder = listeData;
       if (hurtig && hurtig.steder) {
@@ -9641,7 +9648,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     }
     function tegnPanel() {
       const f = fane, ord = ORD[f];
-      let h = '<div class="hsHode"><span class="hsIk">' + FLAMME + '</span><b>Hotspots</b><span class="hsGang">' + [1, 2, 3].map(g => '<button type="button" data-gang="' + g + '"' + (g === gang ? ' class="paa"' : "") + ">" + g + "×</button>").join("") + "</span>" + (FANENAVN[f] ? '<span class="hsUnder">' + FANENAVN[f] + " · innen " + avstTekst(SOK_RADIUS * gang) + "</span>" : "") + "</div>";
+      let h = '<div class="hsHode"><span class="hsIk">' + FLAMME + '</span><b>Hotspots</b><span class="hsGang">' + TYPER.map(([t, navn, ik]) => '<button type="button" data-type="' + t + '" title="' + navn + '" aria-label="' + navn + '"' + (t === type ? ' class="paa"' : "") + ">" + ik + "</button>").join("") + '</span><span class="hsGang">' + GANGER.map(([g, ik]) => '<button type="button" data-gang="' + g + '" title="Rekkevidde ' + g + '×" aria-label="Rekkevidde ' + g + '×"' + (g === gang ? ' class="paa"' : "") + ">" + ik + "</button>").join("") + "</span>" + (FANENAVN[f] ? '<span class="hsUnder">' + FANENAVN[f] + " · innen " + avstTekst(SOK_RADIUS * gang) + "</span>" : "") + "</div>";
       if (!FANENAVN[f]) h += '<p class="hsHint">Velg en fane med steder for å finne hotspots.</p>';
       else if (!soner.length) h += '<p class="hsHint">Ingen tydelige hotspots for ' + esc(FANENAVN[f]) + " innen " + avstTekst(SOK_RADIUS * gang) + ".</p>";
       else {
@@ -9665,7 +9672,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     function velg(i) { valgtSone = valgtSone === i ? -1 : i; tegnPanel(); tegnKart(); visOmrade(); settVis(); }
     // regnes på nytt når fanen eller dataene endres (ikke når ingenting er nytt)
     function beregn(tving) {
-      const sig = fane + "|" + SOK_RADIUS + "|" + gang + "|" + listeData.length + "|" + (listeData[0] && listeData[0].id) + "|" + (listeData[listeData.length - 1] && listeData[listeData.length - 1].id);
+      const sig = fane + "|" + SOK_RADIUS + "|" + gang + "|" + type + "|" + listeData.length + "|" + (listeData[0] && listeData[0].id) + "|" + (listeData[listeData.length - 1] && listeData[listeData.length - 1].id);
       if (!tving && sig === signatur) return;
       signatur = sig;
       // samme soner som før (du har flyttet deg litt, eller lista er bygd på nytt): stedene oppdateres, men kartet og valget står i ro
@@ -9683,10 +9690,11 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     window.lukkHotspots = () => { if (!panel.hidden) lukk(); };
     window.apneHotspots = () => {
       if (window.lukkTerrengRute) window.lukkTerrengRute();
-      gang = 1; document.body.classList.add("hotspotModus"); panel.hidden = false; window.scrollTo(0, 0); beregn(true);
+      gang = 1; type = "sted"; document.body.classList.add("hotspotModus"); panel.hidden = false; window.scrollTo(0, 0); beregn(true);
     };
     panel.addEventListener("click", e => {
       const g = e.target.closest("[data-gang]"); if (g) { if (+g.dataset.gang !== gang) { gang = +g.dataset.gang; beregn(true); } return; }
+      const t = e.target.closest("[data-type]"); if (t) { if (t.dataset.type !== type) { type = t.dataset.type; beregn(true); } return; }
       const rad = e.target.closest(".hsRad"); if (rad) velg(+rad.dataset.i);
     });
     // krysset i søkefeltet avslutter hotspots (standard avslutning for en funksjon), når det ikke er tekst å tømme eller meny å lukke
