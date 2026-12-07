@@ -289,12 +289,19 @@
   .ruteIngen { color: #5f6368; }
   #hoyre { position: fixed; top: 0; right: 0; width: 50%; height: 100vh; height: 100dvh; padding-right: env(safe-area-inset-right); box-sizing: border-box; min-width: 0; display: flex; align-items: center; justify-content: center; background: #f7f5f0; container-type: size; }
   /* glasslinse helt ute i kartets venstre kant, over kartet: en glassstav som viser kartet under forstørret på tvers (glassLinse), med glans og lys kant. Ikke i helt kart */
-  #glassLinse { position: absolute; left: 0; top: 0; bottom: 0; width: 12px; z-index: 5; pointer-events: none; box-shadow: 1px 0 3px rgba(0,0,0,.18); }
+  #glassLinse { position: absolute; left: var(--kartV, 0px); top: 0; bottom: 0; width: 12px; z-index: 5; pointer-events: none; box-shadow: 1px 0 3px rgba(0,0,0,.18); }
   #glassLinse canvas { display: block; width: 100%; height: 100%; }
   #glassLinse::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(255,255,255,.55) 0, rgba(255,255,255,.08) 35%, rgba(255,255,255,0) 60%, rgba(0,0,0,.08) 100%); box-shadow: inset 1px 0 0 rgba(255,255,255,.9), inset -1px 0 0 rgba(0,0,0,.12); }
   body.heltKart #glassLinse { display: none; }
   body.mork #glassLinse::after { background: linear-gradient(90deg, rgba(255,255,255,.22) 0, rgba(255,255,255,.04) 35%, rgba(255,255,255,0) 60%, rgba(0,0,0,.2) 100%); box-shadow: inset 1px 0 0 rgba(255,255,255,.35), inset -1px 0 0 rgba(0,0,0,.3); }
   #kart { position: absolute; inset: 0; }
+  /* kart under lista (kartUnder): kartet fyller hele skjermen, og kortene til venstre står hvite oppå det. Rammen («på kartet») står
+     fortsatt på høyre side: kartets venstre del er dekket av lista (--kartV = listas bredde, også kartets padding). Mellomrommene slipper
+     trykk gjennom til kartet. */
+  body.kartUnder #hoyre { left: 0 !important; width: 100% !important; }
+  body.kartUnder #kort { position: relative; z-index: 6; background: transparent !important; pointer-events: none; }
+  body.kartUnder #kort > :not(#liste), body.kartUnder #liste > * { pointer-events: auto; }
+  body.kartUnder #liste { pointer-events: none; }
   #kart, #kart .maplibregl-canvas-container, #kart canvas { touch-action: pan-y !important; }
   #linjalKnapp { width: 40px; height: 40px; flex: none; border: 0; border-radius: 0; background: #f1f3f4; color: #202124; cursor: pointer; padding: 0; display: grid; place-items: center; }
   #linjalKnapp.paa { background: #1a73e8; color: #fff; }
@@ -302,7 +309,7 @@
   #linjalFlate.paa { display: block; }
   #linjalFlate svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; }
   #linjalTekst { position: absolute; display: none; transform: translate(10px, -50%); background: #202124; color: #fff; font-size: 13px; font-weight: 700; padding: 4px 8px; white-space: nowrap; pointer-events: none; }
-  #radiusMerke { position: absolute; left: calc(10px + env(safe-area-inset-left)); bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 3; color: #202124; font-size: 9px; font-weight: 700; text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff; pointer-events: none; text-align: left; }
+  #radiusMerke { position: absolute; left: calc(var(--kartV, 0px) + 10px + env(safe-area-inset-left)); bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 3; color: #202124; font-size: 9px; font-weight: 700; text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff; pointer-events: none; text-align: left; }
   #radiusMerke { display: flex; align-items: flex-end; gap: 5px; }
   #radiusMerke .skala { position: relative; display: block; height: 16px; margin-top: 0; margin-right: auto; border: 1.5px solid #202124; border-top: 0; box-shadow: 0 1px 0 #fff, 1px 0 0 #fff, -1px 0 0 #fff; }
   /* mørk modus: nøytral mørkegrå. De fleste fargene kommer fra <style id="morkAuto"> (generert); her står det som må håndlages */
@@ -1157,7 +1164,7 @@
   .maplibregl-ctrl-group, .maplibregl-ctrl-group button { border-radius: 8px !important; }
   /* ===== (gjenopprettet: lå i det genererte mørk-modus-blokket og ble slettet da det ble laget på nytt) ===== */
 /* ===== Kompass: N, S, Ø, V midt på kartkantene i blå kort med hvit skrift (samme blå som rammen), snittretningen som stiplet linje og pil ===== */
-#himmel { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+#himmel { position: absolute; inset: 0; left: var(--kartV, 0px); z-index: 2; pointer-events: none; }
 #himmel[hidden] { display: none; }
 #himmel > span { position: absolute; min-width: 20px; height: 20px; padding: 0 4px; box-sizing: border-box; display: grid; place-items: center; border-radius: 5px; background: #1a73e8; color: #fff; font: 600 12px/1 system-ui, sans-serif; }
 #himmel .hN { top: 6px; left: 50%; transform: translateX(-50%); } #himmel .hS { bottom: 6px; left: 50%; transform: translateX(-50%); }
@@ -3945,7 +3952,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (!w || !hh) return p;
     const halvIkon = (stor ? 32 * 1.08 : 32 * 0.82) / 2 + 2;
     const pt = kart.project([p.lon, p.lat]);
-    const x = Math.min(Math.max(pt.x, halvIkon), w - halvIkon);
+    const x = Math.min(Math.max(pt.x, kartV() + halvIkon), w - halvIkon);
     const y = Math.min(Math.max(pt.y, halvIkon), hh - halvIkon);
     if (x === pt.x && y === pt.y) return p;
     const ll = kart.unproject([x, y]);
@@ -3957,7 +3964,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const c = kart.getCanvas(), w = c.clientWidth, hh = c.clientHeight;
     if (!w || !hh) return p;
     const half = (stor ? 32 * 1.08 : 32 * 0.82) / 2 + 1;
-    const ledig = q => q.x >= half && q.y >= half && q.x <= w - half && q.y <= hh - half && !kart.queryRenderedFeatures([[q.x - half, q.y - half], [q.x + half, q.y + half]], { layers: ["veinavn"] }).length;
+    const V = kartV(), ledig = q => q.x >= V + half && q.y >= half && q.x <= w - half && q.y <= hh - half && !kart.queryRenderedFeatures([[q.x - half, q.y - half], [q.x + half, q.y + half]], { layers: ["veinavn"] }).length;
     const p0 = kart.project([p.lon, p.lat]);
     if (ledig(p0)) return p;
     const L = s && s.type === "sti" && s.tags && s.tags["@linje"];
@@ -5323,6 +5330,25 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     }
   }
   let ventKjor = null;
+  // kartUnder: hvor mye av kartets venstre side som ligger under lista (0 når kartet har sin egen halvdel eller fyller skjermen)
+  function kartV() { return kart.getPadding().left || 0; }
+  (() => {
+    const kortEl = document.getElementById("kort"), hoyreEl = document.getElementById("hoyre"), B = document.body.classList;
+    let vent = 0;
+    const sjekk = () => {
+      vent = 0;
+      const ute = B.contains("heltKart") || B.contains("bildeFull") || B.contains("guideFull") || B.contains("panel") || B.contains("hoyreApen") || B.contains("leserApen");
+      const r = kortEl.getBoundingClientRect(), V = !ute && r.width > 50 && r.right < innerWidth - 50 && getComputedStyle(hoyreEl).display !== "none" ? Math.round(r.right) : 0;
+      if (B.contains("kartUnder") !== V > 0) B.toggle("kartUnder", V > 0);
+      const t = V + "px"; if (hoyreEl.style.getPropertyValue("--kartV") !== t) hoyreEl.style.setProperty("--kartV", t);
+      if (kartV() !== V) { kart.resize(); kart.setPadding({ top: 0, right: 0, bottom: 0, left: V }); if (typeof tilpassIgjen === "function") tilpassIgjen(); }
+    };
+    const planlegg = () => { if (!vent) vent = requestAnimationFrame(sjekk); };
+    new ResizeObserver(planlegg).observe(kortEl);
+    new MutationObserver(planlegg).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+    addEventListener("resize", planlegg);
+    planlegg();
+  })();
   function lasTilBoks(bounds, flytt) {
     boks = bounds;
     // Vipp kart styrer utsnittet selv når det er i gang; rammen settes på igjen når det slås av
@@ -5348,12 +5374,12 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         kart.setMinZoom(z); kart.setMaxZoom(z);
       }
       const c = kart.getCanvas();
-      const bw = c.clientWidth, bh = c.clientHeight, inn = 1.5;
-      const nv = kart.unproject([inn, inn]), so = kart.unproject([bw - inn, bh - inn]);
+      const V = kartV(), bw = c.clientWidth, bh = c.clientHeight, inn = 1.5;
+      const nv = kart.unproject([V + inn, inn]), so = kart.unproject([bw - inn, bh - inn]);
       const src = kart.getSource("boks");
       // rammen følger kartets avrundede hjørner (12 px): buer i skjermkoordinater, gjort om til kartkoordinater
       const RH = 12, ring = [];
-      for (const [cx, cy, a0] of [[RH, RH, 180], [bw - RH, RH, 270], [bw - RH, bh - RH, 0], [RH, bh - RH, 90]])
+      for (const [cx, cy, a0] of [[V + RH, RH, 180], [bw - RH, RH, 270], [bw - RH, bh - RH, 0], [V + RH, bh - RH, 90]])
         for (let g = 0; g <= 90; g += 15) { const v = (a0 + g) * Math.PI / 180, q = kart.unproject([cx + (RH - inn) * Math.cos(v), cy + (RH - inn) * Math.sin(v)]); ring.push([q.lng, q.lat]); }
       ring.push(ring[0]);
       if (src) src.setData({ type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [ring] } }] });
@@ -7099,7 +7125,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       const f = Math.min(75, vippJevn || 0) / 75;
       if (retningHarVerdi && Number.isFinite(retning)) { const d = ((retning - (vippDreid ?? retning)) % 360 + 540) % 360 - 180; vippDreid = (vippDreid ?? retning) + d * 0.2; }
       const g = (vippDreid ?? 0) * Math.PI / 180, z = vippZoom - VIPP_UT * f;
-      const c = kart.getCanvas(), w = c.clientWidth, h = c.clientHeight;
+      const c = kart.getCanvas(), w = c.clientWidth - kartV(), h = c.clientHeight;
       const meg = minPos ? [minPos.lon, minPos.lat] : null;
       if (!meg) { if (Math.abs(kart.getZoom() - z) > 0.01) kart.jumpTo({ zoom: z }); return; }
       // midten av kartet flyttes foran deg i kjegle-retningen (opptil 40 % av bredden/høyden), så du havner mot motsatt kant
@@ -8002,7 +8028,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (!himmelPaa) return;
     const svg = himmel.querySelector(".hSvg"), linje = himmel.querySelector(".hLinje"), pil = himmel.querySelector(".hPil"), tekst = himmel.querySelector(".hTekst");
     const g = minPos ? snittRetning(boksRadius) : null, W = himmel.clientWidth, H = himmel.clientHeight;
-    const p = g != null ? kart.project([minPos.lon, minPos.lat]) : null;
+    const p0 = g != null ? kart.project([minPos.lon, minPos.lat]) : null, p = p0 && { x: p0.x - kartV(), y: p0.y };
     const inne = p && p.x > 0 && p.y > 0 && p.x < W && p.y < H;
     nyStil(svg, "display", inne ? "" : "none"); nyStil(tekst, "display", inne ? "" : "none");
     if (!inne) return;
