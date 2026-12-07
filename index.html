@@ -288,12 +288,12 @@
   .ruteTekst li.fremme::marker { color: #d93025; }
   .ruteIngen { color: #5f6368; }
   #hoyre { position: fixed; top: 0; right: 0; width: 50%; height: 100vh; height: 100dvh; padding-right: env(safe-area-inset-right); box-sizing: border-box; min-width: 0; display: flex; align-items: center; justify-content: center; background: #f7f5f0; container-type: size; }
-  /* glassstripe helt ute i kartets venstre kant: uskarp og mettet kopi av kartet under, med lys kant og glans, over kartet (som menyen i «Helt kart»); ikke i helt kart, der kartet fyller skjermen. Mørk modus: mørkere grå */
-  body:not(.heltKart) #hoyre::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 10px; z-index: 5; pointer-events: none;
-    background: linear-gradient(90deg, rgba(255,255,255,.55) 0, rgba(255,255,255,.12) 45%, rgba(255,255,255,.28) 100%);
-    box-shadow: inset 1px 0 0 rgba(255,255,255,.8), inset -1px 0 0 rgba(0,0,0,.12);
-    -webkit-backdrop-filter: blur(6px) saturate(180%) brightness(1.08); backdrop-filter: blur(6px) saturate(180%) brightness(1.08); }
-  body.mork:not(.heltKart) #hoyre::before { background: linear-gradient(90deg, rgba(255,255,255,.22) 0, rgba(255,255,255,.04) 45%, rgba(255,255,255,.1) 100%); box-shadow: inset 1px 0 0 rgba(255,255,255,.3), inset -1px 0 0 rgba(0,0,0,.4); }
+  /* glassstripe helt ute i kartets venstre kant, over kartet: farget av kartet ved siden av (--glass1..3, se glassFarger), uskarp og mettet. Ikke i helt kart */
+  body:not(.heltKart) #hoyre::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; z-index: 5; pointer-events: none;
+    background: linear-gradient(180deg, var(--glass1, rgba(255,255,255,.3)), var(--glass2, rgba(255,255,255,.3)) 50%, var(--glass3, rgba(255,255,255,.3)));
+    box-shadow: inset 1px 0 0 rgba(255,255,255,.85);
+    -webkit-backdrop-filter: blur(8px) saturate(220%); backdrop-filter: blur(8px) saturate(220%); }
+  body.mork:not(.heltKart) #hoyre::before { box-shadow: inset 1px 0 0 rgba(255,255,255,.3); opacity: .8; }
   #kart { position: absolute; inset: 0; }
   #kart, #kart .maplibregl-canvas-container, #kart canvas { touch-action: pan-y !important; }
   #linjalKnapp { width: 40px; height: 40px; flex: none; border: 0; border-radius: 0; background: #f1f3f4; color: #202124; cursor: pointer; padding: 0; display: grid; place-items: center; }
@@ -2477,6 +2477,26 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (!kart._etikettLytter) { kart._etikettLytter = true; kart.on("moveend", oppdaterSteder); kart.once("idle", oppdaterSteder); }
   }
   kart.on("load", leggKilder);
+  // glassstripen farges av kartet: når kartet er ferdig tegnet, leses fargen langs venstre kant (øverst, midt, nederst) fra
+  // det samme bildet kartet nettopp tegnet. Skjer bare når kartet har flyttet seg, og skriver bare når fargene faktisk endres.
+  (() => {
+    const hoyre = document.getElementById("hoyre"); let sist = "";
+    const les = () => {
+      try {
+        const c = kart.getCanvas(), gl = c.getContext("webgl2") || c.getContext("webgl"); if (!gl || !c.height) return;
+        const dpr = c.width / (c.clientWidth || 1), B = Math.max(2, Math.round(6 * dpr)), px = new Uint8Array(B * B * 4), farger = [];
+        for (const f of [0.17, 0.5, 0.83]) {
+          gl.readPixels(Math.round(2 * dpr), Math.round(c.height * (1 - f)), B, B, gl.RGBA, gl.UNSIGNED_BYTE, px);
+          let r = 0, g = 0, b = 0; for (let i = 0; i < px.length; i += 4) { r += px[i]; g += px[i + 1]; b += px[i + 2]; }
+          const n = px.length / 4; farger.push("rgba(" + Math.round(r / n) + "," + Math.round(g / n) + "," + Math.round(b / n) + ",.45)");
+        }
+        const ny = farger.join("|"); if (ny === sist) return; sist = ny;
+        farger.forEach((f, i) => hoyre.style.setProperty("--glass" + (i + 1), f));
+      } catch (e) {}
+    };
+    const planlegg = () => etterKart("glass", () => { kart.once("render", les); kart.triggerRepaint(); });
+    kart.on("moveend", planlegg); kart.on("load", planlegg); kart.on("styledata", planlegg); // styledata: mørk modus / karttype
+  })();
   // feil i kartet (kartfliser, høydedata, stil) vises i status; avbrutte fliser (du flyttet kartet) er ikke feil
   kart.on("error", e => { const m = (e && e.error && e.error.message) || ""; if (m && !/abort/i.test(m)) appFeilSett("Kart: " + m); });
   // målestokk nede til høyre: en strek med rund lengde (1, 2 eller 5 × 10ⁿ m) som følger zoomen
