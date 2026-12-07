@@ -5331,8 +5331,9 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     addEventListener("resize", planlegg);
     planlegg();
   })();
-  // linseglass: når kartet er ferdig tegnet, kopieres kartet under hver linse inn i linsens eget bilde, forstørret 2,2 ×, og lysheten der
-  // avgjør om bokstaven/kula skal være mørk eller lys. Skjer etter at kartet har flyttet seg og når et håndtak har flyttet seg, aldri i tomgang.
+  // linseglass: hver gang kartet tegnes (mens det flyttes, lastes eller bytter farger), kopieres kartet under hver linse inn i linsens eget
+  // bilde, forstørret 2,2 ×, og lysheten der avgjør om bokstaven/kula skal være mørk eller lys. Glasset følger dermed kartet uten forsinkelse.
+  // Står kartet i ro, tegnes det ikke, og da gjøres ingenting. Flyttes et håndtak, bes kartet om ett nytt bilde.
   (() => {
     const F = 2.2, MAL = ["#himmel > span", "#skuffHand1", "#skuffHand2", "#hoyreHand"];
     const tegn = () => {
@@ -5353,9 +5354,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         if (el.dataset.u !== u) el.dataset.u = u;
       }
     };
-    const planlegg = () => etterKart("linser", () => { kart.once("render", tegn); kart.triggerRepaint(); });
-    window.tegnLinser = planlegg;
-    kart.on("moveend", planlegg); kart.on("load", planlegg); kart.on("styledata", planlegg); kart.on("resize", planlegg);
+    kart.on("render", tegn);
+    window.tegnLinser = () => kart.triggerRepaint();
   })();
   function lasTilBoks(bounds, flytt) {
     boks = bounds;
