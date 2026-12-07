@@ -275,6 +275,14 @@
   .ruteBoks.ga .miniKnapper button:hover { background: #e6f4ea; }
   .ruteBoks.ga .miniKnapper button.paa { background: #2e7d32; color: #fff !important; }
   .ruteTekst { padding: 8px 12px 10px; font-size: 13px; }
+  /* «Til start» + «Turen» + «Totalt» når både veibeskrivelse og «Gå» er på; streken viser linja i kartet (til start er stiplet) */
+  .ruteTotal { width: 100%; border-collapse: collapse; margin: 2px 0 4px; }
+  .ruteTotal td { padding: 2px 0; text-align: right; white-space: nowrap; }
+  .ruteTotal td:first-child { text-align: left; color: #5f6368; }
+  .ruteTotal tr:not(.sum) td { color: #5f6368; }
+  .ruteTotal tr.sum td { border-top: 1px solid #dadce0; padding-top: 4px; font-weight: 600; color: inherit; }
+  .ruteTotal .strek { display: inline-block; width: 16px; vertical-align: middle; margin-right: 6px; border-top: 3px solid; }
+  .ruteTotal .strek.stiplet { border-top-style: dashed; }
   .ruteTekst p { margin: 0 0 6px; }
   .ruteTekst ol { margin: 0; padding-left: 20px; }
   .ruteTekst li { margin: 2px 0; }
@@ -3740,7 +3748,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const apne = huskApen !== x.id;
     huskApen = apne ? x.id : null;
     document.querySelectorAll("#huskRad > li, #posRad > li").forEach(y => y.classList.toggle("valgt", apne && y === li));
-    ruteApen = false; gaModus = false;
+    ruteApen = false; gaModus = false; tilStart = false;
     valgt = apne && Number.isFinite(x.lat) ? x.id : null;
     plasserRute(apne ? li : null);
     huskKortOppdater();
@@ -3881,7 +3889,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     document.body.classList.toggle("ingenFane", fane === "ingen");
     setTimeout(oppdaterSteder, 0);
     const hk = document.getElementById("huskKnapp"); hk.classList.toggle("paa", fane === "huske"); document.body.classList.toggle("huskPaa", fane === "huske"); hk.setAttribute("aria-pressed", String(fane === "huske"));
-    if (fane !== "huske") { huskFjernMarkor(); huskKartTom(); if (turVist) turTegn(null); if (huskApen) { huskApen = null; infoBoks.remove(); fjernUtsnitt(); ruteApen = false; gaModus = false; } }
+    if (fane !== "huske") { huskFjernMarkor(); huskKartTom(); if (turVist) turTegn(null); if (huskApen) { huskApen = null; infoBoks.remove(); fjernUtsnitt(); ruteApen = false; gaModus = false; tilStart = false; } }
     // huskelisten: fritt kart. Tilbake til fast visning når du går ut av den.
     if (fane === "huske") settFri(true);
     else if (fraHuske) { settFri(false); const p = senter || minPos; if (p && !sokAktiv) tegnBoks(p, true); else if (boks) lasTilBoks(boks, true); }
@@ -4392,7 +4400,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       const forsteTekst = (miniKart.getStyle().layers.find(l => l.type === "symbol") || {}).id;
       miniKart.addSource("rute", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
       miniKart.addLayer({ id: "rute-kant", type: "line", source: "rute", filter: ["==", ["geometry-type"], "LineString"], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#fff", "line-width": 7 } }, forsteTekst);
-      miniKart.addLayer({ id: "rute-linje", type: "line", source: "rute", filter: ["==", ["geometry-type"], "LineString"], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": ["get", "farge"], "line-width": 4 } }, forsteTekst);
+      miniKart.addLayer({ id: "rute-linje", type: "line", source: "rute", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": ["get", "farge"], "line-width": 4 }, filter: ["all", ["==", ["geometry-type"], "LineString"], ["!", ["has", "stiplet"]]] }, forsteTekst);
+      miniKart.addLayer({ id: "rute-linje-stiplet", type: "line", source: "rute", filter: ["all", ["==", ["geometry-type"], "LineString"], ["has", "stiplet"]], layout: { "line-join": "round" }, paint: { "line-color": ["get", "farge"], "line-width": 4, "line-dasharray": [1.5, 1.2] } }, forsteTekst);
       const kv = (id, farge, str) => {
         if (miniKart.hasImage(id)) return;
         const c = document.createElement("canvas"); c.width = c.height = str * 2 + 8;
@@ -4506,6 +4515,11 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (hoydeLager.size > 300) hoydeLager.delete(hoydeLager.keys().next().value);
     return svar;
   }
+  // kalorier for en gåtur (75 kg): ca. 55 kcal per km og 0,7 kcal per høydemeter opp. Høydedata som ikke kan stemme
+  // (over 2500 moh., under −50 moh. eller mer enn 1 m opp per meter) gir ingen stigning, og da teller bare lengden.
+  const mellomrom = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+  const gyldigOpp = p => p && p.g && p.maks < 2500 && p.min > -50 && p.opp <= p.total ? p.opp : null;
+  const kcalFor = (m, opp) => Math.round(55 * m / 1000 + 0.7 * (opp || 0));
   // bratteste stigning over minst 40 m (ujevnet høyde)
   function brattest(p) {
     let b = 0;
@@ -4635,14 +4649,15 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   ruteKnapp.setAttribute("role", "button");
   ruteKnapp.tabIndex = 0;
   ruteKnapp.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19V13a4 4 0 0 1 4-4h10"/><path d="M15 5l4 4-4 4"/></svg>';
-  const vekslRute = e => { e.stopPropagation(); e.preventDefault(); if (gaModus && ruteApen) { gaModus = false; } else { ruteApen = !ruteApen; gaModus = false; } plasserRute(ruteKnapp.parentElement); };
-  let gaModus = false;
+  // veibeskrivelse og «Gå» kan være på hver for seg eller sammen (tilStart: veibeskrivelsen til turens start vises sammen med turen)
+  const vekslRute = e => { e.stopPropagation(); e.preventDefault(); if (gaModus && ruteApen) tilStart = !tilStart; else ruteApen = !ruteApen; plasserRute(ruteKnapp.parentElement); };
+  let gaModus = false, tilStart = false;
   const gaKnapp = document.createElement("span");
   gaKnapp.className = "ruteKnapp gaKnapp";
   gaKnapp.setAttribute("role", "button");
   gaKnapp.tabIndex = 0;
   gaKnapp.textContent = "Gå";
-  const vekslGa = e => { e.stopPropagation(); e.preventDefault(); if (gaModus && ruteApen) { ruteApen = false; gaModus = false; } else { ruteApen = true; gaModus = true; } plasserRute(gaKnapp.parentElement); };
+  const vekslGa = e => { e.stopPropagation(); e.preventDefault(); if (gaModus && ruteApen) { ruteApen = tilStart; gaModus = false; } else { tilStart = ruteApen; ruteApen = true; gaModus = true; } plasserRute(gaKnapp.parentElement); };
   gaKnapp.addEventListener("click", vekslGa);
   gaKnapp.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") vekslGa(e); });
   ruteKnapp.addEventListener("click", vekslRute);
@@ -4651,17 +4666,17 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (ruteKnapp.parentElement) ruteKnapp.parentElement.classList.remove("harRute", "harGa");
     if (gaKnapp.parentElement) gaKnapp.parentElement.classList.remove("harGa");
     gaKnapp.remove();
-    if (!valgt) { ruteBoks.remove(); ruteKnapp.remove(); ruteFor = null; ruteApen = false; gaModus = false; return; }
+    if (!valgt) { ruteBoks.remove(); ruteKnapp.remove(); ruteFor = null; ruteApen = false; gaModus = false; tilStart = false; return; }
     let mål = klikket && klikket.isConnected && klikket.dataset.id === valgt ? klikket : null;
     if (!mål) mål = [...document.querySelectorAll("#hotspots [data-id], #sokFlate [data-id], #liste [data-id]")].find(li => li.dataset.id === valgt && li.offsetParent !== null) || null;
     if (!mål) { ruteBoks.remove(); ruteKnapp.remove(); return; }
     if (ruteKnapp.parentElement !== mål) mål.appendChild(ruteKnapp); mål.classList.add("harRute");
     const sv = kjente().find(x => x.id === valgt);
-    if (sv && sv.type === "sti" && sv.tags && sv.tags["@linje"]) { mål.appendChild(gaKnapp); mål.classList.add("harGa"); } else gaModus = false;
-    ruteKnapp.classList.toggle("apen", ruteApen && !gaModus);
+    if (sv && sv.type === "sti" && sv.tags && sv.tags["@linje"]) { mål.appendChild(gaKnapp); mål.classList.add("harGa"); } else { if (gaModus) ruteApen = tilStart; gaModus = false; tilStart = false; }
+    ruteKnapp.classList.toggle("apen", ruteApen && (!gaModus || tilStart));
     gaKnapp.classList.toggle("apen", ruteApen && gaModus);
     gaKnapp.title = ruteApen && gaModus ? "Skjul turen langs stien" : "Gå hele stien";
-    ruteKnapp.title = ruteApen ? "Skjul veibeskrivelse" : "Vis veibeskrivelse";
+    ruteKnapp.title = ruteApen && (!gaModus || tilStart) ? "Skjul veibeskrivelse" : "Vis veibeskrivelse";
     ruteKnapp.setAttribute("aria-label", ruteKnapp.title);
     plasserInfo();
     if (!ruteApen) { ruteBoks.remove(); miniTilpassetFor = null; return; }
@@ -4676,7 +4691,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const pool = kjente().concat(fane === "huske" ? huskSteder() : []);
     const s = pool.find(x => x.id === valgt);
     if (!s) return;
-    const ruteNokkel = valgt + (gaModus ? "|ga" : "");
+    const ruteNokkel = valgt + (gaModus ? "|ga" : "") + (gaModus && tilStart ? "|start" : "");
     if (!tving && ruteFor === ruteNokkel && ruteFra && avstandPresis(ruteFra, start) < 8) { tegnMiniRute(); return; }
     ruteFor = ruteNokkel; ruteFra = { lat: start.lat, lon: start.lon };
     let til = { lat: s.olat != null ? s.olat : s.lat, lon: s.olon != null ? s.olon : s.lon };
@@ -4689,6 +4704,13 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       else til = { lat: linje[0][1], lon: linje[0][0] };
     }
     const rute = stiLinje ? { sti: true } : finnRute(ruteFra, til);
+    // begge på: veibeskrivelsen fra deg til turens start (stiplet), regnet som en vanlig veibeskrivelse; uten gangvei: luftlinje
+    let tilStartLinje = null, tilStartM = 0, tilStartTid = 0;
+    if (stiLinje && tilStart) {
+      const st = { lat: stiLinje[0][1], lon: stiLinje[0][0] }, vr = finnRute(ruteFra, st);
+      if (vr) { const v = lagSteg(vr, ruteFra, st, navn); tilStartM = v.total; tilStartTid = v.tid != null ? v.tid : v.total / 80; tilStartLinje = [[ruteFra.lon, ruteFra.lat]].concat(vr.punkter.map(q => [q.lon, q.lat])).concat([stiLinje[0]]); }
+      else { tilStartLinje = [[ruteFra.lon, ruteFra.lat], stiLinje[0]]; tilStartM = linjeLengde(tilStartLinje); tilStartTid = tilStartM / 80; }
+    }
     const feats = [];
     const nummer = [];
     let alle, malNr = 0, hpStarter = null, deler = null;
@@ -4709,11 +4731,17 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       malNr = steg.length;
       const min = Math.max(1, Math.round(tid != null ? tid : total / 80));
       const stiFakta = stiLinje ? '<dl class="stiFakta" style="display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:4px 0 0;font-size:13px">' + stiFelt(s).map(([k, v]) => "<dt style=\"color:#5f6368\">" + esc(k) + "</dt><dd style=\"margin:0\">" + esc(v) + "</dd>").join("") + "</dl>" : "";
-      tekst.innerHTML = stiLinje ? "<p class=\"ruteSum\"><b>" + Math.round(total) + " m</b> · ca. " + min + " min å gå</p>" + stiFakta : "<p class=\"ruteSum\"><b>" + Math.round(total) + " m</b> · ca. " + min + " min å gå</p><ol>" +
+      const tusenM = v => mellomrom(v) + " m";
+      const minA = Math.max(1, Math.round(tilStartTid));
+      const totalTabell = () => '<table class="ruteTotal"><tr><td><span class="strek stiplet" style="color:' + STEG_FARGER[0] + '"></span>Til start</td><td>' + tusenM(tilStartM) + '</td><td>' + minA + ' min</td><td class="kcalA">… kcal</td></tr>'
+        + '<tr><td><span class="strek" style="color:#2e7d32"></span>Turen</td><td>' + tusenM(total) + '</td><td>' + min + ' min</td><td class="kcalB">… kcal</td></tr>'
+        + '<tr class="sum"><td>Totalt</td><td>' + tusenM(tilStartM + total) + '</td><td>' + (minA + min) + ' min</td><td class="kcalSum">… kcal</td></tr></table>';
+      tekst.innerHTML = stiLinje && tilStartLinje ? totalTabell() + stiFakta : stiLinje ? "<p class=\"ruteSum\"><b>" + Math.round(total) + " m</b> · ca. " + min + " min å gå</p>" + stiFakta : "<p class=\"ruteSum\"><b>" + Math.round(total) + " m</b> · ca. " + min + " min å gå</p><ol>" +
         steg.map((x, i) => "<li" + (i === steg.length - 1 ? " class=\"fremme\" data-nr=\"" + steg.length + "\"" : i === 0 ? " class=\"forste\"" : "") + " style=\"--f:" + STEG_FARGER[0] + "\">" + esc(x) + "</li>").join("") + "</ol>";
       alle = stiLinje ? stiLinje.slice() : [[ruteFra.lon, ruteFra.lat]].concat(rute.punkter.map(p => [p.lon, p.lat])).concat([[til.lon, til.lat]]);
       const rf = stiLinje ? "#2e7d32" : STEG_FARGER[0];
       feats.push({ type: "Feature", properties: { farge: rf }, geometry: { type: "LineString", coordinates: alle } });
+      if (tilStartLinje) feats.push({ type: "Feature", properties: { farge: STEG_FARGER[0], stiplet: true }, geometry: { type: "LineString", coordinates: tilStartLinje } });
       hpStarter = starter;
       starter.forEach((c, i) => i > 0 && nummer.push({ type: "Feature", properties: { nr: i + 1, farge: rf }, geometry: { type: "Point", coordinates: c } }));
     }
@@ -4723,10 +4751,16 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     // veibeskrivelse: grønn 1 der ruten starter, som i «Gå»
     else if (rute) feats.push({ type: "Feature", properties: { rolle: "start", nr: 1 }, geometry: { type: "Point", coordinates: alle[0] } });
     let w = Infinity, e = -Infinity, so = Infinity, n = -Infinity;
-    for (const [x, y] of alle) { w = Math.min(w, x); e = Math.max(e, x); so = Math.min(so, y); n = Math.max(n, y); }
+    for (const [x, y] of tilStartLinje ? alle.concat(tilStartLinje) : alle) { w = Math.min(w, x); e = Math.max(e, x); so = Math.min(so, y); n = Math.max(n, y); }
     ruteData = { bbox: [[w, so], [e, n]], geo: { type: "FeatureCollection", features: feats } };
     ruteBoks.classList.toggle("ga", !!stiLinje);
     tegnHoyde(rute ? alle : null, hpStarter, malNr, deler);
+    // kaloriene i tabellen: samme utregning som hotspotene, for hver del; totalen er summen av de to
+    if (tilStartLinje) Promise.all([hoydeLangs(tilStartLinje).catch(() => null), hoydeLangs(stiLinje).catch(() => null)]).then(([pa, pb]) => {
+      if (ruteFor !== ruteNokkel) return;
+      const a = kcalFor(tilStartM, gyldigOpp(pa)), b = kcalFor(linjeLengde(stiLinje), gyldigOpp(pb));
+      for (const [k, v] of [["kcalA", a], ["kcalB", b], ["kcalSum", a + b]]) { const c = tekst.querySelector("." + k), t = mellomrom(v) + " kcal"; if (c && c.textContent !== t) c.textContent = t; }
+    });
     if (stiLinje) hoydeLangs(stiLinje).then(prof => { const dl = tekst.querySelector(".stiFakta"); if (prof.g && dl && !dl.querySelector(".anslag")) dl.insertAdjacentHTML("beforeend", "<dt class=\"anslag\" style=\"color:#5f6368\">Bratteste stigning</dt><dd style=\"margin:0\">" + Math.round(brattest(prof) * 100) + " % (over 40 m)</dd>"); }).catch(() => {});
     sikreMiniKart();
     requestAnimationFrame(tegnMiniRute);
@@ -9588,7 +9622,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     // Stier: én måling om gangen – antall stier, samlet lengde eller kalorier – avgjør rangeringen og er det som vises. Starter på antall.
     const MAAL = [["antall", "Antall"], ["lengde", "Lengde"], ["kcal", "Kalorier"]];
     const maalAv = s => maal === "lengde" ? stiKcal(s).m : maal === "kcal" ? stiKcal(s).kcal : 1;
-    const maalTekst = (v, n) => maal === "lengde" ? kmTekst(v) : maal === "kcal" ? tusen(v) + " kcal" : n + (n === 1 ? " sti" : " stier");
+    const maalTekst = (v, n) => maal === "lengde" ? kmTekst(v) : maal === "kcal" ? mellomrom(v) + " kcal" : n + (n === 1 ? " sti" : " stier");
     const SVG = d => '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + d + "</svg>";
     const TYPER = [["sted", "Steder å gå til: hotspoten er like stor som den minste rammen", SVG('<path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z"/><circle cx="12" cy="10" r="2"/>')],
       ["omrade", "Områder: hotspoten vokser med rekkevidden", SVG('<path d="M3 7l6-3 6 3 6-3v13l-6 3-6-3-6 3z"/><path d="M9 4v13M15 7v13"/>')]];
@@ -9601,11 +9635,10 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     // hotspotene er de plasseringene der utsnittet får med seg flest av det fanen inneholder. Utsnittet flyttes i steg på en sjettedel av
     // rammens bredde, og ligger alltid helt innenfor den største rammen. Ved likt antall vinner plasseringen der stedene ligger mest midt i.
     // De neste hotspotene kan ikke overlappe dem som allerede er funnet. Minst 3 steder i en hotspot.
-    // kalorier for en sti (75 kg): ca. 55 kcal per km og 0,7 kcal per høydemeter opp. Uten høydedata (ennå): bare lengden.
+    // kaloriene for en sti regnes med kcalFor (samme som kortet). Uten høydedata (ennå): bare lengden.
     // Turen er den samme som «Gå» i kortet: hele hovedlinja, fra enden nærmest deg – lengde og stigning blir dermed de samme tallene.
     const stiHoyde = new Map();
     let stiVent = "", stiKlar = 0, stiTur = 0;
-    // Høydedata som ikke kan stemme (over 2500 moh., under −50 moh. eller mer enn 1 m opp per meter) brukes ikke.
     const lengdeAv = new Map();
     function gaaTurFor(s) {
       const linje = gaaLinje(s, minPos);
@@ -9616,11 +9649,10 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       if (!tur) return { m: 0, opp: null, kcal: 0 };
       if (!lengdeAv.has(s.id)) lengdeAv.set(s.id, linjeLengde(tur.linje));
       const m = lengdeAv.get(s.id), p = stiHoyde.get(tur.nokkel);
-      const opp = p && p.g && p.maks < 2500 && p.min > -50 && p.opp <= p.total ? p.opp : null;
-      return { m, opp: opp != null ? Math.round(opp) : null, kcal: Math.round(55 * m / 1000 + 0.7 * (opp || 0)) };
+      const opp = gyldigOpp(p);
+      return { m, opp: opp != null ? Math.round(opp) : null, kcal: kcalFor(m, opp) };
     }
     const kmTekst = m => (m >= 1000 ? (m / 1000).toFixed(1).replace(".", ",") + " km" : Math.round(m) + " m");
-    const tusen = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
     // høydedataene for stiene i området hentes én gang (fire om gangen); deretter regnes hotspotene på nytt med kaloriene
     async function hentStiHoyder(liste) {
       const tur = ++stiTur, mangler = liste.filter(s => s.type === "sti").map(gaaTurFor).filter(t => t && !stiHoyde.has(t.nokkel));
