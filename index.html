@@ -891,18 +891,10 @@
   body.heltKart #kort .infoBoks.boble::-webkit-scrollbar { display: none; }
   body.heltKart #kort .infoBoks.boble.dras { cursor: grabbing; }
   body.heltKart #kort .infoBoks.boble.flyttes { cursor: grabbing; box-shadow: 0 8px 28px rgba(0,0,0,.38) !important; transform: scale(1.03); transition: transform .12s, box-shadow .12s; }
-  /* + 3 px: skuffen og håndtaket begynner innenfor den blå kartrammen, så rammen alltid synes */
-  /* skuff 2 står på kartets høyre kant og kommer ut innover mot kartet */
-  #skuff2 { position: fixed; left: auto; right: calc(3px + env(safe-area-inset-right)); height: 56px; margin-top: -28px; padding: 10px 0; width: 56px; }
-  #skuffHand2 { position: fixed; left: auto; right: calc(3px + env(safe-area-inset-right)); }
+  /* skuff 2 står helt ute i skjermens høyre kant og kommer ut innover mot kartet */
+  #skuff2 { position: fixed; left: auto; right: env(safe-area-inset-right); height: 56px; margin-top: -28px; padding: 10px 0; width: 56px; }
+  #skuffHand2 { position: fixed; left: auto; right: env(safe-area-inset-right); }
   #skuffHand2::before { left: auto; right: 0; }
-  /* skuffene på kartsiden er blå, som rammen rundt kartet */
-  #skuffHand2::before { background: #1a73e8 !important; }
-  #skuff2 { border-color: #1a73e8 !important; }
-  #skuff2 .skuffIk { background: #e8f0fe !important; color: #1a73e8 !important; }
-  body.mork #skuffHand2::before { background: #8ab4f8 !important; }
-  body.mork #skuff2 { border-color: #8ab4f8 !important; }
-  body.mork #skuff2 .skuffIk { background: #1f3a5f !important; color: #8ab4f8 !important; }
   /* terrengrute: kort øverst i lista til venstre, med egen fast farge (skifergrå) uansett fane; rødt = opp, blått = ned */
   #terrengRute { --tr: #90a4ae; margin: 0 0 8px; padding: 10px 12px; background: #fff; border: 2px solid var(--tr); border-radius: 12px; font-size: 13px; }
   #terrengRute[hidden] { display: none; }
@@ -1135,17 +1127,16 @@
   /* skuffene er festet til kanten: rette hjørner mot kanten, runde hjørner ut mot flaten */
   .skuff { border-radius: 0 12px 12px 0 !important; border-left: 0 !important; }
   .skuffHand::before { border-radius: 0 4px 4px 0; }
-  #skuff2 { border-radius: 12px 0 0 12px !important; border-left: 1px solid #1a73e8 !important; border-right: 0 !important; }
+  #skuff2 { border-radius: 12px 0 0 12px !important; border-left-width: 1px !important; border-left-style: solid !important; border-right: 0 !important; }
   #skuffHand2::before { border-radius: 4px 0 0 4px; }
   /* menyskuffens håndtak: lys flate i kanten og en kule halvt utenfor, så kula ligger utenfor telefonens sveip-tilbake-sone */
   #skuffHand1 { width: 44px; height: 60px; margin-top: -30px; }
   #skuffHand1::before { top: 0; width: 22px; height: 60px; background: #e8eaed; border-radius: 0 8px 8px 0; }
   #skuffHand1::after { content: ""; position: absolute; left: 14px; top: 22px; width: 16px; height: 16px; border-radius: 50%; background: #80868b; }
-  /* kartskuffens håndtak: det samme, speilvendt og blått */
+  /* kartskuffens håndtak: det samme, speilvendt (samme grå som menyskuffen; den var blå bare fordi kartrammen var blå) */
   #skuffHand2 { width: 44px; height: 60px; margin-top: -30px; }
-  #skuffHand2::before { top: 0; width: 22px; height: 60px; background: #e8f0fe !important; border-radius: 8px 0 0 8px; }
-  #skuffHand2::after { content: ""; position: absolute; right: 14px; top: 22px; width: 16px; height: 16px; border-radius: 50%; background: #1a73e8; }
-  body.mork #skuffHand2::before { background: #1f3a5f !important; } body.mork #skuffHand2::after { background: #8ab4f8; }
+  #skuffHand2::before { top: 0; width: 22px; height: 60px; background: #e8eaed; border-radius: 8px 0 0 8px; }
+  #skuffHand2::after { content: ""; position: absolute; right: 14px; top: 22px; width: 16px; height: 16px; border-radius: 50%; background: #80868b; }
   #liste > section, #sokFlate > section, .samlere > .under, input[type="search"], input[type="text"], .wsFelt, textarea, select { border-radius: 12px !important; }
   input[type="search"], input[type="text"], .wsFelt, select { border-radius: 8px !important; }
   .ruteKnapp, .wikiKnapp, .lhwLenke, .ruteBoks .miniKnapper button, #kartKnapp, #fotsporKnapp, #linjalKnapp, #morkKnapp, #sprakKnapp, #huskKnapp, #heltKartKnapp, .under > [data-id] > button, .bildeKol figure, .bildeKol img, .gvKort button, .glKnapp { border-radius: 8px !important; }
@@ -1177,13 +1168,10 @@ body.mork #zoomPanel button, body.mork .ruteBoks .miniKnapper button:not(.paa) {
 body.mork #zoomPanel button:hover, body.mork .ruteBoks .miniKnapper button:not(.paa):hover { background: rgba(60, 64, 67, .8) !important; }
 /* ===== HØYRE MENY: dras ned over kartsiden fra et håndtak på kartets toppkant. Inni ligger en egen kopi av appen (panel-modus). ===== */
 #hoyreHand { position: fixed; z-index: 61; top: 0; left: 75%; will-change: transform; width: 64px; height: 24px; margin-left: -32px; touch-action: none; cursor: grab; }
-#hoyreHand::before { content: ""; position: absolute; left: 8px; top: 0; width: 48px; height: 6px; background: #1a73e8; border-radius: 0 0 4px 4px; }
-body.mork #hoyreHand::before { background: #8ab4f8; }
-/* samme håndtak som de andre skuffene: lys blå flate i toppkanten, blå kule halvt nedenfor (utenfor telefonens sveip-ned-sone) */
-#hoyreHand { top: 3px; width: 60px; height: 44px; margin-left: -30px; }
-#hoyreHand::before { left: 0; width: 60px; height: 22px; background: #e8f0fe; border-radius: 0 0 8px 8px; }
-#hoyreHand::after { content: ""; position: absolute; left: 22px; top: 14px; width: 16px; height: 16px; border-radius: 50%; background: #1a73e8; }
-body.mork #hoyreHand::before { background: #1f3a5f; } body.mork #hoyreHand::after { background: #8ab4f8; }
+/* samme håndtak som de andre skuffene: lys grå flate helt i toppkanten, grå kule halvt nedenfor (utenfor telefonens sveip-ned-sone) */
+#hoyreHand { width: 60px; height: 44px; margin-left: -30px; }
+#hoyreHand::before { content: ""; position: absolute; left: 0; top: 0; width: 60px; height: 22px; background: #e8eaed; border-radius: 0 0 8px 8px; }
+#hoyreHand::after { content: ""; position: absolute; left: 22px; top: 14px; width: 16px; height: 16px; border-radius: 50%; background: #80868b; }
 #hoyreHand[hidden] { display: none; }
 /* skuffknappen er tonet ut og virker ikke før høyre meny er ferdig lastet */
 #skuffKnapp.venter, body:not(.fanerKlar) #byttKnapp, body.forhandsLaster #sokBar { opacity: .35 !important; pointer-events: none !important; }
@@ -1409,7 +1397,6 @@ body:where(.mork).menyApen h2 > #menyListe { color: #d4d5d7; }
 body:where(.mork).heltKart #kort #sokBar { background: rgba(43, 47, 48, 0.6) !important; }
 body:where(.mork).heltKart #kort :is(#menyListe, #forslag) { background: rgba(43, 47, 48, 0.6) !important; }
 body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
-:where(body.mork) #skuff2 .skuffIk { background: #182742 !important; }
 :where(body.mork) #terrengRute { background: #121212; }
 :where(body.mork) #kort h2 > .funkKort { color: #f1f1f1; }
 :where(body.mork) #terrengRute .trHint { color: #b0b1b3; }
@@ -1455,13 +1442,11 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
 :where(body.mork) .wsFelt { border: 1px solid #656766; background: #121212; }
 :where(body.mork) .wsTreff img, :where(body.mork) .wsTreff .wsTom { background: #1e1e1e; }
 :where(body.mork) .wsTekst small { color: #b0b1b3; }
-:where(body.mork) #skuffHand1::before { background: #262626; }
-:where(body.mork) #skuffHand1::after { background: #a3a6a8; }
-:where(body.mork) #skuffHand2::before { background: #182742 !important; }
+:where(body.mork) :is(#skuffHand1, #skuffHand2, #hoyreHand)::before { background: #262626; }
+:where(body.mork) :is(#skuffHand1, #skuffHand2, #hoyreHand)::after { background: #a3a6a8; }
 :where(body.mork) #himmel .hTekst { text-shadow: 0 0 3px #121212, 0 0 3px #121212, 0 0 6px #121212; }
 :where(body.mork) #zoomPanel button, :where(body.mork) .ruteBoks .miniKnapper button:not(.paa) { background: rgba(43, 47, 48, 0.6) !important; }
 :where(body.mork) #zoomPanel button:hover, :where(body.mork) .ruteBoks .miniKnapper button:not(.paa):hover { background: rgba(51, 54, 58, 0.8) !important; }
-:where(body.mork) #hoyreHand::before { background: #182742; }
 :where(body.mork) #hoyreMeny { background: #121212; }
 </style>
 </head>
