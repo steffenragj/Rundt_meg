@@ -3475,7 +3475,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     let hold = holdSeksjon();
     if (!hold) liste.replaceChildren();
     const leggTil = sek => { if (hold) { flettInn(hold, sek); hold = null; } else liste.appendChild(sek); };
-    felter.length = 0;
+    // lista bygges på nytt: dens grupper glemmes, men hotspot-kortets grupper (kilde «hs») står fortsatt og må kunne finnes fra kartet
+    for (let i = felter.length - 1; i >= 0; i--) if (felter[i].kilde !== "hs") felter.splice(i, 1);
     oppdaterFaner(steder);
     if (fane === "huske") { byggHuskeliste(); return; }
     if (fane === "bilder") { byggBilder(); oppdaterSteder(); return; }
@@ -4880,18 +4881,22 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       oppdaterSteder(); merkValgt();
       return;
     }
+    // gruppen åpnes i det du ser: søket først, så hotspot-kortet, ellers lista (aldri i en liste som er skjult)
     let funnet = null;
+    const synligRot = el => { const r = el.isConnected && el.closest("#hotspots, #sokFlate, #liste"); return !!r && !r.hidden && r.getClientRects().length > 0; };
+    const rang = f => f.kilde === "sok" ? 2 : f.kilde === "hs" ? 1 : 0;
     for (const f of felter) {
-      if (!f.finn) continue;
+      if (!f.finn || !f.rad || !synligRot(f.rad)) continue;
       const k = f.finn(id);
-      if (k && (!funnet || f.kilde === "sok")) funnet = { f, k };
+      if (k && (!funnet || rang(f) > rang(funnet.f))) funnet = { f, k };
     }
     if (funnet) funnet.f.velgKat(funnet.k);
     ruteApen = false;
     valgt = id;
     oppdaterSteder();
     merkValgt();
-    const li = [...document.querySelectorAll("#hotspots [data-id], #sokFlate [data-id], #liste [data-id]")].find(x => x.dataset.id === id);
+    const li = ["#sokFlate", "#hotspots", "#liste"].map(k => [...document.querySelectorAll(k + " [data-id]")].find(x => x.dataset.id === id && synligRot(x))).find(Boolean)
+      || [...document.querySelectorAll("#hotspots [data-id], #sokFlate [data-id], #liste [data-id]")].find(x => x.dataset.id === id);
     if (!li) return;
     for (let d = li.closest("details"); d; d = d.parentElement && d.parentElement.closest("details")) d.open = true;
     // klikk på kartet teller som brukerens valg: kategorien med stedet åpnes, de andre lukkes, og ingenting lukker den igjen automatisk
@@ -9806,6 +9811,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       const nokkel = h + "|" + stiKlar + "|" + maal + "|" + (soner[valgtSone] ? soner[valgtSone].steder.map(s => s.id).join(",") : "");
       if (nokkel !== panelNokkel) {
         panelNokkel = nokkel; panel.innerHTML = h;
+        for (let i = felter.length - 1; i >= 0; i--) if (felter[i].kilde === "hs") felter.splice(i, 1);
         const ut = panel.querySelector(".hsSteder");
         const stier = fane === "stier";
         if (ut) {
