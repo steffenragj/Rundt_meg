@@ -288,6 +288,8 @@
   .ruteTekst li.fremme::marker { color: #d93025; }
   .ruteIngen { color: #5f6368; }
   #hoyre { position: fixed; top: 0; right: 0; width: 50%; height: 100vh; height: 100dvh; padding-right: env(safe-area-inset-right); box-sizing: border-box; min-width: 0; display: flex; align-items: center; justify-content: center; background: #f7f5f0; container-type: size; }
+  /* tynn mørkegrå skillevegg mellom kartsiden og kortsiden (ikke i helt kart, der kartet fyller skjermen) */
+  body:not(.heltKart) #hoyre { border-left: 1px solid #3c4043; }
   #kart { position: absolute; inset: 0; }
   #kart, #kart .maplibregl-canvas-container, #kart canvas { touch-action: pan-y !important; }
   #linjalKnapp { width: 40px; height: 40px; flex: none; border: 0; border-radius: 0; background: #f1f3f4; color: #202124; cursor: pointer; padding: 0; display: grid; place-items: center; }
@@ -758,10 +760,8 @@
   #menyListe .mDel small { font-size: 12px; }
   #menyListe .mDel { gap: 10px; padding: 0 6px 0 6px; }
   #liste p.tom { font-size: 13px; color: #5f6368; margin: 4px 0; }
-  /* «Utenfor kartet»: ingen blå kortfarge; kanten i valgt fanes farge, like tykk som rammen i kartet (2 px) */
-  /* kortkanten glattet som kartlinjen: 2 px heltrukket med en halvgjennomsiktig kant på begge sider */
-  #liste .ute { background: #fff !important; border: 2px solid var(--faneFarge, #1a73e8) !important; box-shadow: 0 0 0 0.5px color-mix(in srgb, var(--faneFarge, #1a73e8) 45%, transparent), inset 0 0 0 0.5px color-mix(in srgb, var(--faneFarge, #1a73e8) 45%, transparent); }
-  body.mork #liste .ute { background: transparent !important; }
+  /* «Utenfor kartet»: ingen ramme, men en skillelinje i valgt fanes farge (2 px) over overskriften */
+  #liste .ute { background: none !important; border: 0 !important; border-top: 2px solid var(--faneFarge, #1a73e8) !important; box-shadow: none !important; }
   /* ===== MOBIL: valgt rad / åpent kort har samme ramme som «Utenfor kartet»-kortet: fanens farge, 2 px, glattet kant ===== */
   #liste [data-id].valgt button, #sokFlate [data-id].valgt button, .infoBoks { box-shadow: 0 0 0 2px var(--faneFarge, #1a73e8), 0 0 0 2.5px color-mix(in srgb, var(--faneFarge, #1a73e8) 45%, transparent); }
   #liste [data-id].valgt:has(+ .infoBoks) button { box-shadow: -2px 0px 0 var(--faneFarge, #1a73e8), 2px 0px 0 var(--faneFarge, #1a73e8), 0px -2px 0 var(--faneFarge, #1a73e8), -2px -2px 0 var(--faneFarge, #1a73e8), 2px -2px 0 var(--faneFarge, #1a73e8), -2.5px 0px 0 color-mix(in srgb, var(--faneFarge, #1a73e8) 45%, transparent), 2.5px 0px 0 color-mix(in srgb, var(--faneFarge, #1a73e8) 45%, transparent), 0px -2.5px 0 color-mix(in srgb, var(--faneFarge, #1a73e8) 45%, transparent), -2.5px -2.5px 0 color-mix(in srgb, var(--faneFarge, #1a73e8) 45%, transparent), 2.5px -2.5px 0 color-mix(in srgb, var(--faneFarge, #1a73e8) 45%, transparent); }
@@ -2407,8 +2407,6 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const forsteNavn = (kart.getStyle().layers.find(l => l.type === "symbol") || {}).id;
     kart.addLayer({ id: "valgt-bygg", type: "fill", source: "valgt-bygg", paint: { "fill-color": inn.farge.adresse, "fill-opacity": 0.85 } }, forsteNavn);
     kart.addLayer({ id: "valgt-bygg-linje", type: "line", source: "valgt-bygg", paint: { "line-color": inn.farge.adresse, "line-width": 2 } }, forsteNavn);
-    kart.addLayer({ id: "boks-linje", type: "line", source: "boks", paint: { "line-color": "#1a73e8", "line-width": 2 } });
-    rammeVis();
     for (const [navn, speil] of [["spor-sko-v", 1], ["spor-sko-h", -1]]) {
       if (kart.hasImage(navn)) continue;
       const fl = document.createElement("canvas"); fl.width = 24; fl.height = 36;
@@ -5347,18 +5345,6 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (kartLastet || kart.isStyleLoaded()) kjor(); else kart.once("load", kjor);
   }
   let tilpassTimer = 0;
-  // blå ramme langs kartkanten i låst visning (min posisjon); ingen i Lagret, 3D eller fritt kart
-  // rammen er kartmotorens glattede linje (2 px), som kortkanten
-  // rammeVent: skjermen har fått ny størrelse (snudd telefon), og rammen står ikke lenger langs kanten. Den skjules med en gang,
-  // i samme øyeblikk som størrelsen endres, og vises igjen først når kartet er tilpasset den nye skjermen.
-  let rammeVent = false;
-  function rammeVis() {
-    if (!kart.getLayer("boks-linje")) return;
-    const skjul = rammeVent || fri || treD || (typeof vippPaa !== "undefined" && vippPaa) || fane === "huske";
-    const v = skjul ? "none" : "visible";
-    if (kart.getLayoutProperty("boks-linje", "visibility") !== v) kart.setLayoutProperty("boks-linje", "visibility", v);
-  }
-  try { rammeVis(); } catch (e) {}
   // ny størrelse (snudd telefon, fullskjerm): kartet tilpasses rammen igjen. Flere signaler samme øyeblikk (resize + ResizeObserver) gir
   // én tilpasning, og den venter to skjermbilder, så nettleseren først rekker å vise den nye skjermen («Snu telefonen» av eller på).
   // Mens «Snu telefonen» dekker appen, tilpasses ingenting: det gjøres når telefonen er snudd tilbake.
@@ -5366,13 +5352,11 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   const snuVises = () => { const e = document.getElementById("snu"); return !!e && getComputedStyle(e).display !== "none"; };
   function tilpassIgjen() {
     if (!boks) return;
-    if (!rammeVent) { rammeVent = true; rammeVis(); }
     if (tilpassVent) return;
     tilpassVent = requestAnimationFrame(() => requestAnimationFrame(() => {
       tilpassVent = 0;
       if (!boks || snuVises()) return;
       lasTilBoks(boks, true);
-      rammeVent = false; rammeVis();
       // ny sjekk etter 350 ms (telefonen kan endre størrelsen i flere steg), men kartet tilpasses bare igjen hvis størrelsen faktisk er endret:
       // en tilpasning regner om rammen, hva som er «på kartet», lista og ikonene, og opptar telefonen (jeg-ikonet står stille så lenge)
       const str = () => { const c = kart.getCanvas(); return c.clientWidth + "x" + c.clientHeight; }, storrelse = str();
@@ -7859,7 +7843,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     logg("Vipp kart: " + (vippPaa ? "på" : "av"));
     if (vippPaa) { lyttKompass(); if (typeof beOmKompass === "function") beOmKompass(); vippKart(); }
     else if (boks) lasTilBoks(boks, true);
-    try { rammeVis(); oppdaterMeg(); vippSteder(); } catch (e) {}
+    try { oppdaterMeg(); vippSteder(); } catch (e) {}
   };
   window.kameraErPaa = () => kameraPaa;
   window.kameraBytt = () => {
@@ -8282,7 +8266,6 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     treD = modus === "tre";
     document.body.classList.toggle("treD", treD);
     bruk3D(kart, treD);
-    rammeVis();
     kart.jumpTo({ bearing: 0 });
     if (var0 !== treD && boks && !fri) lasTilBoks(boks, true);
     kartModus();
@@ -8329,14 +8312,12 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (fri && !friTillatt()) {
       settFri(false); if (boks) lasTilBoks(boks, true);
     }
-    rammeVis();
   }
   function settFri(paa) {
     fri = paa;
     if (paa) { kart.setMinZoom(0); kart.setMaxZoom(22); INTER.forEach(n => kart[n].enable()); kart.touchZoomRotate.disableRotation(); }
     else INTER.forEach(n => kart[n].disable());
     tilbakeKnapp.hidden = !paa;
-    rammeVis();
   }
   const zoomPanel = document.createElement("div"); zoomPanel.id = "zoomPanel";
   zoomPanel.style.cssText = "position:absolute;top:10px;right:10px;z-index:5;display:flex;flex-direction:column;gap:4px";
