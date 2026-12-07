@@ -275,7 +275,9 @@
   .ruteBoks.ga .miniKnapper button:hover { background: #e6f4ea; }
   .ruteBoks.ga .miniKnapper button.paa { background: #2e7d32; color: #fff !important; }
   .ruteTekst { padding: 8px 12px 10px; font-size: 13px; }
-  .langsRuten .langsTittel { margin: 8px 0 2px; font-size: 12px; color: #80868b; }
+  .ruteBoks > .langsRuten { padding: 0 12px 10px; }
+  .ruteBoks > .langsRuten:empty { display: none; }
+  .langsRuten .langsTittel { margin: 0 0 2px; padding-top: 8px; border-top: 1px solid #e8eaed; font-size: 12px; color: #80868b; }
   .langsRuten .langsValgt button { box-shadow: inset 0 0 0 1.5px #2e7d32; }
   .langsRuten .langsInfo { grid-column: 1 / -1; margin: 2px 0 6px; }
   .ruteTekst p { margin: 0 0 6px; }
@@ -666,7 +668,7 @@
   /* veibeskrivelse på smal skjerm: høydeprofilen som en lav stripe under stegene, stegene i full bredde */
   @container kort (max-width: 560px) {
     .ruteBunn { flex-direction: column; gap: 6px; }
-    .ruteBunn .hoydeProfil { order: 1; flex: none; min-width: 0; height: 120px; margin-top: 4px; }
+    .ruteBunn .hoydeProfil { order: 1; flex: none; min-width: 0; min-height: 120px; margin-top: 4px; }
     .ruteBunn .ruteTekst { max-width: none; flex: none; }
     .ruteTekst ol { padding-left: 18px; }
   }
@@ -4780,6 +4782,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       if (gaModus) { stiLinje = linje; til = { lat: linje[linje.length - 1][1], lon: linje[linje.length - 1][0] }; }
       else til = { lat: linje[0][1], lon: linje[0][0] };
     }
+    if (!stiLinje && langsEl && langsEl.parentElement === ruteBoks) langsEl.remove();
     const rute = stiLinje ? { sti: true } : finnRute(ruteFra, til);
     // begge på: veibeskrivelsen fra deg til turens start (stiplet i kartet) og turen slås sammen til én rute – én lengde, tid,
     // høydeprofil og kaloritall for hele veien. Uten gangvei til start: luftlinje.
@@ -4812,7 +4815,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       const stiFakta = stiLinje ? '<dl class="stiFakta" style="display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:4px 0 0;font-size:13px">' + stiFelt(s).map(([k, v]) => "<dt style=\"color:#5f6368\">" + esc(k) + "</dt><dd style=\"margin:0\">" + esc(v) + "</dd>").join("") + "</dl>" : "";
       tekst.innerHTML = stiLinje ? "<p class=\"ruteSum\"><b>" + avstTekst(total) + "</b> · ca. " + min + " min å gå" + (tilStartLinje ? '<span class="ruteKcal"></span>' : "") + "</p>" + stiFakta : "<p class=\"ruteSum\"><b>" + avstTekst(total) + "</b> · ca. " + min + " min å gå</p><ol>" +
         steg.map((x, i) => "<li" + (i === steg.length - 1 ? " class=\"fremme\" data-nr=\"" + steg.length + "\"" : i === 0 ? " class=\"forste\"" : "") + " style=\"--f:" + STEG_FARGER[0] + "\">" + esc(x) + "</li>").join("") + "</ol>";
-      if (stiLinje) { const sum = tekst.querySelector(".ruteSum"); if (sum) sum.after(langsSeksjon(s, stiLinje)); }
+      // «Langs ruten» står nederst i kortet, under høydeprofilen, i full bredde (bare i «Gå»)
+      if (stiLinje) { const l = langsSeksjon(s, stiLinje), bunn = ruteBoks.querySelector(".ruteBunn"); if (bunn && bunn.nextElementSibling !== l) bunn.after(l); }
       alle = stiLinje ? (tilStartLinje ? tilStartLinje.concat(stiLinje.slice(1)) : stiLinje.slice()) : [[ruteFra.lon, ruteFra.lat]].concat(rute.punkter.map(p => [p.lon, p.lat])).concat([[til.lon, til.lat]]);
       const rf = stiLinje ? "#2e7d32" : STEG_FARGER[0];
       feats.push({ type: "Feature", properties: { farge: rf }, geometry: { type: "LineString", coordinates: stiLinje || alle } });
