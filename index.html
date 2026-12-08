@@ -11061,6 +11061,31 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         const annen = til.querySelector(".ruteKnapp.apen"); if (annen) setTimeout(() => annen.click(), 0);
       }, true);
       enRute(document, d); enRute(d, document);
+      koblRulling(d);
+    }
+    // stående Dobbel liste: de to listene ruller i takt. Ruller du den ene selv (finger, hjul, tastatur), ruller den andre like langt.
+    // Når appen ruller en liste av seg selv (ny fane, sortering), står den andre stille.
+    const rullSider = [{ doc: document, r: () => window.listeRuller() }, null];
+    function koblRulling(d) {
+      const w = ramme.contentWindow; if (!w || !w.listeRuller) return;
+      const ny = !rullSider[1];
+      rullSider[1] = { doc: d, r: () => w.listeRuller() };
+      if (ny) lyttRulling(0);
+      lyttRulling(1);
+    }
+    function lyttRulling(i) {
+      const s = rullSider[i]; s.aktiv = 0; s.sist = s.r().scrollTop;
+      const rort = () => { const a = rullSider[1 - i]; s.aktiv = Date.now() + 600; if (a) a.aktiv = 0; };
+      for (const t of ["touchstart", "touchmove", "wheel", "pointerdown", "keydown"]) s.doc.addEventListener(t, rort, { capture: true, passive: true });
+      s.doc.addEventListener("scroll", e => {
+        const r = s.r(); if (e.target !== r && !(e.target === s.doc && r === s.doc.scrollingElement)) return;
+        const y = r.scrollTop, dy = y - s.sist; s.sist = y;
+        const a = rullSider[1 - i];
+        if (!a || !dy || !apen || !document.body.classList.contains("staaende") || Date.now() > s.aktiv) return;
+        // fortsetter lista å gli etter at fingeren slapp, følger den andre med
+        s.aktiv = Date.now() + 300;
+        const ar = a.r(); ar.scrollTop += dy; a.sist = ar.scrollTop;
+      }, { capture: true, passive: true });
     }
     window.addEventListener("resize", () => { if (apen) synk(false); });
   })();
