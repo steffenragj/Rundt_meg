@@ -863,11 +863,13 @@
   /* menyen åpen: kantene på kortene bak menyen skrus av (ingen striper ved siden av menyen) */
   body.menyApen :is(#menyListe, #forslag) { border: 0 !important; padding: 0 8px !important; }
   /* ===== MOBIL: søkefeltet fast på meny-linjen; menyen er bare lista ===== */
-  #topp #sokBar.iKort, .fsHer h2 > #sokBar { display: flex !important; order: -2 !important; flex: 1 1 0 !important; min-width: 90px !important; /* krymper heller enn å skyve knapper (skann) ned */ height: 30px !important; margin: 0 !important; padding: 0 2px !important; box-sizing: border-box; font-size: 14px; font-weight: 400; }
+  /* gjelder også før kortet har fått fsHer: når lista bygges på nytt, ligger søkefeltet i det nye kortet ett bilde før fsHer settes,
+     og da ble det brutt ut av linjen (blinket) */
+  #topp #sokBar.iKort, .fsHer h2 > #sokBar, #liste h2 > #sokBar { display: flex !important; order: -2 !important; flex: 1 1 0 !important; min-width: 90px !important; /* krymper heller enn å skyve knapper (skann) ned */ height: 30px !important; margin: 0 !important; padding: 0 2px !important; box-sizing: border-box; font-size: 14px; font-weight: 400; }
   #kort .fsHer h2:has(> #sokBar), #kort #liste h2:has(> #sokBar) { padding-right: 34px !important; overflow: visible !important; }
   #kort .fsHer:has(h2 > #sokBar), #kort #liste > section:has(h2 > #sokBar) { overflow: visible; }
   #topp#topp > #sokBar { display: flex !important; order: 3 !important; flex: 1 1 120px; min-width: 0 !important; height: 30px; margin: 3px 0; }
-  .fsHer h2 > #sokBar #sok { font-size: 14px; font-weight: 400; }
+  :is(.fsHer, #liste) h2 > #sokBar #sok { font-size: 14px; font-weight: 400; }
   /* krysset er en grå knapp inne i feltet, ytterst til høyre, og fyller feltets høyde (som de andre knappene) */
   #kort #sokBar { padding: 0 0 0 2px !important; }
   #sokBar > #sokLukk { display: none !important; flex: none; width: 28px !important; height: 28px !important; padding: 0; border: 0; background: #f1f3f4 !important; color: #3c4043 !important; align-self: center; place-items: center; cursor: pointer; }
@@ -5613,7 +5615,9 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const planlegg = () => { if (!vent) vent = requestAnimationFrame(sjekk); };
     new ResizeObserver(planlegg).observe(kortEl);
     new MutationObserver(planlegg).observe(document.body, { attributes: true, attributeFilter: ["class"] });
-    addEventListener("resize", planlegg);
+    // når skjermen snus: stående/liggende settes med en gang (i samme bilde), ikke i neste – ellers vises ett bilde med feil oppsett
+    // (lista som halv bredde i stående, med søkefeltet skjøvet ned)
+    addEventListener("resize", () => { if (vent) { cancelAnimationFrame(vent); vent = 0; } sjekk(); });
     planlegg();
   })();
   // glass (brytning): hver gang et kart tegnes (mens det flyttes, lastes eller bytter farger), kopieres kartet under hver glassbit inn i dens
