@@ -340,6 +340,10 @@
   #himmel > span { overflow: hidden; background: linear-gradient(135deg, rgba(255,255,255,.55) 0, rgba(255,255,255,.1) 40%, rgba(255,255,255,0) 60%, rgba(0,0,0,.12) 100%); box-shadow: inset 1px 1px 0 rgba(255,255,255,.9), inset -1px -1px 0 rgba(0,0,0,.15), 0 1px 3px rgba(0,0,0,.3); }
   :is(#skuffHand1, #skuffHand2, #hoyreHand)::before { background: linear-gradient(135deg, rgba(255,255,255,.55) 0, rgba(255,255,255,.1) 40%, rgba(255,255,255,0) 60%, rgba(0,0,0,.12) 100%); box-shadow: inset 1px 1px 0 rgba(255,255,255,.9), inset -1px -1px 0 rgba(0,0,0,.15), 0 1px 3px rgba(0,0,0,.3); }
   #himmel > span { color: #202124; } #himmel > span[data-u="mork"] { color: #fff; }
+  /* kursrute: trykk på N, S, Ø eller V lager en gårute den veien; valgt bokstav er fylt */
+  #himmel > span:not(.hTekst) { pointer-events: auto; cursor: pointer; }
+  #himmel > span.kurs { background: #1a73e8 !important; color: #fff !important; }
+  #himmel > span.kurs > .lb { display: none; }
   :is(#skuffHand1, #skuffHand2, #hoyreHand)::after { background: rgba(32,33,36,.6); }
   :is(#skuffHand1, #skuffHand2, #hoyreHand)[data-u="mork"]::after { background: rgba(255,255,255,.8); }
   /* menylinjen og funksjonskort som står rett i kortet (hotspots, terrengrute) får luft og runde hjørner, som kortene i lista */
@@ -8364,6 +8368,47 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const mx = (ex + ax) / 2 - dy * 46, my = (ey + ay) / 2 + dx * 46;
     nyStil(tekst, "left", Math.round(Math.max(50, Math.min(W - 50, mx))) + "px"); nyStil(tekst, "top", Math.round(Math.max(30, Math.min(H - 40, my))) + "px");
   }
+  // ===== KURSRUTE (en kuriositet): trykk på N, S, Ø eller V, så lager appen en gårute langs veier og stier den veien, helt ut forbi
+  // skjermkanten. Ruten regnes alltid 2 × den innerste rammen fram, så det ligger en rute klar når den oppdateres mens du går.
+  // Trykk på samme bokstav igjen: ruten forsvinner. Bare én retning om gangen. =====
+  const KURS = { hN: 0, hO: 90, hS: 180, hV: 270 };
+  let kursV = null, kursFra = null, kursTimer = 0;
+  function kursKilde() {
+    if (!kart.getSource("kurs")) {
+      kart.addSource("kurs", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+      kart.addLayer({ id: "kurs-kant", type: "line", source: "kurs", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#fff", "line-width": 7 } });
+      kart.addLayer({ id: "kurs-linje", type: "line", source: "kurs", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#1a73e8", "line-width": 4 } });
+    }
+    return kart.getSource("kurs");
+  }
+  function kursTegn() {
+    if (kursV == null || !minPos) { if (kart.getSource("kurs")) kart.getSource("kurs").setData({ type: "FeatureCollection", features: [] }); return; }
+    const cos = Math.cos(minPos.lat * Math.PI / 180), D = 2 * (kursV % 180 === 0 ? halv.y : halv.x);
+    const mot = v => { const b = (kursV + v) * Math.PI / 180; return { lat: minPos.lat + Math.cos(b) * D / 111320, lon: minPos.lon + Math.sin(b) * D / (111320 * cos) }; };
+    // fram = hvor langt ruten kommer i retningen; prøver rett fram og litt til sidene, og velger den som kommer lengst
+    const fram = q => { const b = kursV * Math.PI / 180; return (q.lat - minPos.lat) * 111320 * Math.cos(b) + (q.lon - minPos.lon) * 111320 * cos * Math.sin(b); };
+    let best = null;
+    for (const v of [0, -25, 25, -50, 50]) {
+      let r = null; try { r = finnRute(minPos, mot(v)); } catch (e) {}
+      if (!r || !r.punkter || r.punkter.length < 2) continue;
+      const f = fram(r.punkter[r.punkter.length - 1]); if (!best || f > best.f + 5) best = { r, f };
+    }
+    kursFra = { lat: minPos.lat, lon: minPos.lon };
+    kursKilde().setData({ type: "FeatureCollection", features: best ? [{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: best.r.punkter.map(q => [q.lon, q.lat]) } }] : [] });
+  }
+  function kursSett(ny) {
+    kursV = ny;
+    himmel.querySelectorAll(":scope > span").forEach(sp => { const paa = KURS[sp.className.split(" ")[0]] === kursV; if (sp.classList.contains("kurs") !== paa) sp.classList.toggle("kurs", paa); });
+    clearInterval(kursTimer); kursTimer = 0;
+    // mens du går: ny rute når du har flyttet deg 15 m fra der den sist ble regnet
+    if (kursV != null) kursTimer = setInterval(() => { if (minPos && (!kursFra || avstand(kursFra, minPos) > 15)) kursTegn(); }, 2000);
+    kursTegn();
+  }
+  himmel.addEventListener("click", e => {
+    const sp = e.target.closest("#himmel > span"); if (!sp) return;
+    const v = KURS[sp.className.split(" ")[0]]; if (v == null) return;
+    kursSett(kursV === v ? null : v);
+  });
   // av/på fra menyen (Verktøy, ved Helt kart); valget huskes
   window.himmelPaa = () => himmelPaa;
   // «Retning opp» (tredje trinn i Kompass): kartet dreies etter kompasset, så kjeglen fra jeg-ikonet alltid peker rett opp (utover foran deg).
@@ -8420,7 +8465,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   window.himmelBytt = () => {
     if (!himmelPaa) himmelPaa = true;
     else if (!retningOpp) { settRetningOpp(true); himmelTegn(); return; }
-    else { himmelPaa = false; }
+    else { himmelPaa = false; if (kursV != null) kursSett(null); }
     try { localStorage.setItem("rundt-meg-himmel", himmelPaa ? "1" : "0"); } catch (e) {}
     settRetningOpp(false);
     himmelTegn();
