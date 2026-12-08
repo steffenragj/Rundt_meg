@@ -3406,7 +3406,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   const RETN_NAVN = { kompass: EN ? ["North", "East", "South", "West"] : ["Nord", "Øst", "Sør", "Vest"], relativ: EN ? ["Ahead", "Right", "Behind", "Left"] : ["Foran", "Til høyre", "Bak", "Til venstre"] };
   const retnNavn = (i, modus) => RETN_NAVN[modus][i];
   const retnIkon = i => '<circle cx="12" cy="12" r="10" opacity=".45"/><path d="M12 5l3 8h-6z" fill="currentColor" transform="rotate(' + i * 90 + ' 12 12)"/>';
-  // sorteringen i hver fane: valgt i en lenke i undertittelen («innen 650 m · etter type ▾»), huskes per fane
+  // sorteringen i hver fane: valgt med et lite ikon i undertittelen («innen 650 m · m»), huskes per fane
   const SORT_NAVN = EN ? { type: "by type", avstand: "by distance", alfa: "alphabetical", kompass: "by compass", relativ: "relative" } : { type: "etter type", avstand: "etter avstand", alfa: "etter alfabet", kompass: "etter kompass", relativ: "relativ" };
   // ikonet for valget som gjelder står i lenken (teksten står i menyen og i lenkens title)
   // avstand og alfabet har tekst («m», «abc») som de gamle knappene; de andre er strektegninger
