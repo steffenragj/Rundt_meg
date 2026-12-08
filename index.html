@@ -288,24 +288,6 @@
   body.kartUnder #kort { position: relative; z-index: 6; background: transparent !important; pointer-events: none; }
   body.kartUnder #kort > :not(#liste), body.kartUnder #liste > * { pointer-events: auto; }
   body.kartUnder #liste { pointer-events: none; }
-  /* stående (body.staaende): fast deling. Kartet fyller skjermen, og lista står fast fra --kartH (44 %) og ned og ruller i sin egen boks,
-     så den aldri dekker kartet. Kartets nederste del (--kartB, også kartets padding) ligger under lista, så kamera og ramme sentreres i
-     den synlige delen. */
-  body.staaende #hoyre { left: 0 !important; width: 100% !important; }
-  body.staaende #kort { position: fixed; z-index: 6; top: var(--kartH, 44vh); left: 0; right: 0; bottom: 0; width: 100% !important; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
-    border-radius: 16px 16px 0 0; box-shadow: 0 -2px 8px rgba(0,0,0,.14); padding-top: 12px; scroll-padding-top: 12px; }
-  /* luft øverst i lista som ikke ruller med: en fast stripe på skjermen (ikke inne i det som ruller) i listas farge, over listas øverste
-     12 px, så innholdet forsvinner under den og aldri går rett i kanten */
-  body.staaende::after { content: ""; position: fixed; z-index: 7; left: 0; right: 0; top: var(--kartH, 44vh); height: 12px; background: #fff; border-radius: 16px 16px 0 0; pointer-events: none; }
-  body.staaende.mork::after { background: #121212; }
-  /* når lista er rullet, får stripen en kantlinje i bunnen (samme grå som rammene), så det avskårne innholdet har en kant */
-  body.staaende.listeRullet::after { border-bottom: 1px solid #dadce0; }
-  body.staaende.mork.listeRullet::after { border-bottom-color: #3a3a3a; }
-  /* skuffene og høyre meny dekker bare kartdelen */
-  body.staaende :is(.skuff, .skuffHand) { position: fixed !important; top: calc(var(--kartH, 44vh) / 2) !important; }
-  body.staaende #hoyreHand { left: 50%; }
-  body.staaende #hoyreMeny { width: 100%; height: var(--kartH, 44vh); }
-  body.staaende.hoyreApen :is(#skuff1, #skuffHand1) { display: none !important; }
   /* glass (tegnLinser): kompassbokstavene, skuffene, zoomknappene, målestokken, kompassnåla og knappene over minikartet viser kartet under
      seg forskjøvet og litt uskarpt (brytning), med glans og kant. Tegnet på glasset er mørkt over lyst kart og lyst over mørkt (data-u). */
   .lb { position: absolute; z-index: -1; pointer-events: none; display: block; }
@@ -337,7 +319,7 @@
   #linjalFlate.paa { display: block; }
   #linjalFlate svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; }
   #linjalTekst { position: absolute; display: none; transform: translate(10px, -50%); background: #202124; color: #fff; font-size: 13px; font-weight: 700; padding: 4px 8px; white-space: nowrap; pointer-events: none; }
-  #radiusMerke { position: absolute; left: calc(var(--kartV, 0px) + 10px + env(safe-area-inset-left)); bottom: calc(var(--kartB, 0px) + 10px + env(safe-area-inset-bottom)); z-index: 3; color: #202124; font-size: 9px; font-weight: 700; text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff; pointer-events: none; text-align: left; }
+  #radiusMerke { position: absolute; left: calc(var(--kartV, 0px) + 10px + env(safe-area-inset-left)); bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 3; color: #202124; font-size: 9px; font-weight: 700; text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff; pointer-events: none; text-align: left; }
   #radiusMerke { display: flex; align-items: flex-end; gap: 5px; }
   #radiusMerke .skala { position: relative; display: block; height: 16px; margin-top: 0; margin-right: auto; border: 1.5px solid #202124; border-top: 0; box-shadow: 0 1px 0 #fff, 1px 0 0 #fff, -1px 0 0 #fff; }
   /* mørk modus: nøytral mørkegrå. De fleste fargene kommer fra <style id="morkAuto"> (generert); her står det som må håndlages */
@@ -467,11 +449,9 @@
   .meter { flex: none; font-size: 11.5px; color: #5f6368; font-variant-numeric: tabular-nums; }
   #status { margin: 0; padding: 6px 12px 0; color: #525252; font-size: 12px; }
   #status:empty { display: none; }
-  /* oppstart: et garnnøste midt på skjermen; tråden trekkes ut og vandrer i tilfeldige retninger til appen vises samlet (body.klar).
-     Både tråden og nøstet tegnes på lerret i en egen worker (OffscreenCanvas), så ingenting hakker selv når appen jobber som mest */
-  #oppstart { --s: min(300px, 80vmin); position: fixed; inset: 0; z-index: 9999; pointer-events: none; transition: opacity .35s; }
-  #oppstart canvas { position: absolute; left: 50%; top: 50%; width: var(--s); height: var(--s); margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2); }
-  body.klar #oppstart { opacity: 0; }
+  /* oppstart: prikkene midt på skjermen til appen vises samlet */
+  body:not(.klar)::after { content: ""; position: fixed; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: #1a73e8; box-shadow: -16px 0 0 #1a73e8, 16px 0 0 #1a73e8; animation: oppstartPrikk 1.2s infinite; }
+  @keyframes oppstartPrikk { 0%, 100% { opacity: .3; } 50% { opacity: 1; } }
   /* statusteksten (f.eks. feilmeldinger) står i et kort som «På kartet», ikke løst under menyen */
   #kort > #status { margin: 4px 10px 0; padding: 10px 8px !important; border: 1px solid #dadce0; background: #fff; color: #3c4043; font-size: 13px; }
   body.mork #kort > #status { background: transparent; border-color: #3c4043; color: #bdc1c6; }
@@ -494,11 +474,6 @@
   .adrGruppe > summary > span:first-of-type { flex: none; }
   .adrGruppe > summary > small, .radGruppe > summary > small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .hoved[open] > div { margin-left: 24px; }
-  /* alle faner som Steder: radene rykkes inn under gruppeteksten. Adresser: gatene står på samme innrykk, og husnumrene under
-     en gate står på linje med gata (ikke ett innrykk til), slik stedene står under typen i Steder */
-  /* radlista har 4 px polstring: den trekkes like mye ut, så radikonene står der typeikonene står i Steder */
-  .radGruppe[open] > div.under { margin-left: 20px; }
-  .adrGruppe details.hoved[open] > div.under { margin-left: -4px; }
   /* sorteringen: lenke i undertittelen og en liten meny under den */
   /* ikonet står på grunnlinjen til «innen 650 m»: bokstavene som vanlig tekst, tegningene på høyde med store bokstaver */
   .sortLenke { border: 0; background: none; padding: 0 2px; font: inherit; color: var(--faneFarge, #1a73e8); cursor: pointer; display: inline; }
@@ -519,6 +494,20 @@
   /* bildene i en åpen gruppe bruker hele bredden */
   .hoved[open] > div:is(.bildeMosaikk, .bildeKol) { margin: 4px 0 8px; }
   .hoved > div { padding-bottom: 6px; }
+  #snu { display: none; }
+  /* «Snu telefonen»: fylt firkant i fanens farge med hvit telefon som snur fra oppreist til liggende (som knappene i menylinjen).
+     Telefonen er et vanlig element (ikke SVG), så snuingen går på skjermkortet og ikke hakker. Vises først når appen er ferdig lastet. */
+  #snu .snuInn { display: grid; justify-items: center; gap: 14px; }
+  #snu .snuFlis { width: 64px; height: 64px; border-radius: 12px; background: var(--faneFarge, #f4511e); display: grid; place-items: center; }
+  #snu .snuTlf { position: relative; width: 22px; height: 38px; box-sizing: border-box; border: 3.5px solid #fff; border-radius: 6px; will-change: transform; animation: snuTlf 3.2s cubic-bezier(.65, 0, .35, 1) infinite; }
+  #snu .snuTlf::before { content: ""; position: absolute; top: 2px; left: 50%; width: 6px; height: 2.5px; margin-left: -3px; border-radius: 2px; background: #fff; }
+  @keyframes snuTlf { 0%, 15% { transform: rotate(0deg); } 50%, 85% { transform: rotate(-90deg); } 100% { transform: rotate(0deg); } }
+  @media (prefers-reduced-motion: reduce) { #snu .snuTlf { animation: none; transform: rotate(-90deg); } }
+  @media (orientation: portrait) and (pointer: coarse) {
+    /* «Snu telefonen» vises først når appen er ferdig lastet; under lasting vises bare prikkene */
+    body.leserFull #snu, body:not(.klar) #snu { display: none !important; }
+    #snu { display: grid; place-items: center; position: fixed; inset: 0; z-index: 50; background: rgba(255,255,255,.96); font-size: 18px; font-weight: 650; text-align: center; padding: 24px; }
+  }
   .maplibregl-ctrl-attrib { font-size: 11px; }
   #wikiInfo, #kmInfo { display: none !important; }
   /* verktøylinje: 36 px knapper (som zoomknappene), 20 px ikoner, 4 px mellomrom */
@@ -1126,6 +1115,7 @@
   body.mork #guide { background: #202124; border-color: #3c4043; } body.mork .gInnhold a { color: #8ab4f8; } body.mork .gInnhold .gTreff { background: #5c4b00; }
   body.guideFull #kort { width: 100% !important; }
   body.guideFull #hoyre { display: none !important; }
+  body.guideFull #snu { display: none !important; }
   /* valgkortet: tre nærmeste guider, midt på skjermen */
   #guideValg { position: fixed; inset: 0; z-index: 62; display: grid; place-items: center; background: rgba(255, 255, 255, .65); }
   #guideValg[hidden] { display: none; }
@@ -1195,14 +1185,14 @@
   .maplibregl-ctrl-group, .maplibregl-ctrl-group button { border-radius: 8px !important; }
   /* ===== (gjenopprettet: lå i det genererte mørk-modus-blokket og ble slettet da det ble laget på nytt) ===== */
 /* ===== Kompass: N, S, Ø, V midt på kartkantene i blå kort med hvit skrift (samme blå som rammen), snittretningen som stiplet linje og pil ===== */
-#himmel { position: absolute; inset: 0; left: var(--kartV, 0px); bottom: var(--kartB, 0px); z-index: 2; pointer-events: none; }
+#himmel { position: absolute; inset: 0; left: var(--kartV, 0px); z-index: 2; pointer-events: none; }
 #himmel[hidden] { display: none; }
 /* «Retning opp»: bokstavene byttes med kompassnåla (linseglass, nederst til høyre i kartet); nåla dreies så rødt peker mot nord */
 body.retningOpp #himmel > span { display: none; }
-#kompassNal { position: absolute; right: 10px; bottom: calc(var(--kartB, 0px) + 10px); z-index: 4; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer; overflow: hidden; }
+#kompassNal { position: absolute; right: 10px; bottom: 10px; z-index: 4; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer; overflow: hidden; }
 #kompassNal[hidden] { display: none; }
 /* rutestripa («Vis på kartet»): hvit, én linje, nederst på kartet; målestokken og kompassnåla flyttes opp over den */
-#ruteStripe { position: absolute; left: calc(var(--kartV, 0px) + 8px); right: 8px; bottom: calc(var(--kartB, 0px) + 8px + env(safe-area-inset-bottom)); z-index: 5; display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 12px; background: #fff; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.25); font-size: 13px; color: #202124; }
+#ruteStripe { position: absolute; left: calc(var(--kartV, 0px) + 8px); right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); z-index: 5; display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 12px; background: #fff; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.25); font-size: 13px; color: #202124; }
 #ruteStripe[hidden] { display: none; }
 #ruteStripe .rsTekst { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #ruteStripe .rsTekst b { font-weight: 600; }
@@ -1210,7 +1200,7 @@ body.retningOpp #himmel > span { display: none; }
 #ruteStripe .rsLukk { flex: none; width: 30px; height: 30px; border: 0; border-radius: 8px; background: none; color: #5f6368; display: grid; place-items: center; cursor: pointer; }
 :where(body.mork) #ruteStripe { background: #1e1e1e; color: #f1f1f1; }
 :where(body.mork) #ruteStripe .rsTekst span, :where(body.mork) #ruteStripe .rsLukk { color: #9a9a9a; }
-body.ruteStripe #radiusMerke, body.ruteStripe #kompassNal { bottom: calc(var(--kartB, 0px) + 52px + env(safe-area-inset-bottom)); }
+body.ruteStripe #radiusMerke, body.ruteStripe #kompassNal { bottom: calc(52px + env(safe-area-inset-bottom)); }
 #kompassNal svg { width: 26px; height: 26px; display: block; }
 #himmel > span { position: absolute; min-width: 20px; height: 20px; padding: 0 4px; box-sizing: border-box; display: grid; place-items: center; border-radius: 5px; font: 600 12px/1 system-ui, sans-serif; }
 #himmel .hN { top: 6px; left: 50%; transform: translateX(-50%); } #himmel .hS { bottom: 6px; left: 50%; transform: translateX(-50%); }
@@ -1231,6 +1221,7 @@ body.mork #himmel .hLinje { stroke: #8ab4f8; } body.mork #himmel .hPil { fill: #
 #hoyreHand::after { content: ""; position: absolute; left: 22px; top: 14px; width: 16px; height: 16px; border-radius: 50%; }
 #hoyreHand[hidden] { display: none; }
 /* skuffknappen er tonet ut og virker ikke før høyre meny er ferdig lastet */
+#skuffKnapp.venter, body:not(.fanerKlar) #byttKnapp, body.forhandsLaster #sokBar { opacity: .35 !important; pointer-events: none !important; }
 /* skjult meny er usynlig, men har størrelse: kopien inni kan lastes ferdig i bakgrunnen */
 #hoyreMeny[hidden] { visibility: hidden; pointer-events: none; }
 #hoyreMeny { position: fixed; z-index: 58; top: 0; right: 0; width: 50%; height: 100vh; height: 100dvh; padding-right: env(safe-area-inset-right); box-sizing: border-box; background: #fff; transform: translateY(-100%); box-shadow: 0 2px 12px rgba(0,0,0,.25); border-radius: 0 0 12px 12px; overflow: hidden; will-change: transform; contain: strict; }
@@ -1239,14 +1230,24 @@ body.mork #himmel .hLinje { stroke: #8ab4f8; } body.mork #himmel .hPil { fill: #
 body.mork #hoyreMeny { background: #121212; }
 body.hoyreApen :is(#skuff2, #skuffHand2, #zoomPanel) { display: none !important; }
 /* samme fane på begge sider («dobbel»): venstre viser «På kartet», høyre viser «Utenfor kartet» (ikke mens et søk vises) */
-body.dobbel:not(.panel) #sokFlate.skjult ~ #liste > section.ute { display: none !important; }
+@media (orientation: landscape) { body.dobbel:not(.panel) #sokFlate.skjult ~ #liste > section.ute { display: none !important; } }
 body.dobbel.panel #sokFlate.skjult ~ #liste > section.inne { display: none !important; }
 /* panel-modus (kopien inne i høyre meny): bare lista, over hele bredden; kartet finnes, men vises ikke */
 body.panel #kort { width: 100% !important; }
 body.panel #hoyre { visibility: hidden !important; pointer-events: none !important; }
+body.panel #snu { display: none !important; }
 body.panel #sokBar > #sokLukk { display: grid !important; }
-/* stående: «Helt kart» fyller skjermen */
-@media (orientation: portrait) { body.heltKart:not(.panel) #kort { width: 100% !important; } }
+/* stående telefon: med høyre meny nede blir det én liste over hele skjermen (samme fane, «På kartet» og «Utenfor kartet» under hverandre),
+   med ett kryss som alltid står og lukker ekstramenyen; «Helt kart» fyller skjermen */
+@media (orientation: portrait) {
+  body.heltKart:not(.panel) #kort { width: 100% !important; }
+  body.hoyreApen:not(.panel) #kort { width: 100% !important; }
+  body.hoyreApen:not(.panel) :is(#hoyre, #hoyreMeny) { display: none !important; }
+  body.hoyreApen:not(.panel) #sokBar > #sokLukk { display: grid !important; }
+}
+@media (orientation: portrait) and (pointer: coarse) {
+  body.hoyreApen #snu, body.heltKart #snu { display: none !important; }
+}
   /* Terrengrute i mørk modus (håndlaget av den andre økten; gjenopprettet) */
   body.mork #terrengRute { --tr: #90a4ae; background: #121212; color: #c4c5c7; }
   body.mork #terrengRute :is(.trHint, .trT, .trTall, .trForkl, .trUnngaTekst) { color: #b0b1b3; } body.mork #terrengRute .trTall b { color: #e8eaed; }
@@ -1377,6 +1378,9 @@ body:where(.mork) { background: #202020; }
 :where(body.mork) #faner button.paa .tall { background: #182742; }
 :where(body.mork) .hoved { border-top: 1px solid rgba(224, 224, 224, 0.08); }
 :where(body.mork) .hoved > summary small { color: #b0b1b3; }
+:where(body.mork) #snu .snuTlf { border: 3.5px solid #383838; }
+:where(body.mork) #snu .snuTlf::before { background: #121212; }
+@media (orientation: portrait) and (pointer: coarse) { :where(body.mork) #snu { background: rgba(32, 32, 32, 0.96); } }
 :where(body.mork) #statusKnapp .antIk { color: #e8e8e8; }
 :where(body.mork) .loggBoks .lK { color: #9c9c9c; }
 :where(body.mork) #ferskRad .sChip.sFeil { background: #42201d; }
@@ -1485,103 +1489,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
 </head>
 <body>
 <script>try { if (/[?&]panel\b/.test(location.search) && window.parent !== window) document.body.classList.add("panel"); } catch (e) {}</script>
-<div id="oppstart" aria-hidden="true"><canvas></canvas><canvas></canvas></div>
-<script>
-/* garnnøstet (i appens ikonstil, Steder-oransje som appen alltid starter i): nøstet er en kule med garnrunder som dreier i tre
-   dimensjoner rundt aksen på tvers av tråden, slik et nøste gjør når tråden trekkes av. Tråden går stram ut fra kanten og vandrer så
-   i tilfeldige retninger. Nøstet blir mindre etter hvert som tråden trekkes ut og er tomt etter 9,9 s (etter klokka, ikke
-   etter hvor fort tråden tegnes) – rett før appen senest vises (10 s). Tråden (tynnere enn nøstet) tegnes bit for bit på ett lerret, nøstet på nytt hvert bilde på et annet; begge i
-   en egen worker når nettleseren kan (da hakker ingenting når appen jobber), ellers på vanlig måte. Går til appen er klar. */
-(() => {
-  const rot = document.getElementById("oppstart"), [traadL, nosteL] = rot.querySelectorAll("canvas");
-  const str = traadL.getBoundingClientRect().width || 300, dpr = Math.min(3, window.devicePixelRatio || 1);
-  for (const l of [traadL, nosteL]) { l.width = Math.round(str * dpr); l.height = Math.round(str * dpr); }
-  let mork = false; try { mork = localStorage.getItem("rundt-meg-mork") === "1"; } catch (e) {}
-  const tegner = "(" + function (data) {
-    const T = data.traad.getContext("2d"), K = data.noste.getContext("2d"), F = "#f4511e";
-    for (const c of [T, K]) { c.scale(data.skala, data.skala); c.strokeStyle = F; c.lineCap = "round"; c.lineJoin = "round"; }
-    T.lineWidth = 1.6;
-    const vri = v => ((v + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
-    const N = (x, y, z) => { const l = Math.hypot(x, y, z); return [x / l, y / l, z / l]; };
-    const RUNDER = [N(1, .3, .2), N(.2, 1, .4), N(.5, -.6, 1), N(-.7, .5, .6), N(.9, .9, -.3), N(.1, -.4, 1), N(-.3, 1, -.5)];
-    const roter = (v, ak, th) => { const [ux, uy, uz] = ak, c = Math.cos(th), s = Math.sin(th), [x, y, z] = v, d = ux * x + uy * y + uz * z;
-      return [x * c + (uy * z - uz * y) * s + ux * d * (1 - c), y * c + (uz * x - ux * z) * s + uy * d * (1 - c), z * c + (ux * y - uy * x) * s + uz * d * (1 - c)]; };
-    const R0 = 30, TOM = 9900;   // nøstets radius (300 = lerretets bredde) og når det er tomt (ms): før appen senest vises (10 s)
-    const ut = Math.random() * Math.PI * 2, ax = 150 + Math.cos(ut) * 40, ay = 150 + Math.sin(ut) * 40;
-    let a = ut, x = ax, y = ay, vink = 0, sist = 0, start = 0;
-    const neste = typeof requestAnimationFrame === "function" ? requestAnimationFrame : f => setTimeout(() => f(performance.now()), 16);
-    function steg(t) {
-      if (self.nosteStopp) return;
-      const dt = sist ? Math.min(50, t - sist) : 16; sist = t; if (!start) start = t;
-      // tråden: bare den nye biten tegnes
-      T.beginPath(); T.moveTo(x, y);
-      for (let k = 0; k < 2; k++) {
-        a += (Math.random() - 0.5) * 0.5;
-        const dx = x - 150, dy = y - 150, r = Math.hypot(dx, dy);
-        if (r > 120) a += vri(Math.atan2(-dy, -dx) - a) * 0.12;
-        if (r < 48) a += vri(Math.atan2(dy, dx) - a) * 0.25;
-        const s = dt * 0.045; x += Math.cos(a) * s; y += Math.sin(a) * s;
-        T.lineTo(x, y);
-      }
-      T.stroke();
-      // nøstet: mindre jo mer tid som har gått; tomt etter 9,9 s (da er bare tråden igjen)
-      const igjen = 1 - (t - start) / TOM;
-      K.clearRect(0, 0, 300, 300);
-      if (igjen <= 0.01) { neste(steg); return; }
-      const R = R0 * Math.sqrt(igjen), Ri = Math.max(0.5, R - 1.6);
-      const px = 150 + Math.cos(ut) * R, py = 150 + Math.sin(ut) * R;
-      K.lineWidth = 1.6; K.beginPath(); K.moveTo(px, py); K.lineTo(ax, ay); K.stroke();
-      K.beginPath(); K.arc(150, 150, R, 0, Math.PI * 2); K.fillStyle = data.bak; K.fill();
-      vink += dt * 0.0016;
-      const akse = [-Math.sin(ut), Math.cos(ut), 0];
-      K.lineWidth = Math.max(0.8, 1.7 * R / R0); K.beginPath();
-      for (const n0 of RUNDER) {
-        const n = roter(n0, akse, vink), u = Math.abs(n[2]) < .9 ? [0, 0, 1] : [1, 0, 0];
-        let e1 = [n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0]]; const l = Math.hypot(...e1); e1 = e1.map(v => v / l);
-        const e2 = [n[1] * e1[2] - n[2] * e1[1], n[2] * e1[0] - n[0] * e1[2], n[0] * e1[1] - n[1] * e1[0]];
-        let paa = false;
-        for (let i = 0; i <= 48; i++) {
-          const th = i / 48 * Math.PI * 2, c = Math.cos(th), s = Math.sin(th), qz = e1[2] * c + e2[2] * s;
-          if (qz > 0.08) { const qx = 150 + (e1[0] * c + e2[0] * s) * Ri, qy = 150 + (e1[1] * c + e2[1] * s) * Ri; if (paa) K.lineTo(qx, qy); else K.moveTo(qx, qy); paa = true; } else paa = false;
-        }
-      }
-      K.stroke();
-      // tråden fortsetter inn på nøstet: den ytterste garnrunden går fra punktet der tråden slipper kanten, over forsiden av nøstet
-      // (litt vippet mot oss, så den synes som en bue), med samme tykkelse som tråden
-      { const c = Math.cos(.45), sn = Math.sin(.45), e1 = [Math.cos(ut), Math.sin(ut), 0], n = [akse[0] * c, akse[1] * c, sn];
-        const e2 = [n[1] * e1[2] - n[2] * e1[1], n[2] * e1[0] - n[0] * e1[2], n[0] * e1[1] - n[1] * e1[0]];
-        K.lineWidth = 1.6; K.beginPath(); let paa = false;
-        for (let i = 0; i <= 64; i++) {
-          const th = i / 64 * Math.PI * 2, cc = Math.cos(th), ss = Math.sin(th), qz = e1[2] * cc + e2[2] * ss;
-          if (qz >= -0.001) { const qx = 150 + (e1[0] * cc + e2[0] * ss) * R, qy = 150 + (e1[1] * cc + e2[1] * ss) * R; if (paa) K.lineTo(qx, qy); else K.moveTo(qx, qy); paa = true; } else paa = false;
-        }
-        K.stroke(); }
-      K.lineWidth = Math.max(1.2, 2.6 * R / R0); K.beginPath(); K.arc(150, 150, R, 0, Math.PI * 2); K.stroke();
-      neste(steg);
-    }
-    neste(steg);
-  } + ")";
-  const data = { skala: str * dpr / 300, bak: mork ? "#121212" : "#fff" };
-  let arbeider = null;
-  try {
-    if (traadL.transferControlToOffscreen && nosteL.transferControlToOffscreen && window.Worker) {
-      const url = URL.createObjectURL(new Blob(["onmessage = e => " + tegner + "(e.data);"], { type: "text/javascript" }));
-      arbeider = new Worker(url); URL.revokeObjectURL(url);
-      data.traad = traadL.transferControlToOffscreen(); data.noste = nosteL.transferControlToOffscreen();
-      arbeider.postMessage(data, [data.traad, data.noste]);
-    }
-  } catch (e) { arbeider = null; }
-  if (!arbeider) { data.traad = traadL; data.noste = nosteL; (0, eval)(tegner)(data); }
-  // appen er klar: tones ut (CSS), og så tas alt bort
-  const vakt = new MutationObserver(() => {
-    if (!document.body.classList.contains("klar")) return;
-    vakt.disconnect();
-    setTimeout(() => { if (arbeider) arbeider.terminate(); else window.nosteStopp = true; rot.remove(); }, 400);
-  });
-  vakt.observe(document.body, { attributes: true, attributeFilter: ["class"] });
-})();
-</script>
-<script>/* reserve hvis noe feiler under oppstart: appen vises senest etter 10 s */ setTimeout(() => document.body.classList.add("klar"), 10000);</script>
+<script>/* reserve hvis noe feiler under oppstart: appen vises etter 30 s (en treg telefon kan bruke over 15 s på en vanlig oppstart, og en halvferdig app skal aldri vises) */ setTimeout(() => document.body.classList.add("klar"), 30000);</script>
+<div id="snu"><div class="snuInn"><div class="snuFlis" aria-hidden="true"><div class="snuTlf"></div></div><span>Snu telefonen</span></div></div>
 <aside id="kort">
   <div id="topp">
     <div id="ferskRad"><span id="nettVarsel" hidden>Ingen nett – data kan være gamle</span><span class="sChip sPos" title="Posisjon – trykk for å hente på nytt"><svg class="sIk" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M12 21s-6-5.5-6-10a6 6 0 0 1 12 0c0 4.5-6 10-6 10z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="11" r="2" fill="currentColor"/></svg><b id="posFersk"></b></span><span class="sChip" title="Når stedene ble hentet"><svg class="sIk" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><b id="stedFersk"></b></span><span class="sChip sFeil" id="feilInfo" hidden title="Problem med tilkoblingen"><b></b></span><span class="sChip" id="ruteInfo" hidden title="Områder appen husker i denne nettleseren"><svg class="sIk" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M3 7l6-3 6 3 6-3v13l-6 3-6-3-6 3z" fill="none" stroke="currentColor" stroke-width="2"/></svg><b></b></span><span class="sChip" id="retnInfo" hidden></span><span class="sChip" title="Søkeradius / kartramme"><svg class="sIk" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><rect x="4" y="4" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"/></svg><b id="radInfo">500 m / 100 m</b> <b id="radVarsel" class="gammel" hidden></b></span><span hidden>Ramme: <button type="button" id="rammeMindre" style="padding:0 7px">−</button> <b id="rammeInfo">100 m</b> <button type="button" id="rammeStorre" style="padding:0 7px">+</button></span><span class="sChip" id="solInfo"></span><button type="button" id="pekerKnapp" class="sChip" title="Bytt mellom peker og kjegle">Peker</button><button type="button" id="flyttKnapp" class="sChip" title="Test: dra jeg-ikonet til et annet sted" aria-pressed="false">Flytt meg</button><button type="button" id="kildeKnapp" class="sChip" title="Kilder og opphavsrett" aria-label="Kilder og opphavsrett" aria-expanded="false" aria-controls="kilder"><b>?</b></button><span id="wikiInfo"></span><span id="kmInfo"></span><div id="kilder" hidden><a class="kFlis" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener"><span>Kartdata</span><b>© OpenStreetMap</b></a><a class="kFlis" href="https://lokalhistoriewiki.no/" target="_blank" rel="noopener"><span>Historie</span><b>Lokalhistoriewiki</b></a><a class="kFlis" href="https://www.openmaptiles.org/" target="_blank" rel="noopener"><span>Kartstil</span><b>© OpenMapTiles</b></a><a class="kFlis" href="https://openfreemap.org" target="_blank" rel="noopener"><span>Bakgrunnskart</span><b>OpenFreeMap</b></a><a class="kFlis" href="https://www.mapzen.com/" target="_blank" rel="noopener"><span>Høydekurver</span><b>© Mapzen</b></a><a class="kFlis" href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener"><span>Høydedata</span><b>AWS Terrain Tiles</b></a></div></div>
@@ -1634,10 +1543,10 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (!EN) return;
     const E = {
       // kategorier og grupper
-      "Adresse": "Address", "Apotek": "Pharmacy", "Automat": "Vending machine", "Badeplass": "Swimming spot", "Bakeri": "Bakery", "Bank": "Bank", "Bar og pub": "Bar and pub", "Barnehage": "Kindergarten", "Bensinstasjon": "Petrol station", "Bibliotek": "Library", "Bil": "Car", "Billettsalg": "Tickets", "Blomster": "Flowers", "Brannstasjon": "Fire station", "Bruktbutikk": "Second-hand shop", "Butikk": "Shop", "Butikker": "Shops", "Byggevare": "Hardware", "Båthavn": "Marina", "Bøker": "Books", "Dagligvare": "Groceries", "Diverse": "Miscellaneous", "Kultur": "Culture", "Historie": "History", "Bilder": "Photos",  "Varde": "Cairn", "Brønn": "Well", "Ur": "Scree", "Skar": "Pass", "Torg": "Square", "Parsellhage": "Allotment", "Skiløype": "Ski trail", "Drikkevann": "Drinking water", "Dyr": "Pets", "Elektronikk": "Electronics", "Fjelltopp": "Summit", "Fontene": "Fountain", "Foss": "Waterfall", "Frisør": "Hairdresser", "Fritid og natur": "Leisure and nature", "Offentlig": "Public", "Tjenester": "Services", "Gave": "Gifts", "Gjenvinning": "Recycling", "Godteri": "Sweets", "Gravplass": "Cemetery", "Grillplass": "Barbecue spot", "Gudshus": "Place of worship", "Helse": "Health", "Hjertestarter": "Defibrillator", "Hurtigmat": "Fast food", "Håndverk": "Crafts", "Idrett": "Sports", "Informasjon": "Information", "Iskrem": "Ice cream", "Kafé": "Café", "Kilde": "Spring", "Kino": "Cinema", "Kiosk": "Kiosk", "Kjøpesenter": "Shopping centre", "Klær": "Clothes", "Kollektiv": "Public transport", "Kontor": "Office", "Kulturminne": "Heritage site", "Kunst": "Art", "Lading": "Charging", "Lekeplass": "Playground", "Leker": "Toys", "Leskur": "Shelter", "Mat": "Food", "Mat og drikke": "Food and drink", "Minibank": "ATM", "Minnesmerke": "Memorial", "Museum": "Museum", "Møbler": "Furniture", "Natur": "Nature", "Optiker": "Optician", "Overnatting": "Accommodation", "Parfymeri": "Perfumery", "Park": "Park", "Parkering": "Parking", "Politi": "Police", "Post": "Post", "Rasteplass": "Rest area", "Reisebyrå": "Travel agency", "Rens": "Dry cleaning", "Restaurant": "Restaurant", "Rådhus": "Town hall", "Samfunn": "Public services", "Service": "Services", "Severdighet": "Attraction", "Skole": "School", "Smykker": "Jewellery", "Sport": "Sports", "Stedsnavn": "Place name", "Sti": "Path", "Svømmehall": "Swimming pool", "Sykkel": "Bicycle", "Teater": "Theatre", "Toalett": "Toilet", "Transport": "Transport", "Trening": "Fitness", "Utsikt": "Viewpoint", "Vinmonopol": "Liquor store", "Annet": "Other", "Wikipedia": "Wikipedia",
+      "Adresse": "Address", "Apotek": "Pharmacy", "Automat": "Vending machine", "Badeplass": "Swimming spot", "Bakeri": "Bakery", "Bank": "Bank", "Bar og pub": "Bar and pub", "Barnehage": "Kindergarten", "Bensinstasjon": "Petrol station", "Bibliotek": "Library", "Bil": "Car", "Billettsalg": "Tickets", "Blomster": "Flowers", "Brannstasjon": "Fire station", "Bruktbutikk": "Second-hand shop", "Butikk": "Shop", "Butikker": "Shops", "Byggevare": "Hardware", "Båthavn": "Marina", "Bøker": "Books", "Dagligvare": "Groceries", "Diverse": "Miscellaneous", "Kultur": "Culture", "Historie": "History", "Bilder": "Photos",  "Varde": "Cairn", "Brønn": "Well", "Ur": "Scree", "Skar": "Pass", "Torg": "Square", "Parsellhage": "Allotment", "Skiløype": "Ski trail", "Drikkevann": "Drinking water", "Dyr": "Pets", "Elektronikk": "Electronics", "Fjelltopp": "Summit", "Fontene": "Fountain", "Foss": "Waterfall", "Frisør": "Hairdresser", "Fritid og natur": "Leisure and nature", "Gave": "Gifts", "Gjenvinning": "Recycling", "Godteri": "Sweets", "Gravplass": "Cemetery", "Grillplass": "Barbecue spot", "Gudshus": "Place of worship", "Helse": "Health", "Hjertestarter": "Defibrillator", "Hurtigmat": "Fast food", "Håndverk": "Crafts", "Idrett": "Sports", "Informasjon": "Information", "Iskrem": "Ice cream", "Kafé": "Café", "Kilde": "Spring", "Kino": "Cinema", "Kiosk": "Kiosk", "Kjøpesenter": "Shopping centre", "Klær": "Clothes", "Kollektiv": "Public transport", "Kontor": "Office", "Kulturminne": "Heritage site", "Kunst": "Art", "Lading": "Charging", "Lekeplass": "Playground", "Leker": "Toys", "Leskur": "Shelter", "Mat": "Food", "Mat og drikke": "Food and drink", "Minibank": "ATM", "Minnesmerke": "Memorial", "Museum": "Museum", "Møbler": "Furniture", "Natur": "Nature", "Optiker": "Optician", "Overnatting": "Accommodation", "Parfymeri": "Perfumery", "Park": "Park", "Parkering": "Parking", "Politi": "Police", "Post": "Post", "Rasteplass": "Rest area", "Reisebyrå": "Travel agency", "Rens": "Dry cleaning", "Restaurant": "Restaurant", "Rådhus": "Town hall", "Samfunn": "Public services", "Service": "Services", "Severdighet": "Attraction", "Skole": "School", "Smykker": "Jewellery", "Sport": "Sports", "Stedsnavn": "Place name", "Sti": "Path", "Svømmehall": "Swimming pool", "Sykkel": "Bicycle", "Teater": "Theatre", "Toalett": "Toilet", "Transport": "Transport", "Trening": "Fitness", "Utsikt": "Viewpoint", "Vinmonopol": "Liquor store", "Annet": "Other", "Wikipedia": "Wikipedia",
       // faner, knapper og titler
       "Steder": "Places", "Adresser": "Addresses", "Transport": "Transport", "Kollektiv": "Public transport", "Tog": "Train", "T-bane": "Metro", "Bybane/trikk": "Light rail/tram", "Ferje": "Ferry", "Taubane": "Cable car", "Sykkel og sparkesykkel": "Bike and scooter", "Bysykkel": "City bike", "Sparkesykkel": "E-scooter", "Sykkelverksted": "Bike repair", "Sykkelbutikk": "Bike shop", "Bil og MC": "Car and motorbike", "MC-parkering": "Motorbike parking", "Parkeringsautomat": "Parking meter", "Billettautomat": "Ticket machine", "HC-parkering": "Disabled parking", "Bilutleie": "Car rental", "Bildeling": "Car sharing", "Bilvask": "Car wash", "Bilverksted": "Car repair", "Bomstasjon": "Toll station", "Veirasteplass": "Rest area", "Båt og fly": "Boat and air", "Brygge": "Pier", "Slipp": "Slipway", "Flyplass": "Airport", "Helikopterplass": "Helipad", "Til fots": "On foot", "Fotgjengerfelt": "Crossing", "Lyskryss": "Traffic lights", "Heis": "Lift", "Trapp": "Stairs", "Gangbru": "Footbridge", "Undergang": "Underpass", "Bru": "Bridge", "Tunnel": "Tunnel", "Nødhjelp": "Emergency", "Brannhydrant": "Fire hydrant", "Nødtelefon": "Emergency phone", "Livbøye": "Life ring", "Benk": "Bench", "Utsiktstårn": "Observation tower", "Fyr": "Lighthouse", "Stier": "Paths", "Les": "Read", "Treff": "Hits", "Søk": "Search", "Lagret": "Saved", "Linjal": "Ruler", "Fotspor": "Footprints", "Fullskjerm": "Full screen", "Avslutt fullskjerm": "Exit full screen", "Mørk modus": "Dark mode", "Lys modus": "Light mode", "Visningsmodus": "Map style", "Karttype": "Map type", "Min posisjon": "My location", "Navn, type eller adresse": "Name, type or address", "Søk, meny": "Search, menu", "Zoom inn": "Zoom in", "Zoom ut": "Zoom out", "Lukk": "Close", "Fjern": "Remove", "Prøv igjen": "Try again", "Vis mer": "Show more", "Vis mindre": "Show less", "Les hele artikkelen": "Read the full article", "Vis bare innledningen": "Show only the introduction", "Les på Wikipedia": "Read on Wikipedia", "Åpne på Wikipedia": "Open on Wikipedia", "← Tilbake": "← Back", "Lagre min posisjon": "Save my location", "Lagret posisjon": "Saved location", "Mine posisjoner": "My locations", "Turer": "Trips", "● Start tur": "● Start trip", "■ Stopp tur": "■ Stop trip", "Slett turen": "Delete the trip", "Opptaket er i gang.": "Recording.", "Trykk «Start tur» for å ta opp en tur.": "Press «Start trip» to record a trip.", "Ingen turer ennå. Turen logges mens appen er åpen.": "No trips yet. Trips are logged while the app is open.", "Start/stopp selv": "Start/stop manually", "Automatisk": "Automatic", "Fest zoom på meg": "Keep zoom on me", "Vis gjeldende": "Show current", "Vis hele ruten": "Show the whole route", "Vis veibeskrivelse": "Show directions", "Skjul veibeskrivelse": "Hide directions", "Gå hele stien": "Walk the whole path", "Skjul turen langs stien": "Hide the walk along the path", "Gå": "Walk", "Standard": "Standard", "Detaljert": "Detailed", "Sykkel": "Bicycle", "Tur": "Hiking", "By": "City", "3D": "3D", "Av": "Off", "Terrengrute": "Terrain route", "Helt kart": "Full map", "Raskest": "Fastest", "Slakest": "Gentlest", "Unngå": "Avoid", "Vann": "Water", "Stup": "Cliffs", "Myr": "Bog", 
-      "TEST · dra jeg-ikonet": "TEST · drag the me icon", "Dra jeg-ikonet for å flytte posisjonen": "Drag the me icon to move the position", "Ingen nett – data kan være gamle": "No connection – data may be old", "Appen er ikke tilgjengelig i denne farten.": "The app is not available at this speed.",
+      "Snu telefonen": "Turn the phone", "TEST · dra jeg-ikonet": "TEST · drag the me icon", "Dra jeg-ikonet for å flytte posisjonen": "Drag the me icon to move the position", "Ingen nett – data kan være gamle": "No connection – data may be old", "Appen er ikke tilgjengelig i denne farten.": "The app is not available at this speed.",
       "Fikk ikke hentet artikkelen.": "Could not fetch the article.", "Fikk ikke hentet artikkelen nå. Bruk «Åpne på Wikipedia» øverst.": "Could not fetch the article. Use «Open on Wikipedia» at the top.", "Klarte ikke å hente steder.": "Could not fetch places.", "Fikk ikke hentet steder.": "Could not fetch places.", "Søket feilet.": "The search failed.", "Søkeresultat": "Search result", "Finn posisjonen din først.": "Find your location first.", "Nettleseren støtter ikke posisjon.": "The browser does not support location.", "ingen GPS-signal": "no GPS signal", "siste kjente posisjon.": "last known position.", "et sted i Bergen.": "a place in Bergen.",
       "Neste avganger": "Next departures", "Ingen avganger funnet.": "No departures found.", "Fikk ikke hentet sanntid fra Entur.": "Could not fetch real-time data from Entur.", "Fant ikke stoppestedet hos Entur.": "Could not find the stop at Entur.", "Avviksmelding": "Service alert", "Fikk ikke hentet data fra Bergen Bysykkel.": "Could not fetch data from Bergen Bysykkel.", "Dette er ikke en Bergen Bysykkel-stasjon.": "This is not a Bergen Bysykkel station.", "Stasjonen er stengt nå.": "The station is closed now.", "ledige sykler": "bikes available", "ledige låser": "free docks", "Bysykkel": "City bike",
       "Åpningstider": "Opening hours", "I dag": "Today", "Operatør": "Operator", "Også kalt": "Also known as", "Tidligere navn": "Former name", "Sist endret i kartet": "Last edited on the map", "Sist kontrollert": "Last checked", "Om tilgjengelighet": "Accessibility", "Høyde": "Elevation", "Stigning": "Climb", "Fall": "Descent", "Bratteste stigning": "Steepest climb", "Ingen høydedata": "No elevation data", "Avstand nå": "Distance now", "Fredet bygning": "Listed building", "Fredet kulturminne": "Protected heritage site", "Vernet objekt": "Protected object", "Automatisk fredet": "Automatically protected", "Midlertidig fredet": "Temporarily protected", "Områdefredet": "Area protected", "Vedtaksfredet": "Protected by decision", "Forskriftsfredet": "Protected by regulation", "Kulturminner": "Heritage sites", "Har Wikipedia-artikkel": "Has a Wikipedia article", "Gata har Wikipedia-artikkel": "The street has a Wikipedia article", "Merket sti": "Marked trail", "Ingen synlig sti": "No visible path", "Del av turrute": "Part of a hiking route", "Sti eller turvei": "Path or footway", "Ukjent underlag": "Unknown surface", "Uten fast dekke": "Unpaved", "Fast dekke": "Paved", "Starter ved": "Starts at", "Langs veien": "Along the road", "Ved veien": "By the road", "Kryss veien": "Cross the road", "Kryss veien i fotgjengerfeltet": "Cross at the pedestrian crossing", "Fortsett rett fram": "Continue straight ahead", "Mørketid": "Polar night", "Ikke tillatt": "Not allowed", "ikke tillatt": "not allowed", "Tillatt": "Allowed", "Åpen for alle": "Open to all", "Kun kunder": "Customers only", "Kun beboere": "Residents only", "Kun til mål": "Destination only", "Med tillatelse": "With permit", "Privat": "Private", "Ja": "Yes", "Nei": "No", "Delvis": "Partly", "Turvei": "Footway", "Traktorvei": "Track", "Enkel": "Easy", "Middels": "Moderate", "Krevende": "Demanding", "Krevende alpin": "Demanding alpine", "Svært krevende alpin": "Very demanding alpine", "Utmerket": "Excellent", "God": "Good", "Dårlig": "Poor", "Svært dårlig": "Very poor", "Kilde: OpenStreetMap": "Source: OpenStreetMap", "Høydekurver ©": "Contours ©", "Data from": "Data from", "Kart": "Map", "Bydel": "District", "Tettsted": "Town", "Bygd": "Village", "Grend": "Hamlet", "Strøk": "Neighbourhood", "Område": "Area", "Øy": "Island",
@@ -2282,48 +2191,45 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   let kartLastet = false; kart.once("load", () => { kartLastet = true; if (document.body.classList.contains("mork")) setTimeout(() => { try { brukUtseende(); } catch (e) {} }, 0); });
   ["scrollZoom", "boxZoom", "doubleClickZoom", "touchZoomRotate", "dragPan", "keyboard"].forEach(n => kart[n].disable());
 
-  // ikonfargene følger prinsippene i regelboka: hver gruppe har én fargefamilie, og kategoriene i den har nyanser av den
-  // (Fritid og natur: grønn for natur, blå for vann, brun for kultur); rødt bare for helse og nødhjelp; faner med én slags ting bruker
-  // fanefargen (Stier grønn, Kultur brun, Historie lilla), Adresser grå
   const KAT_IKON = {
-    "Wikipedia": ["#6d4c41", "brand-wikipedia"],
+    "Wikipedia": ["#202124", "brand-wikipedia"],
     "Kultur": ["#8d5a2b", "category"],
     "Historie": ["#7b1fa2", "history"],
-    "Sti": ["#558b2f", "trekking"],
-    "Dagligvare": ["#9a4a00", "shopping-cart"], "Bakeri": ["#b35900", "bread"], "Mat": ["#d26a00", "tools-kitchen-2"],
-    "Godteri": ["#db6a2a", "candy"], "Iskrem": ["#e8710a", "ice-cream"], "Vinmonopol": ["#7a3a12", "bottle"],
-    "Kafé": ["#8a4b1f", "coffee"], "Restaurant": ["#c0501a", "tools-kitchen-2"], "Hurtigmat": ["#e37400", "burger"],
-    "Bar og pub": ["#a3401a", "beer"], "Kiosk": ["#c96a00", "building-store"], "Apotek": ["#e53935", "pill"],
-    "Helse": ["#c62828", "stethoscope"], "Bank": ["#283593", "building-bank"], "Minibank": ["#3949ab", "cash"],
-    "Bensinstasjon": ["#303f9f", "gas-station"], "Lading": ["#3949ab", "charging-pile"], "Parkering": ["#1a4f9c", "parking"],
-    "Sykkel": ["#137a45", "bike"], "Kollektiv": ["#1a73e8", "bus"], "Skole": ["#00606b", "school"],
-    "Barnehage": ["#00897b", "baby-carriage"], "Overnatting": ["#6f4f3a", "bed"], "Lekeplass": ["#43a047", "horse-toy"],
-    "Park": ["#188038", "trees"], "Utsikt": ["#4e7d3a", "binoculars"], "Rasteplass": ["#5b7f2b", "armchair"],
-    "Gudshus": ["#6b4a3a", "building-church"], "Bibliotek": ["#00666e", "books"], "Samfunn": ["#00776a", "users-group"],
-    "Rådhus": ["#005b63", "building-community"], "Museum": ["#8d6e63", "building-monument"], "Kunst": ["#795548", "palette"],
-    "Kino": ["#6d4c41", "movie"], "Teater": ["#5d4037", "masks-theater"], "Idrett": ["#1b7a3a", "ball-football"],
-    "Trening": ["#33691e", "barbell"], "Svømmehall": ["#1967d2", "swimming"], "Klær": ["#8e24aa", "shirt"],
-    "Frisør": ["#5c6bc0", "scissors"], "Bil": ["#5b3f80", "car"], "Byggevare": ["#5e2a84", "hammer"],
-    "Møbler": ["#7b3f8f", "sofa"], "Elektronikk": ["#5e35b1", "device-desktop"], "Bøker": ["#7b1fa2", "book"],
-    "Blomster": ["#ad3fb5", "flower"], "Gave": ["#9c3fa0", "gift"], "Smykker": ["#82307a", "diamond"],
-    "Optiker": ["#6d3fa8", "eyeglass"], "Post": ["#303f9f", "mail"], "Toalett": ["#456b68", "toilet-paper"],
-    "Politi": ["#7a1616", "shield"], "Brannstasjon": ["#9b1c1c", "flame"], "Gjenvinning": ["#00796b", "recycle"],
-    "Automat": ["#757575", "coin"], "Informasjon": ["#00838f", "info-circle"], "Adresse": ["#5f6368", "home"], "Kontor": ["#37438f", "briefcase"], "Håndverk": ["#4a55a2", "tool"],
-    "Hjertestarter": ["#d93025", "heartbeat"], "Natur": ["#2e7d32", "leaf"], "Fjelltopp": ["#2f5d2a", "mountain"],
-    "Varde": ["#4f6f3f", "varde"], "Brønn": ["#0d47a1", "bronn"], "Ur": ["#5d6b4a", "ur"], "Skar": ["#4a6b3a", "skar"], "Torg": ["#8a6a55", "torg"], "Parsellhage": ["#388e3c", "parsell"], "Skiløype": ["#2e7d5b", "ski"],
-    "Kilde": ["#1e88e5", "droplet"], "Foss": ["#1565c0", "ripple"],
-    "Grillplass": ["#558b2f", "grill"], "Leskur": ["#3d7a46", "bus-stop"], "Drikkevann": ["#1e88e5", "droplet"], "Fontene": ["#1976d2", "fountain"],
-    "Båthavn": ["#0b6e99", "anchor"], "Badeplass": ["#1a73e8", "swimming"], "Minnesmerke": ["#6d4c41", "building-monument"], "Kulturminne": ["#8d6e63", "building-castle"],
-    "Severdighet": ["#8d5a2b", "star"], "Rens": ["#3f51b5", "wash-machine"], "Gravplass": ["#7a5b4b", "grave-2"], "Butikk": ["#9c27b0", "shopping-bag"],
-    "Kjøpesenter": ["#6a1b9a", "building-store"], "Sport": ["#7e57c2", "ball-basketball"], "Dyr": ["#7b4a8c", "paw"], "Leker": ["#a53fb0", "puzzle"],
-    "Parfymeri": ["#a0409e", "perfume"], "Bruktbutikk": ["#74528a", "hanger"], "Reisebyrå": ["#1a237e", "plane"], "Service": ["#3f4f9f", "lifebuoy"],
-    "Billettsalg": ["#3f6fd1", "ticket"],
-    "Tog": ["#174ea6", "train"], "T-bane": ["#1967d2", "train"], "Bybane/trikk": ["#1565c0", "train"], "Ferje": ["#0b6e99", "ship"], "Taxi": ["#0d47a1", "car"], "Taubane": ["#2b5fc4", "aerial-lift"],
-    "Bysykkel": ["#0f9d58", "bike"], "Sparkesykkel": ["#2e7d32", "scooter"], "Sykkelverksted": ["#1e7e4a", "tool"], "Sykkelbutikk": ["#8a3fb0", "bike"],
-    "MC-parkering": ["#1a3a6b", "motorbike"], "Parkeringsautomat": ["#4a4f55", "parking-circle"], "Billettautomat": ["#5f6368", "ticket"], "HC-parkering": ["#283593", "wheelchair"], "Bilutleie": ["#2b3a86", "car-suv"], "Bildeling": ["#24357a", "car-suv"], "Bilvask": ["#1e3a8a", "wash"], "Bilverksted": ["#2c3e7a", "car-garage"], "Bomstasjon": ["#1f2f6b", "road"], "Veirasteplass": ["#34518f", "road"],
-    "Brygge": ["#174ea6", "anchor"], "Slipp": ["#0a5f84", "sailboat"], "Flyplass": ["#0e7fa8", "plane-departure"], "Helikopterplass": ["#075570", "helicopter-landing"],
-    "Fotgjengerfelt": ["#3c4043", "walk"], "Lyskryss": ["#45494e", "traffic-lights"], "Heis": ["#50555b", "elevator"], "Trapp": ["#3c4043", "stairs"], "Gangbru": ["#5f6368", "building-bridge"], "Undergang": ["#4a4e53", "building-tunnel"], "Bru": ["#5f6368", "building-bridge"], "Tunnel": ["#55595e", "building-tunnel"],
-    "Benk": ["#4f7a2a", "armchair"], "Utsiktstårn": ["#3e6b2e", "tower"], "Fyr": ["#7b5a3c", "building-lighthouse"], "Brannhydrant": ["#b71c1c", "fire-hydrant"], "Nødtelefon": ["#8e1b1b", "phone"], "Livbøye": ["#a52714", "lifebuoy"], "Stedsnavn": ["#3f6b3a", "map-pin"], "Vei": ["#5f6368", "road"], "Vann": ["#1a73e8", "ripple"], "Annet": ["#5f6368", "point"]
+    "Sti": ["#6d4c41", "trekking"],
+    "Dagligvare": ["#137a45", "shopping-cart"], "Bakeri": ["#c47b3a", "bread"], "Mat": ["#d4652f", "tools-kitchen-2"],
+    "Godteri": ["#e04f8b", "candy"], "Iskrem": ["#e85d8c", "ice-cream"], "Vinmonopol": ["#6b2d5b", "bottle"],
+    "Kafé": ["#6f4e37", "coffee"], "Restaurant": ["#b5451b", "tools-kitchen-2"], "Hurtigmat": ["#e37400", "burger"],
+    "Bar og pub": ["#7b3fa0", "beer"], "Kiosk": ["#e8710a", "building-store"], "Apotek": ["#0b8043", "pill"],
+    "Helse": ["#1a73e8", "stethoscope"], "Bank": ["#1a3a6b", "building-bank"], "Minibank": ["#1967d2", "cash"],
+    "Bensinstasjon": ["#d93025", "gas-station"], "Lading": ["#0f9d58", "charging-pile"], "Parkering": ["#1967d2", "parking"],
+    "Sykkel": ["#137a45", "bike"], "Kollektiv": ["#1a73e8", "bus"], "Skole": ["#174ea6", "school"],
+    "Barnehage": ["#e37400", "baby-carriage"], "Overnatting": ["#5f4b8b", "bed"], "Lekeplass": ["#e37400", "horse-toy"],
+    "Park": ["#188038", "trees"], "Utsikt": ["#5f6368", "binoculars"], "Rasteplass": ["#795548", "armchair"],
+    "Gudshus": ["#5f4b8b", "building-church"], "Bibliotek": ["#174ea6", "books"], "Samfunn": ["#0b8043", "users-group"],
+    "Rådhus": ["#5f4b8b", "building-community"], "Museum": ["#8d6e63", "building-monument"], "Kunst": ["#c5221f", "palette"],
+    "Kino": ["#202124", "movie"], "Teater": ["#a142f4", "masks-theater"], "Idrett": ["#1a73e8", "ball-football"],
+    "Trening": ["#d93025", "barbell"], "Svømmehall": ["#1a73e8", "swimming"], "Klær": ["#9c27b0", "shirt"],
+    "Frisør": ["#e04f8b", "scissors"], "Bil": ["#5f6368", "car"], "Byggevare": ["#e37400", "hammer"],
+    "Møbler": ["#8d6e63", "sofa"], "Elektronikk": ["#1967d2", "device-desktop"], "Bøker": ["#0b8043", "book"],
+    "Blomster": ["#e04f8b", "flower"], "Gave": ["#d93025", "gift"], "Smykker": ["#8d6b4a", "diamond"],
+    "Optiker": ["#1967d2", "eyeglass"], "Post": ["#1a73e8", "mail"], "Toalett": ["#5f6368", "toilet-paper"],
+    "Politi": ["#1a3a6b", "shield"], "Brannstasjon": ["#d93025", "flame"], "Gjenvinning": ["#0b8043", "recycle"],
+    "Automat": ["#5f6368", "coin"], "Informasjon": ["#1a73e8", "info-circle"], "Adresse": ["#5f6368", "home"], "Kontor": ["#455a64", "briefcase"], "Håndverk": ["#795548", "tool"],
+    "Hjertestarter": ["#d93025", "heartbeat"], "Natur": ["#2e7d32", "leaf"], "Fjelltopp": ["#5d4037", "mountain"],
+    "Varde": ["#6d4c41", "varde"], "Brønn": ["#1a73e8", "bronn"], "Ur": ["#757575", "ur"], "Skar": ["#5d4037", "skar"], "Torg": ["#c5221f", "torg"], "Parsellhage": ["#388e3c", "parsell"], "Skiløype": ["#1a73e8", "ski"],
+    "Kilde": ["#1a73e8", "droplet"], "Foss": ["#1a73e8", "ripple"],
+    "Grillplass": ["#e37400", "grill"], "Leskur": ["#1a73e8", "bus-stop"], "Drikkevann": ["#1a73e8", "droplet"], "Fontene": ["#1a73e8", "fountain"],
+    "Båthavn": ["#174ea6", "anchor"], "Badeplass": ["#1a73e8", "swimming"], "Minnesmerke": ["#8d6e63", "building-monument"], "Kulturminne": ["#8d6e63", "building-castle"],
+    "Severdighet": ["#c5221f", "star"], "Rens": ["#9c27b0", "wash-machine"], "Gravplass": ["#5f4b8b", "grave-2"], "Butikk": ["#9c27b0", "shopping-bag"],
+    "Kjøpesenter": ["#9c27b0", "building-store"], "Sport": ["#1a73e8", "ball-basketball"], "Dyr": ["#795548", "paw"], "Leker": ["#e04f8b", "puzzle"],
+    "Parfymeri": ["#e04f8b", "perfume"], "Bruktbutikk": ["#795548", "hanger"], "Reisebyrå": ["#1a73e8", "plane"], "Service": ["#5f6368", "lifebuoy"],
+    "Billettsalg": ["#1a73e8", "ticket"],
+    "Tog": ["#5f2a8c", "train"], "T-bane": ["#e8710a", "train"], "Bybane/trikk": ["#c5221f", "train"], "Ferje": ["#0b6e99", "ship"], "Taxi": ["#f9ab00", "car"], "Taubane": ["#5f2a8c", "aerial-lift"],
+    "Bysykkel": ["#1a73e8", "bike"], "Sparkesykkel": ["#0f9d58", "scooter"], "Sykkelverksted": ["#137a45", "tool"], "Sykkelbutikk": ["#9c27b0", "bike"],
+    "MC-parkering": ["#1967d2", "motorbike"], "Parkeringsautomat": ["#1967d2", "parking-circle"], "Billettautomat": ["#1a73e8", "ticket"], "HC-parkering": ["#1967d2", "wheelchair"], "Bilutleie": ["#5f6368", "car-suv"], "Bildeling": ["#0b8043", "car-suv"], "Bilvask": ["#1a73e8", "wash"], "Bilverksted": ["#5f6368", "car-garage"], "Bomstasjon": ["#e37400", "road"], "Veirasteplass": ["#795548", "road"],
+    "Brygge": ["#174ea6", "anchor"], "Slipp": ["#174ea6", "sailboat"], "Flyplass": ["#1a73e8", "plane-departure"], "Helikopterplass": ["#d93025", "helicopter-landing"],
+    "Fotgjengerfelt": ["#3c4043", "walk"], "Lyskryss": ["#3c4043", "traffic-lights"], "Heis": ["#3c4043", "elevator"], "Trapp": ["#3c4043", "stairs"], "Gangbru": ["#3c4043", "building-bridge"], "Undergang": ["#3c4043", "building-tunnel"], "Bru": ["#5f6368", "building-bridge"], "Tunnel": ["#5f6368", "building-tunnel"],
+    "Benk": ["#795548", "armchair"], "Utsiktstårn": ["#5f6368", "tower"], "Fyr": ["#c5221f", "building-lighthouse"], "Brannhydrant": ["#d93025", "fire-hydrant"], "Nødtelefon": ["#d93025", "phone"], "Livbøye": ["#e8710a", "lifebuoy"], "Stedsnavn": ["#5f6368", "map-pin"], "Vei": ["#5f6368", "road"], "Vann": ["#1a73e8", "ripple"], "Annet": ["#5f6368", "point"]
   };
   const ikonUrl = {};
   const ikonLerret = {};
@@ -2923,14 +2829,13 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     ["Mat og drikke", ["Dagligvare", "Bakeri", "Mat", "Godteri", "Iskrem", "Vinmonopol", "Kafé", "Restaurant", "Hurtigmat", "Bar og pub", "Kiosk", "Drikkevann"]],
     ["Butikker", ["Butikk", "Kjøpesenter", "Klær", "Byggevare", "Møbler", "Elektronikk", "Bøker", "Blomster", "Gave", "Smykker", "Optiker", "Sport", "Dyr", "Leker", "Parfymeri", "Bruktbutikk", "Sykkelbutikk", "Bil"]],
     ["Helse", ["Apotek", "Helse", "Hjertestarter"]],
-    ["Nødhjelp", ["Brannhydrant", "Nødtelefon", "Livbøye", "Brannstasjon", "Politi"]],
-    ["Fritid og natur", ["Park", "Lekeplass", "Utsikt", "Rasteplass", "Leskur", "Grillplass", "Idrett", "Trening", "Svømmehall", "Badeplass", "Natur", "Benk", "Utsiktstårn", "Fyr", "Fjelltopp", "Kilde", "Foss", "Varde", "Brønn", "Ur", "Skar", "Torg", "Parsellhage", "Skiløype", "Fontene", "Brygge", "Museum", "Kunst", "Kino", "Teater", "Severdighet", "Minnesmerke", "Kulturminne", "Sti", "Overnatting", "Gudshus", "Gravplass", "Stedsnavn"]],
-    ["Offentlig", ["Skole", "Barnehage", "Bibliotek", "Rådhus", "Samfunn", "Informasjon", "Toalett", "Gjenvinning"]],
-    ["Tjenester", ["Bank", "Minibank", "Post", "Frisør", "Rens", "Reisebyrå", "Kontor", "Håndverk", "Service"]],
+    ["Nødhjelp", ["Brannhydrant", "Nødtelefon", "Livbøye"]],
+    ["Fritid og natur", ["Park", "Lekeplass", "Utsikt", "Rasteplass", "Leskur", "Grillplass", "Idrett", "Trening", "Svømmehall", "Badeplass", "Natur", "Benk", "Utsiktstårn", "Fyr", "Fjelltopp", "Kilde", "Foss", "Varde", "Brønn", "Ur", "Skar", "Torg", "Parsellhage", "Skiløype", "Fontene", "Brygge", "Museum", "Kunst", "Kino", "Teater", "Severdighet", "Minnesmerke", "Kulturminne", "Sti", "Overnatting"]],
+    ["Service", ["Bank", "Minibank", "Post", "Frisør", "Rens", "Reisebyrå", "Service", "Skole", "Barnehage", "Bibliotek", "Samfunn", "Rådhus", "Gudshus", "Gravplass", "Politi", "Brannstasjon", "Gjenvinning", "Toalett", "Informasjon", "Kontor", "Håndverk", "Stedsnavn", "Sykkelverksted", "Bilutleie", "Bildeling"]],
     // Transport-fanen
     ["Kollektiv", ["Kollektiv", "Tog", "T-bane", "Bybane/trikk", "Ferje", "Taubane", "Taxi", "Billettsalg"]],
-    ["Sykkel og sparkesykkel", ["Sykkel", "Bysykkel", "Sparkesykkel", "Sykkelverksted"]],
-    ["Bil og MC", ["Parkering", "MC-parkering", "HC-parkering", "Bensinstasjon", "Lading", "Bilvask", "Bilverksted", "Bomstasjon", "Veirasteplass", "Bilutleie", "Bildeling"]],
+    ["Sykkel og sparkesykkel", ["Sykkel", "Bysykkel", "Sparkesykkel"]],
+    ["Bil og MC", ["Parkering", "MC-parkering", "HC-parkering", "Bensinstasjon", "Lading", "Bilvask", "Bilverksted", "Bomstasjon", "Veirasteplass"]],
     ["Automat", ["Billettautomat", "Parkeringsautomat", "Automat"]],
     ["Båt og fly", ["Båthavn", "Slipp", "Flyplass", "Helikopterplass"]],
     ["Til fots", ["Fotgjengerfelt", "Lyskryss", "Heis", "Trapp", "Gangbru", "Undergang", "Bru", "Tunnel"]]
@@ -3445,8 +3350,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     "Helse": "M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10zM12 9v5M9.5 11.5h5",
     "Nødhjelp": "M12 3l9 16H3L12 3zM12 9v5M12 17h.01",
     "Fritid og natur": "M12 21v-5M8 16h8l-3-4h2l-3-5h1.5L12 3 8.5 7H10l-3 5h2l-3 4z",
-    "Offentlig": "M3 21h18M4 10h16M12 3l8 5H4zM6 10v8M10 10v8M14 10v8M18 10v8",
-    "Tjenester": "M4 10l1.5-5h13L20 10M4 10h16v10H4zM4 10a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0M10 20v-5h4v5",
+    "Service": "M4 10l1.5-5h13L20 10M4 10h16v10H4zM4 10a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0M10 20v-5h4v5",
     "Kollektiv": "M6 17V6a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v11zM6 11h12M8 20v-3M16 20v-3M9 14h.01M15 14h.01",
     "Sykkel og sparkesykkel": "M6 17.5a3.5 3.5 0 1 0 0-.01M18 17.5a3.5 3.5 0 1 0 0-.01M6 17.5l3-7h6l3 7M9 10.5L8 7H6M15 10.5l-2-4h2",
     "Bil og MC": "M5 16v-4l2-5h10l2 5v4zM5 16v3M19 16v3M5 12h14M8 14h.01M16 14h.01",
@@ -4232,7 +4136,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const halvIkon = (stor ? 32 * 1.08 : 32 * 0.82) / 2 + 2;
     const pt = kart.project([p.lon, p.lat]);
     const x = Math.min(Math.max(pt.x, kartV() + halvIkon), w - halvIkon);
-    const y = Math.min(Math.max(pt.y, halvIkon), hh - kartB() - halvIkon);
+    const y = Math.min(Math.max(pt.y, halvIkon), hh - halvIkon);
     if (x === pt.x && y === pt.y) return p;
     const ll = kart.unproject([x, y]);
     return { lat: ll.lat, lon: ll.lng };
@@ -4243,7 +4147,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const c = kart.getCanvas(), w = c.clientWidth, hh = c.clientHeight;
     if (!w || !hh) return p;
     const half = (stor ? 32 * 1.08 : 32 * 0.82) / 2 + 1;
-    const V = kartV(), Bn = kartB(), ledig = q => q.x >= V + half && q.y >= half && q.x <= w - half && q.y <= hh - Bn - half && !kart.queryRenderedFeatures([[q.x - half, q.y - half], [q.x + half, q.y + half]], { layers: ["veinavn"] }).length;
+    const V = kartV(), ledig = q => q.x >= V + half && q.y >= half && q.x <= w - half && q.y <= hh - half && !kart.queryRenderedFeatures([[q.x - half, q.y - half], [q.x + half, q.y + half]], { layers: ["veinavn"] }).length;
     const p0 = kart.project([p.lon, p.lat]);
     if (ledig(p0)) return p;
     const L = s && s.type === "sti" && s.tags && s.tags["@linje"];
@@ -5664,35 +5568,21 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   let ventKjor = null;
   // kartUnder: hvor mye av kartets venstre side som ligger under lista (0 når kartet har sin egen halvdel eller fyller skjermen)
   function kartV() { return kart.getPadding().left || 0; }
-  // det som ruller lista: stående er det lista selv (#kort), ellers hele siden. Brukes også av menyen og hotspots (egne skript), derfor på window
-  window.listeRuller = () => document.body.classList.contains("staaende") ? document.getElementById("kort") : document.scrollingElement;
-  // stående: hvor mye av kartets nederste del som ligger under lista-arket
-  function kartB() { return kart.getPadding().bottom || 0; }
   // det synlige kartet (uten delen under lista), i flat visning
   function synligeGrenser() {
-    const c = kart.getCanvas(), a = kart.unproject([kartV(), 0]), b = kart.unproject([c.clientWidth, c.clientHeight - kartB()]);
+    const c = kart.getCanvas(), a = kart.unproject([kartV(), 0]), b = kart.unproject([c.clientWidth, c.clientHeight]);
     return new maplibregl.LngLatBounds([Math.min(a.lng, b.lng), Math.min(a.lat, b.lat)], [Math.max(a.lng, b.lng), Math.max(a.lat, b.lat)]);
   }
   (() => {
     const kortEl = document.getElementById("kort"), hoyreEl = document.getElementById("hoyre"), B = document.body.classList;
     let vent = 0;
-    // stående: lista ruller i sin egen boks; body.listeRullet gir stripen øverst en kant (skrives bare når det endres)
-    kortEl.addEventListener("scroll", () => { const r = kortEl.scrollTop > 0; if (B.contains("listeRullet") !== r) B.toggle("listeRullet", r); }, { passive: true });
-    // stående: fast deling – kartet øverst (44 % av høyden), lista under
-    const andel = 0.44;
-    const settKartH = () => { const t = Math.round(andel * innerHeight) + "px"; if (document.body.style.getPropertyValue("--kartH") !== t) document.body.style.setProperty("--kartH", t); };
     const sjekk = () => {
       vent = 0;
       const ute = B.contains("heltKart") || B.contains("bildeFull") || B.contains("guideFull") || B.contains("panel") || B.contains("leserApen");
-      const staa = !ute && innerHeight > innerWidth;
-      if (B.contains("staaende") !== staa) B.toggle("staaende", staa);
-      if (staa) settKartH();
-      const r = kortEl.getBoundingClientRect(), V = !staa && !ute && r.width > 50 && r.right < innerWidth - 50 && getComputedStyle(hoyreEl).display !== "none" ? Math.round(r.right) : 0;
-      const Bn = staa ? Math.round(innerHeight * (1 - andel)) : 0;
+      const r = kortEl.getBoundingClientRect(), V = !ute && r.width > 50 && r.right < innerWidth - 50 && getComputedStyle(hoyreEl).display !== "none" ? Math.round(r.right) : 0;
       if (B.contains("kartUnder") !== V > 0) B.toggle("kartUnder", V > 0);
       const t = V + "px"; if (hoyreEl.style.getPropertyValue("--kartV") !== t) hoyreEl.style.setProperty("--kartV", t);
-      const tb = Bn + "px"; if (hoyreEl.style.getPropertyValue("--kartB") !== tb) hoyreEl.style.setProperty("--kartB", tb);
-      if (kartV() !== V || kartB() !== Bn) { kart.resize(); kart.setPadding({ top: 0, right: 0, bottom: Bn, left: V }); if (typeof tilpassIgjen === "function") tilpassIgjen(); }
+      if (kartV() !== V) { kart.resize(); kart.setPadding({ top: 0, right: 0, bottom: 0, left: V }); if (typeof tilpassIgjen === "function") tilpassIgjen(); }
     };
     const planlegg = () => { if (!vent) vent = requestAnimationFrame(sjekk); };
     new ResizeObserver(planlegg).observe(kortEl);
@@ -5766,7 +5656,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         kart.setMinZoom(z); kart.setMaxZoom(z);
       }
       const c = kart.getCanvas();
-      const V = kartV(), bw = c.clientWidth, bh = c.clientHeight - kartB(), inn = 1.5;
+      const V = kartV(), bw = c.clientWidth, bh = c.clientHeight, inn = 1.5;
       const nv = kart.unproject([V + inn, inn]), so = kart.unproject([bw - inn, bh - inn]);
       const src = kart.getSource("boks");
       // rammen følger kartets avrundede hjørner (12 px): buer i skjermkoordinater, gjort om til kartkoordinater
@@ -5788,20 +5678,22 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   }
   let tilpassTimer = 0;
   // ny størrelse (snudd telefon, fullskjerm): kartet tilpasses rammen igjen. Flere signaler samme øyeblikk (resize + ResizeObserver) gir
-  // én tilpasning, og den venter to skjermbilder, så nettleseren først rekker å vise den nye skjermen.
+  // én tilpasning, og den venter to skjermbilder, så nettleseren først rekker å vise den nye skjermen («Snu telefonen» av eller på).
+  // Mens «Snu telefonen» dekker appen, tilpasses ingenting: det gjøres når telefonen er snudd tilbake.
   let tilpassVent = 0;
+  const snuVises = () => { const e = document.getElementById("snu"); return !!e && getComputedStyle(e).display !== "none"; };
   function tilpassIgjen() {
     if (!boks) return;
     if (tilpassVent) return;
     tilpassVent = requestAnimationFrame(() => requestAnimationFrame(() => {
       tilpassVent = 0;
-      if (!boks) return;
+      if (!boks || snuVises()) return;
       lasTilBoks(boks, true);
       // ny sjekk etter 350 ms (telefonen kan endre størrelsen i flere steg), men kartet tilpasses bare igjen hvis størrelsen faktisk er endret:
       // en tilpasning regner om rammen, hva som er «på kartet», lista og ikonene, og opptar telefonen (jeg-ikonet står stille så lenge)
       const str = () => { const c = kart.getCanvas(); return c.clientWidth + "x" + c.clientHeight; }, storrelse = str();
       clearTimeout(tilpassTimer);
-      tilpassTimer = setTimeout(() => { if (boks && str() !== storrelse) lasTilBoks(boks, true); }, 350);
+      tilpassTimer = setTimeout(() => { if (boks && !snuVises() && str() !== storrelse) lasTilBoks(boks, true); }, 350);
     }));
   }
   new ResizeObserver(tilpassIgjen).observe(document.getElementById("hoyre"));
@@ -6368,25 +6260,24 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (!oppstartBerik) oppstartBerik = bp;
     return best;
   }
-  // oppstart: all lasting skjer mens garnnøstet vises. Appen vises samlet når lista er tegnet, kartet har lastet, første berikelse er
-  // ferdig, alle fanene har fått innhold og høyre meny er ferdig lastet – senest etter 10 s (reserven). Etterpå er ingenting låst.
+  // oppstart: appen vises samlet når lista er tegnet, kartet har lastet og første berikelse er ferdig (høyst 4 s etter lista)
   let oppstartBerik = null, appVist = false;
   function appKlar() {
     if (appVist) return; appVist = true;
     const kartFerdig = new Promise(ok => { try { if (kart.loaded() && kart.areTilesLoaded()) ok(); else kart.once("idle", ok); } catch (e) { ok(); } });
-    Promise.all([oppstartBerik || null, kartFerdig, faneFerdig, window.hoyreFerdig || null])
+    Promise.race([Promise.all([oppstartBerik || null, kartFerdig]), new Promise(ok => setTimeout(ok, 4000))])
       .then(() => document.body.classList.add("klar"));
   }
-  // fanene som fortsatt hentes: menyen viser et snurrende hjul i stedet for tallet. Oppstarten venter til alle fanene har fått innhold
-  // første gang (faneFerdig), senest 10 s
+  // fanene som fortsatt hentes: menyen viser et snurrende hjul i stedet for tallet. Bytt fane-knappen er tonet ut til alle
+  // fanene har fått innhold første gang; som sikring blir den aktiv uansett etter 45 s, i tilfelle en kilde henger.
   const fanerLaster = new Set(["steder", "adresser", "stier", "transport", "lokalhistorie", "historie", "bilder"]);
-  let faneOk; const faneFerdig = new Promise(ok => { faneOk = ok; });
   function laster(f, paa) {
     if (paa) fanerLaster.add(f); else fanerLaster.delete(f);
-    if (!fanerLaster.size) faneOk();
+    if (!fanerLaster.size) document.body.classList.add("fanerKlar");
     if (window.tegnMenyNy) window.tegnMenyNy();
   }
   window.fanerLaster = fanerLaster;
+  setTimeout(() => document.body.classList.add("fanerKlar"), 45000);
   async function berik(h) {
     wikiStat = null; kmStat = null;
     const { lat, lon } = h.pos, r = 500 * (h.fullSkala || h.skala);
@@ -6645,7 +6536,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         bildeApen = apenId ? bilder.findIndex(b => b.id === apenId) : -1;
         if (bildeVisning === "kolonne" && bildeApen < 0) bildeVisning = "mosaikk";
         oppdaterFaner();
-        if (fane === "bilder") { const r = listeRuller(), y = r.scrollTop; bildeRoTil = Date.now() + 800; byggBilder(); oppdaterSteder(); r.scrollTop = y; }
+        if (fane === "bilder") { const y = window.scrollY; bildeRoTil = Date.now() + 800; byggBilder(); oppdaterSteder(); window.scrollTo(0, y); }
       }
     } catch (e) { if (tur !== bilderTur) return; }
   }
@@ -7190,7 +7081,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       leserSett(w.tittel.replace(/_/g, " "), '<p class="tom">Fikk ikke hentet artikkelen nå. Bruk «Åpne på nettsiden» øverst.</p>', w.sp);
     }
   }
-  // Artikkel i fullskjerm
+  // Artikkel i fullskjerm: kan leses stående («Snu telefonen» vises ikke)
   function leserRetning(fri) {
     document.body.classList.toggle("leserFull", fri);
   }
@@ -7280,7 +7171,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       const best = FANER.reduce((a, f) => ant[f] > ant[a] ? f : a, fane in ant ? fane : "steder");
       const knapp = best !== fane && document.querySelector('#faner button[data-fane="' + best + '"]');
       if (knapp) knapp.click(); else visSokFane();
-      listeRuller().scrollTop = 0;
+      window.scrollTo(0, 0);
       if (!steder.length && !valgtSted) visIngenTreff(tekst.trim());
     } catch (err) { if (tur === henter) { sokStatus.textContent = "Søket feilet."; visIngenTreff(tekst.trim(), true); } }
   }
@@ -7519,7 +7410,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       const f = Math.min(75, vippJevn || 0) / 75;
       if (retningHarVerdi && Number.isFinite(retning)) { const d = ((retning - (vippDreid ?? retning)) % 360 + 540) % 360 - 180; vippDreid = (vippDreid ?? retning) + d * 0.2; }
       const g = (vippDreid ?? 0) * Math.PI / 180, z = vippZoom - VIPP_UT * f;
-      const c = kart.getCanvas(), w = c.clientWidth - kartV(), h = c.clientHeight - kartB();
+      const c = kart.getCanvas(), w = c.clientWidth - kartV(), h = c.clientHeight;
       const meg = minPos ? [minPos.lon, minPos.lat] : null;
       if (!meg) { if (Math.abs(kart.getZoom() - z) > 0.01) kart.jumpTo({ zoom: z }); return; }
       // midten av kartet flyttes foran deg i kjegle-retningen (opptil 40 % av bredden/høyden), så du havner mot motsatt kant
@@ -10438,7 +10329,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     window.lukkHotspots = () => { if (!panel.hidden) lukk(); };
     window.apneHotspots = () => {
       if (window.lukkTerrengRute) window.lukkTerrengRute();
-      gang = 1; type = "sted"; maal = "antall"; document.body.classList.add("hotspotModus"); panel.hidden = false; listeRuller().scrollTop = 0; beregn(true);
+      gang = 1; type = "sted"; maal = "antall"; document.body.classList.add("hotspotModus"); panel.hidden = false; window.scrollTo(0, 0); beregn(true);
     };
     panel.addEventListener("click", e => {
       const g = e.target.closest("[data-gang]"); if (g) { if (+g.dataset.gang !== gang) { gang = +g.dataset.gang; beregn(true); } return; }
@@ -10549,10 +10440,10 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     // menyen tegnes på nytt når noe endrer seg (f.eks. når en fane er ferdig hentet); rulleposisjonen beholdes, så menyen aldri hopper
     // til toppen mens du ruller (apneMeny setter den selv til toppen)
     function tegnMeny() {
-      const y = liste.scrollTop, r = listeRuller(), yS = r.scrollTop;
+      const y = liste.scrollTop, yS = window.scrollY;
       tegnMenyInn();
       if (liste.scrollTop !== y) liste.scrollTop = y;
-      if (r.scrollTop !== yS) r.scrollTop = yS;
+      if (window.scrollY !== yS) window.scrollTo(window.scrollX, yS);
     }
     function tegnMenyInn() {
       ferskHjem();
@@ -10982,19 +10873,22 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const meny = document.createElement("div"); meny.id = "hoyreMeny"; meny.hidden = true;
     document.body.append(meny, hand);
     let ramme = null, apen = false, dra = null;
-    let hoyreOk; window.hoyreFerdig = new Promise(ok => { hoyreOk = ok; });
     const barnDok = () => { try { return ramme && ramme.contentDocument && ramme.contentDocument.body && ramme.contentDocument.getElementById("faner") ? ramme.contentDocument : null; } catch (e) { return null; } };
     const lag = () => {
       if (ramme) return;
       ramme = document.createElement("iframe");
       ramme.title = "Høyre meny"; ramme.setAttribute("allow", "geolocation; fullscreen");
+      // mens høyre meny lastes, er søkefeltet tonet ut (appen er opptatt i et par sekunder og ville svart tregt)
+      document.body.classList.add("forhandsLaster");
       ramme.src = location.pathname + "?panel=1";
       ramme.addEventListener("load", () => {
         koble(); synk(true);
-        // ferdig når kopien selv er klar (lista tegnet, kartet lastet, fanene hentet); oppstarten venter på dette
+        // ferdig først når kopien selv er klar (lista tegnet, kartet lastet): da er det tunge arbeidet over (høyst 15 s)
+        let gjort = false;
+        const ferdig = () => { if (gjort) return; gjort = true; if (skuffK) skuffK.classList.remove("venter"); document.body.classList.remove("forhandsLaster"); };
         const d = barnDok();
-        if (!d || d.body.classList.contains("klar")) hoyreOk();
-        else new MutationObserver((m, o) => { if (d.body.classList.contains("klar")) { o.disconnect(); hoyreOk(); } }).observe(d.body, { attributes: true, attributeFilter: ["class"] });
+        if (!d || d.body.classList.contains("klar")) ferdig();
+        else { new MutationObserver((m, o) => { if (d.body.classList.contains("klar")) { o.disconnect(); ferdig(); } }).observe(d.body, { attributes: true, attributeFilter: ["class"] }); setTimeout(ferdig, 15000); }
       });
       meny.appendChild(ramme);
     };
@@ -11004,8 +10898,33 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const kartSkjult = () => ["heltKart", "bildeFull", "guideFull"].some(c => document.body.classList.contains(c));
     const tegn = () => { hand.hidden = apen || !skuffPaa() || kartSkjult(); if (!dra && !apen) meny.hidden = true;
     };
-    // høyre meny lastes med en gang, mens garnnøstet vises (oppstarten venter på den), så ingenting er låst når appen vises
-    lag();
+    let sistRort = 0, venter = false;
+    document.addEventListener("pointerdown", () => { sistRort = Date.now(); }, true);
+    document.addEventListener("pointermove", e => { if (e.buttons) sistRort = Date.now(); }, true);
+    document.addEventListener("keydown", () => { sistRort = Date.now(); }, true);
+    // å snu telefonen teller som aktivitet: lastingen venter til 2 s etter at skjermen har lagt seg
+    const staaende = matchMedia("(orientation: portrait) and (pointer: coarse)");
+    addEventListener("resize", () => { sistRort = Date.now(); });
+    const forhand = () => {
+      if (venter || ramme) return; venter = true;
+      const prov = () => {
+        if (ramme) { venter = false; return; }
+        // ikke mens telefonen står oppreist («Snu telefonen» vises) eller fanen er skjult: da ville lastingen stjele tid rett når du snur
+        if (staaende.matches || document.hidden) { setTimeout(prov, 1000); return; }
+        if (Date.now() - sistRort < 2000) { setTimeout(prov, 2000 - (Date.now() - sistRort) + 50); return; }
+        const ledig = window.requestIdleCallback || (f => setTimeout(f, 200));
+        ledig(() => { if (Date.now() - sistRort < 2000 || staaende.matches) { prov(); return; } venter = false; lag(); });
+      };
+      setTimeout(prov, 2000);
+    };
+    // skuffknappen er tonet ut til høyre meny er ferdig lastet. Lastingen starter av seg selv etter at appen er klar,
+    // når nettleseren er ledig og du ikke har rørt skjermen eller tastaturet på 2 sekunder, så den ikke stjeler tid mens du bruker appen.
+    const skuffK = document.getElementById("skuffKnapp");
+    if (skuffK) {
+      skuffK.classList.add("venter");
+      if (document.body.classList.contains("klar")) forhand();
+      else { const mo = new MutationObserver(() => { if (document.body.classList.contains("klar")) { mo.disconnect(); forhand(); } }); mo.observe(document.body, { attributes: true, attributeFilter: ["class"] }); }
+    }
     // høyre meny er også en skuff: den glir opp av seg selv etter 10 sekunder uten berøring (i menyen eller i kopien inni den)
     let menyTid = 0;
     const rorMeny = () => { clearTimeout(menyTid); menyTid = apen ? setTimeout(() => { menyTid = 0; if (apen && !dra) lukk(); else rorMeny(); }, 10000) : 0; };
@@ -11022,10 +10941,19 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       sett(0, true); setTimeout(() => { if (!apen && !dra) { meny.hidden = true; tegn(); } }, 240);
     }
     window.lukkHoyreMeny = lukk;
+    const staende = () => matchMedia("(orientation: portrait)").matches;
+    // stående: krysset i menylinjen står alltid; er det ingenting å tømme eller lukke, lukkes ekstramenyen
+    document.addEventListener("click", e => {
+      if (!apen || !staende()) return;
+      const x = e.target.closest && e.target.closest("#sokLukk"); if (!x) return;
+      const inp = document.getElementById("sok");
+      if ((!inp || !inp.value) && !document.body.classList.contains("menyApen") && !document.body.classList.contains("guideModus")) { e.preventDefault(); e.stopImmediatePropagation(); lukk(); }
+    }, true);
     // samme fane på begge sider = «dobbel»; når menyen åpnes, får høyre side samme fane som venstre
     function synk(apning) {
       const d = barnDok(); if (!d) return;
-      if (apen && apning) { const ingen = document.body.classList.contains("ingenFane"), f = faneI(document);
+      // stående er det én liste: høyre side følger fanen på venstre side
+      if (apen && (apning || matchMedia("(orientation: portrait)").matches)) { const ingen = document.body.classList.contains("ingenFane"), f = faneI(document);
         // ingen fane til venstre: høyre side velger også bort sin (trykk på den valgte)
         if (ingen) { if (!d.body.classList.contains("ingenFane")) d.querySelector("#faner button.paa")?.click(); }
         else if (faneI(d) !== f || d.body.classList.contains("ingenFane")) { const b = d.querySelector('#faner button[data-fane="' + f + '"]'); if (b) b.click(); } }
@@ -11070,7 +10998,6 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     hand.addEventListener("pointerup", slipp); hand.addEventListener("pointercancel", slipp);
     new MutationObserver(tegn).observe(document.body, { attributes: true, attributeFilter: ["class"] });
     // skuffene kan slå seg av selv (etter 10 s): håndtaket følger skuffknappen
-    const skuffK = document.getElementById("skuffKnapp");
     if (skuffK) new MutationObserver(tegn).observe(skuffK, { attributes: true, attributeFilter: ["aria-pressed"] });
     document.addEventListener("click", () => setTimeout(tegn, 0), true);
     // «Helt kart» slått på mens menyen er nede: menyen lukkes
