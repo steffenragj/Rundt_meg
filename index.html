@@ -314,9 +314,6 @@
   /* menylinjen og funksjonskort som står rett i kortet (hotspots, terrengrute) får luft og runde hjørner, som kortene i lista */
   body.kartUnder #kort > #topp { margin: 4px 10px 0; border-radius: 12px; }
   body.kartUnder #kort > :is(.funkKort, #terrengRute) { margin-left: 10px !important; margin-right: 10px !important; }
-  /* to menyer: høyre meny er gjennomsiktig, og kopien inni den har heller ingen bakgrunn, så kortene i høyre meny også står på kartet */
-  body.kartUnder #hoyreMeny { background: transparent !important; box-shadow: none !important; }
-  html:has(> body.panel), body.panel, body.panel #kort { background: transparent !important; }
   #kart, #kart .maplibregl-canvas-container, #kart canvas { touch-action: pan-y !important; }
   #linjalKnapp { width: 40px; height: 40px; flex: none; border: 0; border-radius: 0; background: #f1f3f4; color: #202124; cursor: pointer; padding: 0; display: grid; place-items: center; }
   #linjalKnapp.paa { background: #1a73e8; color: #fff; }
