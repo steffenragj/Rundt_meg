@@ -10691,7 +10691,6 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     bar.addEventListener("submit", () => setTimeout(lukkMeny, 0));
     document.getElementById("forslag").addEventListener("pointerdown", e => { if (e.target.closest("li")) setTimeout(lukkMeny, 0); });
     function lukkMeny() { ferskHjem(); statusVis = false; statusModus = false; document.body.classList.remove("menyApen"); liste.replaceChildren(); plasserLinje(); document.querySelectorAll(".harMeny").forEach(e => e.classList.remove("harMeny")); }
-    window.lukkMenyEl = lukkMeny;
     // status-pæren i menylinjen: åpner menyen med statusdelen utfoldet
     window.apneMenyStatus = () => { statusModus = true; statusVis = true; if (apen()) { tegnMeny(); return; } inp.focus(); if (!apen()) apneMeny(); statusModus = true; tegnMeny(); };
     { const sk = document.getElementById("statusKnapp");
@@ -11097,7 +11096,6 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   // ===== MOBIL: åpner du en kategori eller gate, lukkes de andre (bare én åpen om gangen) =====
   // start: ingen kategorier åpne, til brukeren selv åpner eller lukker noe
   let hovedRort = false;
-  window.nullstillHovedRort = () => { hovedRort = false; };
   const forsteApen = () => {
     if (hovedRort) return;
     const alle = [...document.querySelectorAll("#liste details.hoved")].filter(x => x.getClientRects().length > 0); if (!alle.length) return;
