@@ -478,6 +478,8 @@
   .sortLenke { border: 0; background: none; padding: 0 2px; font: inherit; color: var(--faneFarge, #1a73e8); cursor: pointer; display: inline-flex; align-items: center; gap: 1px; vertical-align: -2px; }
   .sortLenke svg { width: 14px; height: 14px; }
   .sortLenke span { font-size: 10px; }
+  .sortTx { font-size: 12px; font-weight: 700; line-height: 14px; }
+  .sortMeny .sortTx { width: 15px; text-align: center; flex: none; color: var(--faneFarge, #1a73e8); font-size: 11px; }
   .sortMeny { position: fixed; z-index: 60; display: flex; flex-direction: column; padding: 4px; background: #fff; border: 1px solid #dadce0; border-radius: 10px; box-shadow: 0 4px 14px rgba(0,0,0,.14); }
   .sortMeny button { border: 0; background: none; font: inherit; font-size: 14px; text-align: left; padding: 6px 12px 6px 9px; border-radius: 6px; color: #202124; cursor: pointer; display: flex; align-items: center; gap: 8px; }
   .sortMeny button svg { width: 15px; height: 15px; flex: none; color: var(--faneFarge, #1a73e8); }
@@ -3408,9 +3410,11 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   // sorteringen i hver fane: valgt i en lenke i undertittelen («innen 650 m · etter type ▾»), huskes per fane
   const SORT_NAVN = EN ? { type: "by type", avstand: "by distance", alfa: "alphabetical", kompass: "by compass", relativ: "relative" } : { type: "etter type", avstand: "etter avstand", alfa: "etter alfabet", kompass: "etter kompass", relativ: "relativ" };
   // ikonet for valget som gjelder står i lenken (teksten står i menyen og i lenkens title)
-  const SORT_IKON = { type: '<path d="M4 6h16M4 12h16M4 18h10"/>', avstand: '<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8.5"/>', alfa: '<path d="M5 20l7-16 7 16M8.2 13.5h7.6"/>',
-    kompass: '<circle cx="12" cy="12" r="9"/><path d="M12 5.5l3 7h-6z" fill="currentColor"/>', relativ: '<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/>' };
-  const sortIkon = v => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + SORT_IKON[v] + "</svg>";
+  // avstand og alfabet har tekst («m», «abc») som de gamle knappene; de andre er strektegninger
+  const SORT_IKON = { type: '<path d="M4 6h16M4 12h16M4 18h10"/>', kompass: '<circle cx="12" cy="12" r="9"/><path d="M12 5.5l3 7h-6z" fill="currentColor"/>',
+    relativ: '<circle cx="12" cy="5" r="2.5"/><path d="M12 9v6M8 11.5l4-2.5 4 2.5M9.5 21l2.5-6 2.5 6"/>' };
+  const SORT_TEKST = { avstand: "m", alfa: "abc" };
+  const sortIkon = v => SORT_TEKST[v] ? '<b class="sortTx" aria-hidden="true">' + SORT_TEKST[v] + "</b>" : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + SORT_IKON[v] + "</svg>";
   const sortValg = f => f === "adresser" ? ["avstand", "alfa", "kompass", "relativ"] : f === "historie" || f === "bilder" ? ["avstand", "kompass", "relativ"] : ["type", "avstand", "kompass", "relativ"];
   function sortNaa(f = fane) { let v = null; try { v = localStorage.getItem("rundt-meg-sort-" + f); } catch (e) {} const valg = sortValg(f); return valg.includes(v) ? v : valg[0]; }
   // [grupper, gruppeAv, hintAv] for byggRadgrupper; Historie viser titlene i grått på lukket gruppe
