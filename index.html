@@ -449,11 +449,18 @@
   .meter { flex: none; font-size: 11.5px; color: #5f6368; font-variant-numeric: tabular-nums; }
   #status { margin: 0; padding: 6px 12px 0; color: #525252; font-size: 12px; }
   #status:empty { display: none; }
-  /* oppstart: et garnnøste midt på skjermen; tråden trekkes ut og vandrer i tilfeldige retninger til appen vises samlet (body.klar) */
-  #oppstart { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; pointer-events: none; transition: opacity .35s; }
-  #oppstart svg { width: min(300px, 80vmin); height: min(300px, 80vmin); overflow: visible; }
+  /* oppstart: et garnnøste midt på skjermen; tråden trekkes ut og vandrer i tilfeldige retninger til appen vises samlet (body.klar).
+     Tråden tegnes på et lerret i en egen worker (OffscreenCanvas) og nøstet beveges med CSS-animasjon, så ingenting hakker
+     selv når appen jobber som mest under lasting */
+  #oppstart { --s: min(300px, 80vmin); position: fixed; inset: 0; z-index: 9999; pointer-events: none; transition: opacity .35s; }
+  #oppstart canvas { position: absolute; left: 50%; top: 50%; width: var(--s); height: var(--s); margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2); }
+  #oppstart .nosteKrymp { position: absolute; left: 50%; top: 50%; width: calc(var(--s) * .09); height: calc(var(--s) * .09); margin: calc(var(--s) * -.045) 0 0 calc(var(--s) * -.045); animation: nosteKrymp 60s linear forwards; will-change: transform; }
+  #oppstart .nosteRykk { width: 100%; height: 100%; animation: nosteRykk .34s ease-in-out infinite alternate; will-change: transform; }
+  #oppstart svg { display: block; width: 100%; height: 100%; overflow: visible; }
   #oppstart .nosteFyll { fill: #fff; }
   body.mork #oppstart .nosteFyll { fill: #121212; }
+  @keyframes nosteKrymp { to { transform: scale(.72); } }
+  @keyframes nosteRykk { from { transform: translate(calc(var(--ux) * -.35px), calc(var(--uy) * -.35px)); } to { transform: translate(calc(var(--ux) * .35px), calc(var(--uy) * .35px)); } }
   body.klar #oppstart { opacity: 0; }
   /* statusteksten (f.eks. feilmeldinger) står i et kort som «På kartet», ikke løst under menyen */
   #kort > #status { margin: 4px 10px 0; padding: 10px 8px !important; border: 1px solid #dadce0; background: #fff; color: #3c4043; font-size: 13px; }
@@ -1492,31 +1499,58 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
 </head>
 <body>
 <script>try { if (/[?&]panel\b/.test(location.search) && window.parent !== window) document.body.classList.add("panel"); } catch (e) {}</script>
-<div id="oppstart" aria-hidden="true"><svg viewBox="0 0 300 300" fill="none" stroke="#1a73e8" stroke-linecap="round" stroke-linejoin="round"><path class="traad" stroke-width="1.4"/><g class="noste"><circle class="nosteFyll" cx="150" cy="150" r="12" stroke-width="2"/><path stroke-width="1.5" d="M139 145c6 1.6 12 8 13.6 16.5M143 139.5c5.6 3.2 10.8 10.4 11.4 20.4M160 141.5c-6.2 1-13.6 5.8-18.6 12.6M146.5 160.5c4.5-1.5 10-6 12.5-12"/></g></svg></div>
+<div id="oppstart" aria-hidden="true"><canvas></canvas><div class="nosteKrymp"><div class="nosteRykk"><svg viewBox="138 138 24 24" fill="none" stroke="#1a73e8" stroke-linecap="round" stroke-linejoin="round"><circle class="nosteFyll" cx="150" cy="150" r="10.6" stroke-width="1.8"/><path stroke-width="1.35" d="M140.3 145.6c5.3 1.4 10.6 7 12 14.5M143.8 140.7c5 2.8 9.5 9.2 10.1 18M158.8 142.5c-5.5.9-12 5.1-16.4 11.1M146.9 159.2c4-1.3 8.8-5.3 11-10.6"/></svg></div></div></div>
 <script>
-/* garnnøstet: tråden vokser fra kanten av nøstet i tilfeldige retninger, svinger mykt tilbake når den kommer for langt ut, og
-   fortsetter til appen er klar. Nøstet står stille, rykker litt mot tråden og blir sakte mindre, som om tråden trekkes ut. */
+/* garnnøstet: tråden vokser fra nøstet i tilfeldige retninger, svinger mykt tilbake når den kommer for langt ut, og fortsetter til
+   appen er klar. Hvert bilde tegner bare den nye biten av tråden (ikke hele tråden på nytt), i en egen worker når nettleseren
+   kan (da hakker den ikke når appen jobber); ellers på vanlig måte. Nøstet står stille, rykker mot tråden og krymper (CSS). */
 (() => {
-  const rot = document.getElementById("oppstart"), traad = rot.querySelector(".traad"), noste = rot.querySelector(".noste");
-  const ut = Math.random() * Math.PI * 2, vri = v => ((v + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
-  let a = ut, x = 150 + Math.cos(ut) * 12, y = 150 + Math.sin(ut) * 12, d = "M" + x.toFixed(1) + " " + y.toFixed(1), sist = performance.now(), t0 = sist;
-  function steg(t) {
-    if (document.body.classList.contains("klar")) { setTimeout(() => rot.remove(), 400); return; }
-    const dt = Math.min(50, t - sist); sist = t;
-    for (let k = 0; k < 2; k++) {
-      a += (Math.random() - 0.5) * 0.55;
-      const dx = x - 150, dy = y - 150, r = Math.hypot(dx, dy);
-      if (r > 120) a += vri(Math.atan2(-dy, -dx) - a) * 0.12;
-      if (r < 22) a += vri(Math.atan2(dy, dx) - a) * 0.2;
-      x += Math.cos(a) * dt * 0.045; y += Math.sin(a) * dt * 0.045;
-      d += " L" + x.toFixed(1) + " " + y.toFixed(1);
+  const rot = document.getElementById("oppstart"), lerret = rot.querySelector("canvas");
+  const ut = Math.random() * Math.PI * 2;
+  rot.style.setProperty("--ux", Math.cos(ut).toFixed(3)); rot.style.setProperty("--uy", Math.sin(ut).toFixed(3));
+  const str = lerret.getBoundingClientRect().width || 300, dpr = Math.min(3, window.devicePixelRatio || 1);
+  lerret.width = Math.round(str * dpr); lerret.height = Math.round(str * dpr);
+  const tegner = "(" + function (data) {
+    const c = data.lerret.getContext("2d"), vri = v => ((v + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+    c.scale(data.skala, data.skala); c.strokeStyle = "#1a73e8"; c.lineWidth = 1.4; c.lineCap = "round"; c.lineJoin = "round";
+    // tråden starter under nøstet (innenfor den minste størrelsen det krymper til), så den henger alltid fast i det
+    let a = data.ut, x = 150 + Math.cos(a) * 8, y = 150 + Math.sin(a) * 8, sist = 0;
+    const neste = typeof requestAnimationFrame === "function" ? requestAnimationFrame : f => setTimeout(() => f(performance.now()), 16);
+    function steg(t) {
+      if (self.nosteStopp) return;
+      const dt = sist ? Math.min(50, t - sist) : 16; sist = t;
+      c.beginPath(); c.moveTo(x, y);
+      for (let k = 0; k < 2; k++) {
+        a += (Math.random() - 0.5) * 0.55;
+        const dx = x - 150, dy = y - 150, r = Math.hypot(dx, dy);
+        if (r > 120) a += vri(Math.atan2(-dy, -dx) - a) * 0.12;
+        if (r < 22) a += vri(Math.atan2(dy, dx) - a) * 0.2;
+        x += Math.cos(a) * dt * 0.045; y += Math.sin(a) * dt * 0.045;
+        c.lineTo(x, y);
+      }
+      c.stroke();
+      neste(steg);
     }
-    traad.setAttribute("d", d);
-    const sk = Math.max(0.72, 1 - (t - t0) / 60000), rykk = Math.sin(t / 170) * 0.35;
-    noste.setAttribute("transform", "translate(" + (Math.cos(ut) * rykk).toFixed(2) + " " + (Math.sin(ut) * rykk).toFixed(2) + ") translate(150 150) scale(" + sk.toFixed(3) + ") translate(-150 -150)");
-    requestAnimationFrame(steg);
-  }
-  requestAnimationFrame(steg);
+    neste(steg);
+  } + ")";
+  const data = { ut, skala: str * dpr / 300 };
+  let arbeider = null;
+  try {
+    if (lerret.transferControlToOffscreen && window.Worker) {
+      const url = URL.createObjectURL(new Blob(["onmessage = e => " + tegner + "(e.data);"], { type: "text/javascript" }));
+      arbeider = new Worker(url); URL.revokeObjectURL(url);
+      data.lerret = lerret.transferControlToOffscreen();
+      arbeider.postMessage(data, [data.lerret]);
+    }
+  } catch (e) { arbeider = null; }
+  if (!arbeider) { data.lerret = lerret; (0, eval)(tegner)(data); }
+  // appen er klar: tones ut (CSS), og så tas alt bort
+  const vakt = new MutationObserver(() => {
+    if (!document.body.classList.contains("klar")) return;
+    vakt.disconnect();
+    setTimeout(() => { if (arbeider) arbeider.terminate(); else window.nosteStopp = true; rot.remove(); }, 400);
+  });
+  vakt.observe(document.body, { attributes: true, attributeFilter: ["class"] });
 })();
 </script>
 <script>/* reserve hvis noe feiler under oppstart: appen vises etter 30 s (en treg telefon kan bruke over 15 s på en vanlig oppstart, og en halvferdig app skal aldri vises) */ setTimeout(() => document.body.classList.add("klar"), 30000);</script>
