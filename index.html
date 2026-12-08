@@ -148,7 +148,6 @@
   body.mork .yrMin .yrNaa { color: #e8eaed; }
   body.mork .yrLinjer .yrNull { color: #5f6368; }
   /* ikonraden i gruppeoverskriften trengs bare når gruppen er lukket */
-  details[open] > summary > .mini { visibility: hidden; }
   .sortKnapp { display: inline-flex; align-items: center; gap: 4px; border: 1px solid transparent; background: #fff; color: #3c4043; font: inherit; font-size: 12px; font-weight: 500; padding: 2px 8px; cursor: pointer; white-space: nowrap; }
   .sortKnapp > span { color: var(--faneFarge, #1a73e8); font-weight: 700; }
   body.mork .sortKnapp { background: transparent; border-color: transparent; color: #e8eaed; }
@@ -472,10 +471,10 @@
   .hoved:first-of-type { border-top: 0; }
   .hoved > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 6px; padding: 7px 2px; font-size: 13px; font-weight: 650; }
   .hoved > summary::-webkit-details-marker { display: none; }
-  .hoved > summary .mini { display: flex; gap: 2px; margin-left: auto; }
-  .hoved > summary .mini img { width: 28px; height: 28px; display: block; }
-  .hoved > summary .mini { gap: 4px; }
   .hoved > summary small { color: #5f6368; font-weight: 500; }
+  /* gruppene står lukket som én linje med gruppens ikon tegnet i fanefargen; åpen gruppe beholder ikonet, og innholdet rykkes inn under navnet */
+  .hoved > summary > .hIkon { flex: none; width: 18px; height: 18px; color: var(--faneFarge, #1a73e8); display: block; }
+  .hoved[open] > div { margin-left: 24px; }
   .hoved > div { padding-bottom: 6px; }
   #snu { display: none; }
   /* «Snu telefonen»: fylt firkant i fanens farge med hvit telefon som snur fra oppreist til liggende (som knappene i menylinjen).
@@ -532,14 +531,11 @@
   #sokFlate { margin-top: 4px; }
   /* smal skjerm: radene i lista holder seg på én linje; ikonene til høyre krymper og kuttes heller enn å bryte linjen */
   #kort { container-type: inline-size; container-name: kort; }
-  .hoved > summary > span:first-child, .hoved > summary small { white-space: nowrap; }
-  .hoved > summary > span:first-child { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-  .hoved > summary .mini { min-width: 0; overflow: hidden; flex: 0 1 auto; justify-content: flex-end; }
-  .hoved > summary .mini img { flex: none; }
+  .hoved > summary > span:first-of-type, .hoved > summary small { white-space: nowrap; }
+  .hoved > summary > span:first-of-type { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   #faner { overflow: hidden; }
   #faner button { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; }
   @container kort (max-width: 560px) {
-    .hoved > summary .mini img { width: 22px; height: 22px; }
     .hoved > summary { font-size: 13px; }
   }
   @container kort (max-width: 440px) {
@@ -740,9 +736,7 @@
   .infoBoks dd, .stiFakta dd { overflow-wrap: break-word; font-size: 14px; line-height: 1.35; }
   /* ===== MOBIL: kategoriikonene under navnet (Mat og drikke (5) / ikoner) ===== */
   .hoved > summary { flex-wrap: wrap; row-gap: 6px; }
-  .hoved > summary .mini { flex: 0 0 100% !important; margin-left: 0 !important; justify-content: flex-start !important; flex-wrap: wrap; overflow: visible !important; }
   /* åpen kategori: ikonraden (skjult) tar ingen plass, og lista starter rett under navnet */
-  details.hoved[open] > summary > .mini, .hoved > summary > .mini:empty { display: none !important; }
   details.hoved[open] > .under { margin-top: 0; }
   /* ===== MOBIL: fullskjerm-knappen ligger øverst i høyre hjørne av kortet under menyen ===== */
   .fsHer { position: relative; }
@@ -3329,6 +3323,23 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     mål.append(rad, under);
     return felt;
   }
+  // gruppenes ikon: strektegning (24×24) i fanefargen
+  const HOVED_IKON = {
+    "Mat og drikke": "M7 3v8a2 2 0 0 0 2 2v8M5 3v5a2 2 0 0 0 4 0V3M17 21V3c-2 1-3 4-3 7a3 3 0 0 0 3 3",
+    "Butikker": "M6 8h12l-1 13H7L6 8zM9 8V6a3 3 0 0 1 6 0v2",
+    "Helse": "M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10zM12 9v5M9.5 11.5h5",
+    "Nødhjelp": "M12 3l9 16H3L12 3zM12 9v5M12 17h.01",
+    "Fritid og natur": "M12 21v-5M8 16h8l-3-4h2l-3-5h1.5L12 3 8.5 7H10l-3 5h2l-3 4z",
+    "Service": "M4 10l1.5-5h13L20 10M4 10h16v10H4zM4 10a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0M10 20v-5h4v5",
+    "Kollektiv": "M6 17V6a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v11zM6 11h12M8 20v-3M16 20v-3M9 14h.01M15 14h.01",
+    "Sykkel og sparkesykkel": "M6 17.5a3.5 3.5 0 1 0 0-.01M18 17.5a3.5 3.5 0 1 0 0-.01M6 17.5l3-7h6l3 7M9 10.5L8 7H6M15 10.5l-2-4h2",
+    "Bil og MC": "M5 16v-4l2-5h10l2 5v4zM5 16v3M19 16v3M5 12h14M8 14h.01M16 14h.01",
+    "Automat": "M7 3h10v18H7zM10 7h4M10 11h4M10 17h4",
+    "Båt og fly": "M12 4v14M8 8h8M5 13a7 7 0 0 0 14 0M12 4a1.5 1.5 0 1 0 0-.01",
+    "Til fots": "M13 4a1.5 1.5 0 1 0 0-.01M10 21l2-6 3 3v3M9 12l2-4 3 1 2 3M11 8l-1 5",
+    "Annet": "M6 12h.01M12 12h.01M18 12h.01"
+  };
+  const hovedIkon = g => '<svg class="hIkon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + (HOVED_IKON[g] || HOVED_IKON.Annet) + '"/></svg>';
   function byggHovedgrupper(mål, items, klasse) {
     const etter = new Map();
     for (const s of items) {
@@ -3345,9 +3356,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       d.open = apneHoved.has(nokkel);
       d.dataset.g = g; d.dataset.klasse = klasse;
       const s = document.createElement("summary");
-      const kats = [...new Set(del.slice().sort((a, b) => a.meter - b.meter).map(x => kategoriAv(x.type)))].slice(0, 5);
       // «Langs ruten» i «Gå»: meter er hvor langt ut på turen stedet ligger
-      s.innerHTML = "<span>" + esc(g) + " (" + del.length + ")</span><small>" + (klasse === "ga" ? "først etter " : "nærmest ") + avstTekst(nearmest(del)) + "</small><span class=\"mini\">" + kats.map(k => ikonHtml(k, 20)).join("") + "</span>";
+      s.innerHTML = hovedIkon(g) + "<span>" + esc(g) + " (" + del.length + ")</span><small>" + (klasse === "ga" ? "først etter " : "nærmest ") + avstTekst(nearmest(del)) + "</small>";
       d.appendChild(s);
       const innhold = document.createElement("div");
       d.appendChild(innhold);
@@ -5003,15 +5013,20 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     }
     return null;
   }
+  // skriv bare når verdien faktisk endres (regelboka: samme verdi på nytt teller også som endring og vekker alt som følger med).
+  // HTML sammenlignes med det vi skrev sist (data-h), fordi nettleseren skriver HTML-en sin litt annerledes enn vi gjør.
+  const settHtml = (el, h) => { if (el.dataset.h !== h) { el.innerHTML = h; el.dataset.h = h; } };
+  const settTekstHvisNy = (el, t) => { if (el.textContent !== t) el.textContent = t; };
+  const settSkjult = (el, v) => { if (el.hidden !== v) el.hidden = v; };
   function oppdaterRetnInfo() {
     if (window.himmelTegn) window.himmelTegn();
     const el = document.getElementById("retnInfo"); if (!el) return;
     // brikke: retningen de siste 50 m (ellers 100 m); skjult når appen ikke vet retningen
     const r50 = snittRetning(50), r100 = snittRetning(100), g = r50 != null ? r50 : r100;
-    el.hidden = g == null; if (g == null) return;
+    settSkjult(el, g == null); if (g == null) return;
     const t = x => x == null ? "–" : RETN_KORT[Math.round(x / 45) % 8] + " " + Math.round(x) + "°";
-    el.title = "Retning siste 50 m: " + t(r50) + " · 100 m: " + t(r100);
-    el.innerHTML = '<svg class="sIk" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" style="transform:rotate(' + Math.round(g) + 'deg)"><path d="M12 3l5 16-5-3-5 3z" fill="currentColor"/></svg><b>' + t(g) + "</b>";
+    const tittel = "Retning siste 50 m: " + t(r50) + " · 100 m: " + t(r100); if (el.title !== tittel) el.title = tittel;
+    settHtml(el, '<svg class="sIk" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" style="transform:rotate(' + Math.round(g) + 'deg)"><path d="M12 3l5 16-5-3-5 3z" fill="currentColor"/></svg><b>' + t(g) + "</b>");
   }
   function visFotKnapp() {
     const b = document.getElementById("fotsporKnapp");
