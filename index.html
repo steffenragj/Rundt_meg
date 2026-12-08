@@ -322,6 +322,8 @@
   /* glass (tegnLinser): kompassbokstavene, skuffene, zoomknappene, målestokken, kompassnåla og knappene over minikartet viser kartet under
      seg forskjøvet og litt uskarpt (brytning), med glans og kant. Tegnet på glasset er mørkt over lyst kart og lyst over mørkt (data-u). */
   .lb { position: absolute; z-index: -1; pointer-events: none; display: block; }
+  /* glass over lista (ikke over kartet): lista under vises litt uskarpt med samme lette slør, i stedet for kartbildet */
+  .lb.overListe { -webkit-backdrop-filter: blur(1.2px); backdrop-filter: blur(1.2px); background: rgba(255,255,255,.18); }
   :is(#himmel > span, #skuffHand1, #skuffHand2, #hoyreHand, #zoomPanel button, .skuff, #radiusMerke, .ruteBoks .miniKnapper button, #kompassNal) { isolation: isolate; }
   :is(#zoomPanel button, .skuff, #radiusMerke, .ruteBoks .miniKnapper button, #kompassNal) > .lb { inset: 0; width: 100%; height: 100%; border-radius: inherit; }
   #zoomPanel button { position: relative; overflow: hidden; border-radius: 8px; }
@@ -5617,11 +5619,18 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   function linseFra(m, elementer) {
     const c = m.getCanvas(), cr = c.getBoundingClientRect(); if (!c.width || !cr.width) return;
     const dpr = c.width / cr.width;
+    // lista (når den synes): glass som står over den, viser lista under seg i stedet for kartet
+    const kortEl = document.getElementById("kort"), kr = kortEl && kortEl.getClientRects().length && getComputedStyle(kortEl).visibility !== "hidden" ? kortEl.getBoundingClientRect() : null;
+    const mork = document.body.classList.contains("mork");
     for (const el of elementer) {
       let lb = el.querySelector(":scope > .lb");
       if (!lb) { lb = document.createElement("canvas"); lb.className = "lb"; el.prepend(lb); }
       if (el.hidden || el.closest("[hidden]")) continue;
       const r = lb.getBoundingClientRect(); if (!r.width || !r.height) continue;
+      const mx = r.left + r.width / 2, my = r.top + r.height / 2;
+      const overListe = !!kr && mx >= kr.left && mx <= kr.right && my >= kr.top && my <= kr.bottom;
+      if (lb.classList.contains("overListe") !== overListe) { lb.classList.toggle("overListe", overListe); if (overListe) lb.width = lb.width; }
+      if (overListe) { const u = mork ? "mork" : "lys"; if (el.dataset.u !== u) el.dataset.u = u; continue; }
       const bw = Math.max(1, Math.round(r.width * dpr)), bh = Math.max(1, Math.round(r.height * dpr));
       if (lb.width !== bw) lb.width = bw; if (lb.height !== bh) lb.height = bh;
       // brytning: kartet under vises forskjøvet (7 px til høyre, 5 px ned) og litt uskarpt, med et lett hvitt slør – som gjennom tykt glass
@@ -10952,10 +10961,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       if (document.body.classList.contains("klar")) forhand();
       else { const mo = new MutationObserver(() => { if (document.body.classList.contains("klar")) { mo.disconnect(); forhand(); } }); mo.observe(document.body, { attributes: true, attributeFilter: ["class"] }); }
     }
-    // høyre meny er også en skuff: den glir opp av seg selv etter 10 sekunder uten berøring (i menyen eller i kopien inni den)
-    let menyTid = 0;
-    const rorMeny = () => { clearTimeout(menyTid); menyTid = apen ? setTimeout(() => { menyTid = 0; if (apen && !dra) lukk(); else rorMeny(); }, 10000) : 0; };
-    meny.addEventListener("pointerdown", rorMeny);
+    // liste 2 er en liste, ikke en skuff: den lukker seg aldri av seg selv, bare når du lukker den
     // stående og helt oppe: listene blir én side (rulleposisjonen i liste 1 tas med)
     const settEnSide = paa => {
       const B = document.body.classList; if (B.contains("enSide") === paa) return;
@@ -10975,14 +10981,11 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     new ResizeObserver(() => { if (document.body.classList.contains("enSide")) malSide(); }).observe(kortEl);
     function apne() {
       apen = true; meny.hidden = false; document.body.classList.add("hoyreApen"); sett(hoyde(), true); hand.hidden = true; synk(true);
-      rorMeny();
       if (staar()) setTimeout(() => { if (apen && staar()) settEnSide(true); }, 240);
-      const d = barnDok();
-      if (d && !d.__rorMeny) { d.__rorMeny = true; for (const t of ["pointerdown", "keydown", "wheel", "touchmove", "scroll"]) d.addEventListener(t, rorMeny, { passive: true, capture: true }); }
     }
     function lukk() {
       settEnSide(false);
-      apen = false; clearTimeout(menyTid); menyTid = 0; document.body.classList.remove("hoyreApen", "dobbel");
+      apen = false; document.body.classList.remove("hoyreApen", "dobbel");
       const d = barnDok(); if (d) d.body.classList.remove("dobbel");
       sett(0, true); setTimeout(() => { if (!apen && !dra) { meny.hidden = true; tegn(); } }, 240);
     }
@@ -10990,7 +10993,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     // samme fane på begge sider = «dobbel»; når menyen åpnes, får høyre side samme fane som venstre
     function synk(apning) {
       const d = barnDok(); if (!d) return;
-      if (apen && apning) { const ingen = document.body.classList.contains("ingenFane"), f = faneI(document);
+      if (apning) { const ingen = document.body.classList.contains("ingenFane"), f = faneI(document);
         // ingen fane til venstre: høyre side velger også bort sin (trykk på den valgte)
         if (ingen) { if (!d.body.classList.contains("ingenFane")) d.querySelector("#faner button.paa")?.click(); }
         else if (faneI(d) !== f || d.body.classList.contains("ingenFane")) { const b = d.querySelector('#faner button[data-fane="' + f + '"]'); if (b) b.click(); } }
@@ -11019,7 +11022,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     // dra: menyen følger fingeren fra første berøring
     hand.addEventListener("pointerdown", e => {
       if (hand.hidden) return;
-      e.preventDefault(); meny.hidden = false;
+      e.preventDefault(); meny.hidden = false; synk(true);
       dra = { y0: e.clientY, id: e.pointerId, y: 0, h: hoyde(), raf: 0 }; hand.setPointerCapture(e.pointerId); sett(0, false);
     });
     hand.addEventListener("pointermove", e => {
