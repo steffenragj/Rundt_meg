@@ -3371,6 +3371,48 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       mål.appendChild(d);
     }
   }
+  // Kultur og Stier: grupper der den åpne gruppen viser radene rett under seg (ikke kategori-ikoner som i Steder).
+  // grupper: [nøkkel, navn, ikon-sti] i fast rekkefølge; gruppeAv(s) gir nøkkelen. Tomme grupper hoppes over.
+  function byggRadgrupper(mål, items, klasse, grupper, gruppeAv) {
+    const etter = new Map();
+    for (const s of items) { const g = gruppeAv(s); if (!etter.has(g)) etter.set(g, []); etter.get(g).push(s); }
+    for (const [g, navn, ikon] of grupper) {
+      const del = etter.get(g);
+      if (!del) continue;
+      const d = document.createElement("details");
+      d.className = "hoved";
+      const nokkel = klasse + "|" + fane + "|" + g;
+      d.open = apneHoved.has(nokkel);
+      const sm = document.createElement("summary");
+      sm.innerHTML = '<svg class="hIkon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + ikon + '"/></svg><span>' + esc(navn) + " (" + del.length + ")</span><small>" + (EN ? "nearest " : "nærmest ") + avstTekst(nearmest(del)) + "</small>";
+      d.appendChild(sm);
+      const grid = document.createElement("div");
+      grid.className = "under";
+      grid.style.marginTop = "0";
+      for (const s of del) grid.appendChild(kortFor(s));
+      d.appendChild(grid);
+      d.addEventListener("toggle", () => { if (d.open) apneHoved.add(nokkel); else { apneHoved.delete(nokkel); lukkValgInni(d); } kartEtterToggle(); });
+      mål.appendChild(d);
+    }
+  }
+  // Kultur: Riksantikvarens kulturminner (og OSM-kulturminner, fredede adresser) samles; rene Wikipedia-artikler for seg;
+  // OSM-steder med artikkel i sin Steder-gruppe; det appen ikke kjenner i «Annet» nederst
+  const IK_MINNE = "M8 18l2-13 2-2 2 2 2 13M5 21v-3h14v3M3 21h18", IK_ARTIKKEL = "M3 19a9 9 0 0 1 9 0a9 9 0 0 1 9 0M3 6a9 9 0 0 1 9 0a9 9 0 0 1 9 0M3 6v13M12 6v13M21 6v13";
+  function kulturGruppe(s) {
+    if (s.type === "kulturminne" || kategoriAv(s.type) === "Kulturminne") return "minne";
+    if (s.type === "wikipedia") return "artikkel";
+    if (s.type === "adresse") return (s.tags && s.tags["@km"]) || adrKm.has(navnNokkel((s.name || "").split(",")[0])) ? "minne" : "artikkel";
+    return HOVED_AV[kategoriAv(s.type)] || "Annet";
+  }
+  function byggKulturgrupper(mål, items, klasse) {
+    byggRadgrupper(mål, items, klasse, [["minne", EN ? "Heritage" : "Kulturminner", IK_MINNE]].concat(HOVED.map(([g]) => [g, g, HOVED_IKON[g]]), [["artikkel", EN ? "Articles" : "Artikler", IK_ARTIKKEL], ["Annet", "Annet", HOVED_IKON.Annet]]), kulturGruppe);
+  }
+  // Stier: etter type (Turvei, Sti, Traktorvei)
+  const STI_IKON = { footway: "M3 19a2 2 0 1 0 4 0a2 2 0 0 0-4 0M19 7a2 2 0 1 0 0-4a2 2 0 0 0 0 4zM11 19h5.5a3.5 3.5 0 0 0 0-7h-8a3.5 3.5 0 0 1 0-7h4.5", path: "M3 20h18L14.5 8 11 14 8.5 10.5z", track: "M8 17a2 2 0 1 0 0-.01M20 16a3 3 0 1 0 0-.01M8 17h6M4 17v-6h7l2 3h5M11 11V6h3" };
+  function byggStigrupper(mål, items, klasse) {
+    const nokkelAv = s => Object.keys(STI_TYPE).find(k => STI_TYPE[k] === (s.tags && s.tags["@stitype"])) || "path";
+    byggRadgrupper(mål, items, klasse, ["footway", "path", "track"].map(k => [k, STI_TYPE[k], STI_IKON[k]]), nokkelAv);
+  }
   function gateNavn(s) { return (s.name || "").split(",")[0].replace(/\s+\d+\s*[A-Za-z]?$/, "").trim() || "Uten gatenavn"; }
   function husNr(s) { const m = (s.name || "").split(",")[0].match(/\s(\d+\s*[A-Za-z]?)$/); return m ? m[1].replace(/\s+/g, "") : visningsnavn(s); }
   const ADR_SORTER = new Intl.Collator("nb", { numeric: true, sensitivity: "base" });
@@ -3590,9 +3632,10 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       }
       else if (fane === "stier") {
         const stiL = items.filter(s => s.type === "sti"), andre = items.filter(s => s.type !== "sti");
-        if (stiL.length) { const grid = document.createElement("div"); grid.className = "under"; grid.style.marginTop = "0"; for (const s of stiL) grid.appendChild(kortFor(s)); seksjon.appendChild(grid); }
+        if (stiL.length) byggStigrupper(seksjon, stiL, klasse);
         if (andre.length) byggHovedgrupper(seksjon, andre, klasse);
       }
+      else if (fane === "lokalhistorie") byggKulturgrupper(seksjon, items, klasse);
       else if (fane !== "steder" && fane !== "transport") {
         const grid = document.createElement("div");
         grid.className = "under";
@@ -10145,6 +10188,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
           const liste = soner[valgtSone].steder.slice();
           if (fane === "steder" || fane === "transport") byggHovedgrupper(ut, liste, "hs");
           else if (fane === "adresser") byggGategrupper(ut, liste, "hs", false);
+          else if (fane === "lokalhistorie") byggKulturgrupper(ut, liste, "hs");
           else {
             const grid = document.createElement("div"); grid.className = "under" + (stier ? " hsStier" : ""); ut.appendChild(grid);
             if (stier && maal !== "antall") liste.sort((a, b) => maalAv(b) - maalAv(a));
