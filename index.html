@@ -298,6 +298,9 @@
      12 px, så innholdet forsvinner under den og aldri går rett i kanten */
   body.staaende::after { content: ""; position: fixed; z-index: 7; left: 0; right: 0; top: var(--kartH, 44vh); height: 12px; background: #fff; border-radius: 16px 16px 0 0; pointer-events: none; }
   body.staaende.mork::after { background: #121212; }
+  /* når lista er rullet, får stripen en kantlinje i bunnen (samme grå som rammene), så det avskårne innholdet har en kant */
+  body.staaende.listeRullet::after { border-bottom: 1px solid #dadce0; }
+  body.staaende.mork.listeRullet::after { border-bottom-color: #3a3a3a; }
   /* skuffene og høyre meny dekker bare kartdelen */
   body.staaende :is(.skuff, .skuffHand) { position: fixed !important; top: calc(var(--kartH, 44vh) / 2) !important; }
   body.staaende #hoyreHand { left: 50%; }
@@ -5659,6 +5662,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   (() => {
     const kortEl = document.getElementById("kort"), hoyreEl = document.getElementById("hoyre"), B = document.body.classList;
     let vent = 0;
+    // stående: lista ruller i sin egen boks; body.listeRullet gir stripen øverst en kant (skrives bare når det endres)
+    kortEl.addEventListener("scroll", () => { const r = kortEl.scrollTop > 0; if (B.contains("listeRullet") !== r) B.toggle("listeRullet", r); }, { passive: true });
     // stående: fast deling – kartet øverst (44 % av høyden), lista under
     const andel = 0.44;
     const settKartH = () => { const t = Math.round(andel * innerHeight) + "px"; if (document.body.style.getPropertyValue("--kartH") !== t) document.body.style.setProperty("--kartH", t); };
