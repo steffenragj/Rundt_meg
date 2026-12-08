@@ -3464,13 +3464,27 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (!relVent) relVent = setTimeout(() => { relVent = 0; if (sortNaa() === "relativ" && avvik() > 45) { relRetning = retning; byggListePaaNytt(); } }, 2000);
   }
   function byggRadgrupper(mål, items, klasse, grupper, gruppeAv, hintAv, fyll) {
-    const etter = new Map();
+    const etter = new Map(), dEtter = new Map();
     for (const s of items) { const g = gruppeAv(s); if (!etter.has(g)) etter.set(g, []); etter.get(g).push(s); }
+    // som kategoriene: åpen gruppe gir stedene sine full styrke på kartet (oppdaterSteder leser d.ids),
+    // og trykk på et sted på kartet åpner gruppen det ligger i (felt.finn / velgKat)
+    if (items.some(s => s.id)) felter.push({ kilde: klasse === "hs" ? "hs" : "liste", rad: mål,
+      finn(id) { for (const [g, del] of etter) if (del.some(x => x.id === id)) return g; return null; },
+      apenKat() { return null; }, lukk() {},
+      velgKat(g) {
+        const d = dEtter.get(g);
+        if (!d || d.open) return;
+        const rot = mål.closest("#liste, #hotspots") || mål;
+        rot.querySelectorAll("details.hoved[open]").forEach(x => { if (!x.contains(d)) x.open = false; });
+        d.open = true;
+      } });
     for (const [g, navn, ikon] of grupper) {
       const del = etter.get(g);
       if (!del) continue;
       const d = document.createElement("details");
       d.className = "hoved radGruppe";
+      d.ids = del.map(x => x.id).filter(Boolean);
+      dEtter.set(g, d);
       const nokkel = klasse + "|" + fane + "|" + g;
       d.open = apneHoved.has(nokkel);
       const sm = document.createElement("summary");
@@ -4194,6 +4208,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const hot = hotspotVis;
     const ekte = s => (sok || utvidet || hot) && s.olat != null ? { lat: s.olat, lon: s.olon } : { lat: s.lat, lon: s.lon };
     const iKat = s => !!aktivKat && !!aktivIds && aktivIds.has(s.id);
+    // åpne grupper sortert etter avstand, kompass, relativ (og Kultur, Stier, Historie): stedene i dem vises og får full styrke
+    const apneRad = new Set([...document.querySelectorAll("#liste details.radGruppe[open]")].flatMap(d => d.ids || []));
     const valgtS = valgt ? pool.find(s => s.id === valgt) : null;
     const ring = valgtS && valgtS.type === "adresse" ? byggFor(valgtS) : null;
     // ved søk: marker bygningene til adressetreff, maks 300
@@ -4207,7 +4223,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     // valgt adresse (klikk eller søk på én adresse): alltid farge + ikon
     const skjulMerke = null;
     const apneInne = apneInneGrupper();
-    const synlige = pool.filter(s => s.id !== skjulMerke && !skjulAdr.has(s.id)).filter(s => fane !== "adresser" || sok || s.type === "adresse" || s.id === valgt).filter(s => s.id === valgt || iKat(s) || ((sok ? iSok.has(s.id) : (!s.outside || hot || (utvidet && iKjegle(s))) && (fane === "stier" ? iFane(s, "stier") : (fane === "lokalhistorie" || fane === "historie") ? iFane(s, fane) : (iFane(s, fane === "transport" ? "transport" : "steder") && (!mangeKat(s) || kategoriAv(s.type) === "Benk" || apneInne.has(HOVED_AV[kategoriAv(s.type)] || "Annet"))))))).filter(s => !hot || hot.ids.has(s.id) || s.id === valgt);
+    const synlige = pool.filter(s => s.id !== skjulMerke && !skjulAdr.has(s.id)).filter(s => fane !== "adresser" || sok || s.type === "adresse" || s.id === valgt).filter(s => s.id === valgt || iKat(s) || ((sok ? iSok.has(s.id) : (!s.outside || hot || (utvidet && iKjegle(s))) && (fane === "stier" ? iFane(s, "stier") : (fane === "lokalhistorie" || fane === "historie") ? iFane(s, fane) : (iFane(s, fane === "transport" ? "transport" : "steder") && (!mangeKat(s) || kategoriAv(s.type) === "Benk" || apneRad.has(s.id) || apneInne.has(HOVED_AV[kategoriAv(s.type)] || "Annet"))))))).filter(s => !hot || hot.ids.has(s.id) || s.id === valgt);
     const fokus = !!(valgt || aktivKat);
     // åpen kategori i lista (Steder/Transport): kategoriens ikoner i full styrke, resten tones ut på kartet
     // søk: treffene tones også ut til en kategori åpnes (da gjelder åpne kategorier både på og utenfor kartet)
@@ -4220,7 +4236,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         // Steder/Transport uten noe valgt: alle ikonene tones ut; åpen kategori: dens ikoner i full styrke
         // uten noe valgt tones alle ikonene ut i alle faner (ikke ved søk); åpen kategori (Steder/Transport) eller valg gir full styrke
         // inne i en valgt hotspot er stedene tonet ut, til du velger ett
-        const aktiv = fokus ? (valgt ? s.id === valgt : iKat(s)) : hot ? false : apneG ? (apneG.size ? iApen(s) : false) : false;
+        const aktiv = fokus ? (valgt ? s.id === valgt : iKat(s)) : hot ? false : apneRad.size ? apneRad.has(s.id) : apneG ? (apneG.size ? iApen(s) : false) : false;
         // Vipp kart og «Retning opp»: kartet zoomes eller dreies hele tiden, så ikonene står fast på sin plass på kartet (ingen flytting bort
         // fra navn eller inn mot rammen, som regnes i skjermpunkter og ville få ikonene til å hoppe når kartet beveger seg)
         const e0 = ekte(s), pk = fastPlass ? e0 : innenforKant(e0, s.id === valgt), p = fastPlass ? e0 : pk === e0 ? unngaEtikett(e0, s, s.id === valgt) : pk;
