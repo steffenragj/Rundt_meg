@@ -475,10 +475,12 @@
   .adrGruppe > summary > small, .radGruppe > summary > small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .hoved[open] > div { margin-left: 24px; }
   /* sorteringen: lenke i undertittelen og en liten meny under den */
-  .sortLenke { border: 0; background: none; padding: 0 2px; font: inherit; color: var(--faneFarge, #1a73e8); cursor: pointer; display: inline-flex; align-items: center; gap: 1px; vertical-align: -2px; }
-  .sortLenke svg { width: 14px; height: 14px; }
+  /* ikonet står på grunnlinjen til «innen 650 m»: bokstavene som vanlig tekst, tegningene på høyde med store bokstaver */
+  .sortLenke { border: 0; background: none; padding: 0 2px; font: inherit; color: var(--faneFarge, #1a73e8); cursor: pointer; display: inline; }
+  .sortLenke svg { width: 11px; height: 11px; vertical-align: -1px; }
+  .sortLenke .sortTx { display: inline; width: auto; height: auto; padding: 0; font-size: 12.5px; }
   /* «m» og «a» fyller samme rute som strektegningene (små bokstaver trenger større skrift for å se like store ut) */
-  .sortTx { display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; font-size: 14.5px; font-weight: 700; line-height: 1; padding-bottom: 2px; box-sizing: border-box; letter-spacing: -.3px; }
+  .sortTx { display: inline-flex; align-items: center; justify-content: center; width: 11px; height: 11px; font-size: 12px; font-weight: 700; line-height: 1; padding-bottom: 2px; box-sizing: border-box; letter-spacing: -.3px; }
   .sortMeny .sortTx { width: 15px; height: 15px; flex: none; color: var(--faneFarge, #1a73e8); font-size: 15.5px; }
   .sortMeny { position: fixed; z-index: 60; display: flex; flex-direction: column; padding: 4px; background: #fff; border: 1px solid #dadce0; border-radius: 10px; box-shadow: 0 4px 14px rgba(0,0,0,.14); }
   .sortMeny button { border: 0; background: none; font: inherit; font-size: 14px; text-align: left; padding: 6px 12px 6px 9px; border-radius: 6px; color: #202124; cursor: pointer; display: flex; align-items: center; gap: 8px; }
