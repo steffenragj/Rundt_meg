@@ -477,7 +477,6 @@
   /* sorteringen: lenke i undertittelen og en liten meny under den */
   .sortLenke { border: 0; background: none; padding: 0 2px; font: inherit; color: var(--faneFarge, #1a73e8); cursor: pointer; display: inline-flex; align-items: center; gap: 1px; vertical-align: -2px; }
   .sortLenke svg { width: 14px; height: 14px; }
-  .sortLenke span { font-size: 10px; }
   .sortTx { font-size: 12px; font-weight: 700; line-height: 14px; }
   .sortMeny .sortTx { width: 15px; text-align: center; flex: none; color: var(--faneFarge, #1a73e8); font-size: 11px; }
   .sortMeny { position: fixed; z-index: 60; display: flex; flex-direction: column; padding: 4px; background: #fff; border: 1px solid #dadce0; border-radius: 10px; box-shadow: 0 4px 14px rgba(0,0,0,.14); }
@@ -3431,7 +3430,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     k.type = "button"; k.className = "sortLenke"; k.setAttribute("aria-haspopup", "menu");
     const v = sortNaa(), navn = SORT_NAVN[v].replace(/^./, c => c.toUpperCase());
     k.title = navn; k.setAttribute("aria-label", (EN ? "Sorting: " : "Sortering: ") + navn);
-    k.innerHTML = sortIkon(v) + '<span aria-hidden="true">▾</span>';
+    k.innerHTML = sortIkon(v);
     sub.append(" · ", k);
   }
   function lukkSortMeny() { document.querySelector(".sortMeny")?.remove(); }
