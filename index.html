@@ -4829,7 +4829,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (!valgt) { ruteBoks.remove(); ruteKnapp.remove(); ruteFor = null; ruteApen = false; gaModus = false; tilStart = false; slippPaKart(); return; }
     let mål = klikket && klikket.isConnected && klikket.dataset.id === valgt ? klikket : null;
     if (!mål) mål = [...document.querySelectorAll("#hotspots [data-id], #sokFlate [data-id], #liste [data-id]")].find(li => li.dataset.id === valgt && li.offsetParent !== null) || null;
-    if (!mål) { ruteBoks.remove(); ruteKnapp.remove(); slippPaKart(); return; }
+    // raden finnes ikke fordi lista er skjult (Helt kart): ruta på kartet blir liggende; den tas bare bort når veibeskrivelsen lukkes
+    if (!mål) { ruteBoks.remove(); ruteKnapp.remove(); return; }
     if (ruteKnapp.parentElement !== mål) mål.appendChild(ruteKnapp); mål.classList.add("harRute");
     const sv = kjente().find(x => x.id === valgt);
     if (sv && sv.type === "sti" && sv.tags && sv.tags["@linje"]) { mål.appendChild(gaKnapp); mål.classList.add("harGa"); } else { if (gaModus) ruteApen = tilStart; gaModus = false; tilStart = false; }
