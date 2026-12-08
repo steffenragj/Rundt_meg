@@ -3409,10 +3409,10 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   // sorteringen i hver fane: valgt med et lite ikon i undertittelen («innen 650 m · m»), huskes per fane
   const SORT_NAVN = EN ? { type: "by type", avstand: "by distance", alfa: "alphabetical", kompass: "by compass", relativ: "relative" } : { type: "etter type", avstand: "etter avstand", alfa: "etter alfabet", kompass: "etter kompass", relativ: "relativ" };
   // ikonet for valget som gjelder står i lenken (teksten står i menyen og i lenkens title)
-  // avstand og alfabet har tekst («m», «abc») som de gamle knappene; de andre er strektegninger
+  // avstand og alfabet har tekst («m», «a»); de andre er strektegninger
   const SORT_IKON = { type: '<path d="M4 6h16M4 12h16M4 18h10"/>', kompass: '<circle cx="12" cy="12" r="9"/><path d="M12 5.5l3 7h-6z" fill="currentColor"/>',
     relativ: '<circle cx="12" cy="5" r="2.5"/><path d="M12 9v6M8 11.5l4-2.5 4 2.5M9.5 21l2.5-6 2.5 6"/>' };
-  const SORT_TEKST = { avstand: "m", alfa: "abc" };
+  const SORT_TEKST = { avstand: "m", alfa: "a" };
   const sortIkon = v => SORT_TEKST[v] ? '<b class="sortTx" aria-hidden="true">' + SORT_TEKST[v] + "</b>" : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + SORT_IKON[v] + "</svg>";
   const sortValg = f => f === "adresser" ? ["avstand", "alfa", "kompass", "relativ"] : f === "historie" || f === "bilder" ? ["avstand", "kompass", "relativ"] : ["type", "avstand", "kompass", "relativ"];
   function sortNaa(f = fane) { let v = null; try { v = localStorage.getItem("rundt-meg-sort-" + f); } catch (e) {} const valg = sortValg(f); return valg.includes(v) ? v : valg[0]; }
