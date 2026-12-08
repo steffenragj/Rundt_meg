@@ -152,8 +152,6 @@
   .sortKnapp > span { color: var(--faneFarge, #1a73e8); font-weight: 700; }
   body.mork .sortKnapp { background: transparent; border-color: transparent; color: #e8eaed; }
   .hoved > summary > .sortKnapp { flex: none; margin-left: 4px; padding: 1px 7px; }
-  #liste h2.sek .sekTitRad { display: flex; align-items: center; gap: 0; min-width: 0; }
-  #liste h2.sek .sekTitRad > .sortKnapp { flex: none; padding: 1px 7px 1px 6px; }
   details.hoved:not([open]) > summary > .husSortKnapp { display: none; }
   .kmK { flex: none; margin-left: 4px; align-self: flex-start; margin-top: 1px; line-height: 0; }
   .kmTekst { margin: 0; line-height: 1.45; white-space: pre-line; }
@@ -476,6 +474,16 @@
   .adrGruppe > summary > span:first-of-type { flex: none; }
   .adrGruppe > summary > small, .radGruppe > summary > small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .hoved[open] > div { margin-left: 24px; }
+  /* sorteringen: lenke i undertittelen og en liten meny under den */
+  .sortLenke { border: 0; background: none; padding: 0; font: inherit; color: var(--faneFarge, #1a73e8); cursor: pointer; }
+  .sortMeny { position: fixed; z-index: 60; display: flex; flex-direction: column; padding: 4px; background: #fff; border: 1px solid #dadce0; border-radius: 10px; box-shadow: 0 4px 14px rgba(0,0,0,.14); }
+  .sortMeny button { border: 0; background: none; font: inherit; font-size: 14px; text-align: left; padding: 6px 12px; border-radius: 6px; color: #202124; cursor: pointer; }
+  .sortMeny button:hover { background: #f1f3f4; }
+  .sortMeny button.paa { color: var(--faneFarge, #1a73e8); font-weight: 600; }
+  body.mork .sortMeny { background: #1e1e1e; border-color: #3c3c3c; }
+  body.mork .sortMeny button { color: #f1f1f1; }
+  body.mork .sortMeny button:hover { background: #2a2a2a; }
+  body.mork .sortMeny button.paa { color: var(--faneFarge, #1a73e8); }
   /* bildene i en åpen gruppe bruker hele bredden */
   .hoved[open] > div:is(.bildeMosaikk, .bildeKol) { margin: 4px 0 8px; }
   .hoved > div { padding-bottom: 6px; }
@@ -3383,6 +3391,63 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   const IK_BAAND = '<circle cx="12" cy="12" r="2"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="10" opacity=".45"/>';
   // hintAv(del) gir den grå teksten bak navnet (ellers «nærmest … m»)
   // fyll(div, del) fyller den åpne gruppen selv (Bilder: mosaikk eller kolonne); ellers vanlige rader
+  // retning fra deg til stedet i grader (0 = nord), regnet fra samme posisjon som avstanden
+  function kurs(a, b) { const cos = Math.cos(a.lat * Math.PI / 180); return (Math.atan2((b.lon - a.lon) * cos, b.lat - a.lat) * 180 / Math.PI + 360) % 360; }
+  // «Relativ»: retningen lista er delt etter; byttes først når du har snudd deg mer enn 45° og holdt det i 2 s (sjekkRelativ)
+  let relRetning = null, relVent = 0;
+  function retnIndeks(s, modus) {
+    const k = Number.isFinite(s.kurs) ? s.kurs : 0, d = modus === "relativ" ? k - (relRetning || 0) : k;
+    return Math.round((((d % 360) + 360) % 360) / 90) % 4;
+  }
+  const RETN_NAVN = { kompass: EN ? ["North", "East", "South", "West"] : ["Nord", "Øst", "Sør", "Vest"], relativ: EN ? ["Ahead", "Right", "Behind", "Left"] : ["Foran", "Til høyre", "Bak", "Til venstre"] };
+  const retnNavn = (i, modus) => RETN_NAVN[modus][i];
+  const retnIkon = i => '<circle cx="12" cy="12" r="10" opacity=".45"/><path d="M12 5l3 8h-6z" fill="currentColor" transform="rotate(' + i * 90 + ' 12 12)"/>';
+  // sorteringen i hver fane: valgt i en lenke i undertittelen («innen 650 m · etter type ▾»), huskes per fane
+  const SORT_NAVN = EN ? { type: "by type", avstand: "by distance", alfa: "alphabetical", kompass: "by compass", relativ: "relative" } : { type: "etter type", avstand: "etter avstand", alfa: "etter alfabet", kompass: "etter kompass", relativ: "relativ" };
+  const sortValg = f => f === "adresser" ? ["avstand", "alfa", "kompass", "relativ"] : f === "historie" || f === "bilder" ? ["avstand", "kompass", "relativ"] : ["type", "avstand", "kompass", "relativ"];
+  function sortNaa(f = fane) { let v = null; try { v = localStorage.getItem("rundt-meg-sort-" + f); } catch (e) {} const valg = sortValg(f); return valg.includes(v) ? v : valg[0]; }
+  // [grupper, gruppeAv, hintAv] for byggRadgrupper; Historie viser titlene i grått på lukket gruppe
+  function grupperFor(modus) {
+    const hint = fane === "historie" ? del => del.map(visningsnavn).join(", ") : undefined;
+    if (modus === "avstand") return [BAAND.map((_, i) => [i, baandNavn(i), IK_BAAND]), s => baandAv(s.meter), hint];
+    return [[0, 1, 2, 3].map(i => [i, retnNavn(i, modus), retnIkon(i)]), s => retnIndeks(s, modus), hint];
+  }
+  const byggListePaaNytt = () => fane === "bilder" ? byggBilder() : visListe(listeData);
+  function sortLenke(h2) {
+    const sub = h2.querySelector(".sekSub");
+    if (!sub) return;
+    const k = document.createElement("button");
+    k.type = "button"; k.className = "sortLenke"; k.setAttribute("aria-haspopup", "menu");
+    k.textContent = SORT_NAVN[sortNaa()] + " ▾";
+    sub.append(" · ", k);
+  }
+  function lukkSortMeny() { document.querySelector(".sortMeny")?.remove(); }
+  document.addEventListener("click", e => {
+    const valgt = e.target.closest(".sortMeny button");
+    if (valgt) {
+      e.preventDefault(); e.stopPropagation();
+      try { localStorage.setItem("rundt-meg-sort-" + fane, valgt.dataset.sort); } catch (err) {}
+      if (valgt.dataset.sort === "relativ") relRetning = retningHarVerdi ? retning : 0;
+      lukkSortMeny(); byggListePaaNytt(); return;
+    }
+    const lenke = e.target.closest(".sortLenke");
+    if (!lenke) { if (!e.target.closest(".sortMeny")) lukkSortMeny(); return; }
+    e.preventDefault(); e.stopPropagation();
+    if (document.querySelector(".sortMeny")) { lukkSortMeny(); return; }
+    const naa = sortNaa(), r = lenke.getBoundingClientRect(), m = document.createElement("div");
+    m.className = "sortMeny"; m.setAttribute("role", "menu");
+    m.innerHTML = sortValg(fane).map(v => '<button type="button" role="menuitem" data-sort="' + v + '"' + (v === naa ? ' class="paa"' : "") + ">" + esc(SORT_NAVN[v].replace(/^./, c => c.toUpperCase())) + "</button>").join("");
+    m.style.left = Math.round(r.left) + "px"; m.style.top = Math.round(r.bottom + 4) + "px";
+    document.body.appendChild(m);
+  }, true);
+  addEventListener("scroll", lukkSortMeny, true);
+  function sjekkRelativ() {
+    if (!retningHarVerdi || sortNaa() !== "relativ") return;
+    const avvik = () => Math.abs(((retning - (relRetning || 0)) % 360 + 540) % 360 - 180);
+    if (relRetning == null) { relRetning = retning; byggListePaaNytt(); return; }
+    if (avvik() <= 45) { if (relVent) { clearTimeout(relVent); relVent = 0; } return; }
+    if (!relVent) relVent = setTimeout(() => { relVent = 0; if (sortNaa() === "relativ" && avvik() > 45) { relRetning = retning; byggListePaaNytt(); } }, 2000);
+  }
   function byggRadgrupper(mål, items, klasse, grupper, gruppeAv, hintAv, fyll) {
     const etter = new Map();
     for (const s of items) { const g = gruppeAv(s); if (!etter.has(g)) etter.set(g, []); etter.get(g).push(s); }
@@ -3422,55 +3487,37 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const nokkelAv = s => Object.keys(STI_TYPE).find(k => STI_TYPE[k] === (s.tags && s.tags["@stitype"])) || "path";
     byggRadgrupper(mål, items, klasse, ["footway", "path", "track"].map(k => [k, STI_TYPE[k], svgSti(STI_IKON[k])]), nokkelAv);
   }
-  // Historie: artiklene samles i avstandsbånd (bare tittel og posisjon finnes, ingen kategori)
-  function byggHistoriegrupper(mål, items, klasse) {
-    byggRadgrupper(mål, items, klasse, BAAND.map((_, i) => [i, baandNavn(i), IK_BAAND]), s => baandAv(s.meter), del => del.map(visningsnavn).join(", "));
-  }
   function gateNavn(s) { return (s.name || "").split(",")[0].replace(/\s+\d+\s*[A-Za-z]?$/, "").trim() || "Uten gatenavn"; }
   function husNr(s) { const m = (s.name || "").split(",")[0].match(/\s(\d+\s*[A-Za-z]?)$/); return m ? m[1].replace(/\s+/g, "") : visningsnavn(s); }
   const ADR_SORTER = new Intl.Collator("nb", { numeric: true, sensitivity: "base" });
   let adrSort = "avstand";
   try { adrSort = localStorage.getItem("rundt-meg-adr-sort") === "alfa" ? "alfa" : "avstand"; } catch (e) {}
-  // rekkefølgen på gatene (begge kortene): avstand eller alfabetisk – én knapp under «På kartet»
-  // rekkefølgen på gatene styres hver for seg: «På kartet» (inne) og «Utenfor kartet» (ute)
-  const gateSort = { inne: "avstand", ute: "avstand" };
-  try { const gml = localStorage.getItem("rundt-meg-gate-sort"); for (const kl of ["inne", "ute"]) { const v = localStorage.getItem("rundt-meg-gate-sort-" + kl) ?? gml; gateSort[kl] = v === "alfa" ? "alfa" : "avstand"; } } catch (e) {}
-  // Piler + m / Piler + abc bak kortets tittel; styrer bare sitt eget kort
-  function gateSortKnapp(klasse) {
-    const v = gateSort[klasse] || "avstand";
-    const k = document.createElement("button"); k.type = "button"; k.className = "sortKnapp gateSortKnapp";
-    k.title = v === "alfa" ? (EN ? "Streets alphabetical – tap for distance" : "Gatene står alfabetisk – trykk for avstand") : (EN ? "Streets by distance – tap for alphabetical" : "Gatene står etter avstand – trykk for alfabetisk");
-    k.innerHTML = '<span aria-hidden="true">⇅</span>' + (v === "alfa" ? "abc" : "m");
-    k.addEventListener("click", e => {
-      e.preventDefault(); e.stopPropagation();
-      gateSort[klasse] = gateSort[klasse] === "alfa" ? "avstand" : "alfa";
-      try { localStorage.setItem("rundt-meg-gate-sort-" + klasse, gateSort[klasse]); } catch (err) {}
-      visListe(listeData);
-    });
-    return k;
-  }
-  function byggGategrupper(mål, items, klasse, medGateSort) {
+  // modus: «avstand» (bånd), «alfa» (forbokstav), «kompass» eller «relativ» (retningen til gatas nærmeste adresse)
+  function byggGategrupper(mål, items, klasse, modus) {
     const etter = new Map();
     for (const s of items) { const g = gateNavn(s); if (!etter.has(g)) etter.set(g, []); etter.get(g).push(s); }
     // gatene står alltid etter avstand; husnumrene i gata etter avstand eller nummer (1, 2, 10, 10A …)
-    const alfa = gateSort[klasse] === "alfa";
+    const alfa = modus === "alfa", retnM = modus === "kompass" || modus === "relativ";
     const rekke = [...etter.keys()].sort(alfa ? (a, b) => ADR_SORTER.compare(a, b) : (a, b) => nearmest(etter.get(a)) - nearmest(etter.get(b)) || a.localeCompare(b, "nb"));
     // gatene samles i grupper, som stedene: etter forbokstav (abc) eller i avstandsbånd (m). Gruppen er én linje med bokstaven eller et
     // avstandsikon i fanefargen; åpen gruppe viser gatene innrykket. En gruppe med bare én gate viser gata åpen med en gang.
     const grupper = new Map();
+    const nest = g => etter.get(g).reduce((a, b) => b.meter < a.meter ? b : a);
     for (const g of rekke) {
-      const n = alfa ? (g[0] || "#").toLocaleUpperCase("nb") : baandNavn(baandAv(nearmest(etter.get(g))));
+      const n = alfa ? (g[0] || "#").toLocaleUpperCase("nb") : retnM ? retnIndeks(nest(g), modus) : baandAv(nearmest(etter.get(g)));
       if (!grupper.has(n)) grupper.set(n, []);
       grupper.get(n).push(g);
     }
-    for (const [gn, gater] of grupper) {
+    // bånd og retninger i fast rekkefølge (nærmest først / nord, øst, sør, vest); bokstavene alfabetisk
+    for (const [gk, gater] of [...grupper].sort(alfa ? (a, b) => ADR_SORTER.compare(a[0], b[0]) : (a, b) => a[0] - b[0])) {
+      const gn = alfa ? gk : retnM ? retnNavn(gk, modus) : baandNavn(gk);
       const gd = document.createElement("details");
       gd.className = "hoved adrGruppe";
       const gnokkel = klasse + "|adrg|" + gn;
       gd.open = apneHoved.has(gnokkel);
       const gs = document.createElement("summary");
       const antall = gater.reduce((a, g) => a + etter.get(g).length, 0);
-      const ikon = alfa ? '<span class="hIkon hBokstav" aria-hidden="true">' + esc(gn) + "</span>" : '<svg class="hIkon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">' + IK_BAAND + "</svg>";
+      const ikon = alfa ? '<span class="hIkon hBokstav" aria-hidden="true">' + esc(gn) + "</span>" : '<svg class="hIkon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">' + (retnM ? retnIkon(gk) : IK_BAAND) + "</svg>";
       const hint = alfa ? gater.join(", ") : gater.length + (gater.length === 1 ? " gate" : " gater");
       gs.innerHTML = ikon + "<span>" + esc(gn) + " (" + antall + ")</span><small>" + esc(hint) + "</small>";
       gd.appendChild(gs);
@@ -3636,19 +3683,16 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       sekTittel(h2, fane === "ingen" ? tittel : tittel + " (" + items.length + ")", under, klasse);
       seksjon.appendChild(h2);
       if (fane === "ingen") { leggTil(seksjon); continue; }
-      if (fane === "adresser") {
-        // Piler + m / Piler + abc rett bak «På kartet (N)» og «Utenfor kartet (N)»; begge styrer samme rekkefølge
-        const tit = h2.querySelector(".sekTit");
-        if (tit) { const rad = document.createElement("span"); rad.className = "sekTitRad"; tit.replaceWith(rad); rad.append(tit, gateSortKnapp(klasse)); }
-        byggGategrupper(seksjon, items, klasse, false);
-      }
+      sortLenke(h2);
+      const modus = sortNaa();
+      if (fane === "adresser") byggGategrupper(seksjon, items, klasse, modus);
+      else if (modus !== "type") byggRadgrupper(seksjon, items, klasse, ...grupperFor(modus));
       else if (fane === "stier") {
         const stiL = items.filter(s => s.type === "sti"), andre = items.filter(s => s.type !== "sti");
         if (stiL.length) byggStigrupper(seksjon, stiL, klasse);
         if (andre.length) byggHovedgrupper(seksjon, andre, klasse);
       }
       else if (fane === "lokalhistorie") byggKulturgrupper(seksjon, items, klasse);
-      else if (fane === "historie") byggHistoriegrupper(seksjon, items, klasse);
       else byggHovedgrupper(seksjon, items, klasse);
       leggTil(seksjon);
     }
@@ -6323,6 +6367,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       if (lik) like.set(lik, steder[steder.length - 1]);
       if (s.type === "information") { const t = s.tags || {}; steder[steder.length - 1].likNokkel = s.name + "|" + (t.information || "") + "|" + (t.description || "") + "|" + (t.board_type || ""); }
     }
+    for (const st of steder) st.kurs = kurs(pos, { lat: st.olat ?? st.lat, lon: st.olon ?? st.lon });
     return steder;
   }
   let henter = 0;
@@ -6420,7 +6465,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       b.pageid = p.pageid;
       b.forhold = ii.width && ii.height ? Math.round(ii.width / ii.height * 1000) / 1000 : 1.33;
       b.dag = String(bildeTekst(v("DateTimeOriginal")) || "").replace(/[^0-9]/g, "").slice(0, 8);
-      b.meter = avstand(fra, b);
+      b.meter = avstand(fra, b); b.kurs = kurs(fra, b);
       if (b.meter > SOK_RADIUS) continue;
       b.outside = tilKant(fra, b, halv).outside;
       ut.push(b);
@@ -6481,7 +6526,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (bildeObs) { bildeObs.disconnect(); bildeObs = null; }
     liste.replaceChildren(); felter.length = 0;
     const sek = document.createElement("section"); sek.className = "inne bildeSek";
-    const h2 = document.createElement("h2"); sekTittel(h2, "Bilder" + (bilder.length ? " (" + bilder.length + ")" : ""), "innen " + avstTekst(SOK_RADIUS), "inne"); sek.appendChild(h2);
+    const h2 = document.createElement("h2"); sekTittel(h2, "Bilder" + (bilder.length ? " (" + bilder.length + ")" : ""), "innen " + avstTekst(SOK_RADIUS), "inne"); sortLenke(h2); sek.appendChild(h2);
     liste.appendChild(sek);
     if (fane === "bilder" && bilderHentet && !bilder.length) {
       const p = document.createElement("p"); p.className = "tom"; p.textContent = bilderFeil ? "Fikk ikke hentet bilder fra Wikimedia Commons." : "Ingen bilder fra Wikimedia Commons innen " + avstTekst(SOK_RADIUS) + "."; sek.appendChild(p);
@@ -6496,7 +6541,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const BILDE_HTML = mosaikk ? (b, i) => '<button type="button" data-bilde="' + i + '" title="' + esc(b.tittel) + '" style="aspect-ratio:' + (b.forhold || 1.33) + '"><img loading="lazy" src="' + esc(b.liten) + '" alt=""></button>' : (b, i) => '<figure data-bilde="' + i + '">' + fsIk + '<img loading="lazy" src="' + esc(b.stor) + '" data-liten="' + esc(b.liten) + '" alt="' + esc(b.tittel) + '" style="aspect-ratio:' + (b.forhold || 1.33) + '">' +
       '<figcaption><b>' + esc(b.tittel) + '</b><span>' + esc([b.fotograf && "Foto: " + b.fotograf, b.lisens, avstTekst(Math.round(b.meter / 10) * 10)].filter(Boolean).join(" · ")) + "</span>" +
       (b.side ? '<a href="' + esc(b.side) + '" target="_blank" rel="noopener">Åpne på Wikimedia Commons ↗</a>' : "") + "</figcaption></figure>";
-    byggRadgrupper(sek, bilder.map((b, i) => ({ b, i, meter: b.meter })), "inne", BAAND.map((_, i) => [i, baandNavn(i), IK_BAAND]), x => baandAv(x.meter), null, (div, del) => {
+    const [bGrupper, bGruppeAv] = grupperFor(sortNaa("bilder"));
+    byggRadgrupper(sek, bilder.map((b, i) => ({ b, i, meter: b.meter, kurs: b.kurs })), "inne", bGrupper, bGruppeAv, null, (div, del) => {
       div.className = mosaikk ? "bildeMosaikk" : "bildeKol";
       div.innerHTML = del.map(x => BILDE_HTML(x.b, x.i)).join("");
     });
@@ -7280,6 +7326,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (Math.abs(delta) < 1.2) return;
     retning = (retning + delta * 0.45 + 360) % 360;
     oppdaterMeg();
+    sjekkRelativ();
   }
   function skjermVinkel() {
     const so = screen.orientation;
@@ -10194,9 +10241,9 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
           // Stier: én kolonne. Antall: vanlige rader. Lengde/kalorier: størst først, målingen på linja under navnet, avstanden til høyre
           const liste = soner[valgtSone].steder.slice();
           if (fane === "steder" || fane === "transport") byggHovedgrupper(ut, liste, "hs");
-          else if (fane === "adresser") byggGategrupper(ut, liste, "hs", false);
+          else if (fane === "adresser") byggGategrupper(ut, liste, "hs", "avstand");
           else if (fane === "lokalhistorie") byggKulturgrupper(ut, liste, "hs");
-          else if (fane === "historie") byggHistoriegrupper(ut, liste.sort((a, b) => a.meter - b.meter), "hs");
+          else if (fane === "historie") byggRadgrupper(ut, liste.sort((a, b) => a.meter - b.meter), "hs", ...grupperFor("avstand"));
           else {
             const grid = document.createElement("div"); grid.className = "under" + (stier ? " hsStier" : ""); ut.appendChild(grid);
             if (stier && maal !== "antall") liste.sort((a, b) => maalAv(b) - maalAv(a));
