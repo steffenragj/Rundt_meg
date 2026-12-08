@@ -1504,7 +1504,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
 <script>/* reserve hvis noe feiler under oppstart: appen vises etter 30 s (en treg telefon kan bruke over 15 s på en vanlig oppstart, og en halvferdig app skal aldri vises) */ setTimeout(() => document.body.classList.add("klar"), 30000);</script>
 <aside id="kort">
   <div id="topp">
-    <div id="ferskRad"><span id="nettVarsel" hidden>Ingen nett – data kan være gamle</span><span class="sChip sPos" title="Posisjon – trykk for å hente på nytt"><svg class="sIk" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M12 21s-6-5.5-6-10a6 6 0 0 1 12 0c0 4.5-6 10-6 10z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="11" r="2" fill="currentColor"/></svg><b id="posFersk"></b></span><span class="sChip" title="Når stedene ble hentet"><svg class="sIk" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><b id="stedFersk"></b></span><span class="sChip sFeil" id="feilInfo" hidden title="Problem med tilkoblingen"><b></b></span><span class="sChip" id="ruteInfo" hidden title="Områder appen husker i denne nettleseren"><svg class="sIk" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M3 7l6-3 6 3 6-3v13l-6 3-6-3-6 3z" fill="none" stroke="currentColor" stroke-width="2"/></svg><b></b></span><span class="sChip" id="retnInfo" hidden></span><span class="sChip" title="Søkeradius / kartramme"><svg class="sIk" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><rect x="4" y="4" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"/></svg><b id="radInfo">500 m / 100 m</b> <b id="radVarsel" class="gammel" hidden></b></span><span hidden>Ramme: <button type="button" id="rammeMindre" style="padding:0 7px">−</button> <b id="rammeInfo">100 m</b> <button type="button" id="rammeStorre" style="padding:0 7px">+</button></span><span class="sChip" id="solInfo"></span><button type="button" id="pekerKnapp" class="sChip" title="Bytt mellom peker og kjegle">Peker</button><button type="button" id="flyttKnapp" class="sChip" title="Test: dra jeg-ikonet til et annet sted" aria-pressed="false">Flytt meg</button><button type="button" id="kildeKnapp" class="sChip" title="Kilder og opphavsrett" aria-label="Kilder og opphavsrett" aria-expanded="false" aria-controls="kilder"><b>?</b></button><span id="wikiInfo"></span><span id="kmInfo"></span><div id="kilder" hidden><a class="kFlis" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener"><span>Kartdata</span><b>© OpenStreetMap</b></a><a class="kFlis" href="https://lokalhistoriewiki.no/" target="_blank" rel="noopener"><span>Historie</span><b>Lokalhistoriewiki</b></a><a class="kFlis" href="https://www.openmaptiles.org/" target="_blank" rel="noopener"><span>Kartstil</span><b>© OpenMapTiles</b></a><a class="kFlis" href="https://openfreemap.org" target="_blank" rel="noopener"><span>Bakgrunnskart</span><b>OpenFreeMap</b></a><a class="kFlis" href="https://www.mapzen.com/" target="_blank" rel="noopener"><span>Høydekurver</span><b>© Mapzen</b></a><a class="kFlis" href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener"><span>Høydedata</span><b>AWS Terrain Tiles</b></a></div></div>
+    <div id="ferskRad"><span id="nettVarsel" hidden>Ingen nett – data kan være gamle</span><span class="sChip sPos" title="Posisjon – trykk for å hente på nytt"><svg class="sIk" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M12 21s-6-5.5-6-10a6 6 0 0 1 12 0c0 4.5-6 10-6 10z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="11" r="2" fill="currentColor"/></svg><b id="posFersk"></b></span><span class="sChip" title="Når stedene ble hentet"><svg class="sIk" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><b id="stedFersk"></b></span><span class="sChip sFeil" id="feilInfo" hidden title="Problem med tilkoblingen"><b></b></span><span class="sChip" id="retnInfo" hidden></span><span class="sChip" title="Søkeradius / kartramme"><svg class="sIk" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><rect x="4" y="4" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"/></svg><b id="radInfo">500 m / 100 m</b> <b id="radVarsel" class="gammel" hidden></b></span><span hidden>Ramme: <button type="button" id="rammeMindre" style="padding:0 7px">−</button> <b id="rammeInfo">100 m</b> <button type="button" id="rammeStorre" style="padding:0 7px">+</button></span><span class="sChip" id="solInfo"></span><button type="button" id="pekerKnapp" class="sChip" title="Bytt mellom peker og kjegle">Peker</button><button type="button" id="flyttKnapp" class="sChip" title="Test: dra jeg-ikonet til et annet sted" aria-pressed="false">Flytt meg</button><button type="button" id="kildeKnapp" class="sChip" title="Kilder og opphavsrett" aria-label="Kilder og opphavsrett" aria-expanded="false" aria-controls="kilder"><b>?</b></button><span id="wikiInfo"></span><span id="kmInfo"></span><div id="kilder" hidden><a class="kFlis" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener"><span>Kartdata</span><b>© OpenStreetMap</b></a><a class="kFlis" href="https://lokalhistoriewiki.no/" target="_blank" rel="noopener"><span>Historie</span><b>Lokalhistoriewiki</b></a><a class="kFlis" href="https://www.openmaptiles.org/" target="_blank" rel="noopener"><span>Kartstil</span><b>© OpenMapTiles</b></a><a class="kFlis" href="https://openfreemap.org" target="_blank" rel="noopener"><span>Bakgrunnskart</span><b>OpenFreeMap</b></a><a class="kFlis" href="https://www.mapzen.com/" target="_blank" rel="noopener"><span>Høydekurver</span><b>© Mapzen</b></a><a class="kFlis" href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener"><span>Høydedata</span><b>AWS Terrain Tiles</b></a></div></div>
     <button id="fotsporKnapp" type="button" title="Fotspor" aria-label="Fotspor">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"/><path d="M19 7a2 2 0 1 0 0 -4a2 2 0 0 0 0 4"/><path d="M11 19h5.5a3.5 3.5 0 0 0 0 -7h-8a3.5 3.5 0 0 1 0 -7h4.5"/></svg>
       <span class="fotBokstav"></span>
@@ -1634,72 +1634,9 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     k.hidden = !k.hidden; b.classList.toggle("paa", !k.hidden); document.body.classList.toggle("kilderApen", !k.hidden); b.setAttribute("aria-expanded", String(!k.hidden));
   });
   let HALF = 100;
-  // ---- Husk områder: stedsdata (steder, adresser, stier) lagres i nettleseren i ruter på 500 × 500 m. ----
-  // Ingenting slettes; det stopper bare å lagre nytt over et sikkerhetstak på 200 MB. Sanntid (avganger, bysykler) lagres ikke.
-  const RUTE_M = 500, RUTE_TAK = 200 * 1024 * 1024;
-  let ruteDb = null, ruteAnt = 0, ruteBruk = null;
-  const ruteKlar = new Promise(res => {
-    try {
-      const r = indexedDB.open("rundt-meg-omrader" + SFX, 1);
-      r.onupgradeneeded = () => r.result.createObjectStore("ruter");
-      r.onsuccess = () => { ruteDb = r.result; res(ruteDb); ruteMaal(); };
-      r.onerror = () => res(null);
-    } catch (e) { res(null); }
-  });
-  const RUTE_DLAT = RUTE_M / 111320;
-  function ruteDLon(i) { return RUTE_M / (111320 * Math.cos((i + 0.5) * RUTE_DLAT * Math.PI / 180)); }
-  // ruter som dekker en boks (lat ± dLat, lon ± dLon); helt = bare ruter som ligger helt inni boksen
-  function ruterI(s, w, n, e, helt) {
-    const ut = [];
-    for (let i = Math.floor(s / RUTE_DLAT); i <= Math.floor(n / RUTE_DLAT); i++) {
-      const dl = ruteDLon(i), rs = i * RUTE_DLAT, rn = rs + RUTE_DLAT;
-      for (let j = Math.floor(w / dl); j <= Math.floor(e / dl); j++) {
-        const rw = j * dl, re = rw + dl;
-        if (helt && (rs < s || rn > n || rw < w || re > e)) continue;
-        ut.push({ id: i + "_" + j, s: rs, n: rn, w: rw, e: re });
-      }
-    }
-    return ut;
-  }
-  function ruteTx(modus) { return ruteDb.transaction("ruter", modus).objectStore("ruter"); }
-  async function ruteLes(lat, lon, meter) {
-    if (!(await ruteKlar)) return null;
-    const { dLat, dLon } = meterTilGrader(lat, meter);
-    const ruter = ruterI(lat - dLat, lon - dLon, lat + dLat, lon + dLon, false);
-    const st = ruteTx("readonly"), alle = [];
-    let funnet = 0;
-    await Promise.all(ruter.map(r => new Promise(ok => { const q = st.get(r.id); q.onsuccess = () => { if (q.result) { funnet++; for (const x of q.result.alle) alle.push(x); } ok(); }; q.onerror = () => ok(); })));
-    return { alle, komplett: funnet === ruter.length && ruter.length > 0 };
-  }
-  async function ruteMaal() {
-    try { const e = navigator.storage && navigator.storage.estimate ? await navigator.storage.estimate() : null; ruteBruk = e ? e.usage : null; } catch (e) { ruteBruk = null; }
-    if (ruteDb) await new Promise(ok => { const q = ruteTx("readonly").count(); q.onsuccess = () => { ruteAnt = q.result; ok(); }; q.onerror = () => ok(); });
-    const el = document.getElementById("ruteInfo");
-    if (el) { el.hidden = !ruteAnt; el.lastChild.textContent = "Husket " + ruteAnt + (ruteAnt === 1 ? " område" : " områder") + (ruteBruk != null ? " · " + (ruteBruk / 1048576).toFixed(ruteBruk < 10485760 ? 1 : 0).replace(".", ",") + " MB" : ""); }
-  }
-  // lagre en full henting (OSM-API, alle data) i de rutene den dekker helt
-  async function ruteLagre(h) {
-    if (!h || !h.alle || !(await ruteKlar)) return;
-    if (ruteBruk != null && ruteBruk > RUTE_TAK) return;
-    const { dLat, dLon } = meterTilGrader(h.lat, h.meter);
-    const ruter = ruterI(h.lat - dLat, h.lon - dLon, h.lat + dLat, h.lon + dLon, true);
-    if (!ruter.length) return;
-    const per = new Map(ruter.map(r => [r.id, []]));
-    for (const x of h.alle) {
-      if (!Number.isFinite(x.lat) || !Number.isFinite(x.lon)) continue;
-      const i = Math.floor(x.lat / RUTE_DLAT), j = Math.floor(x.lon / ruteDLon(i)), l = per.get(i + "_" + j);
-      if (l) l.push(x);
-    }
-    const t = Date.now();
-    await new Promise(ok => {
-      try {
-        const tx = ruteDb.transaction("ruter", "readwrite"), st = tx.objectStore("ruter");
-        for (const [id, alle] of per) st.put({ t, alle }, id);
-        tx.oncomplete = ok; tx.onerror = ok; tx.onabort = ok;
-      } catch (e) { ok(); }
-    });
-    ruteMaal();
-  }
+  // «Husk områder» (stedsdata lagret i nettleseren) er fjernet: den ble bare brukt uten nett, og skrev mye data ved hver henting.
+  // Det som allerede er lagret på telefonen, slettes ved oppstart, så plassen frigjøres (koster ingenting når det ikke finnes).
+  try { for (const s of ["", "-en"]) indexedDB.deleteDatabase("rundt-meg-omrader" + s); } catch (e) {}
   // Over ca. 200 km/t sperres appen: all henting stopper (også kartfliser) til farten går ned igjen
   let sperret = false;
   const ekteFetch = window.fetch.bind(window);
@@ -6220,7 +6157,6 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   document.getElementById("rammeMindre").addEventListener("click", () => endreRamme(-1));
   document.getElementById("rammeStorre").addEventListener("click", () => endreRamme(1));
   oppdaterRammeInfo();
-  let sisteFull = null;
   // ===== RADIUS: appen henter UTOVER fra OpenStreetMap-kartet og teller de ekte stedene. Optimalt: 20–40 steder på kartet
   // og 80–100 utenfor. Den velger trinnet som avviker minst fra de to intervallene, aldri over 40 på kartet (finnes
   // ingen: minste trinn). Adresser og stier telles ikke. Kartrammen er en femtedel av søkeradiusen.
@@ -6291,7 +6227,6 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       if (aktuell()) { const v = tellVist(lat, lon, best, valgt); radSist = { r: valgt, N: v.N, K: v.K, telling, feil: feilR }; radVis(); }
     }
     hurtig = { pos: { lat, lon }, steder: best, skala: valgt / 500, fullSkala: rH / 500, beriket: false };
-    sisteFull = { lat, lon, meter: rH, alle: best };
     if (aktuell()) settSkala(valgt / 500);
     const bp = berik(hurtig);
     if (!oppstartBerik) oppstartBerik = bp;
@@ -6468,7 +6403,6 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       let alle;
       alle = await hentOmrade(lat, lon, null);
       ferdig = true;
-      if (sisteFull) { const sf = sisteFull; sisteFull = null; setTimeout(() => ruteLagre(sf), 50); }
       if (tur !== henter) return;
       const steder = samleSteder(pos, alle, true);
       if (valgt && !steder.some(s => s.id === valgt)) valgt = null;
@@ -6487,11 +6421,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       // ingen nett: ingenting hentes lenger, så ingen fane skal vise hjul
       for (const f of [...fanerLaster]) laster(f, false);
       appKlar();
-      // ingen nett: husket område fra nettleseren brukes i stedet, hvis det finnes
-      const r = await ruteLes(lat, lon, SOK_RADIUS).catch(() => null);
       if (tur !== henter) return;
-      if (r && r.alle.length) { const st = samleSteder(pos, r.alle, true); stederNaa = st; oppdaterSteder(); visListe(st); status.textContent = r.komplett ? "Viser husket område (ingen nett)" : "Viser del av husket område (ingen nett)"; }
-      else if (!stille) status.textContent = "Klarte ikke å hente steder.";
+      if (!stille) status.textContent = "Klarte ikke å hente steder.";
     }
   }
   // ---- Bilder: fotografier fra Wikimedia Commons som er tatt innenfor søkeradien (uten 360°-bilder, portretter og nesten like bilder), som rutenett (tre per rad; ett per rad på mobil). ----
