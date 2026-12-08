@@ -1177,6 +1177,16 @@
 body.retningOpp #himmel > span { display: none; }
 #kompassNal { position: absolute; right: 10px; bottom: 10px; z-index: 4; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer; overflow: hidden; }
 #kompassNal[hidden] { display: none; }
+/* rutestripa («Vis på kartet»): hvit, én linje, nederst på kartet; målestokken og kompassnåla flyttes opp over den */
+#ruteStripe { position: absolute; left: calc(var(--kartV, 0px) + 8px); right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); z-index: 5; display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 12px; background: #fff; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.25); font-size: 13px; color: #202124; }
+#ruteStripe[hidden] { display: none; }
+#ruteStripe .rsTekst { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#ruteStripe .rsTekst b { font-weight: 600; }
+#ruteStripe .rsTekst span { color: #5f6368; }
+#ruteStripe .rsLukk { flex: none; width: 30px; height: 30px; border: 0; border-radius: 8px; background: none; color: #5f6368; display: grid; place-items: center; cursor: pointer; }
+:where(body.mork) #ruteStripe { background: #1e1e1e; color: #f1f1f1; }
+:where(body.mork) #ruteStripe .rsTekst span, :where(body.mork) #ruteStripe .rsLukk { color: #9a9a9a; }
+body.ruteStripe #radiusMerke, body.ruteStripe #kompassNal { bottom: calc(52px + env(safe-area-inset-bottom)); }
 #kompassNal svg { width: 26px; height: 26px; display: block; }
 #himmel > span { position: absolute; min-width: 20px; height: 20px; padding: 0 4px; box-sizing: border-box; display: grid; place-items: center; border-radius: 5px; font: 600 12px/1 system-ui, sans-serif; }
 #himmel .hN { top: 6px; left: 50%; transform: translateX(-50%); } #himmel .hS { bottom: 6px; left: 50%; transform: translateX(-50%); }
@@ -4412,9 +4422,24 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   ruteBoks.appendChild(ruteBoks.querySelector(".miniKnapper"));
   let miniFolg = false, miniTilpassetFor = null;
   function miniKnappStatus() { ruteBoks.querySelector(".miniFolg").classList.toggle("paa", miniFolg); ruteBoks.querySelector(".miniPaKart").classList.toggle("paa", paKart); }
-  // «Vis på kartet»: ruta (bare linjene) tegnes også på hovedkartet, til knappen trykkes igjen eller veibeskrivelsen lukkes
-  let paKart = false;
+  // «Vis på kartet»: ruta (bare linjene) tegnes også på hovedkartet, til knappen trykkes igjen, krysset i rutestripa trykkes
+  // eller veibeskrivelsen lukkes. Så lenge den vises, står en hvit stripe nederst på kartet: navn · lengde · tid, og et kryss til slutt.
+  let paKart = false, ruteKortTekst = null;
+  const ruteStripe = document.createElement("div"); ruteStripe.id = "ruteStripe"; ruteStripe.hidden = true;
+  ruteStripe.innerHTML = '<span class="rsTekst"><b></b><span></span></span><button type="button" class="rsLukk" title="Fjern ruta fra kartet" aria-label="Fjern ruta fra kartet"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l8 8M11 3l-8 8"/></svg></button>';
+  kart.getContainer().appendChild(ruteStripe);
+  ruteStripe.querySelector(".rsLukk").addEventListener("click", e => { e.stopPropagation(); slippPaKart(); });
+  function tegnRuteStripe() {
+    const vis = paKart && !!ruteData && !!ruteKortTekst;
+    if (ruteStripe.hidden !== !vis) ruteStripe.hidden = !vis;
+    document.body.classList.toggle("ruteStripe", vis);
+    if (!vis) return;
+    const b = ruteStripe.querySelector("b"), t = ruteStripe.querySelector(".rsTekst > span"), tt = " · " + ruteKortTekst.tall;
+    if (b.textContent !== ruteKortTekst.navn) b.textContent = ruteKortTekst.navn;
+    if (t.textContent !== tt) t.textContent = tt;
+  }
   function tegnHovedRute() {
+    tegnRuteStripe();
     if (!kart.isStyleLoaded()) return;
     if (!kart.getSource("hoved-rute")) {
       if (!paKart) return;
@@ -4427,7 +4452,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const linjer = paKart && ruteData ? ruteData.geo.features.filter(f => f.geometry.type === "LineString") : [];
     kart.getSource("hoved-rute").setData({ type: "FeatureCollection", features: linjer });
   }
-  function slippPaKart() { if (paKart) { paKart = false; tegnHovedRute(); } }
+  function slippPaKart() { if (paKart) { paKart = false; if (ruteBoks.isConnected) miniKnappStatus(); tegnHovedRute(); } }
   kart.on("styledata", () => { if (paKart && !kart.getSource("hoved-rute")) tegnHovedRute(); });
   function miniTilMeg(anim) { if (miniKart && minPos) miniKart.easeTo({ center: [minPos.lon, minPos.lat], duration: 0 }); }
   function miniHele() {
@@ -4868,6 +4893,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       } else ({ steg, total, starter, tid, deler } = lagSteg(rute, ruteFra, til, navn));
       malNr = steg.length; ruteM = total;
       const min = Math.max(1, Math.round(tid != null ? tid : total / 80));
+      ruteKortTekst = { navn, tall: avstTekst(total) + " · ca. " + min + " min" };
+      if (paKart) tegnHovedRute();
       const stiFakta = stiLinje ? '<dl class="stiFakta" style="display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:4px 0 0;font-size:13px">' + stiFelt(s).map(([k, v]) => "<dt style=\"color:#5f6368\">" + esc(k) + "</dt><dd style=\"margin:0\">" + esc(v) + "</dd>").join("") + "</dl>" : "";
       tekst.innerHTML = stiLinje ? "<p class=\"ruteSum\"><b>" + avstTekst(total) + "</b> · ca. " + min + " min å gå" + (tilStartLinje ? '<span class="ruteKcal"></span>' : "") + "</p>" + stiFakta : "<p class=\"ruteSum\"><b>" + avstTekst(total) + "</b> · ca. " + min + " min å gå</p><ol>" +
         steg.map((x, i) => "<li" + (i === steg.length - 1 ? " class=\"fremme\" data-nr=\"" + steg.length + "\"" : i === 0 ? " class=\"forste\"" : "") + " style=\"--f:" + fargeFane() + "\">" + esc(x) + "</li>").join("") + "</ol>";
