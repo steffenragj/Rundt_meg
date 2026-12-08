@@ -2905,7 +2905,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (del.length > 1 && PREFIKS_KAT[del[0]]) return PREFIKS_KAT[del[0]];
     return "Annet";
   }
-  var klassDreid = 0;
+  var klassDreid = 0, kantInnM = 0;
   function tilKant(senter, punkt, radius) {
     const rx = typeof radius === "object" ? radius.x : radius;
     const ry = typeof radius === "object" ? radius.y : radius;
@@ -2917,7 +2917,9 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const sx = dx * cb - dy * sb, sy = dx * sb + dy * cb;
     const ax = Math.abs(sx), ay = Math.abs(sy);
     if (ax <= rx && ay <= ry) return { lat: punkt.lat, lon: punkt.lon, outside: false };
-    const scale = Math.min(ax ? rx / ax : Infinity, ay ? ry / ay : Infinity);
+    // «Retning opp»: ikonet legges et halvt ikon innenfor kanten her (i meter), ikke i skjermpunkter etterpå, så det ligger fast når kartet dreier
+    const inn = kantInnM;
+    const scale = Math.min(ax ? (rx - inn) / ax : Infinity, ay ? (ry - inn) / ay : Infinity);
     return { lat: senter.lat + (dy * scale) / 111320, lon: senter.lon + (dx * scale) / (111320 * cos), outside: true };
   }
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -4017,6 +4019,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     // Vipp kart (kartet krympet): stedene utenfor kartrammen vises også, på sin ekte plass …
     const vippAktiv = typeof vippPaa !== "undefined" && vippPaa && vippZoom != null;
     const utvidet = vippAktiv && kart.getZoom() < vippZoom - 0.2;
+    const fastPlass = vippAktiv || !!(window.retningOppPaa && window.retningOppPaa() && !fri);
     // … men bare de som ligger i kjegle-retningen (innenfor ±30° av retningen du peker)
     const iKjegle = s => {
       if (!minPos || s.olat == null) return false;
@@ -4054,8 +4057,9 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         // uten noe valgt tones alle ikonene ut i alle faner (ikke ved søk); åpen kategori (Steder/Transport) eller valg gir full styrke
         // inne i en valgt hotspot er stedene tonet ut, til du velger ett
         const aktiv = fokus ? (valgt ? s.id === valgt : iKat(s)) : hot ? false : apneG ? (apneG.size ? iApen(s) : false) : false;
-        // Vipp kart: zoomen endres hele tiden, så ikonene står fast på sin ekte plass (ingen flytting bort fra navn eller inn mot rammen, som regnes i skjermpunkter)
-        const e0 = ekte(s), pk = vippAktiv ? e0 : innenforKant(e0, s.id === valgt), p = vippAktiv ? e0 : pk === e0 ? unngaEtikett(e0, s, s.id === valgt) : pk;
+        // Vipp kart og «Retning opp»: kartet zoomes eller dreies hele tiden, så ikonene står fast på sin plass på kartet (ingen flytting bort
+        // fra navn eller inn mot rammen, som regnes i skjermpunkter og ville få ikonene til å hoppe når kartet beveger seg)
+        const e0 = ekte(s), pk = fastPlass ? e0 : innenforKant(e0, s.id === valgt), p = fastPlass ? e0 : pk === e0 ? unngaEtikett(e0, s, s.id === valgt) : pk;
         return {
           type: "Feature",
           properties: { pid: s.id, wiki: !!wikiAv(s) && s.type !== "wikipedia" && pk === e0 && (sok || !s.outside), type: s.type, ikon: sikreIkon(kategoriAv(s.type)), farge: fargeNaa, valgt: s.id === valgt, aktiv, ny: kartNy(s.id) },
@@ -8107,7 +8111,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   // Vipp kart dreier selv (og flytter deg bakover i kjegle-retningen); da styrer dreiKart bare nåla og «på kartet»
   const aktivDreiing = () => retningOpp && himmelPaa && !fri;
   const vippStyrer = () => typeof vippPaa !== "undefined" && vippPaa;
-  let dreiVent = 0, klassTid = 0;
+  let dreiVent = 0;
   // let (ikke var): en var her blir en global variabel med samme navn som window-funksjonen, og overskrives
   let holdtRetning = null, glirMot = null;
   window.holdtRetning = () => holdtRetning;
@@ -8129,10 +8133,11 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       else if (Math.abs(d) <= 0.5) glirMot = null;
       else if (vippStyrer() && paa) vippKart(); // Vipp kart dreier etter samme retning
       const t = "rotate(" + Math.round(-kart.getBearing()) + "deg)", sv = nal.querySelector("svg"); if (sv.style.transform !== t) sv.style.transform = t;
-      // «på kartet» følger dreiingen når den har roet seg
+      // «på kartet» og stedene som ligger inn til kanten regnes om i samme øyeblikk som kartet begynner å gli til ny retning, så ikonene
+      // glir på plass sammen med kartet i stedet for å hoppe etterpå. Skjer bare når retningen tar et nytt steg (dødsonen), ikke hvert bilde.
       const ny = paa ? Math.round(mal) : 0;
-      clearTimeout(klassTid);
-      if (Math.abs((((ny - klassDreid) % 360) + 540) % 360 - 180) > 10 || (!paa && klassDreid)) klassTid = setTimeout(() => { klassDreid = ny; try { klassifiserPaNytt(); } catch (e) {} }, paa ? 500 : 0);
+      const inn = paa ? 14 * 40075016.686 * Math.cos(kart.getCenter().lat * Math.PI / 180) / (512 * Math.pow(2, kart.getZoom())) : 0;
+      if (ny !== klassDreid || (inn > 0) !== (kantInnM > 0)) { kantInnM = inn; klassDreid = ny; try { klassifiserPaNytt(); } catch (e) {} }
     });
   };
   const settRetningOpp = v => {
