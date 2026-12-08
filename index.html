@@ -3418,7 +3418,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   const SORT_TEKST = { avstand: "m", alfa: "a" };
   const sortIkon = v => SORT_TEKST[v] ? '<b class="sortTx" aria-hidden="true">' + SORT_TEKST[v] + "</b>" : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + SORT_IKON[v] + "</svg>";
   const sortValg = f => f === "adresser" ? ["avstand", "alfa", "kompass", "relativ"] : f === "historie" || f === "bilder" ? ["avstand", "kompass", "relativ"] : ["type", "avstand", "kompass", "relativ"];
-  function sortNaa(f = fane) { let v = null; try { v = localStorage.getItem("rundt-meg-sort-" + f); } catch (e) {} const valg = sortValg(f); return valg.includes(v) ? v : valg[0]; }
+  // «På kartet» (inne) og «Utenfor kartet» (ute) sorteres hver for seg; valget huskes per fane og seksjon
+  function sortNaa(f, klasse) { let v = null; try { v = localStorage.getItem("rundt-meg-sort-" + f + "-" + klasse); } catch (e) {} const valg = sortValg(f); return valg.includes(v) ? v : valg[0]; }
   // [grupper, gruppeAv, hintAv] for byggRadgrupper; Historie viser titlene i grått på lukket gruppe
   function grupperFor(modus) {
     const hint = fane === "historie" ? del => del.map(visningsnavn).join(", ") : undefined;
@@ -3426,12 +3427,13 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     return [[0, 1, 2, 3].map(i => [i, retnNavn(i, modus), retnIkon(i)]), s => retnIndeks(s, modus), hint];
   }
   const byggListePaaNytt = () => fane === "bilder" ? byggBilder() : visListe(listeData);
-  function sortLenke(h2) {
+  function sortLenke(h2, klasse) {
     const sub = h2.querySelector(".sekSub");
     if (!sub) return;
     const k = document.createElement("button");
     k.type = "button"; k.className = "sortLenke"; k.setAttribute("aria-haspopup", "menu");
-    const v = sortNaa(), navn = SORT_NAVN[v].replace(/^./, c => c.toUpperCase());
+    const v = sortNaa(fane, klasse), navn = SORT_NAVN[v].replace(/^./, c => c.toUpperCase());
+    k.dataset.klasse = klasse;
     k.title = navn; k.setAttribute("aria-label", (EN ? "Sorting: " : "Sortering: ") + navn);
     k.innerHTML = sortIkon(v);
     sub.append(" · ", k);
@@ -3441,7 +3443,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const valgt = e.target.closest(".sortMeny button");
     if (valgt) {
       e.preventDefault(); e.stopPropagation();
-      try { localStorage.setItem("rundt-meg-sort-" + fane, valgt.dataset.sort); } catch (err) {}
+      try { localStorage.setItem("rundt-meg-sort-" + fane + "-" + valgt.parentElement.dataset.klasse, valgt.dataset.sort); } catch (err) {}
       if (valgt.dataset.sort === "relativ") relRetning = retningHarVerdi ? retning : 0;
       lukkSortMeny(); byggListePaaNytt(); return;
     }
@@ -3449,7 +3451,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (!lenke) { if (!e.target.closest(".sortMeny")) lukkSortMeny(); return; }
     e.preventDefault(); e.stopPropagation();
     if (document.querySelector(".sortMeny")) { lukkSortMeny(); return; }
-    const naa = sortNaa(), r = lenke.getBoundingClientRect(), m = document.createElement("div");
+    const naa = sortNaa(fane, lenke.dataset.klasse), r = lenke.getBoundingClientRect(), m = document.createElement("div");
+    m.dataset.klasse = lenke.dataset.klasse;
     m.className = "sortMeny"; m.setAttribute("role", "menu");
     m.innerHTML = sortValg(fane).map(v => '<button type="button" role="menuitem" data-sort="' + v + '"' + (v === naa ? ' class="paa"' : "") + ">" + sortIkon(v) + esc(SORT_NAVN[v].replace(/^./, c => c.toUpperCase())) + "</button>").join("");
     m.style.left = Math.round(r.left) + "px"; m.style.top = Math.round(r.bottom + 4) + "px";
@@ -3457,11 +3460,12 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   }, true);
   addEventListener("scroll", lukkSortMeny, true);
   function sjekkRelativ() {
-    if (!retningHarVerdi || sortNaa() !== "relativ") return;
+    const erRelativ = () => ["inne", "ute"].some(k => sortNaa(fane, k) === "relativ");
+    if (!retningHarVerdi || !erRelativ()) return;
     const avvik = () => Math.abs(((retning - (relRetning || 0)) % 360 + 540) % 360 - 180);
     if (relRetning == null) { relRetning = retning; byggListePaaNytt(); return; }
     if (avvik() <= 45) { if (relVent) { clearTimeout(relVent); relVent = 0; } return; }
-    if (!relVent) relVent = setTimeout(() => { relVent = 0; if (sortNaa() === "relativ" && avvik() > 45) { relRetning = retning; byggListePaaNytt(); } }, 2000);
+    if (!relVent) relVent = setTimeout(() => { relVent = 0; if (erRelativ() && avvik() > 45) { relRetning = retning; byggListePaaNytt(); } }, 2000);
   }
   function byggRadgrupper(mål, items, klasse, grupper, gruppeAv, hintAv, fyll) {
     const etter = new Map(), dEtter = new Map();
@@ -3712,8 +3716,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       sekTittel(h2, fane === "ingen" ? tittel : tittel + " (" + items.length + ")", under, klasse);
       seksjon.appendChild(h2);
       if (fane === "ingen") { leggTil(seksjon); continue; }
-      sortLenke(h2);
-      const modus = sortNaa();
+      sortLenke(h2, klasse);
+      const modus = sortNaa(fane, klasse);
       if (fane === "adresser") byggGategrupper(seksjon, items, klasse, modus);
       else if (modus !== "type") byggRadgrupper(seksjon, items, klasse, ...grupperFor(modus));
       else if (fane === "stier") {
@@ -6557,7 +6561,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (bildeObs) { bildeObs.disconnect(); bildeObs = null; }
     liste.replaceChildren(); felter.length = 0;
     const sek = document.createElement("section"); sek.className = "inne bildeSek";
-    const h2 = document.createElement("h2"); sekTittel(h2, "Bilder" + (bilder.length ? " (" + bilder.length + ")" : ""), "innen " + avstTekst(SOK_RADIUS), "inne"); sortLenke(h2); sek.appendChild(h2);
+    const h2 = document.createElement("h2"); sekTittel(h2, "Bilder" + (bilder.length ? " (" + bilder.length + ")" : ""), "innen " + avstTekst(SOK_RADIUS), "inne"); sortLenke(h2, "inne"); sek.appendChild(h2);
     liste.appendChild(sek);
     if (fane === "bilder" && bilderHentet && !bilder.length) {
       const p = document.createElement("p"); p.className = "tom"; p.textContent = bilderFeil ? "Fikk ikke hentet bilder fra Wikimedia Commons." : "Ingen bilder fra Wikimedia Commons innen " + avstTekst(SOK_RADIUS) + "."; sek.appendChild(p);
@@ -6572,7 +6576,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const BILDE_HTML = mosaikk ? (b, i) => '<button type="button" data-bilde="' + i + '" title="' + esc(b.tittel) + '" style="aspect-ratio:' + (b.forhold || 1.33) + '"><img loading="lazy" src="' + esc(b.liten) + '" alt=""></button>' : (b, i) => '<figure data-bilde="' + i + '">' + fsIk + '<img loading="lazy" src="' + esc(b.stor) + '" data-liten="' + esc(b.liten) + '" alt="' + esc(b.tittel) + '" style="aspect-ratio:' + (b.forhold || 1.33) + '">' +
       '<figcaption><b>' + esc(b.tittel) + '</b><span>' + esc([b.fotograf && "Foto: " + b.fotograf, b.lisens, avstTekst(Math.round(b.meter / 10) * 10)].filter(Boolean).join(" · ")) + "</span>" +
       (b.side ? '<a href="' + esc(b.side) + '" target="_blank" rel="noopener">Åpne på Wikimedia Commons ↗</a>' : "") + "</figcaption></figure>";
-    const [bGrupper, bGruppeAv] = grupperFor(sortNaa("bilder"));
+    const [bGrupper, bGruppeAv] = grupperFor(sortNaa("bilder", "inne"));
     byggRadgrupper(sek, bilder.map((b, i) => ({ b, i, meter: b.meter, kurs: b.kurs })), "inne", bGrupper, bGruppeAv, null, (div, del) => {
       div.className = mosaikk ? "bildeMosaikk" : "bildeKol";
       div.innerHTML = del.map(x => BILDE_HTML(x.b, x.i)).join("");
