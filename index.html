@@ -1489,9 +1489,9 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
 </head>
 <body>
 <script>try { if (/[?&]panel\b/.test(location.search) && window.parent !== window) document.body.classList.add("panel"); } catch (e) {}</script>
-<div id="oppstart" aria-hidden="true"><canvas></canvas><div class="nosteKrymp"><div class="nosteRykk"><svg viewBox="138 138 24 24" fill="none" stroke="#1a73e8" stroke-linecap="round" stroke-linejoin="round"><circle class="nosteFyll" cx="150" cy="150" r="10.6" stroke-width="1.8"/><path stroke-width="1.35" d="M140.3 145.6c5.3 1.4 10.6 7 12 14.5M143.8 140.7c5 2.8 9.5 9.2 10.1 18M158.8 142.5c-5.5.9-12 5.1-16.4 11.1M146.9 159.2c4-1.3 8.8-5.3 11-10.6"/></svg></div></div></div>
+<div id="oppstart" aria-hidden="true"><canvas></canvas><div class="nosteKrymp"><div class="nosteRykk"><svg viewBox="138 138 24 24" fill="none" stroke="#f4511e" stroke-linecap="round" stroke-linejoin="round"><circle class="nosteFyll" cx="150" cy="150" r="10" stroke-width="2.6"/><path stroke-width="2.2" d="M142.2 145.5c4.6 1.3 9.2 6 10.6 12.6M145.6 141.2c4.3 2.5 8.2 8 8.8 15.6M158.4 143c-4.8.8-10.6 4.4-14.4 9.6"/></svg></div></div></div>
 <script>
-/* garnnøstet: tråden vokser fra nøstet i tilfeldige retninger, svinger mykt tilbake når den kommer for langt ut, og fortsetter til
+/* garnnøstet (i appens ikonstil: avrundet strek i Steder-fargen, som appen alltid starter i): tråden vokser fra nøstet i tilfeldige retninger, svinger mykt tilbake når den kommer for langt ut, og fortsetter til
    appen er klar. Hvert bilde tegner bare den nye biten av tråden (ikke hele tråden på nytt), i en egen worker når nettleseren
    kan (da hakker den ikke når appen jobber); ellers på vanlig måte. Nøstet står stille, rykker mot tråden og krymper (CSS). */
 (() => {
@@ -1502,7 +1502,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   lerret.width = Math.round(str * dpr); lerret.height = Math.round(str * dpr);
   const tegner = "(" + function (data) {
     const c = data.lerret.getContext("2d"), vri = v => ((v + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
-    c.scale(data.skala, data.skala); c.strokeStyle = "#1a73e8"; c.lineWidth = 1.4; c.lineCap = "round"; c.lineJoin = "round";
+    c.scale(data.skala, data.skala); c.strokeStyle = "#f4511e"; c.lineWidth = 2.6; c.lineCap = "round"; c.lineJoin = "round";
     // tråden starter under nøstet (innenfor den minste størrelsen det krymper til), så den henger alltid fast i det
     let a = data.ut, x = 150 + Math.cos(a) * 8, y = 150 + Math.sin(a) * 8, sist = 0;
     const neste = typeof requestAnimationFrame === "function" ? requestAnimationFrame : f => setTimeout(() => f(performance.now()), 16);
