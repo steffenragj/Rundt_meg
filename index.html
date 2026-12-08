@@ -3471,7 +3471,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         kartEtterToggle();
       });
       mål.appendChild(gd);
-      byggGater(gInn, gater, gater.length === 1);
+      // gata i en gruppe med én gate åpnes først når gruppen åpnes (en åpen gate i en lukket gruppe toner ut hele lista)
+      byggGater(gInn, gater, gater.length === 1 && gd.open);
     }
     function byggGater(mål, gater, enAapen) {
     for (const g of gater) {
