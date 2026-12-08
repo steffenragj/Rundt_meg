@@ -5182,7 +5182,6 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   // skriv bare når verdien faktisk endres (regelboka: samme verdi på nytt teller også som endring og vekker alt som følger med).
   // HTML sammenlignes med det vi skrev sist (data-h), fordi nettleseren skriver HTML-en sin litt annerledes enn vi gjør.
   const settHtml = (el, h) => { if (el.dataset.h !== h) { el.innerHTML = h; el.dataset.h = h; } };
-  const settTekstHvisNy = (el, t) => { if (el.textContent !== t) el.textContent = t; };
   const settSkjult = (el, v) => { if (el.hidden !== v) el.hidden = v; };
   function oppdaterRetnInfo() {
     if (window.himmelTegn) window.himmelTegn();
@@ -10645,15 +10644,15 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     document.addEventListener("keydown", e => { if (e.key === "Escape" && document.body.classList.contains("menyApen")) { lukkMeny(); inp.blur(); } });
   })();
 
+  // fylt firkant i fanens farge (bytt fane-knappen og skuffknappen)
+  const FANE_FYLL = { steder: "#f4511e", adresser: "#fbbc04", stier: "#2e7d32", transport: "#00897b", lokalhistorie: "#8d5a2b", historie: "#7b1fa2", bilder: "#d81b60", ingen: "#5f6368" };
   // ===== MOBIL: bytt fane (neste fane med innhold), til høyre for fullskjerm. Fylt firkant i fanens farge, hvit pil. =====
   (function () {
-    const FYLL = { steder: "#f4511e", adresser: "#fbbc04", stier: "#2e7d32", transport: "#00897b", lokalhistorie: "#8d5a2b", historie: "#7b1fa2", bilder: "#d81b60", ingen: "#5f6368" };
-    const naa = () => { if (document.body.classList.contains("ingenFane")) return "ingen"; const b = document.querySelector("#faner button.paa"); return (b && b.dataset.fane) || "steder"; };
     const svg = (farge, sti) => '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="7" fill="' + farge + '"/><path d="' + sti + '" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="square"/></svg>';
     const bytt = document.createElement("button"); bytt.type = "button"; bytt.id = "byttKnapp"; bytt.className = "pilKnapp"; bytt.title = "Neste fane"; bytt.setAttribute("aria-label", "Neste fane");
     window.byttEl = bytt; // holdes her, siden lista (og overskriften den står i) bygges på nytt
     const tegn = () => {
-      const f = FYLL[naa()] || "#1a73e8";
+      const f = FANE_FYLL[faneNaa()] || "#1a73e8";
       bytt.innerHTML = svg(f, "M8 11h13l-3-3M22 19H9l3 3");
       if (document.body.style.getPropertyValue("--faneFyll") !== f) document.body.style.setProperty("--faneFyll", f);
     };
@@ -10675,8 +10674,6 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (!mobil && !/\.github\.io$/.test(location.hostname)) return;
     // kopien inne i høyre meny har ingen skuffer
     if (document.body.classList.contains("panel")) return;
-    const FYLL = { steder: "#f4511e", adresser: "#fbbc04", stier: "#2e7d32", transport: "#00897b", lokalhistorie: "#8d5a2b", historie: "#7b1fa2", bilder: "#d81b60", ingen: "#5f6368" };
-    const naa = () => { if (document.body.classList.contains("ingenFane")) return "ingen"; const b = document.querySelector("#faner button.paa"); return (b && b.dataset.fane) || "steder"; };
     // skuffene er alltid av ved oppstart (huskes ikke mellom lasting)
     let paa = false;
     try { localStorage.removeItem("rundt-meg-skuffer"); } catch (e) {}
@@ -10706,7 +10703,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const ALLE = [S1, S2];
     let apen = false, lukkTid = 0;
     const tegn = () => {
-      const f = paa ? (FYLL[naa()] || "#1a73e8") : "#9aa0a6";
+      const f = paa ? (FANE_FYLL[faneNaa()] || "#1a73e8") : "#9aa0a6";
       const html = '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="7" fill="' + f + '"/><rect x="7" y="9" width="16" height="12" rx="2" fill="none" stroke="#fff" stroke-width="2.2"/><path d="M12 15h6" stroke="#fff" stroke-width="2.2" stroke-linecap="square"/></svg>';
       // tegnes bare på nytt når fargen endres (ellers forsvinner det som ble trykket på, og klikket når ikke fram)
       if (knapp.dataset.farge !== f) { knapp.innerHTML = html; knapp.dataset.farge = f; }
