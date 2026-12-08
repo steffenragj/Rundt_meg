@@ -477,8 +477,9 @@
   /* sorteringen: lenke i undertittelen og en liten meny under den */
   .sortLenke { border: 0; background: none; padding: 0 2px; font: inherit; color: var(--faneFarge, #1a73e8); cursor: pointer; display: inline-flex; align-items: center; gap: 1px; vertical-align: -2px; }
   .sortLenke svg { width: 14px; height: 14px; }
-  .sortTx { font-size: 12px; font-weight: 700; line-height: 14px; }
-  .sortMeny .sortTx { width: 15px; text-align: center; flex: none; color: var(--faneFarge, #1a73e8); font-size: 11px; }
+  /* «m» og «a» fyller samme rute som strektegningene (små bokstaver trenger større skrift for å se like store ut) */
+  .sortTx { display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; font-size: 14.5px; font-weight: 700; line-height: 1; padding-bottom: 2px; box-sizing: border-box; letter-spacing: -.3px; }
+  .sortMeny .sortTx { width: 15px; height: 15px; flex: none; color: var(--faneFarge, #1a73e8); font-size: 15.5px; }
   .sortMeny { position: fixed; z-index: 60; display: flex; flex-direction: column; padding: 4px; background: #fff; border: 1px solid #dadce0; border-radius: 10px; box-shadow: 0 4px 14px rgba(0,0,0,.14); }
   .sortMeny button { border: 0; background: none; font: inherit; font-size: 14px; text-align: left; padding: 6px 12px 6px 9px; border-radius: 6px; color: #202124; cursor: pointer; display: flex; align-items: center; gap: 8px; }
   .sortMeny button svg { width: 15px; height: 15px; flex: none; color: var(--faneFarge, #1a73e8); }
@@ -3411,7 +3412,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   // ikonet for valget som gjelder står i lenken (teksten står i menyen og i lenkens title)
   // avstand og alfabet har tekst («m», «a»); de andre er strektegninger
   const SORT_IKON = { type: '<path d="M4 6h16M4 12h16M4 18h10"/>', kompass: '<circle cx="12" cy="12" r="9"/><path d="M12 5.5l3 7h-6z" fill="currentColor"/>',
-    relativ: '<circle cx="12" cy="5" r="2.5"/><path d="M12 9v6M8 11.5l4-2.5 4 2.5M9.5 21l2.5-6 2.5 6"/>' };
+    relativ: '<circle cx="12" cy="4.6" r="2.6" fill="currentColor"/><path d="M12 9v6.5M7 12l5-3 5 3M8.8 21.5l3.2-6 3.2 6" stroke-width="3"/>' };
   const SORT_TEKST = { avstand: "m", alfa: "a" };
   const sortIkon = v => SORT_TEKST[v] ? '<b class="sortTx" aria-hidden="true">' + SORT_TEKST[v] + "</b>" : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + SORT_IKON[v] + "</svg>";
   const sortValg = f => f === "adresser" ? ["avstand", "alfa", "kompass", "relativ"] : f === "historie" || f === "bilder" ? ["avstand", "kompass", "relativ"] : ["type", "avstand", "kompass", "relativ"];
