@@ -17,6 +17,7 @@
   body.utenPos #kart { visibility: hidden; }
   button, input, select, textarea { font-family: inherit; }
   html { scrollbar-width: none; -ms-overflow-style: none; overscroll-behavior-y: none; }
+  html.stablet { overscroll-behavior-y: auto; }
   html::-webkit-scrollbar { display: none; width: 0; height: 0; }
   html, body { overflow-x: hidden; overflow-x: clip; max-width: 100%; }
   body { touch-action: pan-y; }
@@ -1232,17 +1233,16 @@ body.hoyreApen #hoyreMeny { transform: none; }
 #hoyreMeny iframe { display: block; width: 100%; height: 100%; border: 0; background: transparent; }
 body.hoyreApen :is(#hoyre, .skuff, .skuffHand, #zoomPanel) { visibility: hidden !important; }
 body.staaende #hoyreMeny { top: 50%; width: 100%; height: 50%; height: 50dvh; border-radius: 16px 16px 0 0; box-shadow: 0 -2px 10px rgba(0,0,0,.14); }
-body.staaende.hoyreApen #kort { top: 0; bottom: 50%; border-radius: 0; box-shadow: none; }
-/* stående, samme fane i begge: de to delene er ÉN liste som ruller sammen over hele skjermen (På kartet, så Utenfor kartet);
-   den andre lista trengs ikke da og skjules. Ulike faner: to uavhengige lister, én i hver halvdel */
-body.staaende.hoyreApen.dobbel #kort { bottom: 0; }
-body.staaende.hoyreApen.dobbel #hoyreMeny { visibility: hidden; }
+/* stående Dobbel liste: liste 2 ligger rett under liste 1, og hele skjermen ruller som ÉN side (begge listene i full lengde).
+   Lista over er ikke lenger en egen rulleboks; liste 2 plasseres der den slutter (--dobTopp) og er like høy som innholdet sitt (--dobH) */
+body.staaende.hoyreApen #kort { position: relative; top: auto; bottom: auto; min-height: 0; overflow: visible; border-radius: 0; box-shadow: none; }
+body.staaende.hoyreApen #hoyreMeny { position: absolute; top: var(--dobTopp, 50vh); height: var(--dobH, 50vh); border-radius: 0; box-shadow: none; transition: none; }
 body.staaende.hoyreApen::after { top: 0; border-radius: 0; }
 /* samme fane på begge sider («dobbel»): venstre viser «På kartet», høyre viser «Utenfor kartet» (ikke mens et søk vises) */
-body.dobbel:not(.panel):not(.staaende) #sokFlate.skjult ~ #liste > section.ute { display: none !important; }
+body.dobbel:not(.panel) #sokFlate.skjult ~ #liste > section.ute { display: none !important; }
 body.dobbel.panel #sokFlate.skjult ~ #liste > section.inne { display: none !important; }
 /* panel-modus (kopien inne i høyre meny): bare lista, over hele bredden; kartet finnes, men vises ikke */
-body.panel #kort { width: 100% !important; }
+body.panel #kort { width: 100% !important; min-height: 0 !important; }
 body.panel #hoyre { visibility: hidden !important; pointer-events: none !important; }
 body.panel #sokBar > #sokLukk { display: grid !important; }
 /* stående: «Helt kart» fyller skjermen */
@@ -5660,7 +5660,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   // kartUnder: hvor mye av kartets venstre side som ligger under lista (0 når kartet har sin egen halvdel eller fyller skjermen)
   function kartV() { return kart.getPadding().left || 0; }
   // det som ruller lista: stående er det lista selv (#kort), ellers hele siden. Brukes også av menyen og hotspots (egne skript), derfor på window
-  window.listeRuller = () => document.body.classList.contains("staaende") ? document.getElementById("kort") : document.scrollingElement;
+  // stående: lista ruller i sin egen boks – unntatt i Dobbel liste, der hele siden ruller (begge listene etter hverandre)
+  window.listeRuller = () => { const B = document.body.classList; return B.contains("staaende") && !B.contains("hoyreApen") ? document.getElementById("kort") : document.scrollingElement; };
   // stående: hvor mye av kartets nederste del som ligger under lista-arket
   function kartB() { return kart.getPadding().bottom || 0; }
   // det synlige kartet (uten delen under lista), i flat visning
@@ -5672,7 +5673,9 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const kortEl = document.getElementById("kort"), hoyreEl = document.getElementById("hoyre"), B = document.body.classList;
     let vent = 0;
     // stående: lista ruller i sin egen boks; body.listeRullet gir stripen øverst en kant (skrives bare når det endres)
-    kortEl.addEventListener("scroll", () => { const r = kortEl.scrollTop > 0; if (B.contains("listeRullet") !== r) B.toggle("listeRullet", r); }, { passive: true });
+    const rullet = () => { const r = window.listeRuller().scrollTop > 0; if (B.contains("listeRullet") !== r) B.toggle("listeRullet", r); };
+    kortEl.addEventListener("scroll", rullet, { passive: true });
+    addEventListener("scroll", rullet, { passive: true });
     // stående: fast deling – kartet øverst (44 % av høyden), lista under
     const andel = 0.44;
     const settKartH = () => { const t = Math.round(andel * innerHeight) + "px"; if (document.body.style.getPropertyValue("--kartH") !== t) document.body.style.setProperty("--kartH", t); };
@@ -11065,6 +11068,17 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         const annen = til.querySelector(".ruteKnapp.apen"); if (annen) setTimeout(() => annen.click(), 0);
       }, true);
       enRute(document, d); enRute(d, document);
+      // stående: liste 2 står der liste 1 slutter og er like høy som innholdet sitt, så begge ruller som én side (skrives bare ved endring)
+      const kortH = document.getElementById("kort"), kortV = d.getElementById("kort");
+      const sett = (navn, v) => { v += "px"; if (document.body.style.getPropertyValue(navn) !== v) document.body.style.setProperty(navn, v); };
+      const mal = () => {
+        sett("--dobTopp", kortH.offsetTop + kortH.offsetHeight); if (kortV) sett("--dobH", kortV.offsetTop + kortV.offsetHeight);
+        // rulling over liste 2 skal rulle hele siden (bare stående; liggende ruller liste 2 for seg selv)
+        const st = document.body.classList.contains("staaende"); if (d.documentElement.classList.contains("stablet") !== st) d.documentElement.classList.toggle("stablet", st);
+      };
+      addEventListener("resize", mal);
+      const ro = new ResizeObserver(mal); ro.observe(kortH); if (kortV) ro.observe(kortV);
+      mal();
     }
     window.addEventListener("resize", () => { if (apen) synk(false); });
   })();
