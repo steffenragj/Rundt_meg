@@ -3408,7 +3408,9 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   }
   const RETN_NAVN = { kompass: EN ? ["North", "East", "South", "West"] : ["Nord", "Øst", "Sør", "Vest"], relativ: EN ? ["Ahead", "Right", "Behind", "Left"] : ["Foran", "Til høyre", "Bak", "Til venstre"] };
   const retnNavn = (i, modus) => RETN_NAVN[modus][i];
-  const retnIkon = i => '<circle cx="12" cy="12" r="10" opacity=".45"/><path d="M12 5l3 8h-6z" fill="currentColor" transform="rotate(' + i * 90 + ' 12 12)"/>';
+  // kompass: pil i ring; relativ: bare en pil (så de to ikke forveksles)
+  const retnIkon = (i, modus) => modus === "relativ" ? '<path d="M12 20V5M6 11l6-6 6 6" stroke-width="2.4" transform="rotate(' + i * 90 + ' 12 12)"/>'
+    : '<circle cx="12" cy="12" r="10" opacity=".45"/><path d="M12 5l3 8h-6z" fill="currentColor" transform="rotate(' + i * 90 + ' 12 12)"/>';
   // sorteringen i hver fane: valgt med et lite ikon i undertittelen («innen 650 m · m»), huskes per fane
   const SORT_NAVN = EN ? { type: "by type", avstand: "by distance", alfa: "alphabetical", kompass: "by compass", relativ: "relative" } : { type: "etter type", avstand: "etter avstand", alfa: "etter alfabet", kompass: "etter kompass", relativ: "relativ" };
   // ikonet for valget som gjelder står i lenken (teksten står i menyen og i lenkens title)
@@ -3424,7 +3426,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   function grupperFor(modus) {
     const hint = fane === "historie" ? del => del.map(visningsnavn).join(", ") : undefined;
     if (modus === "avstand") return [BAAND.map((_, i) => [i, baandNavn(i), IK_BAAND]), s => baandAv(s.meter), hint];
-    return [[0, 1, 2, 3].map(i => [i, retnNavn(i, modus), retnIkon(i)]), s => retnIndeks(s, modus), hint];
+    return [[0, 1, 2, 3].map(i => [i, retnNavn(i, modus), retnIkon(i, modus)]), s => retnIndeks(s, modus), hint];
   }
   const byggListePaaNytt = () => fane === "bilder" ? byggBilder() : visListe(listeData);
   function sortLenke(h2, klasse) {
@@ -3550,7 +3552,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       gd.open = apneHoved.has(gnokkel);
       const gs = document.createElement("summary");
       const antall = gater.reduce((a, g) => a + etter.get(g).length, 0);
-      const ikon = alfa ? '<span class="hIkon hBokstav" aria-hidden="true">' + esc(gn) + "</span>" : '<svg class="hIkon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">' + (retnM ? retnIkon(gk) : IK_BAAND) + "</svg>";
+      const ikon = alfa ? '<span class="hIkon hBokstav" aria-hidden="true">' + esc(gn) + "</span>" : '<svg class="hIkon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">' + (retnM ? retnIkon(gk, modus) : IK_BAAND) + "</svg>";
       const hint = alfa ? gater.join(", ") : gater.length + (gater.length === 1 ? " gate" : " gater");
       gs.innerHTML = ikon + "<span>" + esc(gn) + " (" + antall + ")</span><small>" + esc(hint) + "</small>";
       gd.appendChild(gs);
