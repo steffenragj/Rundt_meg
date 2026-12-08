@@ -490,6 +490,12 @@
   .adrGruppe > summary > span:first-of-type { flex: none; }
   .adrGruppe > summary > small, .radGruppe > summary > small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .hoved[open] > div { margin-left: 24px; }
+  /* grupper med rader (Adresser, Kultur, Stier, Historie, avstand/kompass/relativ): ikonene står i én rett kolonne helt til venstre
+     (gruppens ikon og radenes ikoner), uten innrykk; gatenavnet (uten eget ikon) står på linje med teksten */
+  :is(.adrGruppe, .radGruppe)[open] > div { margin-left: 0; }
+  /* radene har 7 px luft til venstre for ikonet: lista med rader flyttes like mye ut, så radikonene står rett under gruppeikonet */
+  :is(.radGruppe[open] > div.under, .adrGruppe details.hoved[open] > div.under) { margin-left: -7px; }
+  .adrGruppe > div > details.hoved > summary { padding-left: 26px; }
   /* sorteringen: lenke i undertittelen og en liten meny under den */
   /* ikonet står på grunnlinjen til «innen 650 m»: bokstavene som vanlig tekst, tegningene på høyde med store bokstaver */
   .sortLenke { border: 0; background: none; padding: 0 2px; font: inherit; color: var(--faneFarge, #1a73e8); cursor: pointer; display: inline; }
