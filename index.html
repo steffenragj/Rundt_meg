@@ -1231,7 +1231,6 @@ body.mork #himmel .hLinje { stroke: #8ab4f8; } body.mork #himmel .hPil { fill: #
 #hoyreHand::after { content: ""; position: absolute; left: 22px; top: 14px; width: 16px; height: 16px; border-radius: 50%; }
 #hoyreHand[hidden] { display: none; }
 /* skuffknappen er tonet ut og virker ikke før høyre meny er ferdig lastet */
-#skuffKnapp.venter, body:not(.fanerKlar) #byttKnapp, body.forhandsLaster #sokBar { opacity: .35 !important; pointer-events: none !important; }
 /* skjult meny er usynlig, men har størrelse: kopien inni kan lastes ferdig i bakgrunnen */
 #hoyreMeny[hidden] { visibility: hidden; pointer-events: none; }
 #hoyreMeny { position: fixed; z-index: 58; top: 0; right: 0; width: 50%; height: 100vh; height: 100dvh; padding-right: env(safe-area-inset-right); box-sizing: border-box; background: #fff; transform: translateY(-100%); box-shadow: 0 2px 12px rgba(0,0,0,.25); border-radius: 0 0 12px 12px; overflow: hidden; will-change: transform; contain: strict; }
@@ -1547,6 +1546,16 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         }
       }
       K.stroke();
+      // tråden fortsetter inn på nøstet: den ytterste garnrunden går fra punktet der tråden slipper kanten, over forsiden av nøstet
+      // (litt vippet mot oss, så den synes som en bue), med samme tykkelse som tråden
+      { const c = Math.cos(.45), sn = Math.sin(.45), e1 = [Math.cos(ut), Math.sin(ut), 0], n = [akse[0] * c, akse[1] * c, sn];
+        const e2 = [n[1] * e1[2] - n[2] * e1[1], n[2] * e1[0] - n[0] * e1[2], n[0] * e1[1] - n[1] * e1[0]];
+        K.lineWidth = 1.6; K.beginPath(); let paa = false;
+        for (let i = 0; i <= 64; i++) {
+          const th = i / 64 * Math.PI * 2, cc = Math.cos(th), ss = Math.sin(th), qz = e1[2] * cc + e2[2] * ss;
+          if (qz >= -0.001) { const qx = 150 + (e1[0] * cc + e2[0] * ss) * R, qy = 150 + (e1[1] * cc + e2[1] * ss) * R; if (paa) K.lineTo(qx, qy); else K.moveTo(qx, qy); paa = true; } else paa = false;
+        }
+        K.stroke(); }
       K.lineWidth = Math.max(1.2, 2.6 * R / R0); K.beginPath(); K.arc(150, 150, R, 0, Math.PI * 2); K.stroke();
       neste(steg);
     }
@@ -6359,24 +6368,25 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (!oppstartBerik) oppstartBerik = bp;
     return best;
   }
-  // oppstart: appen vises samlet når lista er tegnet, kartet har lastet og første berikelse er ferdig (høyst 4 s etter lista)
+  // oppstart: all lasting skjer mens garnnøstet vises. Appen vises samlet når lista er tegnet, kartet har lastet, første berikelse er
+  // ferdig, alle fanene har fått innhold og høyre meny er ferdig lastet – senest etter 10 s (reserven). Etterpå er ingenting låst.
   let oppstartBerik = null, appVist = false;
   function appKlar() {
     if (appVist) return; appVist = true;
     const kartFerdig = new Promise(ok => { try { if (kart.loaded() && kart.areTilesLoaded()) ok(); else kart.once("idle", ok); } catch (e) { ok(); } });
-    Promise.race([Promise.all([oppstartBerik || null, kartFerdig]), new Promise(ok => setTimeout(ok, 4000))])
+    Promise.all([oppstartBerik || null, kartFerdig, faneFerdig, window.hoyreFerdig || null])
       .then(() => document.body.classList.add("klar"));
   }
-  // fanene som fortsatt hentes: menyen viser et snurrende hjul i stedet for tallet. Bytt fane-knappen er tonet ut til alle
-  // fanene har fått innhold første gang; som sikring blir den aktiv uansett etter 10 s, i tilfelle en kilde henger.
+  // fanene som fortsatt hentes: menyen viser et snurrende hjul i stedet for tallet. Oppstarten venter til alle fanene har fått innhold
+  // første gang (faneFerdig), senest 10 s
   const fanerLaster = new Set(["steder", "adresser", "stier", "transport", "lokalhistorie", "historie", "bilder"]);
+  let faneOk; const faneFerdig = new Promise(ok => { faneOk = ok; });
   function laster(f, paa) {
     if (paa) fanerLaster.add(f); else fanerLaster.delete(f);
-    if (!fanerLaster.size) document.body.classList.add("fanerKlar");
+    if (!fanerLaster.size) faneOk();
     if (window.tegnMenyNy) window.tegnMenyNy();
   }
   window.fanerLaster = fanerLaster;
-  setTimeout(() => document.body.classList.add("fanerKlar"), 10000);
   async function berik(h) {
     wikiStat = null; kmStat = null;
     const { lat, lon } = h.pos, r = 500 * (h.fullSkala || h.skala);
@@ -10972,22 +10982,19 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const meny = document.createElement("div"); meny.id = "hoyreMeny"; meny.hidden = true;
     document.body.append(meny, hand);
     let ramme = null, apen = false, dra = null;
+    let hoyreOk; window.hoyreFerdig = new Promise(ok => { hoyreOk = ok; });
     const barnDok = () => { try { return ramme && ramme.contentDocument && ramme.contentDocument.body && ramme.contentDocument.getElementById("faner") ? ramme.contentDocument : null; } catch (e) { return null; } };
     const lag = () => {
       if (ramme) return;
       ramme = document.createElement("iframe");
       ramme.title = "Høyre meny"; ramme.setAttribute("allow", "geolocation; fullscreen");
-      // mens høyre meny lastes, er søkefeltet tonet ut (appen er opptatt i et par sekunder og ville svart tregt)
-      document.body.classList.add("forhandsLaster");
       ramme.src = location.pathname + "?panel=1";
       ramme.addEventListener("load", () => {
         koble(); synk(true);
-        // ferdig først når kopien selv er klar (lista tegnet, kartet lastet): da er det tunge arbeidet over (høyst 10 s)
-        let gjort = false;
-        const ferdig = () => { if (gjort) return; gjort = true; if (skuffK) skuffK.classList.remove("venter"); document.body.classList.remove("forhandsLaster"); };
+        // ferdig når kopien selv er klar (lista tegnet, kartet lastet, fanene hentet); oppstarten venter på dette
         const d = barnDok();
-        if (!d || d.body.classList.contains("klar")) ferdig();
-        else { new MutationObserver((m, o) => { if (d.body.classList.contains("klar")) { o.disconnect(); ferdig(); } }).observe(d.body, { attributes: true, attributeFilter: ["class"] }); setTimeout(ferdig, 10000); }
+        if (!d || d.body.classList.contains("klar")) hoyreOk();
+        else new MutationObserver((m, o) => { if (d.body.classList.contains("klar")) { o.disconnect(); hoyreOk(); } }).observe(d.body, { attributes: true, attributeFilter: ["class"] });
       });
       meny.appendChild(ramme);
     };
@@ -10997,32 +11004,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const kartSkjult = () => ["heltKart", "bildeFull", "guideFull"].some(c => document.body.classList.contains(c));
     const tegn = () => { hand.hidden = apen || !skuffPaa() || kartSkjult(); if (!dra && !apen) meny.hidden = true;
     };
-    let sistRort = 0, venter = false;
-    document.addEventListener("pointerdown", () => { sistRort = Date.now(); }, true);
-    document.addEventListener("pointermove", e => { if (e.buttons) sistRort = Date.now(); }, true);
-    document.addEventListener("keydown", () => { sistRort = Date.now(); }, true);
-    // å snu telefonen teller som aktivitet: lastingen venter til 2 s etter at skjermen har lagt seg
-    addEventListener("resize", () => { sistRort = Date.now(); });
-    const forhand = () => {
-      if (venter || ramme) return; venter = true;
-      const prov = () => {
-        if (ramme) { venter = false; return; }
-        // ikke mens fanen er skjult
-        if (document.hidden) { setTimeout(prov, 1000); return; }
-        if (Date.now() - sistRort < 2000) { setTimeout(prov, 2000 - (Date.now() - sistRort) + 50); return; }
-        const ledig = window.requestIdleCallback || (f => setTimeout(f, 200));
-        ledig(() => { if (Date.now() - sistRort < 2000) { prov(); return; } venter = false; lag(); });
-      };
-      setTimeout(prov, 2000);
-    };
-    // skuffknappen er tonet ut til høyre meny er ferdig lastet. Lastingen starter av seg selv etter at appen er klar,
-    // når nettleseren er ledig og du ikke har rørt skjermen eller tastaturet på 2 sekunder, så den ikke stjeler tid mens du bruker appen.
-    const skuffK = document.getElementById("skuffKnapp");
-    if (skuffK) {
-      skuffK.classList.add("venter");
-      if (document.body.classList.contains("klar")) forhand();
-      else { const mo = new MutationObserver(() => { if (document.body.classList.contains("klar")) { mo.disconnect(); forhand(); } }); mo.observe(document.body, { attributes: true, attributeFilter: ["class"] }); }
-    }
+    // høyre meny lastes med en gang, mens garnnøstet vises (oppstarten venter på den), så ingenting er låst når appen vises
+    lag();
     // høyre meny er også en skuff: den glir opp av seg selv etter 10 sekunder uten berøring (i menyen eller i kopien inni den)
     let menyTid = 0;
     const rorMeny = () => { clearTimeout(menyTid); menyTid = apen ? setTimeout(() => { menyTid = 0; if (apen && !dra) lukk(); else rorMeny(); }, 10000) : 0; };
@@ -11087,6 +11070,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     hand.addEventListener("pointerup", slipp); hand.addEventListener("pointercancel", slipp);
     new MutationObserver(tegn).observe(document.body, { attributes: true, attributeFilter: ["class"] });
     // skuffene kan slå seg av selv (etter 10 s): håndtaket følger skuffknappen
+    const skuffK = document.getElementById("skuffKnapp");
     if (skuffK) new MutationObserver(tegn).observe(skuffK, { attributes: true, attributeFilter: ["aria-pressed"] });
     document.addEventListener("click", () => setTimeout(tegn, 0), true);
     // «Helt kart» slått på mens menyen er nede: menyen lukkes
