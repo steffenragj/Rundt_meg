@@ -474,8 +474,10 @@
   .hoved > summary > .hBokstav { display: grid; place-items: center; font-size: 15px; font-weight: 800; line-height: 1; }
   .adrGruppe > summary { flex-wrap: nowrap !important; }
   .adrGruppe > summary > span:first-of-type { flex: none; }
-  .adrGruppe > summary > small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .adrGruppe > summary > small, .radGruppe > summary > small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .hoved[open] > div { margin-left: 24px; }
+  /* bildene i en åpen gruppe bruker hele bredden */
+  .hoved[open] > div:is(.bildeMosaikk, .bildeKol) { margin: 4px 0 8px; }
   .hoved > div { padding-bottom: 6px; }
   #snu { display: none; }
   /* «Snu telefonen»: fylt firkant i fanens farge med hvit telefon som snur fra oppreist til liggende (som knappene i menylinjen).
@@ -3372,24 +3374,31 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     }
   }
   // Kultur og Stier: grupper der den åpne gruppen viser radene rett under seg (ikke kategori-ikoner som i Steder).
-  // grupper: [nøkkel, navn, ikon-sti] i fast rekkefølge; gruppeAv(s) gir nøkkelen. Tomme grupper hoppes over.
-  function byggRadgrupper(mål, items, klasse, grupper, gruppeAv) {
+  // grupper: [nøkkel, navn, svg-innhold] i fast rekkefølge; gruppeAv(s) gir nøkkelen. Tomme grupper hoppes over.
+  const svgSti = d => '<path d="' + d + '"/>';
+  // avstandsbånd (Adresser med «⇅ m», Historie): gruppens navn etter nærmeste avstand; ikonet er ringer
+  const BAAND = [50, 100, 200, 400, 800, 1600, Infinity];
+  const baandAv = m => BAAND.findIndex(b => m < b);
+  const baandNavn = i => i === 0 ? "Under 50 m" : BAAND[i] === Infinity ? "Over " + avstTekst(BAAND[i - 1]) : avstTekst(BAAND[i - 1]).replace(/ m$/, "") + "–" + avstTekst(BAAND[i]);
+  const IK_BAAND = '<circle cx="12" cy="12" r="2"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="10" opacity=".45"/>';
+  // hintAv(del) gir den grå teksten bak navnet (ellers «nærmest … m»)
+  // fyll(div, del) fyller den åpne gruppen selv (Bilder: mosaikk eller kolonne); ellers vanlige rader
+  function byggRadgrupper(mål, items, klasse, grupper, gruppeAv, hintAv, fyll) {
     const etter = new Map();
     for (const s of items) { const g = gruppeAv(s); if (!etter.has(g)) etter.set(g, []); etter.get(g).push(s); }
     for (const [g, navn, ikon] of grupper) {
       const del = etter.get(g);
       if (!del) continue;
       const d = document.createElement("details");
-      d.className = "hoved";
+      d.className = "hoved radGruppe";
       const nokkel = klasse + "|" + fane + "|" + g;
       d.open = apneHoved.has(nokkel);
       const sm = document.createElement("summary");
-      sm.innerHTML = '<svg class="hIkon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + ikon + '"/></svg><span>' + esc(navn) + " (" + del.length + ")</span><small>" + (EN ? "nearest " : "nærmest ") + avstTekst(nearmest(del)) + "</small>";
+      sm.innerHTML = '<svg class="hIkon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ikon + '</svg><span>' + esc(navn) + " (" + del.length + ")</span><small>" + esc(hintAv ? hintAv(del) : (EN ? "nearest " : "nærmest ") + avstTekst(nearmest(del))) + "</small>";
       d.appendChild(sm);
       const grid = document.createElement("div");
-      grid.className = "under";
-      grid.style.marginTop = "0";
-      for (const s of del) grid.appendChild(kortFor(s));
+      if (fyll) fyll(grid, del);
+      else { grid.className = "under"; grid.style.marginTop = "0"; for (const s of del) grid.appendChild(kortFor(s)); }
       d.appendChild(grid);
       d.addEventListener("toggle", () => { if (d.open) apneHoved.add(nokkel); else { apneHoved.delete(nokkel); lukkValgInni(d); } kartEtterToggle(); });
       mål.appendChild(d);
@@ -3405,13 +3414,17 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     return HOVED_AV[kategoriAv(s.type)] || "Annet";
   }
   function byggKulturgrupper(mål, items, klasse) {
-    byggRadgrupper(mål, items, klasse, [["minne", EN ? "Heritage" : "Kulturminner", IK_MINNE]].concat(HOVED.map(([g]) => [g, g, HOVED_IKON[g]]), [["artikkel", EN ? "Articles" : "Artikler", IK_ARTIKKEL], ["Annet", "Annet", HOVED_IKON.Annet]]), kulturGruppe);
+    byggRadgrupper(mål, items, klasse, [["minne", EN ? "Heritage" : "Kulturminner", svgSti(IK_MINNE)]].concat(HOVED.map(([g]) => [g, g, svgSti(HOVED_IKON[g])]), [["artikkel", EN ? "Articles" : "Artikler", svgSti(IK_ARTIKKEL)], ["Annet", "Annet", svgSti(HOVED_IKON.Annet)]]), kulturGruppe);
   }
   // Stier: etter type (Turvei, Sti, Traktorvei)
   const STI_IKON = { footway: "M3 19a2 2 0 1 0 4 0a2 2 0 0 0-4 0M19 7a2 2 0 1 0 0-4a2 2 0 0 0 0 4zM11 19h5.5a3.5 3.5 0 0 0 0-7h-8a3.5 3.5 0 0 1 0-7h4.5", path: "M3 20h18L14.5 8 11 14 8.5 10.5z", track: "M8 17a2 2 0 1 0 0-.01M20 16a3 3 0 1 0 0-.01M8 17h6M4 17v-6h7l2 3h5M11 11V6h3" };
   function byggStigrupper(mål, items, klasse) {
     const nokkelAv = s => Object.keys(STI_TYPE).find(k => STI_TYPE[k] === (s.tags && s.tags["@stitype"])) || "path";
-    byggRadgrupper(mål, items, klasse, ["footway", "path", "track"].map(k => [k, STI_TYPE[k], STI_IKON[k]]), nokkelAv);
+    byggRadgrupper(mål, items, klasse, ["footway", "path", "track"].map(k => [k, STI_TYPE[k], svgSti(STI_IKON[k])]), nokkelAv);
+  }
+  // Historie: artiklene samles i avstandsbånd (bare tittel og posisjon finnes, ingen kategori)
+  function byggHistoriegrupper(mål, items, klasse) {
+    byggRadgrupper(mål, items, klasse, BAAND.map((_, i) => [i, baandNavn(i), IK_BAAND]), s => baandAv(s.meter), del => del.map(visningsnavn).join(", "));
   }
   function gateNavn(s) { return (s.name || "").split(",")[0].replace(/\s+\d+\s*[A-Za-z]?$/, "").trim() || "Uten gatenavn"; }
   function husNr(s) { const m = (s.name || "").split(",")[0].match(/\s(\d+\s*[A-Za-z]?)$/); return m ? m[1].replace(/\s+/g, "") : visningsnavn(s); }
@@ -3444,11 +3457,9 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const rekke = [...etter.keys()].sort(alfa ? (a, b) => ADR_SORTER.compare(a, b) : (a, b) => nearmest(etter.get(a)) - nearmest(etter.get(b)) || a.localeCompare(b, "nb"));
     // gatene samles i grupper, som stedene: etter forbokstav (abc) eller i avstandsbånd (m). Gruppen er én linje med bokstaven eller et
     // avstandsikon i fanefargen; åpen gruppe viser gatene innrykket. En gruppe med bare én gate viser gata åpen med en gang.
-    const BAAND = [50, 100, 200, 400, 800, 1600, Infinity];
-    const baandNavn = i => i === 0 ? "Under 50 m" : BAAND[i] === Infinity ? "Over " + avstTekst(BAAND[i - 1]) : avstTekst(BAAND[i - 1]).replace(/ m$/, "") + "–" + avstTekst(BAAND[i]);
     const grupper = new Map();
     for (const g of rekke) {
-      const n = alfa ? (g[0] || "#").toLocaleUpperCase("nb") : baandNavn(BAAND.findIndex(b => nearmest(etter.get(g)) < b));
+      const n = alfa ? (g[0] || "#").toLocaleUpperCase("nb") : baandNavn(baandAv(nearmest(etter.get(g))));
       if (!grupper.has(n)) grupper.set(n, []);
       grupper.get(n).push(g);
     }
@@ -3459,7 +3470,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       gd.open = apneHoved.has(gnokkel);
       const gs = document.createElement("summary");
       const antall = gater.reduce((a, g) => a + etter.get(g).length, 0);
-      const ikon = alfa ? '<span class="hIkon hBokstav" aria-hidden="true">' + esc(gn) + "</span>" : '<svg class="hIkon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="2"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="10" opacity=".45"/></svg>';
+      const ikon = alfa ? '<span class="hIkon hBokstav" aria-hidden="true">' + esc(gn) + "</span>" : '<svg class="hIkon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">' + IK_BAAND + "</svg>";
       const hint = alfa ? gater.join(", ") : gater.length + (gater.length === 1 ? " gate" : " gater");
       gs.innerHTML = ikon + "<span>" + esc(gn) + " (" + antall + ")</span><small>" + esc(hint) + "</small>";
       gd.appendChild(gs);
@@ -3637,13 +3648,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         if (andre.length) byggHovedgrupper(seksjon, andre, klasse);
       }
       else if (fane === "lokalhistorie") byggKulturgrupper(seksjon, items, klasse);
-      else if (fane !== "steder" && fane !== "transport") {
-        const grid = document.createElement("div");
-        grid.className = "under";
-        grid.style.marginTop = "0";
-        for (const s of items) grid.appendChild(kortFor(s));
-        seksjon.appendChild(grid);
-      } else byggHovedgrupper(seksjon, items, klasse);
+      else if (fane === "historie") byggHistoriegrupper(seksjon, items, klasse);
+      else byggHovedgrupper(seksjon, items, klasse);
       leggTil(seksjon);
     }
     // ingen seksjoner bygd: den gamle tas ut (menylinjen flyttes da til toppen som før)
@@ -6484,26 +6490,26 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     // fullskjerm: gjennomsiktig ikon oppå hvert bilde i kolonnen (øverst til høyre), ingen egen knapp
     const full = document.body.classList.contains("bildeFull");
     const fsIk = '<span role="button" tabindex="0" class="bildeFullKnapp" title="' + (full ? "Vis kartet igjen" : "Bildene i fullskjerm") + '" aria-label="' + (full ? "Vis kartet igjen" : "Bildene i fullskjerm") + '">' + FS_IKON(full) + "</span>";
-    if (bildeVisning === "mosaikk") {
-      const m = document.createElement("div"); m.className = "bildeMosaikk";
-      sek.appendChild(m); // ingen fullskjerm-ikon i mosaikken
-      m.innerHTML = bilder.map((b, i) => '<button type="button" data-bilde="' + i + '" title="' + esc(b.tittel) + '" style="aspect-ratio:' + (b.forhold || 1.33) + '"><img loading="lazy" src="' + esc(b.liten) + '" alt=""></button>').join("");
-      return;
-    }
-    const k = document.createElement("div"); k.className = "bildeKol";
-    k.innerHTML = bilder.map((b, i) => '<figure data-bilde="' + i + '">' + fsIk + '<img loading="lazy" src="' + esc(b.stor) + '" data-liten="' + esc(b.liten) + '" alt="' + esc(b.tittel) + '" style="aspect-ratio:' + (b.forhold || 1.33) + '">' +
+    // bildene samles i avstandsbånd som Historie; åpen gruppe viser mosaikken (ingen fullskjerm-ikon) eller kolonnen.
+    // data-bilde er nummeret i hele lista, så trykk, kart og fullskjerm virker som før
+    const mosaikk = bildeVisning === "mosaikk";
+    const BILDE_HTML = mosaikk ? (b, i) => '<button type="button" data-bilde="' + i + '" title="' + esc(b.tittel) + '" style="aspect-ratio:' + (b.forhold || 1.33) + '"><img loading="lazy" src="' + esc(b.liten) + '" alt=""></button>' : (b, i) => '<figure data-bilde="' + i + '">' + fsIk + '<img loading="lazy" src="' + esc(b.stor) + '" data-liten="' + esc(b.liten) + '" alt="' + esc(b.tittel) + '" style="aspect-ratio:' + (b.forhold || 1.33) + '">' +
       '<figcaption><b>' + esc(b.tittel) + '</b><span>' + esc([b.fotograf && "Foto: " + b.fotograf, b.lisens, avstTekst(Math.round(b.meter / 10) * 10)].filter(Boolean).join(" · ")) + "</span>" +
-      (b.side ? '<a href="' + esc(b.side) + '" target="_blank" rel="noopener">Åpne på Wikimedia Commons ↗</a>' : "") + "</figcaption></figure>").join("");
-    sek.appendChild(k);
+      (b.side ? '<a href="' + esc(b.side) + '" target="_blank" rel="noopener">Åpne på Wikimedia Commons ↗</a>' : "") + "</figcaption></figure>";
+    byggRadgrupper(sek, bilder.map((b, i) => ({ b, i, meter: b.meter })), "inne", BAAND.map((_, i) => [i, baandNavn(i), IK_BAAND]), x => baandAv(x.meter), null, (div, del) => {
+      div.className = mosaikk ? "bildeMosaikk" : "bildeKol";
+      div.innerHTML = del.map(x => BILDE_HTML(x.b, x.i)).join("");
+    });
+    if (mosaikk) return;
     // stort bilde som ikke lastes: miniatyren brukes i stedet
-    k.querySelectorAll("img").forEach(im => im.addEventListener("error", () => { if (im.src !== im.dataset.liten) im.src = im.dataset.liten; }));
+    sek.querySelectorAll("img").forEach(im => im.addEventListener("error", () => { if (im.src !== im.dataset.liten) im.src = im.dataset.liten; }));
     // bildet du ser på (øverst i synsfeltet) markeres på kartet
     bildeObs = new IntersectionObserver(inn => {
       if (Date.now() < bildeRoTil) return;
       const synlige = inn.filter(x => x.isIntersecting).map(x => +x.target.dataset.bilde);
       if (synlige.length) { const i = Math.min(...synlige); if (i !== bildeApen) { bildeApen = i; tegnBilderKart(); } }
     }, { rootMargin: "0px 0px -60% 0px" });
-    k.querySelectorAll("figure").forEach(f => bildeObs.observe(f));
+    sek.querySelectorAll("figure").forEach(f => bildeObs.observe(f));
   }
   function bildeFullSett(paa) {
     document.body.classList.toggle("bildeFull", paa);
@@ -10190,6 +10196,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
           if (fane === "steder" || fane === "transport") byggHovedgrupper(ut, liste, "hs");
           else if (fane === "adresser") byggGategrupper(ut, liste, "hs", false);
           else if (fane === "lokalhistorie") byggKulturgrupper(ut, liste, "hs");
+          else if (fane === "historie") byggHistoriegrupper(ut, liste.sort((a, b) => a.meter - b.meter), "hs");
           else {
             const grid = document.createElement("div"); grid.className = "under" + (stier ? " hsStier" : ""); ut.appendChild(grid);
             if (stier && maal !== "antall") liste.sort((a, b) => maalAv(b) - maalAv(a));
