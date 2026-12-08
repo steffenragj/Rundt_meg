@@ -475,9 +475,12 @@
   .adrGruppe > summary > small, .radGruppe > summary > small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .hoved[open] > div { margin-left: 24px; }
   /* sorteringen: lenke i undertittelen og en liten meny under den */
-  .sortLenke { border: 0; background: none; padding: 0; font: inherit; color: var(--faneFarge, #1a73e8); cursor: pointer; }
+  .sortLenke { border: 0; background: none; padding: 0 2px; font: inherit; color: var(--faneFarge, #1a73e8); cursor: pointer; display: inline-flex; align-items: center; gap: 1px; vertical-align: -2px; }
+  .sortLenke svg { width: 14px; height: 14px; }
+  .sortLenke span { font-size: 10px; }
   .sortMeny { position: fixed; z-index: 60; display: flex; flex-direction: column; padding: 4px; background: #fff; border: 1px solid #dadce0; border-radius: 10px; box-shadow: 0 4px 14px rgba(0,0,0,.14); }
-  .sortMeny button { border: 0; background: none; font: inherit; font-size: 14px; text-align: left; padding: 6px 12px; border-radius: 6px; color: #202124; cursor: pointer; }
+  .sortMeny button { border: 0; background: none; font: inherit; font-size: 14px; text-align: left; padding: 6px 12px 6px 9px; border-radius: 6px; color: #202124; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+  .sortMeny button svg { width: 15px; height: 15px; flex: none; color: var(--faneFarge, #1a73e8); }
   .sortMeny button:hover { background: #f1f3f4; }
   .sortMeny button.paa { color: var(--faneFarge, #1a73e8); font-weight: 600; }
   body.mork .sortMeny { background: #1e1e1e; border-color: #3c3c3c; }
@@ -3404,6 +3407,10 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   const retnIkon = i => '<circle cx="12" cy="12" r="10" opacity=".45"/><path d="M12 5l3 8h-6z" fill="currentColor" transform="rotate(' + i * 90 + ' 12 12)"/>';
   // sorteringen i hver fane: valgt i en lenke i undertittelen («innen 650 m · etter type ▾»), huskes per fane
   const SORT_NAVN = EN ? { type: "by type", avstand: "by distance", alfa: "alphabetical", kompass: "by compass", relativ: "relative" } : { type: "etter type", avstand: "etter avstand", alfa: "etter alfabet", kompass: "etter kompass", relativ: "relativ" };
+  // ikonet for valget som gjelder står i lenken (teksten står i menyen og i lenkens title)
+  const SORT_IKON = { type: '<path d="M4 6h16M4 12h16M4 18h10"/>', avstand: '<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8.5"/>', alfa: '<path d="M5 20l7-16 7 16M8.2 13.5h7.6"/>',
+    kompass: '<circle cx="12" cy="12" r="9"/><path d="M12 5.5l3 7h-6z" fill="currentColor"/>', relativ: '<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/>' };
+  const sortIkon = v => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + SORT_IKON[v] + "</svg>";
   const sortValg = f => f === "adresser" ? ["avstand", "alfa", "kompass", "relativ"] : f === "historie" || f === "bilder" ? ["avstand", "kompass", "relativ"] : ["type", "avstand", "kompass", "relativ"];
   function sortNaa(f = fane) { let v = null; try { v = localStorage.getItem("rundt-meg-sort-" + f); } catch (e) {} const valg = sortValg(f); return valg.includes(v) ? v : valg[0]; }
   // [grupper, gruppeAv, hintAv] for byggRadgrupper; Historie viser titlene i grått på lukket gruppe
@@ -3418,7 +3425,9 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (!sub) return;
     const k = document.createElement("button");
     k.type = "button"; k.className = "sortLenke"; k.setAttribute("aria-haspopup", "menu");
-    k.textContent = SORT_NAVN[sortNaa()] + " ▾";
+    const v = sortNaa(), navn = SORT_NAVN[v].replace(/^./, c => c.toUpperCase());
+    k.title = navn; k.setAttribute("aria-label", (EN ? "Sorting: " : "Sortering: ") + navn);
+    k.innerHTML = sortIkon(v) + '<span aria-hidden="true">▾</span>';
     sub.append(" · ", k);
   }
   function lukkSortMeny() { document.querySelector(".sortMeny")?.remove(); }
@@ -3436,7 +3445,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (document.querySelector(".sortMeny")) { lukkSortMeny(); return; }
     const naa = sortNaa(), r = lenke.getBoundingClientRect(), m = document.createElement("div");
     m.className = "sortMeny"; m.setAttribute("role", "menu");
-    m.innerHTML = sortValg(fane).map(v => '<button type="button" role="menuitem" data-sort="' + v + '"' + (v === naa ? ' class="paa"' : "") + ">" + esc(SORT_NAVN[v].replace(/^./, c => c.toUpperCase())) + "</button>").join("");
+    m.innerHTML = sortValg(fane).map(v => '<button type="button" role="menuitem" data-sort="' + v + '"' + (v === naa ? ' class="paa"' : "") + ">" + sortIkon(v) + esc(SORT_NAVN[v].replace(/^./, c => c.toUpperCase())) + "</button>").join("");
     m.style.left = Math.round(r.left) + "px"; m.style.top = Math.round(r.bottom + 4) + "px";
     document.body.appendChild(m);
   }, true);
