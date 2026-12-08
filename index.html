@@ -5616,8 +5616,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   let ventKjor = null;
   // kartUnder: hvor mye av kartets venstre side som ligger under lista (0 når kartet har sin egen halvdel eller fyller skjermen)
   function kartV() { return kart.getPadding().left || 0; }
-  // det som ruller lista: stående er det lista selv (#kort), ellers hele siden
-  const listeRuller = () => document.body.classList.contains("staaende") ? document.getElementById("kort") : document.scrollingElement;
+  // det som ruller lista: stående er det lista selv (#kort), ellers hele siden. Brukes også av menyen og hotspots (egne skript), derfor på window
+  window.listeRuller = () => document.body.classList.contains("staaende") ? document.getElementById("kort") : document.scrollingElement;
   // stående: hvor mye av kartets nederste del som ligger under lista-arket
   function kartB() { return kart.getPadding().bottom || 0; }
   // det synlige kartet (uten delen under lista), i flat visning
