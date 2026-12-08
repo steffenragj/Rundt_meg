@@ -1577,7 +1577,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   vakt.observe(document.body, { attributes: true, attributeFilter: ["class"] });
 })();
 </script>
-<script>/* reserve hvis noe feiler under oppstart: appen vises etter 30 s (en treg telefon kan bruke over 15 s på en vanlig oppstart, og en halvferdig app skal aldri vises) */ setTimeout(() => document.body.classList.add("klar"), 30000);</script>
+<script>/* reserve hvis noe feiler under oppstart: appen vises senest etter 10 s */ setTimeout(() => document.body.classList.add("klar"), 10000);</script>
 <aside id="kort">
   <div id="topp">
     <div id="ferskRad"><span id="nettVarsel" hidden>Ingen nett – data kan være gamle</span><span class="sChip sPos" title="Posisjon – trykk for å hente på nytt"><svg class="sIk" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M12 21s-6-5.5-6-10a6 6 0 0 1 12 0c0 4.5-6 10-6 10z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="11" r="2" fill="currentColor"/></svg><b id="posFersk"></b></span><span class="sChip" title="Når stedene ble hentet"><svg class="sIk" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><b id="stedFersk"></b></span><span class="sChip sFeil" id="feilInfo" hidden title="Problem med tilkoblingen"><b></b></span><span class="sChip" id="ruteInfo" hidden title="Områder appen husker i denne nettleseren"><svg class="sIk" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M3 7l6-3 6 3 6-3v13l-6 3-6-3-6 3z" fill="none" stroke="currentColor" stroke-width="2"/></svg><b></b></span><span class="sChip" id="retnInfo" hidden></span><span class="sChip" title="Søkeradius / kartramme"><svg class="sIk" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><rect x="4" y="4" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"/></svg><b id="radInfo">500 m / 100 m</b> <b id="radVarsel" class="gammel" hidden></b></span><span hidden>Ramme: <button type="button" id="rammeMindre" style="padding:0 7px">−</button> <b id="rammeInfo">100 m</b> <button type="button" id="rammeStorre" style="padding:0 7px">+</button></span><span class="sChip" id="solInfo"></span><button type="button" id="pekerKnapp" class="sChip" title="Bytt mellom peker og kjegle">Peker</button><button type="button" id="flyttKnapp" class="sChip" title="Test: dra jeg-ikonet til et annet sted" aria-pressed="false">Flytt meg</button><button type="button" id="kildeKnapp" class="sChip" title="Kilder og opphavsrett" aria-label="Kilder og opphavsrett" aria-expanded="false" aria-controls="kilder"><b>?</b></button><span id="wikiInfo"></span><span id="kmInfo"></span><div id="kilder" hidden><a class="kFlis" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener"><span>Kartdata</span><b>© OpenStreetMap</b></a><a class="kFlis" href="https://lokalhistoriewiki.no/" target="_blank" rel="noopener"><span>Historie</span><b>Lokalhistoriewiki</b></a><a class="kFlis" href="https://www.openmaptiles.org/" target="_blank" rel="noopener"><span>Kartstil</span><b>© OpenMapTiles</b></a><a class="kFlis" href="https://openfreemap.org" target="_blank" rel="noopener"><span>Bakgrunnskart</span><b>OpenFreeMap</b></a><a class="kFlis" href="https://www.mapzen.com/" target="_blank" rel="noopener"><span>Høydekurver</span><b>© Mapzen</b></a><a class="kFlis" href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener"><span>Høydedata</span><b>AWS Terrain Tiles</b></a></div></div>
@@ -6373,7 +6373,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       .then(() => document.body.classList.add("klar"));
   }
   // fanene som fortsatt hentes: menyen viser et snurrende hjul i stedet for tallet. Bytt fane-knappen er tonet ut til alle
-  // fanene har fått innhold første gang; som sikring blir den aktiv uansett etter 45 s, i tilfelle en kilde henger.
+  // fanene har fått innhold første gang; som sikring blir den aktiv uansett etter 10 s, i tilfelle en kilde henger.
   const fanerLaster = new Set(["steder", "adresser", "stier", "transport", "lokalhistorie", "historie", "bilder"]);
   function laster(f, paa) {
     if (paa) fanerLaster.add(f); else fanerLaster.delete(f);
@@ -6381,7 +6381,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (window.tegnMenyNy) window.tegnMenyNy();
   }
   window.fanerLaster = fanerLaster;
-  setTimeout(() => document.body.classList.add("fanerKlar"), 45000);
+  setTimeout(() => document.body.classList.add("fanerKlar"), 10000);
   async function berik(h) {
     wikiStat = null; kmStat = null;
     const { lat, lon } = h.pos, r = 500 * (h.fullSkala || h.skala);
@@ -10987,12 +10987,12 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       ramme.src = location.pathname + "?panel=1";
       ramme.addEventListener("load", () => {
         koble(); synk(true);
-        // ferdig først når kopien selv er klar (lista tegnet, kartet lastet): da er det tunge arbeidet over (høyst 15 s)
+        // ferdig først når kopien selv er klar (lista tegnet, kartet lastet): da er det tunge arbeidet over (høyst 10 s)
         let gjort = false;
         const ferdig = () => { if (gjort) return; gjort = true; if (skuffK) skuffK.classList.remove("venter"); document.body.classList.remove("forhandsLaster"); };
         const d = barnDok();
         if (!d || d.body.classList.contains("klar")) ferdig();
-        else { new MutationObserver((m, o) => { if (d.body.classList.contains("klar")) { o.disconnect(); ferdig(); } }).observe(d.body, { attributes: true, attributeFilter: ["class"] }); setTimeout(ferdig, 15000); }
+        else { new MutationObserver((m, o) => { if (d.body.classList.contains("klar")) { o.disconnect(); ferdig(); } }).observe(d.body, { attributes: true, attributeFilter: ["class"] }); setTimeout(ferdig, 10000); }
       });
       meny.appendChild(ramme);
     };
