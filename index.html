@@ -301,15 +301,12 @@
   /* når lista er rullet, får stripen en kantlinje i bunnen (samme grå som rammene), så det avskårne innholdet har en kant */
   body.staaende.listeRullet::after { border-bottom: 1px solid #dadce0; }
   body.staaende.mork.listeRullet::after { border-bottom-color: #3a3a3a; }
-  /* skuffene og høyre meny dekker bare kartdelen */
+  /* skuffene står midt i kartdelen */
   body.staaende :is(.skuff, .skuffHand) { position: fixed !important; top: calc(var(--kartH, 44vh) / 2) !important; }
-  body.staaende #hoyreHand { left: 50%; }
-  body.staaende #hoyreMeny { width: 100%; height: var(--kartH, 44vh); }
-  body.staaende.hoyreApen :is(#skuff1, #skuffHand1) { display: none !important; }
   /* glass (tegnLinser): kompassbokstavene, skuffene, zoomknappene, målestokken, kompassnåla og knappene over minikartet viser kartet under
      seg forskjøvet og litt uskarpt (brytning), med glans og kant. Tegnet på glasset er mørkt over lyst kart og lyst over mørkt (data-u). */
   .lb { position: absolute; z-index: -1; pointer-events: none; display: block; }
-  :is(#himmel > span, #skuffHand1, #skuffHand2, #hoyreHand, #zoomPanel button, .skuff, #radiusMerke, .ruteBoks .miniKnapper button, #kompassNal) { isolation: isolate; }
+  :is(#himmel > span, #skuffHand1, #skuffHand2, #zoomPanel button, .skuff, #radiusMerke, .ruteBoks .miniKnapper button, #kompassNal) { isolation: isolate; }
   :is(#zoomPanel button, .skuff, #radiusMerke, .ruteBoks .miniKnapper button, #kompassNal) > .lb { inset: 0; width: 100%; height: 100%; border-radius: inherit; }
   #zoomPanel button { position: relative; overflow: hidden; border-radius: 8px; }
   #radiusMerke { padding: 3px 6px; border-radius: 5px; overflow: hidden; }
@@ -321,12 +318,11 @@
   #himmel > span > .lb { inset: 0; width: 100%; height: 100%; border-radius: 5px; }
   #skuffHand1 > .lb { left: 0; top: 0; width: 22px; height: 60px; border-radius: 0 8px 8px 0; }
   #skuffHand2 > .lb { right: 0; top: 0; width: 22px; height: 60px; border-radius: 8px 0 0 8px; }
-  #hoyreHand > .lb { left: 0; top: 0; width: 60px; height: 22px; border-radius: 0 0 8px 8px; }
   #himmel > span { overflow: hidden; background: linear-gradient(135deg, rgba(255,255,255,.55) 0, rgba(255,255,255,.1) 40%, rgba(255,255,255,0) 60%, rgba(0,0,0,.12) 100%); box-shadow: inset 1px 1px 0 rgba(255,255,255,.9), inset -1px -1px 0 rgba(0,0,0,.15), 0 1px 3px rgba(0,0,0,.3); }
-  :is(#skuffHand1, #skuffHand2, #hoyreHand)::before { background: linear-gradient(135deg, rgba(255,255,255,.55) 0, rgba(255,255,255,.1) 40%, rgba(255,255,255,0) 60%, rgba(0,0,0,.12) 100%); box-shadow: inset 1px 1px 0 rgba(255,255,255,.9), inset -1px -1px 0 rgba(0,0,0,.15), 0 1px 3px rgba(0,0,0,.3); }
+  :is(#skuffHand1, #skuffHand2)::before { background: linear-gradient(135deg, rgba(255,255,255,.55) 0, rgba(255,255,255,.1) 40%, rgba(255,255,255,0) 60%, rgba(0,0,0,.12) 100%); box-shadow: inset 1px 1px 0 rgba(255,255,255,.9), inset -1px -1px 0 rgba(0,0,0,.15), 0 1px 3px rgba(0,0,0,.3); }
   #himmel > span { color: #202124; } #himmel > span[data-u="mork"] { color: #fff; }
-  :is(#skuffHand1, #skuffHand2, #hoyreHand)::after { background: rgba(32,33,36,.6); }
-  :is(#skuffHand1, #skuffHand2, #hoyreHand)[data-u="mork"]::after { background: rgba(255,255,255,.8); }
+  :is(#skuffHand1, #skuffHand2)::after { background: rgba(32,33,36,.6); }
+  :is(#skuffHand1, #skuffHand2)[data-u="mork"]::after { background: rgba(255,255,255,.8); }
   /* menylinjen og funksjonskort som står rett i kortet (hotspots, terrengrute) får luft og runde hjørner, som kortene i lista */
   body.kartUnder #kort > #topp { margin: 4px 10px 0; border-radius: 12px; }
   body.kartUnder #kort > :is(.funkKort, #terrengRute) { margin-left: 10px !important; margin-right: 10px !important; }
@@ -730,7 +726,7 @@
   #topp#topp > #fullskjerm { order: 1 !important; margin-left: 0; width: 30px !important; min-width: 30px !important; height: 30px !important; align-self: center; background: var(--faneFyll, #1a73e8) !important; color: #fff !important; }
   #topp#topp > #statusKnapp { order: 19 !important; }
   #topp#topp > #sprakKnapp { place-items: center; align-content: center; padding: 0 !important; line-height: 1; }
-  #topp#topp > :is(#morkKnapp, #kartKnapp, #heltKartKnapp, #fotsporKnapp, #linjalKnapp, #huskKnapp, #sprakKnapp) { display: none !important; }
+  #topp#topp > :is(#morkKnapp, #kartKnapp, #visningKnapp, #fotsporKnapp, #linjalKnapp, #huskKnapp, #sprakKnapp) { display: none !important; }
   #topp #sokBar, #sokLukk { display: none !important; }
   #topp #faner { order: 10; flex: 1 1 auto; min-width: 0; height: 36px; margin: 0 !important; padding: 0 !important; gap: 2px; background: transparent; }
   #topp #faner .fbrudd { display: none !important; }
@@ -1180,7 +1176,7 @@
   #skuffHand2::after { content: ""; position: absolute; right: 14px; top: 22px; width: 16px; height: 16px; border-radius: 50%; }
   #liste > section, #sokFlate > section, .samlere > .under, input[type="search"], input[type="text"], .wsFelt, textarea, select { border-radius: 12px !important; }
   input[type="search"], input[type="text"], .wsFelt, select { border-radius: 8px !important; }
-  .ruteKnapp, .wikiKnapp, .lhwLenke, .ruteBoks .miniKnapper button, #kartKnapp, #fotsporKnapp, #linjalKnapp, #morkKnapp, #sprakKnapp, #huskKnapp, #heltKartKnapp, .under > [data-id] > button, .bildeKol figure, .bildeKol img, .gvKort button, .glKnapp { border-radius: 8px !important; }
+  .ruteKnapp, .wikiKnapp, .lhwLenke, .ruteBoks .miniKnapper button, #kartKnapp, #fotsporKnapp, #linjalKnapp, #morkKnapp, #sprakKnapp, #huskKnapp, #visningKnapp, .under > [data-id] > button, .bildeKol figure, .bildeKol img, .gvKort button, .glKnapp { border-radius: 8px !important; }
   #sokFlate, #faner { border-radius: 12px !important; }
   /* kartet og den blå rammen rundt det */
   #kart { border-radius: 12px; overflow: hidden; }
@@ -1218,21 +1214,21 @@ body.ruteStripe #radiusMerke, body.ruteStripe #kompassNal { bottom: calc(var(--k
 body.mork #himmel .hTekst { color: #8ab4f8; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 0 6px #000; }
 body.mork #himmel .hLinje { stroke: #8ab4f8; } body.mork #himmel .hPil { fill: #8ab4f8; stroke: #202124; }
 /* ===== kartknappene (zoom inn/ut, ramme, trekant) er alltid gjennomsiktige, i samme stil som menyen i «Helt kart» ===== */
-/* ===== HØYRE MENY: dras ned over kartsiden fra et håndtak på kartets toppkant. Inni ligger en egen kopi av appen (panel-modus). ===== */
-#hoyreHand { position: fixed; z-index: 61; top: 0; left: 75%; will-change: transform; width: 64px; height: 24px; margin-left: -32px; touch-action: none; cursor: grab; }
-/* samme håndtak som de andre skuffene: lys grå flate helt i toppkanten, grå kule halvt nedenfor (utenfor telefonens sveip-ned-sone) */
-#hoyreHand { width: 60px; height: 44px; margin-left: -30px; }
-#hoyreHand::before { content: ""; position: absolute; left: 0; top: 0; width: 60px; height: 22px; border-radius: 0 0 8px 8px; }
-#hoyreHand::after { content: ""; position: absolute; left: 22px; top: 14px; width: 16px; height: 16px; border-radius: 50%; }
-#hoyreHand[hidden] { display: none; }
-/* skuffknappen er tonet ut og virker ikke før høyre meny er ferdig lastet */
-#skuffKnapp.venter, body:not(.fanerKlar) #byttKnapp, body.forhandsLaster #sokBar { opacity: .35 !important; pointer-events: none !important; }
+/* byttknappen venter på fanene; søkefeltet er tonet ut mens den andre lista (Dobbel liste) lastes i bakgrunnen */
+body:not(.fanerKlar) #byttKnapp, body.forhandsLaster #sokBar { opacity: .35 !important; pointer-events: none !important; }
 /* skjult meny er usynlig, men har størrelse: kopien inni kan lastes ferdig i bakgrunnen */
+/* ===== DOBBEL LISTE (Visning): den andre lista er en egen kopi av appen (panel-modus). Den glir inn nedenfra og deler hele skjermen med
+   hovedlista; kartet og det som hører til det skjules. Liggende: hovedlista til venstre, den andre til høyre. Stående: hovedlista øverst,
+   den andre nederst. Skjult er den usynlig, men har størrelse, så kopien inni kan lastes ferdig i bakgrunnen. ===== */
 #hoyreMeny[hidden] { visibility: hidden; pointer-events: none; }
-#hoyreMeny { position: fixed; z-index: 58; top: 0; right: 0; width: 50%; height: 100vh; height: 100dvh; padding-right: env(safe-area-inset-right); box-sizing: border-box; background: #fff; transform: translateY(-100%); box-shadow: 0 2px 12px rgba(0,0,0,.25); border-radius: 0 0 12px 12px; overflow: hidden; will-change: transform; contain: strict; }
-#hoyreMeny.glir { transition: transform .22s ease-out; }
+#hoyreMeny { position: fixed; z-index: 58; top: 0; right: 0; width: 50%; height: 100vh; height: 100dvh; padding-right: env(safe-area-inset-right); box-sizing: border-box; background: #fff; transform: translateY(100%); transition: transform .24s ease-out; box-shadow: -2px 0 10px rgba(0,0,0,.14); overflow: hidden; will-change: transform; }
+body.hoyreApen #hoyreMeny { transform: none; }
 #hoyreMeny iframe { display: block; width: 100%; height: 100%; border: 0; background: transparent; }
 body.mork #hoyreMeny { background: #121212; }
+body.hoyreApen :is(#hoyre, .skuff, .skuffHand, #zoomPanel) { visibility: hidden !important; }
+body.staaende #hoyreMeny { top: 50%; width: 100%; height: 50%; height: 50dvh; border-radius: 16px 16px 0 0; box-shadow: 0 -2px 10px rgba(0,0,0,.14); }
+body.staaende.hoyreApen #kort { top: 0; bottom: 50%; border-radius: 0; box-shadow: none; }
+body.staaende.hoyreApen::after { top: 0; border-radius: 0; }
 body.hoyreApen :is(#skuff2, #skuffHand2, #zoomPanel) { display: none !important; }
 /* samme fane på begge sider («dobbel»): venstre viser «På kartet», høyre viser «Utenfor kartet» (ikke mens et søk vises) */
 body.dobbel:not(.panel) #sokFlate.skjult ~ #liste > section.ute { display: none !important; }
@@ -1587,7 +1583,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454l0 .008"/></svg>
     </button>
     <button id="kartKnapp" type="button" title="Karttype" aria-label="Karttype"></button>
-    <button id="heltKartKnapp" type="button" title="Helt kart" aria-label="Helt kart" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 14l5 -4l4 3l3 -2l6 4" stroke-linecap="round"/></svg></button>
+    <button id="visningKnapp" type="button" title="Visning: Vanlig" aria-label="Visning: Vanlig" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16" stroke-linecap="round"/></svg></button>
     <button id="linjalKnapp" type="button" title="Linjal" aria-label="Linjal" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l4 4l-14 14l-4 -4l14 -14"/><path d="M16 7l-1.5 -1.5"/><path d="M13 10l-1.5 -1.5"/><path d="M10 13l-1.5 -1.5"/><path d="M7 16l-1.5 -1.5"/></svg></button>
     <button id="huskKnapp" type="button" title="Lagret" aria-label="Lagret" aria-pressed="false"><svg width="28" height="18" viewBox="-4 -32 178 106" fill="none" stroke="currentColor" stroke-width="6.35" stroke-linejoin="miter" aria-hidden="true"><path d="M80.35 0H89.65V60.7H170V70H0V60.7H80.35Z"/><circle cx="85" cy="-21" r="7"/></svg></button>
     <button id="sprakKnapp" type="button" title="Language: English. Bytt til norsk" aria-label="Bytt språk">NO</button>
@@ -5712,7 +5708,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     }
   }
   {
-    const MAL = "#himmel > span, #skuffHand1, #skuffHand2, #hoyreHand, #zoomPanel button, .skuff, #radiusMerke, #kompassNal";
+    const MAL = "#himmel > span, #skuffHand1, #skuffHand2, #zoomPanel button, .skuff, #radiusMerke, #kompassNal";
     const tegnAlle = () => linseFra(kart, document.querySelectorAll(MAL));
     // å lese kartbildet tvinger skjermkortet til å bli ferdig, og koster mer enn å tegne kartet (målt: 10,7 av 11,6 ms per bilde).
     // Kartbildet leses derfor bare mens det nettopp er tegnet (i «render»), aldri etterpå – da slipper telefonen å ta vare på hvert bilde.
@@ -10440,17 +10436,24 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   })();
 }
 
-  // ===== HELT KART: kartet dekker hele skjermen (ett sammenhengende kart), kortet skjules; menylinjen og alle ikonene ligger gjennomsiktig oppå.
-  // Slås av og på med samme valg i menyen. Huskes ikke mellom lasting. =====
+  // ===== VISNING (menyvalg): Vanlig → Dobbel liste → Helt kart → Vanlig. Huskes ikke mellom lasting.
+  // Dobbel liste: kartet skjules, og den andre lista (høyre meny) glir inn nedenfra og deler skjermen med hovedlista.
+  // Helt kart: kartet dekker hele skjermen (ett sammenhengende kart), kortet skjules; menylinjen og alle ikonene ligger gjennomsiktig oppå. =====
   (function () {
-    const b = document.getElementById("heltKartKnapp"); if (!b) return;
+    const b = document.getElementById("visningKnapp"); if (!b) return;
+    const NAVN = { vanlig: "Vanlig", dobbel: "Dobbel liste", heltKart: "Helt kart" };
+    const naa = () => document.body.classList.contains("heltKart") ? "heltKart" : document.body.classList.contains("hoyreApen") ? "dobbel" : "vanlig";
+    const vis = () => { const v = naa(), t = "Visning: " + NAVN[v]; if (b.title !== t) { b.title = t; b.setAttribute("aria-label", t); }
+      const p = String(v !== "vanlig"); if (b.getAttribute("aria-pressed") !== p) { b.setAttribute("aria-pressed", p); b.classList.toggle("paa", v !== "vanlig"); } };
     b.addEventListener("click", () => {
-      const paa = !document.body.classList.contains("heltKart");
-      document.body.classList.toggle("heltKart", paa);
-      b.setAttribute("aria-pressed", String(paa)); b.classList.toggle("paa", paa);
-      if (paa) window.scrollTo(0, 0);
-      window.dispatchEvent(new Event("resize"));
+      const ny = { vanlig: "dobbel", dobbel: "heltKart", heltKart: "vanlig" }[naa()];
+      if (ny !== "dobbel" && window.lukkHoyreMeny) window.lukkHoyreMeny();
+      document.body.classList.toggle("heltKart", ny === "heltKart");
+      if (ny === "dobbel" && window.apneHoyreMeny) window.apneHoyreMeny();
+      listeRuller().scrollTop = 0;
+      vis(); window.dispatchEvent(new Event("resize"));
     });
+    new MutationObserver(vis).observe(document.body, { attributes: true, attributeFilter: ["class"] });
   })();
   // ===== MOBIL: menylinje. Fullskjerm fast til venstre; søkefeltet er menyen (ingen egen menyknapp). Fanene og verktøyknappene i #topp
   // vises ikke: de er bryterne menyen trykker på og leser tilstanden fra. =====
@@ -10520,7 +10523,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       return '<li class="mTrippel" role="presentation">' + del("huskKnapp", "Lagret") + del("pekerKnapp", "Retning") + "</li>" +
         '<li class="mTrippel" role="presentation">' + del("fotsporKnapp", "Fotspor") + del("linjalKnapp", "Linjal") + "</li>" +
         '<li class="mTrippel" role="presentation">' + del("morkKnapp", "Mørk") + del("kartKnapp", "Karttype") + "</li>" +
-        '<li class="mTrippel" role="presentation">' + del("heltKartKnapp", "Helt kart") + himmelDel() + "</li>" +
+        '<li class="mTrippel" role="presentation">' + del("visningKnapp", "Visning") + himmelDel() + "</li>" +
         '<li class="mTrippel" role="presentation">' + vippDel() + kameraDel() + "</li>";
     }
     // status: øverst i menyen; trykk viser statusdetaljene inne i menyen (ikke i en linje utenfor)
@@ -10954,43 +10957,36 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
           try { window.parent.lukkHoyreMeny(); } catch (err) {}
         }
       }, true);
-      // fullskjerm gjelder hele appen; «Helt kart» finnes ikke inne i høyre meny
+      // fullskjerm og Visning gjelder hele appen: valget sendes til hovedappen
       document.addEventListener("click", e => {
-        const t = e.target.closest && e.target.closest("#fullskjerm, #heltKartKnapp"); if (!t) return;
+        const t = e.target.closest && e.target.closest("#fullskjerm, #visningKnapp"); if (!t) return;
         e.preventDefault(); e.stopImmediatePropagation();
-        if (t.id === "fullskjerm") { const f = P.getElementById("fullskjerm"); if (f) f.click(); }
+        const f = P.getElementById(t.id); if (f) f.click();
       }, true);
       return;
     }
-    // ---- hovedappen: håndtak og meny
-    const hand = document.createElement("div"); hand.id = "hoyreHand"; hand.hidden = true; hand.setAttribute("aria-label", "Dra ned menyen");
+    // ---- hovedappen: den andre lista (Visning → Dobbel liste). Den glir inn nedenfra og deler skjermen med hovedlista; kartet skjules.
     const meny = document.createElement("div"); meny.id = "hoyreMeny"; meny.hidden = true;
-    document.body.append(meny, hand);
-    let ramme = null, apen = false, dra = null;
+    document.body.append(meny);
+    let ramme = null, apen = false;
     const barnDok = () => { try { return ramme && ramme.contentDocument && ramme.contentDocument.body && ramme.contentDocument.getElementById("faner") ? ramme.contentDocument : null; } catch (e) { return null; } };
     const lag = () => {
       if (ramme) return;
       ramme = document.createElement("iframe");
-      ramme.title = "Høyre meny"; ramme.setAttribute("allow", "geolocation; fullscreen");
-      // mens høyre meny lastes, er søkefeltet tonet ut (appen er opptatt i et par sekunder og ville svart tregt)
+      ramme.title = "Dobbel liste"; ramme.setAttribute("allow", "geolocation; fullscreen");
+      // mens den andre lista lastes, er søkefeltet tonet ut (appen er opptatt i et par sekunder og ville svart tregt)
       document.body.classList.add("forhandsLaster");
       ramme.src = location.pathname + "?panel=1";
       ramme.addEventListener("load", () => {
         koble(); synk(true);
         // ferdig først når kopien selv er klar (lista tegnet, kartet lastet): da er det tunge arbeidet over (høyst 15 s)
         let gjort = false;
-        const ferdig = () => { if (gjort) return; gjort = true; if (skuffK) skuffK.classList.remove("venter"); document.body.classList.remove("forhandsLaster"); };
+        const ferdig = () => { if (gjort) return; gjort = true; document.body.classList.remove("forhandsLaster"); };
         const d = barnDok();
         if (!d || d.body.classList.contains("klar")) ferdig();
         else { new MutationObserver((m, o) => { if (d.body.classList.contains("klar")) { o.disconnect(); ferdig(); } }).observe(d.body, { attributes: true, attributeFilter: ["class"] }); setTimeout(ferdig, 15000); }
       });
       meny.appendChild(ramme);
-    };
-    const hoyde = () => meny.getBoundingClientRect().height || window.innerHeight;
-    const sett = (y, glir, h) => { meny.classList.toggle("glir", !!glir); meny.style.transform = "translateY(" + (y - (h || hoyde())) + "px)"; hand.style.transform = "translateY(" + y + "px)"; };
-    const skuffPaa = () => { const k = document.getElementById("skuffKnapp"); return !!(k && k.getAttribute("aria-pressed") === "true"); };
-    const kartSkjult = () => ["heltKart", "bildeFull", "guideFull"].some(c => document.body.classList.contains(c));
-    const tegn = () => { hand.hidden = apen || !skuffPaa() || kartSkjult(); if (!dra && !apen) meny.hidden = true;
     };
     let sistRort = 0, venter = false;
     document.addEventListener("pointerdown", () => { sistRort = Date.now(); }, true);
@@ -10998,6 +10994,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     document.addEventListener("keydown", () => { sistRort = Date.now(); }, true);
     // å snu telefonen teller som aktivitet: lastingen venter til 2 s etter at skjermen har lagt seg
     addEventListener("resize", () => { sistRort = Date.now(); });
+    // den andre lista lastes av seg selv etter at appen er klar, når nettleseren er ledig og du ikke har rørt skjermen eller tastaturet
+    // på 2 sekunder, så den ikke stjeler tid mens du bruker appen. Velges Dobbel liste før det, lastes den med en gang.
     const forhand = () => {
       if (venter || ramme) return; venter = true;
       const prov = () => {
@@ -11010,31 +11008,23 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       };
       setTimeout(prov, 2000);
     };
-    // skuffknappen er tonet ut til høyre meny er ferdig lastet. Lastingen starter av seg selv etter at appen er klar,
-    // når nettleseren er ledig og du ikke har rørt skjermen eller tastaturet på 2 sekunder, så den ikke stjeler tid mens du bruker appen.
-    const skuffK = document.getElementById("skuffKnapp");
-    if (skuffK) {
-      skuffK.classList.add("venter");
-      if (document.body.classList.contains("klar")) forhand();
-      else { const mo = new MutationObserver(() => { if (document.body.classList.contains("klar")) { mo.disconnect(); forhand(); } }); mo.observe(document.body, { attributes: true, attributeFilter: ["class"] }); }
-    }
-    // høyre meny er også en skuff: den glir opp av seg selv etter 10 sekunder uten berøring (i menyen eller i kopien inni den)
-    let menyTid = 0;
-    const rorMeny = () => { clearTimeout(menyTid); menyTid = apen ? setTimeout(() => { menyTid = 0; if (apen && !dra) lukk(); else rorMeny(); }, 10000) : 0; };
-    meny.addEventListener("pointerdown", rorMeny);
+    if (document.body.classList.contains("klar")) forhand();
+    else { const mo = new MutationObserver(() => { if (document.body.classList.contains("klar")) { mo.disconnect(); forhand(); } }); mo.observe(document.body, { attributes: true, attributeFilter: ["class"] }); }
     function apne() {
-      apen = true; meny.hidden = false; document.body.classList.add("hoyreApen"); sett(hoyde(), true); hand.hidden = true; synk(true);
-      rorMeny();
-      const d = barnDok();
-      if (d && !d.__rorMeny) { d.__rorMeny = true; for (const t of ["pointerdown", "keydown", "wheel", "touchmove", "scroll"]) d.addEventListener(t, rorMeny, { passive: true, capture: true }); }
+      if (apen) return;
+      lag(); apen = true; meny.hidden = false;
+      // et bilde med lista nede før klassen settes, så den glir inn nedenfra
+      requestAnimationFrame(() => requestAnimationFrame(() => { if (apen) document.body.classList.add("hoyreApen"); }));
+      synk(true);
     }
     function lukk() {
-      apen = false; clearTimeout(menyTid); menyTid = 0; document.body.classList.remove("hoyreApen", "dobbel");
+      if (!apen) return;
+      apen = false; document.body.classList.remove("hoyreApen", "dobbel");
       const d = barnDok(); if (d) d.body.classList.remove("dobbel");
-      sett(0, true); setTimeout(() => { if (!apen && !dra) { meny.hidden = true; tegn(); } }, 240);
+      setTimeout(() => { if (!apen) meny.hidden = true; }, 260);
     }
+    window.apneHoyreMeny = apne;
     window.lukkHoyreMeny = lukk;
-    // samme fane på begge sider = «dobbel»; når menyen åpnes, får høyre side samme fane som venstre
     function synk(apning) {
       const d = barnDok(); if (!d) return;
       if (apen && apning) { const ingen = document.body.classList.contains("ingenFane"), f = faneI(document);
@@ -11063,31 +11053,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       }, true);
       enRute(document, d); enRute(d, document);
     }
-    // dra: menyen følger fingeren fra første berøring
-    hand.addEventListener("pointerdown", e => {
-      if (hand.hidden) return;
-      e.preventDefault(); meny.hidden = false;
-      dra = { y0: e.clientY, id: e.pointerId, y: 0, h: hoyde(), raf: 0 }; hand.setPointerCapture(e.pointerId); sett(0, false);
-    });
-    hand.addEventListener("pointermove", e => {
-      if (!dra || e.pointerId !== dra.id) return;
-      dra.y = Math.max(0, Math.min(dra.h, e.clientY - dra.y0));
-      if (!dra.raf) dra.raf = requestAnimationFrame(() => { if (dra) { dra.raf = 0; sett(dra.y, false, dra.h); } });
-    });
-    const slipp = e => {
-      if (!dra || e.pointerId !== dra.id) return;
-      if (dra.raf) cancelAnimationFrame(dra.raf); const ned = dra.y > dra.h / 3; dra = null;
-      if (ned) apne(); else lukk();
-    };
-    hand.addEventListener("pointerup", slipp); hand.addEventListener("pointercancel", slipp);
-    new MutationObserver(tegn).observe(document.body, { attributes: true, attributeFilter: ["class"] });
-    // skuffene kan slå seg av selv (etter 10 s): håndtaket følger skuffknappen
-    if (skuffK) new MutationObserver(tegn).observe(skuffK, { attributes: true, attributeFilter: ["aria-pressed"] });
-    document.addEventListener("click", () => setTimeout(tegn, 0), true);
-    // «Helt kart» slått på mens menyen er nede: menyen lukkes
-    new MutationObserver(() => { if (apen && document.body.classList.contains("heltKart")) lukk(); }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
-    window.addEventListener("resize", () => { if (apen) { sett(hoyde(), false); synk(false); } });
-    tegn();
+    window.addEventListener("resize", () => { if (apen) synk(false); });
   })();
   // ===== MOBIL: åpner du en kategori eller gate, lukkes de andre (bare én åpen om gangen) =====
   // start: ingen kategorier åpne, til brukeren selv åpner eller lukker noe
