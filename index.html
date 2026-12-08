@@ -293,7 +293,9 @@
      den synlige delen. */
   body.staaende #hoyre { left: 0 !important; width: 100% !important; }
   body.staaende #kort { position: fixed; z-index: 6; top: var(--kartH, 44vh); left: 0; right: 0; bottom: 0; width: 100% !important; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
-    border-radius: 16px 16px 0 0; box-shadow: 0 -2px 8px rgba(0,0,0,.14); padding-top: 6px; }
+    border-radius: 16px 16px 0 0; box-shadow: 0 -2px 8px rgba(0,0,0,.14); padding-top: 0; }
+  /* luft øverst i lista som ikke ruller med: innholdet forsvinner under en stripe i listas egen farge, ikke rett i kanten */
+  body.staaende #kort::before { content: ""; display: block; position: sticky; top: 0; z-index: 8; height: 12px; background: inherit; }
   /* skuffene og høyre meny dekker bare kartdelen */
   body.staaende :is(.skuff, .skuffHand) { position: fixed !important; top: calc(var(--kartH, 44vh) / 2) !important; }
   body.staaende #hoyreHand { left: 50%; }
