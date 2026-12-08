@@ -10846,7 +10846,14 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       // åpen meny følger menyikonet dit det flyttes (f.eks. når lista bygges på nytt etter fanebytte)
       if (window.menyPlasserLinje) window.menyPlasserLinje();
     };
-    const planlegg = () => { if (!ventet) { ventet = true; requestAnimationFrame(plasser); } };
+    // plasseres før skjermen tegnes (rett etter at lista er bygd på nytt), ikke i neste bilde: ellers vises menylinjen et øyeblikk
+    // brutt opp (knappene for seg og søkefeltet for seg) når fanen byttes. Høyst 3 runder før neste bilde, så det aldri går i ring
+    let runder = 0;
+    const planlegg = () => {
+      if (ventet) return; ventet = true;
+      if (runder < 3) { runder++; if (runder === 1) requestAnimationFrame(() => { runder = 0; }); queueMicrotask(plasser); }
+      else requestAnimationFrame(plasser);
+    };
     // når lista bygges på nytt, settes søkefeltet tilbake med en gang, og fokus/markør beholdes (man kan skrive uforstyrret)
     try {
       const inp = document.getElementById("sok"), vl0 = visListe;
