@@ -1490,8 +1490,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
 <script>
 /* garnnøstet (i appens ikonstil, Steder-oransje som appen alltid starter i): nøstet er en kule med garnrunder som dreier i tre
    dimensjoner rundt aksen på tvers av tråden, slik et nøste gjør når tråden trekkes av. Tråden går stram ut fra kanten og vandrer så
-   i tilfeldige retninger. Nøstet blir mindre etter hvert som tråden trekkes ut; er garnet brukt opp, begynner det på nytt med fullt
-   nøste og ingen tråd. Tråden (tynnere enn nøstet) tegnes bit for bit på ett lerret, nøstet på nytt hvert bilde på et annet; begge i
+   i tilfeldige retninger. Nøstet blir mindre etter hvert som tråden trekkes ut og er tomt etter 9,9 s (etter klokka, ikke
+   etter hvor fort tråden tegnes) – rett før appen senest vises (10 s). Tråden (tynnere enn nøstet) tegnes bit for bit på ett lerret, nøstet på nytt hvert bilde på et annet; begge i
    en egen worker når nettleseren kan (da hakker ingenting når appen jobber), ellers på vanlig måte. Går til appen er klar. */
 (() => {
   const rot = document.getElementById("oppstart"), [traadL, nosteL] = rot.querySelectorAll("canvas");
@@ -1507,18 +1507,13 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const RUNDER = [N(1, .3, .2), N(.2, 1, .4), N(.5, -.6, 1), N(-.7, .5, .6), N(.9, .9, -.3), N(.1, -.4, 1), N(-.3, 1, -.5)];
     const roter = (v, ak, th) => { const [ux, uy, uz] = ak, c = Math.cos(th), s = Math.sin(th), [x, y, z] = v, d = ux * x + uy * y + uz * z;
       return [x * c + (uy * z - uz * y) * s + ux * d * (1 - c), y * c + (uz * x - ux * z) * s + uy * d * (1 - c), z * c + (ux * y - uy * x) * s + uz * d * (1 - c)]; };
-    const R0 = 14, GARN = 900;   // nøstets radius og hvor mye tråd det har (300 = lerretets bredde)
-    let ut, a, x, y, ax, ay, brukt, vink, sist = 0;
-    function nytt() {
-      T.clearRect(0, 0, 300, 300);
-      ut = Math.random() * Math.PI * 2; a = ut; brukt = 0; vink = 0;
-      ax = 150 + Math.cos(ut) * 40; ay = 150 + Math.sin(ut) * 40; x = ax; y = ay;
-    }
-    nytt();
+    const R0 = 30, TOM = 9900;   // nøstets radius (300 = lerretets bredde) og når det er tomt (ms): før appen senest vises (10 s)
+    const ut = Math.random() * Math.PI * 2, ax = 150 + Math.cos(ut) * 40, ay = 150 + Math.sin(ut) * 40;
+    let a = ut, x = ax, y = ay, vink = 0, sist = 0, start = 0;
     const neste = typeof requestAnimationFrame === "function" ? requestAnimationFrame : f => setTimeout(() => f(performance.now()), 16);
     function steg(t) {
       if (self.nosteStopp) return;
-      const dt = sist ? Math.min(50, t - sist) : 16; sist = t;
+      const dt = sist ? Math.min(50, t - sist) : 16; sist = t; if (!start) start = t;
       // tråden: bare den nye biten tegnes
       T.beginPath(); T.moveTo(x, y);
       for (let k = 0; k < 2; k++) {
@@ -1526,15 +1521,15 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         const dx = x - 150, dy = y - 150, r = Math.hypot(dx, dy);
         if (r > 120) a += vri(Math.atan2(-dy, -dx) - a) * 0.12;
         if (r < 48) a += vri(Math.atan2(dy, dx) - a) * 0.25;
-        const s = dt * 0.045; x += Math.cos(a) * s; y += Math.sin(a) * s; brukt += s;
+        const s = dt * 0.045; x += Math.cos(a) * s; y += Math.sin(a) * s;
         T.lineTo(x, y);
       }
       T.stroke();
-      // nøstet: mindre jo mer garn som er brukt; tomt → på nytt
-      const igjen = 1 - brukt / GARN;
-      if (igjen <= 0.02) { nytt(); neste(steg); return; }
-      const R = R0 * Math.sqrt(igjen), Ri = Math.max(0.5, R - 1.6);
+      // nøstet: mindre jo mer tid som har gått; tomt etter 9,9 s (da er bare tråden igjen)
+      const igjen = 1 - (t - start) / TOM;
       K.clearRect(0, 0, 300, 300);
+      if (igjen <= 0.01) { neste(steg); return; }
+      const R = R0 * Math.sqrt(igjen), Ri = Math.max(0.5, R - 1.6);
       const px = 150 + Math.cos(ut) * R, py = 150 + Math.sin(ut) * R;
       K.lineWidth = 1.6; K.beginPath(); K.moveTo(px, py); K.lineTo(ax, ay); K.stroke();
       K.beginPath(); K.arc(150, 150, R, 0, Math.PI * 2); K.fillStyle = data.bak; K.fill();
