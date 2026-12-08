@@ -471,6 +471,10 @@
   .hoved > summary small { color: #5f6368; font-weight: 500; }
   /* gruppene står lukket som én linje med gruppens ikon tegnet i fanefargen; åpen gruppe beholder ikonet, og innholdet rykkes inn under navnet */
   .hoved > summary > .hIkon { flex: none; width: 18px; height: 18px; color: var(--faneFarge, #1a73e8); display: block; }
+  .hoved > summary > .hBokstav { display: grid; place-items: center; font-size: 15px; font-weight: 800; line-height: 1; }
+  .adrGruppe > summary { flex-wrap: nowrap !important; }
+  .adrGruppe > summary > span:first-of-type { flex: none; }
+  .adrGruppe > summary > small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .hoved[open] > div { margin-left: 24px; }
   .hoved > div { padding-bottom: 6px; }
   #snu { display: none; }
@@ -807,6 +811,8 @@
   /* ===== MOBIL: er en kategori (eller gate) åpen, tones de andre kategoriene ut ===== */
   #liste details.hoved { }
   #liste:has(details.hoved[open]) details.hoved:not([open]) { opacity: .4; }
+  /* gatene inne i en åpen adressegruppe tones ikke ut */
+  #liste details.hoved[open] details.hoved:not([open]) { opacity: 1; }
   /* ===== MOBIL (B): åpen meny dekker kortet som et ark – ingen svevende boks, ingen egen ramme ===== */
   body.menyApen :is(#menyListe, #forslag) { top: var(--arkT, 100%) !important; left: var(--arkL, -1px) !important; right: auto !important; width: var(--arkB, auto) !important; height: var(--arkH, auto); max-height: var(--arkH, 70vh) !important; border: 1px solid #dadce0 !important; border-top: 0 !important; box-shadow: none !important; background: #fff; padding: 0 8px; box-sizing: border-box; }
   body.menyApen #forslag:empty { display: none !important; }
@@ -3392,13 +3398,46 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const etter = new Map();
     for (const s of items) { const g = gateNavn(s); if (!etter.has(g)) etter.set(g, []); etter.get(g).push(s); }
     // gatene står alltid etter avstand; husnumrene i gata etter avstand eller nummer (1, 2, 10, 10A …)
-    const rekke = [...etter.keys()].sort(gateSort[klasse] === "alfa" ? (a, b) => ADR_SORTER.compare(a, b) : (a, b) => nearmest(etter.get(a)) - nearmest(etter.get(b)) || a.localeCompare(b, "nb"));
+    const alfa = gateSort[klasse] === "alfa";
+    const rekke = [...etter.keys()].sort(alfa ? (a, b) => ADR_SORTER.compare(a, b) : (a, b) => nearmest(etter.get(a)) - nearmest(etter.get(b)) || a.localeCompare(b, "nb"));
+    // gatene samles i grupper, som stedene: etter forbokstav (abc) eller i avstandsbånd (m). Gruppen er én linje med bokstaven eller et
+    // avstandsikon i fanefargen; åpen gruppe viser gatene innrykket. En gruppe med bare én gate viser gata åpen med en gang.
+    const BAAND = [50, 100, 200, 400, 800, 1600, Infinity];
+    const baandNavn = i => i === 0 ? "Under 50 m" : BAAND[i] === Infinity ? "Over " + avstTekst(BAAND[i - 1]) : avstTekst(BAAND[i - 1]).replace(/ m$/, "") + "–" + avstTekst(BAAND[i]);
+    const grupper = new Map();
     for (const g of rekke) {
+      const n = alfa ? (g[0] || "#").toLocaleUpperCase("nb") : baandNavn(BAAND.findIndex(b => nearmest(etter.get(g)) < b));
+      if (!grupper.has(n)) grupper.set(n, []);
+      grupper.get(n).push(g);
+    }
+    for (const [gn, gater] of grupper) {
+      const gd = document.createElement("details");
+      gd.className = "hoved adrGruppe";
+      const gnokkel = klasse + "|adrg|" + gn;
+      gd.open = apneHoved.has(gnokkel);
+      const gs = document.createElement("summary");
+      const antall = gater.reduce((a, g) => a + etter.get(g).length, 0);
+      const ikon = alfa ? '<span class="hIkon hBokstav" aria-hidden="true">' + esc(gn) + "</span>" : '<svg class="hIkon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="2"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="10" opacity=".45"/></svg>';
+      const hint = alfa ? gater.join(", ") : gater.length + (gater.length === 1 ? " gate" : " gater");
+      gs.innerHTML = ikon + "<span>" + esc(gn) + " (" + antall + ")</span><small>" + esc(hint) + "</small>";
+      gd.appendChild(gs);
+      const gInn = document.createElement("div");
+      gd.appendChild(gInn);
+      gd.addEventListener("toggle", () => {
+        if (gd.open) { apneHoved.add(gnokkel); if (gater.length === 1) { const inn = gInn.querySelector("details.hoved"); if (inn && !inn.open) inn.open = true; } }
+        else { apneHoved.delete(gnokkel); lukkValgInni(gd); }
+        kartEtterToggle();
+      });
+      mål.appendChild(gd);
+      byggGater(gInn, gater, gater.length === 1);
+    }
+    function byggGater(mål, gater, enAapen) {
+    for (const g of gater) {
       const del = etter.get(g).slice().sort(adrSort === "alfa" ? (a, b) => ADR_SORTER.compare(husNr(a), husNr(b)) || a.meter - b.meter : (a, b) => a.meter - b.meter);
       const d = document.createElement("details");
       d.className = "hoved";
       const nokkel = klasse + "|adr|" + g;
-      d.open = apneHoved.has(nokkel);
+      d.open = enAapen || apneHoved.has(nokkel);
       const sm = document.createElement("summary");
       const gw = gateAv(del[0]);
       // W til slutt, rett etter «nærmest … m» (ikke helt ute til høyre)
@@ -3427,6 +3466,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       // åpen kategori viser også sine «mange»-typer (benker, hydranter …) på kartet
       d.addEventListener("toggle", () => { if (d.open) apneHoved.add(nokkel); else { apneHoved.delete(nokkel); lukkValgInni(d); } kartEtterToggle(); });
       mål.appendChild(d);
+    }
     }
   }
   function visSok(steder, tekst) {
@@ -10849,7 +10889,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const sm = e.target.closest("details.hoved > summary"); if (!sm) return;
     hovedRort = true;
     const d = sm.parentElement; if (d.open) return; // lukkes: ingenting å gjøre
-    document.querySelectorAll("#liste details.hoved[open]").forEach(x => { if (x !== d && !x.contains(d)) x.open = false; });
+    // gatene inne i en adressegruppe er også grupper: de lukkes ikke når gruppen de ligger i åpnes
+    document.querySelectorAll("#liste details.hoved[open]").forEach(x => { if (x !== d && !x.contains(d) && !d.contains(x)) x.open = false; });
   }, true);
 </script>
 </body>
