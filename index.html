@@ -307,9 +307,9 @@
   body.staaende :is(.skuff, .skuffHand) { position: fixed !important; top: calc(var(--kartH, 50vh) / 2) !important; }
   /* stående: liste nr. 2 glir opp fra bunnen (nedre halvdel) og skyver liste 1 opp i øvre halvdel, så kartet forsvinner.
      Håndtaket står midt på bunnkanten (flate nederst, kule over den) */
-  body.staaende #hoyreHand { left: 50%; top: auto; bottom: 0; }
-  body.staaende #hoyreHand::before, body.staaende #hoyreHand > .lb { top: auto; bottom: 0; border-radius: 8px 8px 0 0; }
-  body.staaende #hoyreHand::after { top: auto; bottom: 14px; }
+  body.staaende #hoyreHand { left: 50%; top: auto; bottom: 0; width: 88px; height: 64px; margin-left: -44px; }
+  body.staaende #hoyreHand::before, body.staaende #hoyreHand > .lb { top: auto; bottom: 0; width: 88px; height: 28px; border-radius: 12px 12px 0 0; }
+  body.staaende #hoyreHand::after { top: auto; left: 32px; bottom: 26px; width: 24px; height: 24px; }
   body.staaende #hoyreMeny { top: auto; bottom: 0; width: 100%; height: var(--kartH, 50vh); transform: translateY(100%); border-radius: 12px 12px 0 0; box-shadow: 0 -2px 12px rgba(0,0,0,.25); }
   body.staaende #kort.glir { transition: transform .22s ease-out; }
   /* mens lista løftes og når den er oppe, står stripen øverst i lista ikke fast på skjermen */
@@ -334,8 +334,8 @@
   :is(#zoomPanel button, .skuff, #radiusMerke)[data-u="mork"] { color: #fff !important; text-shadow: none !important; }
   #radiusMerke { color: #202124 !important; text-shadow: none !important; }
   #himmel > span > .lb { inset: 0; width: 100%; height: 100%; border-radius: 5px; }
-  #skuffHand1 > .lb { left: 0; top: 0; width: 22px; height: 60px; border-radius: 0 8px 8px 0; }
-  #skuffHand2 > .lb { right: 0; top: 0; width: 22px; height: 60px; border-radius: 8px 0 0 8px; }
+  #skuffHand1 > .lb { left: 0; top: 0; width: 28px; height: 88px; border-radius: 0 12px 12px 0; }
+  #skuffHand2 > .lb { right: 0; top: 0; width: 28px; height: 88px; border-radius: 12px 0 0 12px; }
   #hoyreHand > .lb { left: 0; top: 0; width: 60px; height: 22px; border-radius: 0 0 8px 8px; }
   #himmel > span { overflow: hidden; background: linear-gradient(135deg, rgba(255,255,255,.55) 0, rgba(255,255,255,.1) 40%, rgba(255,255,255,0) 60%, rgba(0,0,0,.12) 100%); box-shadow: inset 1px 1px 0 rgba(255,255,255,.9), inset -1px -1px 0 rgba(0,0,0,.15), 0 1px 3px rgba(0,0,0,.3); }
   :is(#skuffHand1, #skuffHand2, #hoyreHand)::before { background: linear-gradient(135deg, rgba(255,255,255,.55) 0, rgba(255,255,255,.1) 40%, rgba(255,255,255,0) 60%, rgba(0,0,0,.12) 100%); box-shadow: inset 1px 1px 0 rgba(255,255,255,.9), inset -1px -1px 0 rgba(0,0,0,.15), 0 1px 3px rgba(0,0,0,.3); }
@@ -1190,13 +1190,14 @@
   #skuff2 { border-radius: 12px 0 0 12px !important; border-left-width: 1px !important; border-left-style: solid !important; border-right: 0 !important; }
   #skuffHand2::before { border-radius: 4px 0 0 4px; }
   /* menyskuffens håndtak: lys flate i kanten og en kule halvt utenfor, så kula ligger utenfor telefonens sveip-tilbake-sone */
-  #skuffHand1 { width: 44px; height: 60px; margin-top: -30px; }
-  #skuffHand1::before { top: 0; width: 22px; height: 60px; border-radius: 0 8px 8px 0; }
-  #skuffHand1::after { content: ""; position: absolute; left: 14px; top: 22px; width: 16px; height: 16px; border-radius: 50%; }
+  /* store håndtak med kula et stykke inn fra kanten (26 px), utenfor telefonens egne sveip fra kanten (tilbake/hjem); 64 × 88 px å gripe i */
+  #skuffHand1 { width: 64px; height: 88px; margin-top: -44px; }
+  #skuffHand1::before { top: 0; width: 28px; height: 88px; border-radius: 0 12px 12px 0; }
+  #skuffHand1::after { content: ""; position: absolute; left: 26px; top: 32px; width: 24px; height: 24px; border-radius: 50%; }
   /* kartskuffens håndtak: det samme, speilvendt (samme grå som menyskuffen; den var blå bare fordi kartrammen var blå) */
-  #skuffHand2 { width: 44px; height: 60px; margin-top: -30px; }
-  #skuffHand2::before { top: 0; width: 22px; height: 60px; border-radius: 8px 0 0 8px; }
-  #skuffHand2::after { content: ""; position: absolute; right: 14px; top: 22px; width: 16px; height: 16px; border-radius: 50%; }
+  #skuffHand2 { width: 64px; height: 88px; margin-top: -44px; }
+  #skuffHand2::before { top: 0; width: 28px; height: 88px; border-radius: 12px 0 0 12px; }
+  #skuffHand2::after { content: ""; position: absolute; right: 26px; top: 32px; width: 24px; height: 24px; border-radius: 50%; }
   #liste > section, #sokFlate > section, .samlere > .under, input[type="search"], input[type="text"], .wsFelt, textarea, select { border-radius: 12px !important; }
   input[type="search"], input[type="text"], .wsFelt, select { border-radius: 8px !important; }
   .ruteKnapp, .wikiKnapp, .lhwLenke, .ruteBoks .miniKnapper button, #kartKnapp, #fotsporKnapp, #linjalKnapp, #morkKnapp, #sprakKnapp, #huskKnapp, #heltKartKnapp, .under > [data-id] > button, .bildeKol figure, .bildeKol img, .gvKort button, .glKnapp { border-radius: 8px !important; }
