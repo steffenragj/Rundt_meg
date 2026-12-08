@@ -4407,16 +4407,35 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     + '<button type="button" class="miniUt" title="Zoom ut" aria-label="Zoom ut"><svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6.5h9"/></svg></button>'
     + '<button type="button" class="miniHele" title="Vis hele ruten" aria-label="Vis hele ruten"><svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 4.5v-3h3M8.5 1.5h3v3M11.5 8.5v3h-3M4.5 11.5h-3v-3"/></svg></button>'
     + '<button type="button" class="miniFolg" title="Fest zoom på meg" aria-label="Fest zoom på meg"><svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 1.5l5 7v3h-10V8.5z"/></svg></button>'
+    + '<button type="button" class="miniPaKart" title="Vis på kartet" aria-label="Vis på kartet"><svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 1.5h4v4M11.5 1.5L6 7M10 8v3.5H1.5V3H5"/></svg></button>'
     + '</div></div>';
   ruteBoks.appendChild(ruteBoks.querySelector(".miniKnapper"));
   let miniFolg = false, miniTilpassetFor = null;
-  function miniKnappStatus() { ruteBoks.querySelector(".miniFolg").classList.toggle("paa", miniFolg); }
+  function miniKnappStatus() { ruteBoks.querySelector(".miniFolg").classList.toggle("paa", miniFolg); ruteBoks.querySelector(".miniPaKart").classList.toggle("paa", paKart); }
+  // «Vis på kartet»: ruta (bare linjene) tegnes også på hovedkartet, til knappen trykkes igjen eller veibeskrivelsen lukkes
+  let paKart = false;
+  function tegnHovedRute() {
+    if (!kart.isStyleLoaded()) return;
+    if (!kart.getSource("hoved-rute")) {
+      if (!paKart) return;
+      const forsteTekst = (kart.getStyle().layers.find(l => l.type === "symbol") || {}).id;
+      kart.addSource("hoved-rute", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+      kart.addLayer({ id: "hoved-rute-kant", type: "line", source: "hoved-rute", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#fff", "line-width": 7 } }, forsteTekst);
+      kart.addLayer({ id: "hoved-rute-linje", type: "line", source: "hoved-rute", filter: ["!", ["has", "stiplet"]], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": ["get", "farge"], "line-width": 4 } }, forsteTekst);
+      kart.addLayer({ id: "hoved-rute-stiplet", type: "line", source: "hoved-rute", filter: ["has", "stiplet"], layout: { "line-join": "round" }, paint: { "line-color": ["get", "farge"], "line-width": 4, "line-dasharray": [1.5, 1.2] } }, forsteTekst);
+    }
+    const linjer = paKart && ruteData ? ruteData.geo.features.filter(f => f.geometry.type === "LineString") : [];
+    kart.getSource("hoved-rute").setData({ type: "FeatureCollection", features: linjer });
+  }
+  function slippPaKart() { if (paKart) { paKart = false; tegnHovedRute(); } }
+  kart.on("styledata", () => { if (paKart && !kart.getSource("hoved-rute")) tegnHovedRute(); });
   function miniTilMeg(anim) { if (miniKart && minPos) miniKart.easeTo({ center: [minPos.lon, minPos.lat], duration: 0 }); }
   function miniHele() {
     if (!miniKart || !ruteData) return;
     miniKart.fitBounds(ruteData.bbox, { padding: 30, maxZoom: 18, duration: 0 });
   }
   const miniKlikk = (kl, fn) => ruteBoks.querySelector(kl).addEventListener("click", e => { e.stopPropagation(); e.preventDefault(); if (miniKart) fn(); });
+  miniKlikk(".miniPaKart", () => { paKart = !paKart; miniKnappStatus(); tegnHovedRute(); });
   miniKlikk(".miniInn", () => miniKart.zoomIn({ duration: 0 }));
   miniKlikk(".miniUt", () => miniKart.zoomOut({ duration: 0 }));
   miniKlikk(".miniHele", () => { miniFolg = false; miniKnappStatus(); miniHele(); });
@@ -4494,6 +4513,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     // jeg-ikonet er start: det får startens nummer (1) når startpunktet er skjult
     const startNr = (ruteData.geo.features.find(f => vedMeg(f) && f.properties.nr) || {}).properties;
     miniKart.getSource("rute").setData({ type: "FeatureCollection", features: feats });
+    if (paKart) tegnHovedRute();
     if (miniKart.getSource("rute-nr")) miniKart.getSource("rute-nr").setData({ type: "FeatureCollection", features: feats.filter(f => f.properties.nr) });
     if (miniKart.getSource("mini-meg")) miniKart.getSource("mini-meg").setData({ type: "FeatureCollection", features: minPos ? [{ type: "Feature", properties: startNr ? { retning, nr: String(startNr.nr) } : { retning }, geometry: { type: "Point", coordinates: [minPos.lon, minPos.lat] } }] : [] });
     if (miniTilpassetFor !== ruteFor) {
@@ -4781,10 +4801,10 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (ruteKnapp.parentElement) ruteKnapp.parentElement.classList.remove("harRute", "harGa");
     if (gaKnapp.parentElement) gaKnapp.parentElement.classList.remove("harGa");
     gaKnapp.remove();
-    if (!valgt) { ruteBoks.remove(); ruteKnapp.remove(); ruteFor = null; ruteApen = false; gaModus = false; tilStart = false; return; }
+    if (!valgt) { ruteBoks.remove(); ruteKnapp.remove(); ruteFor = null; ruteApen = false; gaModus = false; tilStart = false; slippPaKart(); return; }
     let mål = klikket && klikket.isConnected && klikket.dataset.id === valgt ? klikket : null;
     if (!mål) mål = [...document.querySelectorAll("#hotspots [data-id], #sokFlate [data-id], #liste [data-id]")].find(li => li.dataset.id === valgt && li.offsetParent !== null) || null;
-    if (!mål) { ruteBoks.remove(); ruteKnapp.remove(); return; }
+    if (!mål) { ruteBoks.remove(); ruteKnapp.remove(); slippPaKart(); return; }
     if (ruteKnapp.parentElement !== mål) mål.appendChild(ruteKnapp); mål.classList.add("harRute");
     const sv = kjente().find(x => x.id === valgt);
     if (sv && sv.type === "sti" && sv.tags && sv.tags["@linje"]) { mål.appendChild(gaKnapp); mål.classList.add("harGa"); } else { if (gaModus) ruteApen = tilStart; gaModus = false; tilStart = false; }
@@ -4794,7 +4814,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     ruteKnapp.title = ruteApen && (!gaModus || tilStart) ? "Skjul veibeskrivelse" : "Vis veibeskrivelse";
     ruteKnapp.setAttribute("aria-label", ruteKnapp.title);
     plasserInfo();
-    if (!ruteApen) { ruteBoks.remove(); miniTilpassetFor = null; return; }
+    if (!ruteApen) { ruteBoks.remove(); miniTilpassetFor = null; slippPaKart(); return; }
     let forran = ruteBoks.previousElementSibling;
     while (forran && (forran === avgangBoks || forran === infoBoks)) forran = forran.previousElementSibling;
     if (forran !== mål) { mål.after(ruteBoks); if (avgangBoks.isConnected) mål.after(avgangBoks); if (infoBoks.isConnected) mål.after(infoBoks); }
