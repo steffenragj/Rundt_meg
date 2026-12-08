@@ -2153,9 +2153,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
 
   const kart = new maplibregl.Map({
     container: "kart", style: lagStil(), center: [(SIST_POS || FALLBACK).lon, (SIST_POS || FALLBACK).lat], zoom: 17, maxZoom: 22,
-    attributionControl: false, dragRotate: false, pitchWithRotate: false, fadeDuration: 0,
-    // kartbildet beholdes etter tegning, så linseglasset alltid kan lese det (ellers kan nettleseren ha tømt det, og glasset viser feil)
-    canvasContextAttributes: { preserveDrawingBuffer: true }
+    attributionControl: false, dragRotate: false, pitchWithRotate: false, fadeDuration: 0
   });
   // 3D: fast vinkel, brukeren kan ikke vippe eller rotere
   var treD = modus === "tre"; const TRE_VINKEL = 55;
@@ -4475,14 +4473,14 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (miniKart) return;
     miniKart = new maplibregl.Map({
       container: ruteBoks.querySelector(".miniKart"), style: lagStil(), center: [FALLBACK.lon, FALLBACK.lat], zoom: 16,
-      attributionControl: false, fadeDuration: 0, dragRotate: false, pitchWithRotate: false, touchPitch: false, maxZoom: 19.5,
-      canvasContextAttributes: { preserveDrawingBuffer: true }
+      attributionControl: false, fadeDuration: 0, dragRotate: false, pitchWithRotate: false, touchPitch: false, maxZoom: 19.5
     });
     miniKart.touchZoomRotate.disableRotation();
     miniKart.on("load", () => fargeKart(miniKart));
     const miniLinser = () => linseFra(miniKart, ruteBoks.querySelectorAll(".miniKnapper button:not(.paa)"));
-    let miniSist = 0;
-    miniKart.on("render", () => { const na = performance.now(); if (na - miniSist >= 150) { miniSist = na; miniLinser(); } }); miniKart.on("idle", miniLinser);
+    let miniSist = 0, miniUtdatert = false, miniNeste = false;
+    miniKart.on("render", () => { const na = performance.now(); if (miniNeste || na - miniSist >= 150) { miniNeste = false; miniUtdatert = false; miniSist = na; miniLinser(); } else miniUtdatert = true; });
+    miniKart.on("idle", () => { if (miniUtdatert) { miniNeste = true; miniKart.triggerRepaint(); } });
     miniKart.keyboard.disableRotation();
     miniKart.on("dragstart", e => { if (e.originalEvent && miniFolg) { miniFolg = false; miniKnappStatus(); } });
     miniKart.on("style.load", leggRuteLag);
@@ -5438,11 +5436,16 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const MAL = "#himmel > span, #skuffHand1, #skuffHand2, #hoyreHand, #zoomPanel button, .skuff, #radiusMerke, #kompassNal";
     const tegnAlle = () => linseFra(kart, document.querySelectorAll(MAL));
     // å lese kartbildet tvinger skjermkortet til å bli ferdig, og koster mer enn å tegne kartet (målt: 10,7 av 11,6 ms per bilde).
-    // Mens kartet beveger seg (dreies, flyttes, lastes), tegnes glasset derfor høyst hvert 150. ms, og alltid når kartet har lagt seg.
-    // Når en linse selv flyttes (en skuff som dras), tegnes neste bilde med en gang, så glasset følger skuffen.
-    let sistLinse = 0, nesteLinse = false;
-    kart.on("render", () => { const na = performance.now(); if (nesteLinse || na - sistLinse >= 150) { nesteLinse = false; sistLinse = na; tegnAlle(); } });
-    kart.on("idle", tegnAlle);
+    // Kartbildet leses derfor bare mens det nettopp er tegnet (i «render»), aldri etterpå – da slipper telefonen å ta vare på hvert bilde.
+    // I 2D leses det høyst hvert 150. ms mens kartet beveger seg; i 3D (tunge bygg) ikke mens det beveger seg. Når kartet har lagt seg og
+    // glasset ikke har fått siste bilde, bes kartet om ett bilde til, som glasset leser. Når en skuff dras, leses neste bilde med en gang.
+    let sistLinse = 0, nesteLinse = false, utdatert = false;
+    kart.on("render", () => {
+      const na = performance.now(), beveger = kart.isMoving() || !kart.areTilesLoaded();
+      if (nesteLinse || (!treD || !beveger) && na - sistLinse >= 150) { nesteLinse = false; utdatert = false; sistLinse = na; tegnAlle(); }
+      else utdatert = true;
+    });
+    kart.on("idle", () => { if (utdatert) { nesteLinse = true; kart.triggerRepaint(); } });
     window.tegnLinser = () => { nesteLinse = true; kart.triggerRepaint(); };
   }
   function lasTilBoks(bounds, flytt) {
