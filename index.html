@@ -148,7 +148,7 @@
   .nkRad > span:first-child { display: inline-block; min-width: 64px; margin-right: 8px; }
   .nkRad.gammel { color: #e8710a; }
   .nkLinje { margin-top: 8px; min-width: 0; }
-  .nkSek h4 + .nkLinje { margin-top: 0; }
+  .nkSek > .nkLinje:first-child { margin-top: 0; }
   .nkLinje .k { display: block; font-size: 12px; line-height: 1.3; color: #80868b; }
   .nkLinje > span:last-child { display: block; font-size: 14px; line-height: 1.35; min-width: 0; overflow-wrap: normal; word-break: normal; }
   .nkLinje a { overflow-wrap: normal; }
@@ -5356,15 +5356,15 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const dogn = tider && /^døgnåpent$/i.test(tider[1].replace(/\s*\(sjekket.*\)$/, "").trim());
     if (tider && !dogn) {
       const rader = nkTider(tider[1]);
-      html += '<div class="nkSek"><h4>Åpningstider</h4>' + rader.map(([a, b]) => '<div class="nkRad' + (tider[2] && /gammel/.test(tider[2]) ? " gammel" : "") + '"><span>' + esc(a) + "</span><span>" + esc(b) + "</span></div>").join("") + "</div>";
-      linjer += 1 + rader.length;
+      html += '<div class="nkSek">' + rader.map(([a, b]) => '<div class="nkRad' + (tider[2] && /gammel/.test(tider[2]) ? " gammel" : "") + '"><span>' + esc(a) + "</span><span>" + esc(b) + "</span></div>").join("") + "</div>";
+      linjer += rader.length;
     }
     if (kontakt.length) {
-      html += '<div class="nkSek"><h4>Kontakt</h4>' + kontakt.map(([k, v, kl, href]) => {
+      html += '<div class="nkSek">' + kontakt.map(([k, v, kl, href]) => {
         const verdier = k === "E-post" ? v.split(/\s*;\s*/) : [v];
         return verdier.map(x => '<div class="nkLinje"><span class="k">' + esc(k) + "</span><span>" + (href ? '<a href="' + esc(href) + '"' + (k === "Nettside" ? ' target="_blank" rel="noopener"' : "") + ">" + nkBryt(x) + "</a>" : k === "E-post" ? '<a href="mailto:' + esc(x) + '">' + nkBryt(x) + "</a>" : esc(x)) + "</span></div>").join("");
       }).join("") + "</div>";
-      linjer += 1 + kontakt.length;
+      linjer += kontakt.length;
     }
     if (detaljer.length) {
       const plass = Math.max(0, NK_TAK - linjer - 1);
