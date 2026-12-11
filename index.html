@@ -119,6 +119,50 @@
   /* smalt kort: kartutsnittet legger seg øverst i full bredde, så teksten får hele bredden */
   .infoBoks.huskKort { container-type: inline-size; }
   @container (max-width: 479px) { .infoBoks .huskKart { float: none; width: 100%; height: 120px; margin: 0 0 8px; } }
+  /* nytt infokort (nyttKort): tilpasser seg mengden informasjon */
+  .infoBoks .nk { margin: -8px -12px 0; padding: 0 12px; }
+  .nkBilder { display: grid; gap: 2px; height: 170px; margin: 0 -12px 10px; }
+  .nkBilder.n1 { grid-template-columns: 1fr; }
+  .nkBilder.n2 { grid-template-columns: 1fr 1fr; }
+  .nkBilder.n3 { grid-template-columns: 2fr 1fr; grid-template-rows: 1fr 1fr; }
+  .nkBilder.n3 img:first-child { grid-row: 1 / 3; }
+  .nkBilder img { width: 100%; height: 100%; object-fit: cover; display: block; background: #f1f3f4; min-height: 0; }
+  .infoBoks .nkNavn { margin: 10px 0 0; font-size: 17px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+  .infoBoks .nkBilder + .nkNavn { margin-top: 0; }
+  .infoBoks .nkMeta { margin: 2px 0 0; color: #5f6368; font-size: 13px; }
+  .infoBoks .nkMinimal .nkMeta { margin: 8px 0 0; color: #3c4043; font-size: 14px; }
+  .infoBoks .nkMeta .aapen { color: #188038; font-weight: 600; }
+  .infoBoks .nkMeta .stengt { color: #c5221f; font-weight: 600; }
+  .nkKnapper { display: flex; justify-content: space-around; gap: 4px; margin: 10px 0 4px; }
+  .infoBoks .nkKnapp { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 52px; padding: 0; border: 0; background: none; font: inherit; font-size: 11.5px; font-weight: 600; color: var(--faneFarge, #1a73e8) !important; cursor: pointer; text-decoration: none; }
+  .nkKnapp i { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 16px; background: color-mix(in srgb, var(--faneFarge, #1a73e8) 12%, #fff); }
+  .nkKnapp:hover i { background: color-mix(in srgb, var(--faneFarge, #1a73e8) 20%, #fff); }
+  .nkStikk { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0 0; }
+  .nkStikk span { background: #f1f3f4; border-radius: 20px; padding: 2px 10px; font-size: 12px; color: #3c4043; }
+  .nkStikk .nei { color: #9aa0a6; text-decoration: line-through; }
+  .nkStikk .mer { background: none; color: var(--faneFarge, #1a73e8); font-weight: 600; }
+  .nkSek { border-top: 1px solid #e8eaed; margin-top: 10px; padding-top: 8px; }
+  .infoBoks .nkSek h4 { margin: 0 0 4px; font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: #80868b; }
+  .nkRad { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; color: #3c4043; padding: 1px 0; }
+  .nkRad.gammel { color: #e8710a; }
+  .nkLinje { display: flex; gap: 10px; font-size: 13px; padding: 2px 0; min-width: 0; }
+  .nkLinje .k { flex: none; width: 58px; color: #80868b; }
+  .nkLinje > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+  .infoBoks .nkSek dl { border: 0 !important; margin: 0 !important; padding: 0 !important; }
+  .nkMer { border-top: 1px solid #e8eaed; margin-top: 10px; padding-top: 8px; }
+  .nkMer > summary { cursor: pointer; color: var(--faneFarge, #1a73e8); font-weight: 600; font-size: 13px; list-style: none; }
+  .nkMer > summary::-webkit-details-marker { display: none; }
+  .nkMer > summary::after { content: " ▾"; }
+  .nkMer[open] > summary::after { content: " ▴"; }
+  .nkMer > dl { margin-top: 6px !important; }
+  body.mork .nkStikk span { background: #2a2b2d; color: #e8eaed; }
+  body.mork .nkStikk .nei { color: #80868b; }
+  body.mork .nkStikk .mer { background: none; color: var(--faneFarge, #8ab4f8); }
+  body.mork .nkKnapp i { background: color-mix(in srgb, var(--faneFarge, #8ab4f8) 22%, #1e1e1e); }
+  body.mork .nkSek, body.mork .nkMer { border-top-color: #333; }
+  body.mork .nkRad, body.mork .infoBoks .nkMinimal .nkMeta { color: #e8eaed; }
+  body.mork .infoBoks .nkMeta { color: #9aa0a6; }
+  body.mork .nkBilder img { background: #2a2b2d; }
   .infoBoks dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; margin: 0; }
   .infoBoks dl, .stiFakta { align-items: baseline; }
   .infoBoks dl:not(:last-child) { margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid #e8eaed; }
@@ -5222,6 +5266,124 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   function faktaHtml(felt) {
     return felt.length ? "<dl>" + felt.map(([k, v, kl, href]) => "<dt" + (kl ? ' class="' + kl + '"' : "") + ">" + esc(k) + "</dt><dd" + (kl ? ' class="' + kl + '"' : "") + ">" + (href ? '<a href="' + esc(href) + '" target="_blank" rel="noopener">' + esc(v) + "</a>" : esc(v)) + "</dd>").join("") + "</dl>" : "";
   }
+  // ===== NYTT INFOKORT: samme OSM-fakta, men oppsettet tilpasser seg hvor mye som finnes =====
+  // 1–3 opplysninger: én linje. Ellers: navn, hovedlinje (type · kjøkken · åpent/stengt), knapper bare for det
+  // som finnes, ja/nei som stikkord, åpningstider, kontakt – og resten etter viktighet til kortet er «fullt»
+  // (NK_TAK linjer). Det som ikke får plass, ligger bak «Flere detaljer (n)». Bilder fra OSM (image /
+  // wikimedia_commons) øverst når de finnes. Tomme deler vises aldri.
+  const NK_TAK = 12;
+  const NK_KONTAKT = ["Telefon", "E-post", "Nettside", "Adresse"];
+  const NK_META = ["Type", "Kjøkken", "Status"];
+  function nkBilder(t) {
+    const ut = [];
+    const fil = v => {
+      v = String(v || "").trim();
+      let m = v.match(/^(?:File|Fil):(.+)$/i) || v.match(/commons\.wikimedia\.org\/wiki\/(?:File|Fil):([^?#]+)/i);
+      if (m) return "https://commons.wikimedia.org/wiki/Special:FilePath/" + encodeURIComponent(decodeURIComponent(m[1]).replace(/ /g, "_")) + "?width=640";
+      if (/^https:\/\/.+\.(jpe?g|png|webp)(\?.*)?$/i.test(v)) return v;
+      return null;
+    };
+    for (const v of String(t.image || "").split(";").concat(String(t.wikimedia_commons || "").split(";"))) {
+      const u = fil(v);
+      if (u && !ut.includes(u)) ut.push(u);
+    }
+    return ut.slice(0, 3);
+  }
+  function nkTider(v) {
+    return String(v).split(/;\s*/).filter(Boolean).map(d => {
+      const m = d.match(/^(.*?)\s+((?:\d{1,2}:\d{2}.*)|stengt|døgnåpent)$/i);
+      const a = m ? m[1] : d, b = m ? m[2] : "";
+      return [a ? (a[0].toUpperCase() + a.slice(1)).replace(/-/g, "–") : "", b.replace(/(\d{2}):00/g, "$1").replace(/-/g, "–")];
+    });
+  }
+  function nyttKort(s, felt, navn, stjerne) {
+    const t = s.tags || {};
+    const f = felt.filter(x => x[0] !== "Navn");
+    const hent = n => f.find(x => x[0] === n);
+    const bilder = nkBilder(t);
+    const diskret = f.filter(x => /\bdiskret\b/.test(x[2] || "") && /^Sist /.test(x[0]));
+    const kilde = '<p class="kilde">Fra OpenStreetMap' + (t["@wiki"] ? " · Wikipedia" : "") + (bilder.length ? " · bilder: Wikimedia Commons" : "")
+      + diskret.map(x => " · " + esc(x[0].replace(/^Sist endret i kartet$/, "sist endret").replace(/^Sist kontrollert$/, "sist kontrollert").toLowerCase()) + " " + esc(x[1])).join("") + "</p>";
+    const rest = f.filter(x => !diskret.includes(x));
+
+    // hovedlinje: type · kjøkken · status
+    const type = hent("Type"), kj = hent("Kjøkken"), st = hent("Status");
+    const meta = [];
+    if (type) meta.push(esc(type[1]));
+    if (kj) meta.push(esc(kj[1].split(", ").slice(0, 2).join(", ")));
+    if (st) { const [a, ...b] = st[1].split(" · "); meta.push('<span class="' + (st[2] || "") + '">' + esc(a) + "</span>" + (b.length ? " · " + esc(b.join(" · ")) : "")); }
+
+    // knapper: bare for det som finnes
+    const tlf = hent("Telefon"), web = hent("Nettside");
+    const kn = [];
+    if (tlf && tlf[3]) kn.push('<a class="nkKnapp" href="' + esc(tlf[3]) + '"><i>☎</i>Ring</a>');
+    kn.push('<button type="button" class="nkKnapp" data-k="gaa"><i>➤</i>Gå hit</button>');
+    if (web && web[3]) kn.push('<a class="nkKnapp" href="' + esc(web[3]) + '" target="_blank" rel="noopener"><i>◍</i>Nettside</a>');
+    kn.push('<button type="button" class="nkKnapp" data-k="del"><i>⤴</i>Del</button>');
+
+    // ja/nei → stikkord
+    const jaNei = rest.filter(x => /^(Ja|Nei|Delvis)( \(sjekket .*\))?$/.test(x[1]) && !NK_META.includes(x[0]));
+    const chips = jaNei.map(x => '<span class="' + (/^Nei/.test(x[1]) ? "nei" : "") + '">' + esc(x[0]) + (/^Delvis/.test(x[1]) ? " (delvis)" : "") + "</span>");
+
+    const tider = hent("Åpningstider");
+    const kontakt = NK_KONTAKT.map(hent).filter(Boolean);
+    const brukt = new Set([...NK_META, "Åpningstider", ...NK_KONTAKT]);
+    const detaljer = rest.filter(x => !brukt.has(x[0]) && !jaNei.includes(x));
+
+    // 1–3 opplysninger: alt på én linje
+    if (rest.length <= 3 && !bilder.length && !tlf && !web && !tider) {
+      const deler = rest.map(x => /^Ja/.test(x[1]) ? x[0] : /^Nei/.test(x[1]) ? "ikke " + x[0].toLowerCase() : /^\d+([.,]\d+)?$/.test(x[1]) ? x[1] + " " + x[0].toLowerCase() : x[0] === "Type" ? x[1] : x[0] + ": " + x[1]);
+      return '<div class="nk nkMinimal"><p class="nkMeta">' + (deler.length ? deler.map(esc).join(" · ") : esc(navn)) + " " + stjerne + "</p>" + kilde + "</div>";
+    }
+
+    let linjer = 1 + 2;
+    let html = '<div class="nk">';
+    if (bilder.length) html += '<div class="nkBilder n' + bilder.length + '">' + bilder.map(u => '<img src="' + esc(u) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="var p=this.parentNode;this.remove();if(p&&!p.querySelector(\'img\'))p.remove()">').join("") + "</div>";
+    html += '<h3 class="nkNavn">' + esc(navn) + " " + stjerne + "</h3>";
+    if (meta.length) html += '<p class="nkMeta">' + meta.join(" · ") + "</p>";
+    html += '<div class="nkKnapper">' + kn.join("") + "</div>";
+    if (chips.length) {
+      const vis = chips.slice(0, 5), mer = chips.length - vis.length;
+      html += '<div class="nkStikk">' + vis.join("") + (mer > 0 ? '<span class="mer">+' + mer + "</span>" : "") + "</div>";
+      linjer += Math.ceil(vis.length / 3);
+    }
+    if (tider) {
+      const rader = nkTider(tider[1]);
+      html += '<div class="nkSek"><h4>Åpningstider</h4>' + rader.map(([a, b]) => '<div class="nkRad' + (tider[2] && /gammel/.test(tider[2]) ? " gammel" : "") + '"><span>' + esc(a) + "</span><span>" + esc(b) + "</span></div>").join("") + "</div>";
+      linjer += 1 + rader.length;
+    }
+    if (kontakt.length) {
+      html += '<div class="nkSek"><h4>Kontakt</h4>' + kontakt.map(([k, v, kl, href]) => {
+        const verdier = k === "E-post" ? v.split(/\s*;\s*/) : [v];
+        return verdier.map(x => '<div class="nkLinje"><span class="k">' + esc(k) + "</span><span>" + (href ? '<a href="' + esc(href) + '"' + (k === "Nettside" ? ' target="_blank" rel="noopener"' : "") + ">" + esc(x) + "</a>" : k === "E-post" ? '<a href="mailto:' + esc(x) + '">' + esc(x) + "</a>" : esc(x)) + "</span></div>").join("");
+      }).join("") + "</div>";
+      linjer += 1 + kontakt.length;
+    }
+    if (detaljer.length) {
+      const plass = Math.max(0, NK_TAK - linjer - 1);
+      const synlig = detaljer.length - plass <= 1 ? detaljer : detaljer.slice(0, plass);
+      const skjult = detaljer.slice(synlig.length);
+      if (synlig.length) html += '<div class="nkSek"><h4>Detaljer</h4>' + faktaHtml(synlig) + "</div>";
+      if (skjult.length) html += '<details class="nkMer"><summary>Flere detaljer (' + skjult.length + ")</summary>" + faktaHtml(skjult) + "</details>";
+    }
+    return html + kilde + "</div>";
+  }
+  infoBoks.addEventListener("click", e => {
+    const b = e.target.closest(".nkKnapp[data-k]");
+    if (!b) return;
+    e.preventDefault();
+    const s = valgt ? kjente().find(x => x.id === valgt) : null;
+    if (!s) return;
+    if (b.dataset.k === "gaa") {
+      const li = infoBoks.previousElementSibling, r = li && li.querySelector(".ruteKnapp:not(.gaKnapp)");
+      if (r) r.click();
+    } else if (b.dataset.k === "del") {
+      const navn = (infoBoks.querySelector(".nkNavn") || {}).textContent || visningsnavn(s) || "";
+      const url = "https://www.openstreetmap.org/?mlat=" + s.lat.toFixed(5) + "&mlon=" + s.lon.toFixed(5) + "#map=18/" + s.lat.toFixed(5) + "/" + s.lon.toFixed(5);
+      if (navigator.share) navigator.share({ title: navn.trim(), url }).catch(() => {});
+      else if (navigator.clipboard) navigator.clipboard.writeText(navn.trim() + " " + url).then(() => { b.lastChild.textContent = "Kopiert"; setTimeout(() => { b.lastChild.textContent = "Del"; }, 1500); }).catch(() => {});
+    }
+  });
   function plasserInfo() {
     if (fane === "huske") { huskKortOppdater(); return; }
     if (infoBoks.classList.contains("huskKort")) { fjernUtsnitt(); infoBoks.classList.remove("huskKort"); }
@@ -5240,9 +5402,14 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const kilde = s.type === "adresse" || s.type === "lhw" ? "" : '<p class="kilde">Kilde: OpenStreetMap' + (s.tags && s.tags["@wiki"] ? " · Wikipedia" : "") + "</p>";
     const art = s.type === "adresse" ? "adresse" : s.type === "sti" ? "sti" : "sted";
     const stjerne = huskStjerne({ id: "s:" + s.id, art, navn, info: art === "sted" ? kategoriAv(s.type) : art === "sti" && s.tags && s.tags["@hoved"] ? avstTekst(s.tags["@hoved"]) + " sti" : "", lat: s.olat != null ? s.olat : s.lat, lon: s.olon != null ? s.olon : s.lon, sted: { id: s.id, type: s.type, name: s.name, tags: s.tags, lat: s.lat, lon: s.lon, olat: s.olat, olon: s.olon } });
-    // stjernen står rett etter navnet i Navn-raden
-    const i = fakta.indexOf("</dd>");
-    infoBoks.innerHTML = (i >= 0 ? fakta.slice(0, i) + " " + stjerne + fakta.slice(i) : stjerne + fakta) + wiki + km;
+    if (art === "sted" && s.type !== "lhw") {
+      // nytt kort: oppsettet tilpasser seg mengden informasjon
+      infoBoks.innerHTML = nyttKort(s, felt, navn, stjerne) + wiki + km;
+    } else {
+      // stjernen står rett etter navnet i Navn-raden
+      const i = fakta.indexOf("</dd>");
+      infoBoks.innerHTML = (i >= 0 ? fakta.slice(0, i) + " " + stjerne + fakta.slice(i) : stjerne + fakta) + wiki + km;
+    }
     // i Helt kart ligger boblen rett i kortet (lista den hører til kan være skjult), ellers rett under raden i lista
     if (helt) { const k = document.getElementById("kort"); if (infoBoks.parentElement !== k) k.appendChild(infoBoks); }
     else if (infoBoks.previousElementSibling !== li) li.after(infoBoks);
