@@ -133,8 +133,9 @@
   .infoBoks .nkMinimal .nkMeta { margin: 8px 0 0; color: #3c4043; font-size: 14px; }
   .infoBoks .nkMeta .aapen { color: #188038; font-weight: 600; }
   .infoBoks .nkMeta .stengt { color: #c5221f; font-weight: 600; }
-  .nkKnapper { display: flex; justify-content: space-around; gap: 4px; margin: 10px 0 4px; }
-  .infoBoks .nkKnapp { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 52px; padding: 0; border: 0; background: none; font: inherit; font-size: 11.5px; font-weight: 600; color: var(--faneFarge, #1a73e8) !important; cursor: pointer; text-decoration: none; }
+  .nkKnapper { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 2px; margin: 10px 0 4px; }
+  .infoBoks .nkKnapp { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 0; white-space: nowrap; border: 0; background: none; font: inherit; font-size: 11.5px; font-weight: 600; color: var(--faneFarge, #1a73e8) !important; cursor: pointer; text-decoration: none; }
+  .nkKnapp svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .nkKnapp i { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 16px; background: color-mix(in srgb, var(--faneFarge, #1a73e8) 12%, #fff); }
   .nkKnapp:hover i { background: color-mix(in srgb, var(--faneFarge, #1a73e8) 20%, #fff); }
   .nkStikk { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0 0; }
@@ -147,7 +148,8 @@
   .nkRad.gammel { color: #e8710a; }
   .nkLinje { display: flex; gap: 10px; font-size: 13px; padding: 2px 0; min-width: 0; }
   .nkLinje .k { flex: none; width: 58px; color: #80868b; }
-  .nkLinje > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+  .nkLinje > span:last-child { min-width: 0; overflow-wrap: normal; word-break: normal; }
+  .nkLinje a { overflow-wrap: normal; }
   .infoBoks .nkSek dl { border: 0 !important; margin: 0 !important; padding: 0 !important; }
   .nkMer { border-top: 1px solid #e8eaed; margin-top: 10px; padding-top: 8px; }
   .nkMer > summary { cursor: pointer; color: var(--faneFarge, #1a73e8); font-weight: 600; font-size: 13px; list-style: none; }
@@ -5296,6 +5298,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       return [a ? (a[0].toUpperCase() + a.slice(1)).replace(/-/g, "–") : "", b.replace(/(\d{2}):00/g, "$1").replace(/-/g, "–")];
     });
   }
+  // e-post og nettadresser brytes bare etter @, / og . – aldri midt i et ord
+  const nkBryt = x => esc(x).replace(/([@/])/g, "$1<wbr>").replace(/\.(?=[^.]*$)/, "<wbr>.");
   function nyttKort(s, felt, navn, stjerne) {
     const t = s.tags || {};
     const f = felt.filter(x => x[0] !== "Navn");
@@ -5316,10 +5320,10 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     // knapper: bare for det som finnes
     const tlf = hent("Telefon"), web = hent("Nettside");
     const kn = [];
-    if (tlf && tlf[3]) kn.push('<a class="nkKnapp" href="' + esc(tlf[3]) + '"><i>☎</i>Ring</a>');
-    kn.push('<button type="button" class="nkKnapp" data-k="gaa"><i>➤</i>Gå hit</button>');
-    if (web && web[3]) kn.push('<a class="nkKnapp" href="' + esc(web[3]) + '" target="_blank" rel="noopener"><i>◍</i>Nettside</a>');
-    kn.push('<button type="button" class="nkKnapp" data-k="del"><i>⤴</i>Del</button>');
+    if (tlf && tlf[3]) kn.push('<a class="nkKnapp" href="' + esc(tlf[3]) + '"><i><svg viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7l.7 2.8-1.8 3.4a16 16 0 0 0 6 6l3.4-1.8 2.8.7a2 2 0 0 1 1.7 2z"/></svg></i>Ring</a>');
+    kn.push('<button type="button" class="nkKnapp" data-k="gaa"><i><svg viewBox="0 0 24 24"><path d="M3 11 22 2l-9 19-2-8-8-2z"/></svg></i>Gå hit</button>');
+    if (web && web[3]) kn.push('<a class="nkKnapp" href="' + esc(web[3]) + '" target="_blank" rel="noopener"><i><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5a14.5 14.5 0 0 1 0 19M12 2.5a14.5 14.5 0 0 0 0 19"/></svg></i>Nettside</a>');
+    kn.push('<button type="button" class="nkKnapp" data-k="del"><i><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg></i><span>Del</span></button>');
 
     // ja/nei → stikkord
     const jaNei = rest.filter(x => /^(Ja|Nei|Delvis)( \(sjekket .*\))?$/.test(x[1]) && !NK_META.includes(x[0]));
@@ -5347,7 +5351,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       html += '<div class="nkStikk">' + vis.join("") + (mer > 0 ? '<span class="mer">+' + mer + "</span>" : "") + "</div>";
       linjer += Math.ceil(vis.length / 3);
     }
-    if (tider) {
+    const dogn = tider && /^døgnåpent$/i.test(tider[1].replace(/\s*\(sjekket.*\)$/, "").trim());
+    if (tider && !dogn) {
       const rader = nkTider(tider[1]);
       html += '<div class="nkSek"><h4>Åpningstider</h4>' + rader.map(([a, b]) => '<div class="nkRad' + (tider[2] && /gammel/.test(tider[2]) ? " gammel" : "") + '"><span>' + esc(a) + "</span><span>" + esc(b) + "</span></div>").join("") + "</div>";
       linjer += 1 + rader.length;
@@ -5355,7 +5360,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (kontakt.length) {
       html += '<div class="nkSek"><h4>Kontakt</h4>' + kontakt.map(([k, v, kl, href]) => {
         const verdier = k === "E-post" ? v.split(/\s*;\s*/) : [v];
-        return verdier.map(x => '<div class="nkLinje"><span class="k">' + esc(k) + "</span><span>" + (href ? '<a href="' + esc(href) + '"' + (k === "Nettside" ? ' target="_blank" rel="noopener"' : "") + ">" + esc(x) + "</a>" : k === "E-post" ? '<a href="mailto:' + esc(x) + '">' + esc(x) + "</a>" : esc(x)) + "</span></div>").join("");
+        return verdier.map(x => '<div class="nkLinje"><span class="k">' + esc(k) + "</span><span>" + (href ? '<a href="' + esc(href) + '"' + (k === "Nettside" ? ' target="_blank" rel="noopener"' : "") + ">" + nkBryt(x) + "</a>" : k === "E-post" ? '<a href="mailto:' + esc(x) + '">' + nkBryt(x) + "</a>" : esc(x)) + "</span></div>").join("");
       }).join("") + "</div>";
       linjer += 1 + kontakt.length;
     }
