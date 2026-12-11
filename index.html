@@ -3136,6 +3136,12 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const tlf = t.phone || t["contact:phone"] || t["contact:mobile"];
     if (tlf) { const n = tlf.split(";")[0].trim(); f.push(["Telefon", n, "", "tel:" + n.replace(/[^\d+]/g, "")]); }
     legg("E-post", t.email || t["contact:email"]);
+    // nettside som lenke: vis domenet (uten https:// og www.)
+    const web = (t.website || t["contact:website"] || t.url || "").split(";")[0].trim();
+    if (/^(https?:\/\/)?[\w-]+(\.[\w-]+)+/i.test(web)) {
+      const href = /^https?:\/\//i.test(web) ? web : "https://" + web;
+      f.push(["Nettside", href.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, ""), "", href]);
+    }
     legg("Etasje", t.level != null ? (t.level === "0" ? "Gateplan" : t.level) : null);
     if (t.access) legg("Adgang", ord("access", t.access));
     legg("Operatør", t.operator);
