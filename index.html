@@ -5370,7 +5370,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       const plass = Math.max(0, NK_TAK - linjer - 1);
       const synlig = detaljer.length - plass <= 1 ? detaljer : detaljer.slice(0, plass);
       const skjult = detaljer.slice(synlig.length);
-      if (synlig.length) html += '<div class="nkSek"><h4>Detaljer</h4>' + faktaHtml(synlig) + "</div>";
+      if (synlig.length) html += '<div class="nkSek">' + faktaHtml(synlig) + "</div>";
       if (skjult.length) html += '<details class="nkMer"><summary>Flere detaljer (' + skjult.length + ")</summary>" + faktaHtml(skjult) + "</details>";
     }
     return html + kilde + "</div>";
