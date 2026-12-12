@@ -140,7 +140,7 @@
   @keyframes nkGlans { from { background-position: 200% 0; } to { background-position: -200% 0; } }
   .infoBoks .nkBesk { margin: 8px 0 0; font-size: 13.5px; color: #3c4043; line-height: 1.4; }
   .nkLinje > span.nkSome:last-child { display: flex; flex-wrap: wrap; gap: 4px 16px; }
-  .nkSome a { font-weight: 600; }
+  .nkSome a { font-weight: 600; display: inline-block; margin-right: 14px; }
   body.mork .nkPlass { background: linear-gradient(90deg, #2a2b2d 25%, #333437 50%, #2a2b2d 75%); background-size: 200% 100%; }
   body.mork .infoBoks .nkBesk { color: #e8eaed; }
   .nkBilder img { cursor: zoom-in; }
@@ -5440,7 +5440,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       html += '<div class="nkSek">' + kontakt.map(([k, v, kl, href]) => {
         const verdier = k === "E-post" ? v.split(/\s*;\s*/) : [v];
         return verdier.map(x => '<div class="nkLinje"><span class="k">' + esc(k) + "</span><span>" + (href ? '<a href="' + esc(href) + '"' + (k === "Nettside" ? ' target="_blank" rel="noopener"' : "") + ">" + nkBryt(x) + "</a>" : k === "E-post" ? '<a href="mailto:' + esc(x) + '">' + nkBryt(x) + "</a>" : esc(x)) + "</span></div>").join("");
-      }).join("") + (wd && (wd.some || []).length ? '<div class="nkLinje"><span class="k">Følg</span><span class="nkSome">' + wd.some.map(x => '<a href="' + esc(x.url) + '" target="_blank" rel="noopener">' + esc(x.navn) + "</a>").join("") + "</span></div>" : "") + "</div>";
+      }).join("") + (wd && (wd.some || []).length ? '<div class="nkLinje"><span class="k">Følg</span><span class="nkSome">' + wd.some.map(x => '<a href="' + esc(x.url) + '" target="_blank" rel="noopener">' + esc(x.navn) + "</a>").join(" ") + "</span></div>" : "") + "</div>";
       linjer += kontakt.length;
     }
     if (detaljer.length) {
