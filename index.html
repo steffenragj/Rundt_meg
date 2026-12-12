@@ -6168,7 +6168,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         // på kartet (når det står låst): et loddrett drag flytter arket og ruller lista, akkurat som på lista
         const paaKart = !!(t && t.closest && t.closest("#hoyre"));
         if (paaKart && (typeof fri !== "undefined" && fri)) { st0 = null; return; }
-        st0 = { x, y, h: arkH(), id, topp: !paaKart && iTopp(t, y), kart: paaKart, rull: paaKart ? null : egenRull(t), sistY: y, sistT: performance.now(), v: 0, s0: kortEl.scrollTop }; modus = null;
+        const iMeny = !!(t && t.closest && t.closest("#menyListe"));   // i den åpne menyen ruller menyen (den er ikke søkefeltets rad)
+        st0 = { x, y, h: arkH(), id, topp: !paaKart && !iMeny && iTopp(t, y), kart: paaKart, rull: paaKart ? null : egenRull(t), sistY: y, sistT: performance.now(), v: 0, s0: kortEl.scrollTop }; modus = null;
       };
       const flytt = (x, y, touch) => {
         if (!st0) return false;
