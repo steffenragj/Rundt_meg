@@ -2340,25 +2340,31 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   // valgt sted: samme avrundede firkant, men med spiss nederst (spissen står på stedet), hvit flate, farget kant og farget symbol,
   // og skygge. Spissen står midt i lerretet, så ikonets midtpunkt er stedet og firkanten står over det.
   function valgtIkonBilde(farge, form) {
-    // tegnes i 1,4 × størrelse. Grunnmål (før skalering) 80 × 148, spissen midt i (40, 74): firkant 52 × 52 (x 14–66, y 4–56),
-    // spiss 18 px ned
+    // én sammenhengende form: avrundet firkant som går jevnt over i en spiss nederst (spissen står på stedet, midt i lerretet).
+    // Fargen ligger som en like tykk kant rundt hele formen, også spissen; flaten er hvit og symbolet farget med tykk strek.
     const K = 1.4, c = document.createElement("canvas");
     c.width = Math.round(80 * K); c.height = Math.round(148 * K);
     const g = c.getContext("2d");
     g.scale(K, K);
-    const figur = (inn) => {
+    // grunnmål: firkant x 14–66, y 4–58 (r 13), spiss ned til (40, 74)
+    const form1 = () => {
+      const x0 = 14, x1 = 66, y0 = 4, y1 = 58, r = 13, sx = 10;   // sx: halv bredde der spissen starter i bunnkanten
       g.beginPath();
-      if (g.roundRect) g.roundRect(14 + inn, 4 + inn, 52 - 2 * inn, 52 - 2 * inn, Math.max(4, 12 - inn)); else g.rect(14 + inn, 4 + inn, 52 - 2 * inn, 52 - 2 * inn);
-      if (inn) return;                                   // den hvite flaten er bare firkanten; spissen er helt farget
-      g.moveTo(28, 54); g.lineTo(40, 74); g.lineTo(52, 54); g.closePath();
+      g.moveTo(x0 + r, y0); g.lineTo(x1 - r, y0); g.arcTo(x1, y0, x1, y0 + r, r);
+      g.lineTo(x1, y1 - r); g.arcTo(x1, y1, x1 - r, y1, r);
+      g.lineTo(40 + sx, y1); g.lineTo(40, 73); g.lineTo(40 - sx, y1);
+      g.lineTo(x0 + r, y1); g.arcTo(x0, y1, x0, y1 - r, r);
+      g.lineTo(x0, y0 + r); g.arcTo(x0, y0, x0 + r, y0, r);
+      g.closePath();
     };
-    g.save(); g.shadowColor = "rgba(0,0,0,.35)"; g.shadowBlur = 6; g.shadowOffsetY = 2.5;
-    figur(0); g.fillStyle = farge; g.fill(); g.restore();
-    figur(4.5); g.fillStyle = "#fff"; g.fill();
+    g.lineJoin = "round";
+    g.save(); g.shadowColor = "rgba(0,0,0,.32)"; g.shadowBlur = 6; g.shadowOffsetY = 2.5;
+    form1(); g.fillStyle = "#fff"; g.fill(); g.restore();
+    form1(); g.lineWidth = 4.5; g.strokeStyle = farge; g.stroke();
     const deler = TABLER[form] || TABLER.point;
     if (!tablerSti[form]) tablerSti[form] = deler.map(d => [d[0], new Path2D(d.slice(1))]);
-    g.save(); g.translate(40 - 17, 30 - 17); g.scale(34 / 24, 34 / 24);
-    g.lineWidth = 2.2; g.lineCap = "round"; g.lineJoin = "round"; g.strokeStyle = farge; g.fillStyle = farge;
+    g.save(); g.translate(40 - 18, 31 - 18); g.scale(36 / 24, 36 / 24);
+    g.lineWidth = 2.6; g.lineCap = "round"; g.lineJoin = "round"; g.strokeStyle = farge; g.fillStyle = farge;
     for (const [t, p] of tablerSti[form]) { if (t === "F") g.fill(p); g.stroke(p); }
     g.restore();
     return c;
