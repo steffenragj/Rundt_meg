@@ -1171,6 +1171,9 @@
   #utenNett .unBr input:checked { background: var(--un); }
   #utenNett .unBr input:checked::after { left: 12px; }
   #nettVarsel { cursor: pointer; }
+  /* tekstmarkering er slått av i appen (som i en vanlig app); i tekstfelt kan du fortsatt markere og lime inn */
+  body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  :is(input, textarea, [contenteditable]) { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
   body.mork #utenNett { background: #1e1e1e; color: #f1f1f1; border-color: #333; --spor: #444; }
   body.mork #utenNett :is(.unStor span, .unLinje > span, .unBr, .unStor b small, .unOmrTekst small) { color: #9aa0a6; }
   body.mork #utenNett .unSeg { background: #2a2a2a; }
