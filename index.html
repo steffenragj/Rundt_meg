@@ -6138,7 +6138,10 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       const start = (x, y, t, id) => {
         if (!B.contains("staaende") || B.contains("enSide")) { st0 = null; return; }
         if (t && t.closest && t.closest("#kameraVis")) { st0 = null; return; }   // Nært 3D har egne drag
-        st0 = { x, y, h: arkH(), id, topp: iTopp(t, y), rull: egenRull(t), sistY: y, sistT: performance.now(), v: 0, s0: kortEl.scrollTop }; modus = null;
+        // på kartet (når det står låst): et loddrett drag flytter arket og ruller lista, akkurat som på lista
+        const paaKart = !!(t && t.closest && t.closest("#hoyre"));
+        if (paaKart && (typeof fri !== "undefined" && fri)) { st0 = null; return; }
+        st0 = { x, y, h: arkH(), id, topp: !paaKart && iTopp(t, y), kart: paaKart, rull: paaKart ? null : egenRull(t), sistY: y, sistT: performance.now(), v: 0, s0: kortEl.scrollTop }; modus = null;
       };
       const flytt = (x, y, touch) => {
         if (!st0) return false;
@@ -6154,7 +6157,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
           }
         }
         const naa = performance.now(); st0.v = (y - st0.sistY) / Math.max(1, naa - st0.sistT); st0.sistY = y; st0.sistT = naa;
-        if (modus === "rull") { if (!touch && !st0.rull) kortEl.scrollTop = st0.s0 - dy; return !touch; }   // musa ruller lista ved å dra
+        if (modus === "rull") { if ((!touch || st0.kart) && !st0.rull) kortEl.scrollTop = st0.s0 - dy; return !touch || st0.kart; }   // musa (og drag på kartet) ruller lista
         draH = Math.max(arkHFor("lav"), Math.min(arkHFor("hoy"), st0.h - dy)); settKartH();
         return true;
       };
@@ -6169,11 +6172,16 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         else if (v < -0.5) ny = rekke.find(x => arkHFor(x) > h + 4) || "hoy";
         tilStopp(ny);
       };
-      kortEl.addEventListener("touchstart", e => { if (e.touches.length !== 1) { st0 = null; return; } const t = e.touches[0]; start(t.clientX, t.clientY, e.target, "touch"); }, { passive: true });
-      kortEl.addEventListener("touchmove", e => { if (!st0 || st0.id !== "touch" || e.touches.length !== 1) return; const t = e.touches[0]; if (flytt(t.clientX, t.clientY, true) && e.cancelable) e.preventDefault(); }, { passive: false });
-      kortEl.addEventListener("touchend", () => { if (st0 && st0.id === "touch") slipp(); });
-      kortEl.addEventListener("touchcancel", () => { if (st0 && st0.id === "touch") slipp(); });
-      kortEl.addEventListener("pointerdown", e => { if (e.pointerType === "touch" || e.button > 0) return; start(e.clientX, e.clientY, e.target, e.pointerId); });
+      // kartet fanges før kartets egne håndterere (som kan stoppe hendelsen)
+      for (const [el, fang] of [[kortEl, false], [hoyreEl, true]]) {
+        el.addEventListener("touchstart", e => { if (e.touches.length !== 1) { st0 = null; return; } const t = e.touches[0]; start(t.clientX, t.clientY, e.target, "touch"); }, { passive: true, capture: fang });
+        el.addEventListener("touchmove", e => { if (!st0 || st0.id !== "touch" || e.touches.length !== 1) return; const t = e.touches[0]; if (flytt(t.clientX, t.clientY, true) && e.cancelable) e.preventDefault(); }, { passive: false, capture: fang });
+        el.addEventListener("touchend", () => { if (st0 && st0.id === "touch") slipp(); }, { capture: fang });
+        el.addEventListener("touchcancel", () => { if (st0 && st0.id === "touch") slipp(); }, { capture: fang });
+        el.addEventListener("pointerdown", e => { if (e.pointerType === "touch" || e.button > 0) return; start(e.clientX, e.clientY, e.target, e.pointerId); }, { capture: fang });
+      }
+      // klikket etter et drag på kartet skal heller ikke velge noe
+      hoyreEl.addEventListener("click", e => { if (Date.now() - sistDrag < 350) { e.stopPropagation(); e.preventDefault(); } }, true);
       // musa følges på hele vinduet (pekeren kan gå utenfor det lave arket før draget er i gang)
       addEventListener("pointermove", e => { if (!st0 || st0.id !== e.pointerId) return; if (flytt(e.clientX, e.clientY, false)) e.preventDefault(); });
       addEventListener("pointerup", e => { if (st0 && st0.id === e.pointerId) slipp(); });
@@ -12288,7 +12296,9 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     // følg med på faner, Lagret og mørk modus på begge sider; bare én veibeskrivelse om gangen
     function koble() {
       const d = barnDok(); if (!d) return;
-      const obs = () => setTimeout(() => synk(false), 0);
+      // venstre fane styrer begge listene: bytter du fane til venstre, får høyre liste samme fane. Høyre fane styrer bare seg selv.
+      let sistVenstre = faneI(document);
+      const obs = () => setTimeout(() => { const f = faneI(document); if (f !== sistVenstre) { sistVenstre = f; if (apen) { synk(true); return; } } synk(false); }, 0);
       const mo = new MutationObserver(obs);
       for (const doc of [document, d]) {
         const f = doc.getElementById("faner"); if (f) mo.observe(f, { attributes: true, subtree: true, attributeFilter: ["class"] });
