@@ -511,15 +511,14 @@
   /* søk pågår: plassholderrader som glimter */
   body:not(.soker) #sokVent, body.soker #kort > #liste { display: none !important; }
   #sokVent { margin: 8px 10px 0; }
-  .sokVent { display: flex; flex-direction: column; gap: 4px; padding: 4px 0; }
-  .svRad { display: flex; align-items: center; gap: 10px; padding: 8px 6px; }
-  .svIk { width: 26px; height: 26px; border-radius: 8px; flex: none; }
-  .svLinjer { flex: 1; display: flex; flex-direction: column; gap: 6px; }
-  .svLinjer > span { display: block; height: 11px; border-radius: 6px; }
-  .svIk, .svLinjer > span { background: linear-gradient(90deg, #eceff1 0%, #e0e3e6 40%, #eceff1 80%); background-size: 300% 100%; animation: svGlimt 1.3s ease-in-out infinite; }
-  body.mork .svIk, body.mork .svLinjer > span { background-image: linear-gradient(90deg, #2a2b2d 0%, #3a3c3f 40%, #2a2b2d 80%); }
-  @keyframes svGlimt { 0% { background-position: 100% 0; } 100% { background-position: 0 0; } }
-  @media (prefers-reduced-motion: reduce) { .svIk, .svLinjer > span { animation: none; } }
+  /* søk pågår: tre hoppende prikker i fanefargen, med «Søker etter …» under */
+  .sokPrikker { display: flex; gap: 8px; justify-content: center; padding: 26px 0 0; }
+  .sokPrikker i { width: 11px; height: 11px; border-radius: 50%; background: var(--faneFarge, #1a73e8); animation: sokHopp 1s ease-in-out infinite; }
+  .sokPrikker i:nth-child(2) { animation-delay: .15s; } .sokPrikker i:nth-child(3) { animation-delay: .3s; }
+  @keyframes sokHopp { 0%, 80%, 100% { transform: translateY(0); opacity: .35; } 40% { transform: translateY(-10px); opacity: 1; } }
+  .sokVentTekst { margin: 12px 0 22px; text-align: center; font-size: 13px; color: #5f6368; }
+  body.mork .sokVentTekst { color: #9aa0a6; }
+  @media (prefers-reduced-motion: reduce) { .sokPrikker i { animation-duration: 2s; } }
   body.staaende #leser:not(.full) { min-height: 0; }
   /* zoomknappene vises bare i Lagret og 3D */
   #zoomPanel { display: none !important; }
@@ -3864,10 +3863,11 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     sokStatus.textContent = tekst; sokRad.replaceChildren();
     let v = document.getElementById("sokVent");
     if (!v) {
-      v = document.createElement("section"); v.id = "sokVent"; v.className = "inne"; v.setAttribute("role", "status"); v.setAttribute("aria-label", "Søker");
-      v.innerHTML = '<div class="sokVent">' + [1, .6, .85, .5, .75].map(b => '<div class="svRad"><span class="svIk"></span><span class="svLinjer"><span style="width:' + Math.round(b * 100) + '%"></span><span style="width:' + Math.round(b * 45) + '%"></span></span></div>').join("") + "</div>";
+      v = document.createElement("section"); v.id = "sokVent"; v.setAttribute("role", "status"); v.setAttribute("aria-label", "Søker");
+      v.innerHTML = '<div class="sokPrikker" aria-hidden="true"><i></i><i></i><i></i></div><p class="sokVentTekst"></p>';
       const l = document.getElementById("liste"); l.parentNode.insertBefore(v, l);
     }
+    const vt = v.querySelector(".sokVentTekst"); if (vt) vt.textContent = tekst.replace(/\s*…$/, "");
     document.body.classList.add("soker"); sokVentStart = Date.now();
     clearTimeout(sokVentTid); sokVentTid = setTimeout(sokFerdig, 25000);
     // la nettleseren tegne radene før det tunge arbeidet (tolking av kartdata) begynner
