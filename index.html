@@ -2136,6 +2136,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   let bilder = [], bilderTur = 0, bildeApen = -1, bilderFeil = false, bilderHentet = false;
   // guidemodus (Wikivoyage): egen modus; rammen på kartet følger guidens radius så lenge den er på
   let guide = null, guideR = 0;
+  // kategorisøk fra menyen: rammen som viser alle treffene (gjelder så lenge søket er aktivt)
+  let katR = 0;
   let stederNaa = [];
   let senter = null;
   let sokAktiv = false;
@@ -3874,7 +3876,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (document.body.classList.contains("bildeFull")) { document.body.classList.remove("bildeFull"); setTimeout(() => { try { kart.resize(); } catch (e) {} }, 50); }
     const utvalg = steder.filter(s => iFane(s, fane));
     for (const [tittel, under, items, klasse] of [
-      ["På kartet", "innen " + avstTekst(HALF), utvalg.filter(s => !s.outside).sort((a, b) => a.meter - b.meter), "inne"],
+      ["På kartet", "innen " + avstTekst(sokAktiv && katR ? katR : HALF), utvalg.filter(s => !s.outside).sort((a, b) => a.meter - b.meter), "inne"],
       ["Utenfor kartet", "innen " + avstTekst(SOK_RADIUS), utvalg.filter(s => s.outside).sort((a, b) => a.meter - b.meter), "ute"]
     ]) {
       if (!items.length && fane !== "ingen") continue;
@@ -6185,7 +6187,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     visListe(stederNaa);
   }
   function tegnBoks(pos, flytt, radius) {
-    radius = radius || guideR || 0;
+    radius = radius || guideR || (sokAktiv && katR) || 0;
     boksRadius = radius || HALF;
     // kartet vises når det har et sted å stå, og stedet huskes til neste oppstart
     document.body.classList.remove("utenPos");
@@ -7588,6 +7590,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   try { ["v1", "v2", "v3", "v4", "v5"].forEach(v => localStorage.removeItem("rundt-meg-omrader-" + v)); } catch (e) {}
   const KOMPASS = ["nord", "nordøst", "øst", "sørøst", "sør", "sørvest", "vest", "nordvest"];
   async function sokEtter(tekst, valgtSted) {
+    katR = 0;
     // søk fra Lagret (⊥): gå tilbake til vanlig visning, ellers skjules treffene på kartet
     if (fane === "huske") byttFane(forFane || "steder");
     const flate = document.getElementById("sokFlate");
@@ -7646,6 +7649,39 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       if (!steder.length && !valgtSted) visIngenTreff(tekst.trim());
     } catch (err) { if (tur === henter) { sokStatus.textContent = "Søket feilet."; visIngenTreff(tekst.trim(), true); } }
   }
+  // ===== KATEGORISØK (andre trykk i søkefeltet viser alle underkategoriene): alle steder i kategorien innen største
+  // hotspot-radius (3 × søkeradiusen; høyst 10 km med kartruter, 2 km uten), og kartet zoomer ut så alle treffene står på kartet. =====
+  // menyen ligger utenfor denne blokken: kategoriene og ikonene gjøres tilgjengelige for den
+  window.katGrupper = HOVED; window.katIkon = ikonHtml;
+  window.katSok = async kat => {
+    if (fane === "huske") byttFane(forFane || "steder");
+    const flate = document.getElementById("sokFlate");
+    if (!minPos) { sokStatus.textContent = "Finn posisjonen din først."; flate.classList.remove("skjult"); return; }
+    sokInput.value = kat;
+    const pos = { lat: minPos.lat, lon: minPos.lon }, tur = ++henter;
+    katR = 0; sokAktiv = true; senter = pos; visAllePrikker = true; valgt = null; aktivKat = null; aktivIds = null;
+    sokStatus.textContent = "Søker etter «" + kat + "» …";
+    sokRad.replaceChildren(); stederNaa = []; oppdaterSteder();
+    try {
+      const R = Math.min(3 * SOK_RADIUS, (await harKartRuter(pos.lat, pos.lon)) ? SOK_MAKS : OSM_MAKS);
+      const alle = await hentOsmApi(pos.lat, pos.lon, R, true);
+      if (tur !== henter) return;
+      const treff = alle.filter(s => kategoriAv(s.type) === kat);
+      const lengst = treff.reduce((m, s) => Math.max(m, avstand(pos, s)), 0);
+      const D = Math.max(HALF, Math.min(R, lengst) * 1.1);
+      const forR = SOK_RADIUS, forHalv = halv; let steder;
+      try { SOK_RADIUS = R; halv = { x: D, y: D }; steder = samleSteder(pos, treff, false); } finally { SOK_RADIUS = forR; halv = forHalv; }
+      fargeNaa = "#0b8043"; sokAlle = steder;
+      katR = D; tegnBoks(pos, true, D);
+      const FANER = ["steder", "adresser", "stier", "transport", "lokalhistorie", "historie"], ant = {};
+      for (const f of FANER) ant[f] = steder.filter(x => iFane(x, f)).length;
+      const best = FANER.reduce((a, f) => ant[f] > ant[a] ? f : a, fane in ant ? fane : "steder");
+      const knapp = best !== fane && document.querySelector('#faner button[data-fane="' + best + '"]');
+      if (knapp) knapp.click(); else visSokFane();
+      listeRuller().scrollTop = 0;
+      if (!steder.length) visIngenTreff(kat);
+    } catch (err) { if (tur === henter) { sokStatus.textContent = "Søket feilet."; visIngenTreff(kat, true); } }
+  };
   const FLYTT_GRENSE = 35;
   // fart (m/s) fra GPS, eller regnet ut fra de to siste posisjonene.
   // Kjøring slås på etter 2 målinger på rad over 15 km/t og av etter 2 under 10 km/t (eller 15 s uten måling).
@@ -11377,6 +11413,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const ferskHjem = () => {};
     // to atskilte menyer: status-pæren åpner bare status, søkefeltet åpner faner og verktøy
     let statusModus = false;
+    // kategorier: andre trykk i søkefeltet mens menyen er åpen viser alle underkategoriene (gruppert); trykk på en søker etter den
+    let katModus = false;
     // menyen tegnes på nytt når en fane er ferdig hentet (bare mens fanelista vises)
     window.tegnMenyNy = () => { if (document.body.classList.contains("menyApen") && !statusModus && liste.querySelector("[data-fane]")) tegnMeny(); };
     // menyen tegnes på nytt når noe endrer seg (f.eks. når en fane er ferdig hentet); rulleposisjonen beholdes, så menyen aldri hopper
@@ -11395,6 +11433,10 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
           h += statusRader();
         }
         liste.innerHTML = h; liste.querySelectorAll(".loggBoks").forEach(lb => { lb.scrollTop = lb.scrollHeight; }); return; }
+      if (katModus) {
+        for (const [hov, kat] of window.katGrupper || []) h += '<li class="mSek" role="presentation">' + esc(hov) + "</li>" + kat.map(k => '<li role="menuitem" data-kat="' + esc(k) + '">' + window.katIkon(k, 20) + '<span class="fTekst"><span class="fNavn">' + esc(k) + "</span></span></li>").join("");
+        liste.innerHTML = h; return;
+      }
       h += '<li class="mSek" role="presentation">Faner</li>';
       for (const b of document.querySelectorAll("#faner button[data-fane]")) {
         const f = b.dataset.fane, t = b.querySelector(".tall");
@@ -11517,7 +11559,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     }
     window.addEventListener("resize", plasserLinje);
     window.menyPlasserLinje = plasserLinje;
-    function apneMeny() { tomt(); try { skjulForslag(); } catch (e) {} tegnMeny(); document.body.classList.add("menyApen"); plasserLinje(); liste.scrollTop = 0; }
+    function apneMeny() { katModus = false; tomt(); try { skjulForslag(); } catch (e) {} tegnMeny(); document.body.classList.add("menyApen"); plasserLinje(); liste.scrollTop = 0; }
     // søkefeltet ER menyen: tomt felt i fokus → menylista under; skriver man, vises søkeforslagene i stedet; tømmes feltet, kommer menyen tilbake
     const apen = () => document.body.classList.contains("menyApen");
     const visMenyHvisTomt = () => { if (document.activeElement !== inp) return; if (!inp.value.trim()) { if (!apen()) apneMeny(); } else if (apen()) lukkMeny(); };
@@ -11537,8 +11579,17 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       if (!apen()) inp.inputMode = inp.value.trim() ? "" : "none";
     });
     inp.addEventListener("click", () => {
-      if (!apenVedTrykk || inp.inputMode !== "none" || !apen() || document.activeElement !== inp) return;
+      if (!apenVedTrykk || inp.inputMode !== "none" || !apen() || document.activeElement !== inp || !katModus) return;
       menyValgTid = Date.now(); inp.inputMode = ""; inp.blur(); inp.focus({ preventScroll: true });
+    });
+    // andre trykk i feltet (menyen åpen, feltet tomt): kategoriene. Tredje trykk gir tastaturet (telefon).
+    inp.addEventListener("click", () => {
+      if (!apenVedTrykk || !apen() || statusModus || katModus || inp.value.trim() || document.activeElement !== inp) return;
+      katModus = true; tegnMeny(); liste.scrollTop = 0;
+    });
+    liste.addEventListener("click", e => {
+      const k = e.target.closest("li[data-kat]"); if (!k) return;
+      e.stopPropagation(); lukkMeny(); inp.blur(); window.katSok(k.dataset.kat);
     });
     liste.addEventListener("click", utenTastatur);
     liste.addEventListener("touchmove", utenTastatur, { passive: true });
@@ -11555,7 +11606,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     bar.addEventListener("submit", () => setTimeout(lukkMeny, 0));
     document.getElementById("forslag").addEventListener("pointerdown", e => { if (e.target.closest("li")) setTimeout(lukkMeny, 0); });
     window.lukkMenyNaa = () => { lukkMeny(); inp.blur(); };
-    function lukkMeny() { ferskHjem(); statusVis = false; statusModus = false; document.body.classList.remove("menyApen"); liste.replaceChildren(); plasserLinje(); document.querySelectorAll(".harMeny").forEach(e => e.classList.remove("harMeny")); }
+    function lukkMeny() { ferskHjem(); statusVis = false; statusModus = false; katModus = false; document.body.classList.remove("menyApen"); liste.replaceChildren(); plasserLinje(); document.querySelectorAll(".harMeny").forEach(e => e.classList.remove("harMeny")); }
     // status-pæren i menylinjen: åpner menyen med statusdelen utfoldet
     window.apneMenyStatus = () => { statusModus = true; statusVis = true; if (apen()) { tegnMeny(); return; } inp.focus(); if (!apen()) apneMeny(); statusModus = true; tegnMeny(); };
     { const sk = document.getElementById("statusKnapp");
