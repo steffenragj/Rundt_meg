@@ -2337,7 +2337,34 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   const K_IKON = '<svg width="14" height="14" viewBox="0 0 24 24" style="display:block"><rect x="0" y="0" width="24" height="24" rx="4" fill="#fff"/><g fill="none" stroke="#7b4a2a" stroke-width="2.2"><path d="M9 6.5V17.5M15 6.5V17.5M6.5 9H17.5M6.5 15H17.5"/><circle cx="6.75" cy="6.75" r="2.25"/><circle cx="17.25" cy="6.75" r="2.25"/><circle cx="6.75" cy="17.25" r="2.25"/><circle cx="17.25" cy="17.25" r="2.25"/></g></svg>';
   // Entur-merket: stoppested med sanntid fra Entur (Skyss m.fl.), tegnet selv: hvit E på marineblå flate
   const EN_IKON = '<svg width="14" height="14" viewBox="0 0 24 24" style="display:block"><rect x="0" y="0" width="24" height="24" rx="4" fill="#181c56"/><path d="M8 6.5H16.5M8 12H15M8 17.5H16.5M8 6.5V17.5" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="square"/></svg>';
+  // valgt sted: samme avrundede firkant, men med spiss nederst (spissen står på stedet), hvit flate, farget kant og farget symbol,
+  // og skygge. Spissen står midt i lerretet, så ikonets midtpunkt er stedet og firkanten står over det.
+  function valgtIkonBilde(farge, form) {
+    // tegnes i 1,4 × størrelse. Grunnmål (før skalering) 80 × 148, spissen midt i (40, 74): firkant 52 × 52 (x 14–66, y 4–56),
+    // spiss 18 px ned
+    const K = 1.4, c = document.createElement("canvas");
+    c.width = Math.round(80 * K); c.height = Math.round(148 * K);
+    const g = c.getContext("2d");
+    g.scale(K, K);
+    const figur = (inn) => {
+      g.beginPath();
+      if (g.roundRect) g.roundRect(14 + inn, 4 + inn, 52 - 2 * inn, 52 - 2 * inn, Math.max(4, 12 - inn)); else g.rect(14 + inn, 4 + inn, 52 - 2 * inn, 52 - 2 * inn);
+      if (inn) return;                                   // den hvite flaten er bare firkanten; spissen er helt farget
+      g.moveTo(28, 54); g.lineTo(40, 74); g.lineTo(52, 54); g.closePath();
+    };
+    g.save(); g.shadowColor = "rgba(0,0,0,.35)"; g.shadowBlur = 6; g.shadowOffsetY = 2.5;
+    figur(0); g.fillStyle = farge; g.fill(); g.restore();
+    figur(4.5); g.fillStyle = "#fff"; g.fill();
+    const deler = TABLER[form] || TABLER.point;
+    if (!tablerSti[form]) tablerSti[form] = deler.map(d => [d[0], new Path2D(d.slice(1))]);
+    g.save(); g.translate(40 - 17, 30 - 17); g.scale(34 / 24, 34 / 24);
+    g.lineWidth = 2.2; g.lineCap = "round"; g.lineJoin = "round"; g.strokeStyle = farge; g.fillStyle = farge;
+    for (const [t, p] of tablerSti[form]) { if (t === "F") g.fill(p); g.stroke(p); }
+    g.restore();
+    return c;
+  }
   function ikonBilde(farge, form, valgtIkon) {
+    if (valgtIkon) return valgtIkonBilde(farge, form);
     const c = document.createElement("canvas");
     c.width = 64; c.height = 64;
     const g = c.getContext("2d");
