@@ -7134,7 +7134,11 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     bildeApen = i; bildeVisning = "kolonne"; bildeRoTil = Date.now() + 800; // bildet du trykket på står markert til du ruller selv
     if (fane !== "bilder") { const k = document.querySelector('#faner button[data-fane="bilder"]'); if (k) k.click(); }
     byggBilder(); tegnBilderKart();
-    const el = liste.querySelector('.bildeKol [data-bilde="' + i + '"]'); if (el) el.scrollIntoView({ block: "start" });
+    const el = liste.querySelector('.bildeKol [data-bilde="' + i + '"]'); if (!el) return;
+    // avstandsgruppen bildet ligger i, åpnes (de andre lukkes), så bildet faktisk synes i lista
+    const d = el.closest("details.hoved");
+    if (d && !d.open) { liste.querySelectorAll("details.hoved[open]").forEach(x => { if (x !== d) x.open = false; }); d.open = true; if (window.brukerApnetHoved) window.brukerApnetHoved(d); }
+    requestAnimationFrame(() => el.scrollIntoView({ block: "start" }));
   }
   function byggBilder() {
     if (bildeObs) { bildeObs.disconnect(); bildeObs = null; }
