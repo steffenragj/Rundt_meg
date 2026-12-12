@@ -428,18 +428,17 @@
   .lb { position: absolute; z-index: -1; pointer-events: none; display: block; }
   /* glass over lista (ikke over kartet): lista under vises litt uskarpt med samme lette slør, i stedet for kartbildet */
   .lb.overListe { -webkit-backdrop-filter: blur(1.2px); backdrop-filter: blur(1.2px); background: rgba(255,255,255,.18); }
-  :is(#himmel > span, #skuffHand1, #skuffHand2, #hoyreHand, #zoomPanel button, .skuff, #radiusMerke, .ruteBoks .miniKnapper button, #kompassNal) { isolation: isolate; }
-  :is(#zoomPanel button, .skuff, #radiusMerke, .ruteBoks .miniKnapper button, #kompassNal) > .lb { inset: 0; width: 100%; height: 100%; border-radius: inherit; }
+  :is(#himmel > span, #skuffHand1, #skuffHand2, #hoyreHand, #zoomPanel button, .skuff, .ruteBoks .miniKnapper button) { isolation: isolate; }
+  :is(#zoomPanel button, .skuff, .ruteBoks .miniKnapper button) > .lb { inset: 0; width: 100%; height: 100%; border-radius: inherit; }
   #zoomPanel button { position: relative; overflow: hidden; border-radius: 8px; }
   #radiusMerke { padding: 3px 6px; border-radius: 5px; overflow: hidden; }
   .ruteBoks .miniKnapper button { position: relative; overflow: hidden; }
   .ruteBoks .miniKnapper button.paa > .lb { display: none; }
-  :is(#zoomPanel button, .skuff, #radiusMerke, .ruteBoks .miniKnapper button:not(.paa), #kompassNal) { background: linear-gradient(135deg, rgba(255,255,255,.55) 0, rgba(255,255,255,.1) 40%, rgba(255,255,255,0) 60%, rgba(0,0,0,.12) 100%) !important; border-color: transparent !important; box-shadow: inset 1px 1px 0 rgba(255,255,255,.9), inset -1px -1px 0 rgba(0,0,0,.15), 0 1px 3px rgba(0,0,0,.3) !important; color: #202124; }
-  :is(#zoomPanel button, .skuff, #radiusMerke)[data-u="mork"] { color: #fff !important; text-shadow: none !important; }
+  :is(#zoomPanel button, .skuff, .ruteBoks .miniKnapper button:not(.paa)) { background: linear-gradient(135deg, rgba(255,255,255,.55) 0, rgba(255,255,255,.1) 40%, rgba(255,255,255,0) 60%, rgba(0,0,0,.12) 100%) !important; border-color: transparent !important; box-shadow: inset 1px 1px 0 rgba(255,255,255,.9), inset -1px -1px 0 rgba(0,0,0,.15), 0 1px 3px rgba(0,0,0,.3) !important; color: #202124; }
+  :is(#zoomPanel button, .skuff)[data-u="mork"] { color: #fff !important; text-shadow: none !important; }
   #radiusMerke { color: #202124 !important; text-shadow: none !important; }
   /* målestokken: lys, litt gjennomsiktig flate med tynn kant (som kompasset), ikke glass */
   :is(#radiusMerke, #kompassNal) { background: rgba(255,255,255,.85) !important; box-shadow: 0 0 0 1px rgba(32,33,36,.25), 0 1px 2px rgba(0,0,0,.12) !important; }
-  :is(#radiusMerke, #kompassNal) > .lb { display: none !important; }
   body.mork :is(#radiusMerke, #kompassNal) { background: rgba(40,40,40,.85) !important; color: #e8eaed !important; box-shadow: 0 0 0 1px rgba(255,255,255,.2), 0 1px 2px rgba(0,0,0,.3) !important; }
   #himmel > span > .lb { inset: 0; width: 100%; height: 100%; border-radius: 5px; }
   /* kompasskorset rundt jeg-ikonet (forslag H): lyse, avrundede armer, bokstavene ytterst i armene, N i rødt */
