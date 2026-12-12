@@ -5382,7 +5382,14 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     fetch(NK_API + "/api/nettside?v=" + NK_API_V + "&url=" + encodeURIComponent(url)).then(r => r.ok ? r.json() : Promise.reject()).then(data => {
       st.status = "ferdig"; st.data = data;
       nkOppdater(url);
-      const kø = (data.bilder || []).slice();
+      // bare bilder med unike filnavn: samme fil i flere utgaver (størrelse/beskjæring/mappe) = ett bilde
+      const sett = new Set();
+      const kø = (data.bilder || []).filter(u => {
+        let k;
+        try { k = decodeURIComponent(new URL(u).pathname.split("/").pop()).toLowerCase().replace(/\.\w+$/, "").replace(/[-_](\d{2,4})x(\d{2,4})$/, "").replace(/[-_]scaled$|@\dx$/, ""); } catch (e) { k = u; }
+        if (!k || sett.has(k)) return false;
+        sett.add(k); return true;
+      });
       let igang = 0;
       const neste = () => {
         if (st.foto.length >= 3 || (!kø.length && !igang)) { if (!st.bilderFerdig) { st.bilderFerdig = true; nkOppdater(url); } return; }
