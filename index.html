@@ -2337,52 +2337,18 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   const K_IKON = '<svg width="14" height="14" viewBox="0 0 24 24" style="display:block"><rect x="0" y="0" width="24" height="24" rx="4" fill="#fff"/><g fill="none" stroke="#7b4a2a" stroke-width="2.2"><path d="M9 6.5V17.5M15 6.5V17.5M6.5 9H17.5M6.5 15H17.5"/><circle cx="6.75" cy="6.75" r="2.25"/><circle cx="17.25" cy="6.75" r="2.25"/><circle cx="6.75" cy="17.25" r="2.25"/><circle cx="17.25" cy="17.25" r="2.25"/></g></svg>';
   // Entur-merket: stoppested med sanntid fra Entur (Skyss m.fl.), tegnet selv: hvit E på marineblå flate
   const EN_IKON = '<svg width="14" height="14" viewBox="0 0 24 24" style="display:block"><rect x="0" y="0" width="24" height="24" rx="4" fill="#181c56"/><path d="M8 6.5H16.5M8 12H15M8 17.5H16.5M8 6.5V17.5" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="square"/></svg>';
-  // valgt sted: samme avrundede firkant, men med spiss nederst (spissen står på stedet), hvit flate, farget kant og farget symbol,
-  // og skygge. Spissen står midt i lerretet, så ikonets midtpunkt er stedet og firkanten står over det.
-  function valgtIkonBilde(farge, form) {
-    // én sammenhengende form: avrundet firkant som går jevnt over i en spiss nederst (spissen står på stedet, midt i lerretet).
-    // Fargen ligger som en like tykk kant rundt hele formen, også spissen; flaten er hvit og symbolet farget med tykk strek.
-    const K = 1.4, c = document.createElement("canvas");
-    c.width = Math.round(80 * K); c.height = Math.round(148 * K);
-    const g = c.getContext("2d");
-    g.scale(K, K);
-    // grunnmål: firkant x 14–66, y 4–58 (r 13), spiss ned til (40, 74)
-    const form1 = () => {
-      const x0 = 14, x1 = 66, y0 = 4, y1 = 58, r = 13, sx = 10;   // sx: halv bredde der spissen starter i bunnkanten
-      g.beginPath();
-      g.moveTo(x0 + r, y0); g.lineTo(x1 - r, y0); g.arcTo(x1, y0, x1, y0 + r, r);
-      g.lineTo(x1, y1 - r); g.arcTo(x1, y1, x1 - r, y1, r);
-      g.lineTo(40 + sx, y1); g.lineTo(40, 73); g.lineTo(40 - sx, y1);
-      g.lineTo(x0 + r, y1); g.arcTo(x0, y1, x0, y1 - r, r);
-      g.lineTo(x0, y0 + r); g.arcTo(x0, y0, x0 + r, y0, r);
-      g.closePath();
-    };
-    g.lineJoin = "round";
-    g.save(); g.shadowColor = "rgba(0,0,0,.32)"; g.shadowBlur = 6; g.shadowOffsetY = 2.5;
-    form1(); g.fillStyle = "#fff"; g.fill(); g.restore();
-    form1(); g.lineWidth = 4.5; g.strokeStyle = farge; g.stroke();
-    const deler = TABLER[form] || TABLER.point;
-    if (!tablerSti[form]) tablerSti[form] = deler.map(d => [d[0], new Path2D(d.slice(1))]);
-    g.save(); g.translate(40 - 18, 31 - 18); g.scale(36 / 24, 36 / 24);
-    g.lineWidth = 2.6; g.lineCap = "round"; g.lineJoin = "round"; g.strokeStyle = farge; g.fillStyle = farge;
-    for (const [t, p] of tablerSti[form]) { if (t === "F") g.fill(p); g.stroke(p); }
-    g.restore();
-    return c;
-  }
+  // valgt sted: samme firkant og størrelse, men hvit flate med ramme og symbol i kategorifargen
   function ikonBilde(farge, form, valgtIkon) {
-    if (valgtIkon) return valgtIkonBilde(farge, form);
     const c = document.createElement("canvas");
     c.width = 64; c.height = 64;
     const g = c.getContext("2d");
-    g.fillStyle = farge;
+    g.fillStyle = valgtIkon ? "#fff" : farge;
     // avrundede hjørner, som resten av appen
     g.beginPath(); if (g.roundRect) g.roundRect(7, 7, 50, 50, 10); else g.rect(7, 7, 50, 50); g.fill();
-    g.lineWidth = valgtIkon ? 5 : 2.5;
-    g.strokeStyle = valgtIkon ? "#00FF05" : "rgba(255,255,255,.85)";
+    g.lineWidth = valgtIkon ? 4 : 2.5;
+    g.strokeStyle = valgtIkon ? farge : "rgba(255,255,255,.85)";
     g.stroke();
-    g.strokeStyle = "#fff"; g.fillStyle = "#fff";
-    g.lineWidth = 2.5; g.lineCap = "round"; g.lineJoin = "round";
-    tegnForm(g, form);
+    tegnForm(g, form, valgtIkon ? farge : "#fff");
     return c;
   }
   /* Ikoner: Tabler Icons 3.53.0 (https://tabler.io/icons), innebygd som SVG-stier.
@@ -2510,13 +2476,13 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     "users-group":["SM10 13a2 2 0 1 0 4 0a2 2 0 0 0 -4 0","SM8 21v-1a2 2 0 0 1 2 -2h4a2 2 0 0 1 2 2v1","SM15 5a2 2 0 1 0 4 0a2 2 0 0 0 -4 0","SM17 10h2a2 2 0 0 1 2 2v1","SM5 5a2 2 0 1 0 4 0a2 2 0 0 0 -4 0","SM3 13v-1a2 2 0 0 1 2 -2h2"],
     "wash-machine":["SM5 5a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2l0 -14","SM8 14a4 4 0 1 0 8 0a4 4 0 1 0 -8 0","SM8 6h.01","SM11 6h.01","SM14 6h2","SM8 14c1.333 -.667 2.667 -.667 4 0c1.333 .667 2.667 .667 4 0"]};
   const tablerSti = {};
-  function tegnForm(g, form) {
+  function tegnForm(g, form, farge) {
     const deler = TABLER[form] || TABLER.point;
     if (!tablerSti[form]) tablerSti[form] = deler.map(d => [d[0], new Path2D(d.slice(1))]);
     g.save();
     g.translate(15, 15); g.scale(34 / 24, 34 / 24);
     g.lineWidth = 2; g.lineCap = "round"; g.lineJoin = "round";
-    g.strokeStyle = "#fff"; g.fillStyle = "#fff";
+    g.strokeStyle = farge || "#fff"; g.fillStyle = farge || "#fff";
     for (const [t, p] of tablerSti[form]) { if (t === "F") g.fill(p); g.stroke(p); }
     g.restore();
   }
