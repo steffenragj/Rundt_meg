@@ -11993,9 +11993,12 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     window.addEventListener("resize", plasserLinje);
     window.menyPlasserLinje = plasserLinje;
     // menyen bruker all høyden den har: fra toppen av menylista og ned til bunnen av skjermen (eller arket)
-    const menyMaks = () => { if (!apen() || !liste.isConnected) return; const t = liste.getBoundingClientRect().top, h = Math.max(120, Math.floor(innerHeight - t - 8)) + "px"; if (document.body.style.getPropertyValue("--menyMaks") !== h) document.body.style.setProperty("--menyMaks", h); };
+    // menyen går helt ned: høyden regnes i CSS fra skjermhøyden (100dvh) minus der menyen starter, så den følger vinduet med en gang
+    // (etter minimert → maksimert vindu ble en gammel pikselhøyde stående; da var menyen bare et par linjer høy)
+    const menyMaks = () => { if (!apen() || !liste.isConnected) return; const t = Math.round(liste.getBoundingClientRect().top), h = "max(120px, calc(100dvh - " + (t + 8) + "px))"; if (document.body.style.getPropertyValue("--menyMaks") !== h) document.body.style.setProperty("--menyMaks", h); };
     window.menyMaksOppdater = () => requestAnimationFrame(menyMaks);
     window.addEventListener("resize", window.menyMaksOppdater);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) window.menyMaksOppdater(); });
     new ResizeObserver(() => window.menyMaksOppdater()).observe(document.getElementById("kort"));
     function apneMeny() { katModus = false; tomt(); try { skjulForslag(); } catch (e) {} tegnMeny(); document.body.classList.add("menyApen"); plasserLinje(); liste.scrollTop = 0; window.menyMaksOppdater(); }
     // søkefeltet ER menyen: tomt felt i fokus → menylista under; skriver man, vises søkeforslagene i stedet; tømmes feltet, kommer menyen tilbake
