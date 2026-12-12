@@ -368,7 +368,7 @@
   /* stående: lista er et ark nederst med tre faste høyder (lav = bare søkefeltet, halv, høy). Dra eller sveip i søkefeltets rad for å
      bytte; lista ruller bare inni arket, så kartet over står i ro. Ingen håndtak. */
   body.staaende #kort { position: fixed; z-index: 6; top: auto; left: 0; right: 0; bottom: 0; height: var(--arkH, 50vh); width: 100% !important; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
-    padding-top: 6px; scroll-padding-top: 64px; background: #fff !important; border-radius: 18px 18px 0 0; box-shadow: 0 -2px 14px rgba(0,0,0,.16); pointer-events: auto; scrollbar-width: none; }
+    padding-top: 0; scroll-padding-top: 64px; background: #fff !important; border-radius: 18px 18px 0 0; box-shadow: 0 -2px 14px rgba(0,0,0,.16); pointer-events: auto; scrollbar-width: none; }
   body.staaende.mork #kort { background: #121212 !important; }
   body.staaende #kort.arkGlir { transition: height .26s cubic-bezier(.2, .8, .2, 1); }
   body.staaende.arkLav #kort { overflow: hidden; }
@@ -379,7 +379,10 @@
   body.staaende #kort > :not(#liste), body.staaende #liste > * { pointer-events: auto; }
   body.staaende #liste { pointer-events: none; }
   /* lite håndtak over kortene, som i Google Maps */
-  body.staaende #kort > #topp { position: sticky; top: 0; z-index: 3; margin: 0 10px; border-radius: 12px; }
+  body.staaende #kort > #topp { position: sticky; top: 0; z-index: 3; margin: 0; padding: 10px 10px 8px; border-radius: 18px 18px 0 0; background: #fff; }
+  body.staaende.mork #kort > #topp { background: #121212; }
+  /* menyen står under søkefeltet øverst i arket og ruller i seg selv, så søkefeltet alltid synes helt */
+  body.staaende.menyApen #topp > #menyListe { max-height: calc(var(--arkH, 50vh) - 76px) !important; overflow-y: auto !important; overscroll-behavior: contain; }
   body.staaende #kort > :is(.funkKort, #terrengRute) { margin-left: 10px !important; margin-right: 10px !important; }
   /* luft øverst i lista som ikke ruller med: en fast stripe på skjermen (ikke inne i det som ruller) i listas farge, over listas øverste
      12 px, så innholdet forsvinner under den og aldri går rett i kanten */
@@ -6108,6 +6111,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const tilStopp = st => { stopp = st; draH = null; kortEl.classList.add("arkGlir"); settKartH(); setTimeout(() => kortEl.classList.remove("arkGlir"), 300); if (st === "lav") kortEl.scrollTop = 0; planlegg(); };
     window.arkStopp = tilStopp;
     // dra eller sveip i søkefeltets rad: arket følger fingeren; slippes det, går det til nærmeste stopp – eller videre i retningen ved et raskt sveip
+    let sistDrag = 0;
     { let st0 = null, dratt = false;
       // dra fra toppen av arket: søkefeltets rad, eller den øverste stripen av arket
       kortEl.addEventListener("pointerdown", e => {
@@ -6115,7 +6119,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         const r = sokRad(), k = kortEl.getBoundingClientRect();
         if (!(r && r.contains(e.target)) && e.clientY - k.top > 28) return;
         st0 = { y: e.clientY, x: e.clientX, h: arkH(), t: performance.now(), id: e.pointerId, sistY: e.clientY, sistT: performance.now() }; dratt = false; });
-      kortEl.addEventListener("pointermove", e => {
+      // bevegelsen følges på hele vinduet (med mus kan pekeren gå utenfor det lave arket før draget er i gang)
+      addEventListener("pointermove", e => {
         if (!st0 || e.pointerId !== st0.id) return;
         const dy = e.clientY - st0.y;
         if (!dratt) { if (Math.abs(dy) < 8 || Math.abs(dy) < Math.abs(e.clientX - st0.x)) return; dratt = true; B.add("arkDras"); try { kortEl.setPointerCapture(e.pointerId); } catch (err) {} try { getSelection().removeAllRanges(); } catch (err) {}
@@ -6129,17 +6134,18 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         if (!st0 || (e && e.pointerId !== st0.id)) return;
         const v = st0.v || 0; st0 = null; B.remove("arkDras");
         if (!dratt) return;
+        sistDrag = Date.now();
         const rekke = ["lav", "halv", "hoy"], h = draH, naer = rekke.reduce((a, b) => Math.abs(arkHFor(b) - h) < Math.abs(arkHFor(a) - h) ? b : a);
         let ny = naer;
         if (v > 0.5) ny = rekke.slice().reverse().find(x => arkHFor(x) < h - 4) || "lav";
         else if (v < -0.5) ny = rekke.find(x => arkHFor(x) > h + 4) || "hoy";
         tilStopp(ny);
       };
-      kortEl.addEventListener("pointerup", slipp); kortEl.addEventListener("pointercancel", slipp);
+      addEventListener("pointerup", slipp); addEventListener("pointercancel", slipp);
       // klikket etter et drag skal ikke åpne menyen eller trykke på en knapp
       kortEl.addEventListener("click", e => { if (dratt) { dratt = false; e.stopPropagation(); e.preventDefault(); } }, true);
       // trykk i søkefeltet mens arket er lavt: opp til halv, så menyen og forslagene synes
-      document.getElementById("sok").addEventListener("focus", () => { if (stopp === "lav" && B.contains("staaende")) tilStopp("halv"); });
+      document.getElementById("sok").addEventListener("focus", () => { if (stopp === "lav" && B.contains("staaende") && Date.now() - sistDrag > 1000) tilStopp("halv"); });
     }
     const sjekk = () => {
       vent = 0;
@@ -12038,7 +12044,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       const mApen = document.body.classList.contains("menyApen");
       if (mApen) document.body.classList.remove("menyApen");
       document.body.classList.add("finnKort");
-      const k = finnKort();
+      // stående (arket): søkefeltet står fast øverst i arket (som i Google Maps), ikke i det første kortet – lista ruller under det
+      const k = document.body.classList.contains("staaende") && !document.body.classList.contains("enSide") ? null : finnKort();
       document.body.classList.remove("finnKort");
       if (mApen) document.body.classList.add("menyApen");
       // søkeforslagene ligger i kortet under knappelinjen, akkurat som menyen (samme bredde og oppsett)
@@ -12077,6 +12084,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       if (window.menyPlasserLinje) window.menyPlasserLinje();
     };
     const planlegg = () => { if (!ventet) { ventet = true; requestAnimationFrame(plasser); } };
+    { let staa = document.body.classList.contains("staaende"); new MutationObserver(() => { const n = document.body.classList.contains("staaende"); if (n !== staa) { staa = n; planlegg(); } }).observe(document.body, { attributes: true, attributeFilter: ["class"] }); }
     // når lista bygges på nytt, settes søkefeltet tilbake med en gang, og fokus/markør beholdes (man kan skrive uforstyrret)
     try {
       const inp = document.getElementById("sok"), vl0 = visListe;
