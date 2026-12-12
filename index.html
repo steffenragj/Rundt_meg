@@ -7832,6 +7832,28 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   window.katGrupper = HOVED; window.katIkon = ikonHtml;
   // underkategoriene per fane (andre trykk i søkefeltet): Steder og Transport har hver sine; de andre fanene har ingen
   window.katGrupperFor = f => f === "transport" ? HOVED.filter(([h]) => TRANSPORT_GRUPPER.has(h)) : f === "steder" ? HOVED.filter(([h]) => !TRANSPORT_GRUPPER.has(h)) : null;
+  // Stier og Kultur: typer laget av det som faktisk finnes i fanens liste nå (bare typer med treff vises, med antall).
+  // Trykk viser bare de stiene/stedene i lista (som et søk; krysset tar deg tilbake).
+  const STI_KAT = [["Sti", s => s.tags["@stitype"] === "Sti"], ["Turvei", s => s.tags["@stitype"] === "Turvei"], ["Traktorvei", s => s.tags["@stitype"] === "Traktorvei"],
+    ["Merket sti", s => s.tags["@merket"] === "yes" || !!s.tags["@osmc"]], ["Del av turrute", s => !!s.tags["@ruter"]], ["Lyssatt", s => s.tags["@lit"] === "yes"],
+    ["Sykkel tillatt", s => /^(yes|designated|permissive)$/.test(s.tags["@sykkel"] || "")]];
+  const filterKat = f => {
+    const i = listeData.filter(s => s && s.tags && iFane(s, f));
+    if (f === "stier") return STI_KAT.map(([n, t]) => [n, i.filter(s => s.type === "sti" && t(s))]).filter(x => x[1].length);
+    if (f === "lokalhistorie") {
+      const m = new Map(), legg = (n, s) => { if (!m.has(n)) m.set(n, []); m.get(n).push(s); };
+      for (const s of i) legg(s.type === "kulturminne" ? "Fredet bygning" : s.type === "wikipedia" ? "Wikipedia-artikkel" : kategoriAv(s.type), s);
+      return [...m].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0], "nb"));
+    }
+    return null;
+  };
+  window.filterKatFor = f => { const k = filterKat(f); return k ? k.map(([n, l]) => [n, l.length, ikonHtml(kategoriAv(l[0].type), 20)]) : null; };
+  window.visFilterKat = (f, navn) => {
+    const k = (filterKat(f) || []).find(x => x[0] === navn); if (!k) return;
+    sokInput.value = navn; sokAktiv = true; valgt = null; aktivKat = null; aktivIds = null;
+    sokAlle = k[1].slice().sort((a, b) => a.meter - b.meter);
+    visSokFane(); listeRuller().scrollTop = 0;
+  };
   // Adresser: alle gatene i lista (nærmeste avstand), og «vis gata»: åpner gata (og gruppen den ligger i) og ruller fram til den
   window.gateListe = () => { const m = new Map(); for (const d of document.querySelectorAll("#liste details[data-gate]")) { const g = d.dataset.gate, x = +d.dataset.m; if (!m.has(g) || x < m.get(g)) m.set(g, x); } return [...m].sort((a, b) => a[0].localeCompare(b[0], "nb")); };
   window.visGate = g => {
@@ -12057,6 +12079,13 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
           if (!h) h = '<li class="mSek" role="presentation">Ingen gater i lista</li>';
           liste.innerHTML = h; return;
         }
+        const fk = window.filterKatFor && window.filterKatFor(f);
+        if (fk) {
+          h += '<li class="mSek" role="presentation">' + esc(f === "stier" ? "Stier" : "Kultur") + "</li>";
+          h += fk.map(([n, a, ik]) => '<li role="menuitem" data-fkat="' + esc(n) + '">' + ik + '<span class="fTekst"><span class="fNavn">' + esc(n) + "</span><small>" + a + " " + (f === "stier" ? (a === 1 ? "sti" : "stier") : (a === 1 ? "treff" : "treff")) + " i lista</small></span></li>").join("");
+          if (!fk.length) h += '<li class="mSek" role="presentation">Ingenting i lista</li>';
+          liste.innerHTML = h; return;
+        }
         for (const [hov, kat] of (window.katGrupperFor && window.katGrupperFor(f)) || []) h += '<li class="mSek" role="presentation">' + esc(hov) + "</li>" + kat.map(k => '<li role="menuitem" data-kat="' + esc(k) + '">' + window.katIkon(k, 20) + '<span class="fTekst"><span class="fNavn">' + esc(k) + "</span></span></li>").join("");
         liste.innerHTML = h; return;
       }
@@ -12219,11 +12248,13 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     inp.addEventListener("click", () => {
       if (!apenVedTrykk || !apen() || statusModus || katModus || inp.value.trim() || document.activeElement !== inp) return;
       const f = aktivFane();
-      // faner uten liste (Stier, Kultur, Historie, Bilder): andre trykk gir tastaturet med en gang
-      if (f !== "adresser" && !(window.katGrupperFor && window.katGrupperFor(f))) { menyValgTid = Date.now(); inp.inputMode = ""; inp.blur(); inp.focus({ preventScroll: true }); return; }
+      // faner uten liste (Historie, Bilder): andre trykk gir tastaturet med en gang
+      if (f !== "adresser" && !(window.katGrupperFor && window.katGrupperFor(f)) && !(window.filterKatFor && window.filterKatFor(f))) { menyValgTid = Date.now(); inp.inputMode = ""; inp.blur(); inp.focus({ preventScroll: true }); return; }
       katModus = true; tegnMeny(); liste.scrollTop = 0;
     });
     liste.addEventListener("click", e => {
+      const fkl = e.target.closest("li[data-fkat]");
+      if (fkl) { e.stopPropagation(); const f = aktivFane(); lukkMeny(); inp.blur(); if (window.visFilterKat) window.visFilterKat(f, fkl.dataset.fkat); return; }
       const gt = e.target.closest("li[data-gate]");
       if (gt) { e.stopPropagation(); lukkMeny(); inp.blur(); if (window.visGate) window.visGate(gt.dataset.gate); return; }
       const k = e.target.closest("li[data-kat]"); if (!k) return;
