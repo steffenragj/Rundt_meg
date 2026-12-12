@@ -8424,15 +8424,17 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const vis = alle.filter(t => utvalg.has(t.e.id)), plassert = [], ny = new Map(), flater = [];
     // nærmest først ved plassering (de nære får ønsket plass), men tegnes fjernest først
     const tegn = [];
+    // størrelsen følger rekkefølgen etter avstand: nærmeste lapp størst (1,25), hver neste 7 % mindre, minst 0,65
+    const nr = new Map(vis.slice().sort((a, b) => a.d - b.d).map((t, i) => [t.e.id, i]));
     for (const t of vis) {
       const synlig = t.y > 0.25 && Math.abs(t.x / t.y) * f < W / 2 + 80;
       const k = Math.max(0, Math.min(1, Math.log(Math.max(t.d, 2) / 2) / Math.log(750)));
-      const sk = Math.max(0.6, Math.min(NR_MIN ? 1.05 : 1.45, 1.6 - 0.35 * Math.log10(Math.max(t.d, 1))));
+      const sk = Math.max(0.65, 1.25 - 0.07 * nr.get(t.e.id));
       const før = kvVist.get(t.e.id);
       if (!synlig) { tegn.push({ t, synlig, før, k, sk }); continue; }
       const m = modellAv(t.e), skal = Math.max(1, 10 * t.y / f), bunn = P(t.x, t.y, 0), ppm = f / t.y * skal, mTopp = P(t.x, t.y, (t.d < 5 ? 1.2 : 2) * skal)[1];
       // lappens faktiske størrelse (målt når teksten sist ble endret); første gang et anslag
-      const mal = før && før.el && før.el._str, bw = (mal ? mal[0] : 44 + 7.5 * t.e.navn.length) * sk + 6, bh = (mal ? mal[1] : 46) * sk + 4;
+      const mal = før && før.el && før.el._str, bw = (mal ? mal[0] : 44 + 7.5 * t.e.navn.length) * sk + 6, bh = (mal ? mal[1] : 46) * sk + 8;
       const yAv = l => Math.max(34 + l * (bh + 4), mTopp - 6 - l * (bh + 4));
       const fri = l => !plassert.some(p => Math.abs(p.x - bunn[0]) < (p.w + bw) / 2 && Math.abs(p.y - yAv(l)) < (p.h + bh) / 2);
       let lvl = før && før.lvl != null && fri(før.lvl) ? før.lvl : -1;
