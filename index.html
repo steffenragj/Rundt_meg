@@ -7587,19 +7587,19 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const t = leserRot.querySelector(".wp-tittel"), meta = leserRot.querySelector(".lMeta");
     if (!im || !t) return;
     const w = +im.getAttribute("width") || im.naturalWidth || 4, h = +im.getAttribute("height") || im.naturalHeight || 3;
-    const src = im.getAttribute("src") || "", storSrc = n => /\/thumb\//.test(src) ? src.replace(/\/(\d+)px-([^/]+)$/, (m, b, f) => "/" + Math.max(+b, n) + "px-" + f) : src;
+    const src = im.currentSrc || im.getAttribute("src") || "", storSrc = n => n && /\/thumb\//.test(src) ? src.replace(/\/(\d+)px-([^/]+)$/, (m, b, f) => "/" + Math.max(+b, n) + "px-" + f) : src;
     const nytt = (kl, n) => { const x = document.createElement("img"); x.className = kl; x.alt = im.alt || ""; x.src = storSrc(n); x.onerror = () => { x.onerror = null; x.src = src; }; return x; };
     const fjern = () => { if (im === boksIm) { const tr = im.closest("tr"); if (tr && !tr.textContent.trim()) tr.remove(); else im.remove(); } else (im.closest("figure, .thumb") || im).remove(); };
     if (w / h >= 1.3) { t.before(nytt("lHero", 960)); fjern(); return; }
     // faktaene: rader med overskrift og tekst (uten bilder), de tre første
-    const fakta = boks ? [...boks.querySelectorAll("tr")].map(tr => [tr.querySelector("th"), tr.querySelector("td")]).filter(([a, b]) => a && b && !b.querySelector("img") && a.textContent.trim() && b.textContent.trim()).slice(0, 3) : [];
+    const fakta = boks ? [...boks.querySelectorAll("tr")].map(tr => [tr.querySelector("th"), tr.querySelector("td")]).filter(([a, b]) => a && b && ![...b.querySelectorAll("img")].some(x => (+x.getAttribute("width") || 0) > 30) && a.textContent.trim() && b.textContent.trim()).slice(0, 3) : [];
     const ved = (meta || t);
     if (fakta.length) {
       const kort = document.createElement("div"); kort.className = "lFaktakort";
       const dl = document.createElement("dl");
-      const tekst = el => { const k = el.cloneNode(true); k.querySelectorAll("br").forEach(br => br.replaceWith(", ")); k.querySelectorAll("sup, .reference, style").forEach(x => x.remove()); return k.textContent.replace(/\[\d+\]/g, "").replace(/\s+/g, " ").replace(/\s*,\s*(,\s*)+/g, ", ").replace(/^[,\s]+|[,\s]+$/g, "").trim(); };
+      const tekst = el => { const k = el.cloneNode(true); k.querySelectorAll("br").forEach(br => br.replaceWith(", ")); k.querySelectorAll("sup, .reference, style, img").forEach(x => x.remove()); return k.textContent.replace(/\[\d+\]/g, "").replace(/\s+/g, " ").replace(/\s*,\s*(,\s*)+/g, ", ").replace(/^[,\s]+|[,\s]+$/g, "").trim(); };
       for (const [a, b] of fakta) { const dt = document.createElement("dt"), dd = document.createElement("dd"); dt.textContent = tekst(a); dd.textContent = tekst(b); dl.append(dt, dd); }
-      kort.append(nytt("lFaktaBilde", 400), dl); ved.after(kort); fjern();
+      kort.append(nytt("lFaktaBilde", 0), dl); ved.after(kort); fjern();
       // faktaene står ikke to ganger: radene tas ut av faktaboksen, og blir den tom (bare tittelrad), fjernes den
       for (const [a] of fakta) { const tr = a.closest("tr"); if (tr) tr.remove(); }
       if (![...boks.querySelectorAll("tr")].some(tr => tr.querySelector("td") && tr.textContent.trim())) boks.remove();
@@ -7609,7 +7609,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (!ing) { t.before(nytt("lHero", 960)); fjern(); return; }
     const rad = document.createElement("div"); rad.className = "lVed";
     ing.classList.add("ingress");
-    rad.append(nytt("lVedBilde", 400), ing); ved.after(rad); fjern();
+    rad.append(nytt("lVedBilde", 0), ing); ved.after(rad); fjern();
   }
   let leserListeY = 0;
   document.getElementById("kort").appendChild(leser);
