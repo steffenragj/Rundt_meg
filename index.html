@@ -508,6 +508,7 @@
   #leser { position: relative; background: #fff; box-sizing: border-box; padding: 0 14px 40px; min-height: 100vh; min-height: 100dvh; }
   body.leserApen #kort > :not(#leser) { display: none !important; }
   #leser[hidden] { display: none; }
+  body.staaende #leser:not(.full) { min-height: 0; }
   /* zoomknappene vises bare i Lagret og 3D */
   #zoomPanel { display: none !important; }
   #posKlikk { cursor: pointer; border-radius: 4px; padding: 0 3px; margin: 0 -3px; }
@@ -6098,7 +6099,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     // stående: lista er et ark med tre stopp – lav (bare søkefeltet), halv og høy. arkH = arkets høyde; kartet er det over.
     let stopp = "halv", draH = null;
     // raden med søkefeltet (den flyttes rundt av menyen; finnes ved søkefeltet)
-    const sokRad = () => { const i = document.getElementById("sok"); return (i && i.closest("h2, #topp")) || document.getElementById("topp"); };
+    // raden arket dras i: søkefeltets rad, eller leserens topplinje når en artikkel er åpen
+    const sokRad = () => { if (B.contains("leserApen")) { const l = document.querySelector("#leser .leserTopp"); if (l) return l; } const i = document.getElementById("sok"); return (i && i.closest("h2, #topp")) || document.getElementById("topp"); };
     // lav: arket slutter like under søkefeltet (raden med søkefeltet kan også ha overskriften under seg)
     const lavH = () => { const r = document.getElementById("sokBar") || sokRad(); if (!r) return 80; const k = kortEl.getBoundingClientRect(), b = r.getBoundingClientRect(); const sab = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--sab")) || 0; return Math.round(Math.max(56, b.bottom - k.top + kortEl.scrollTop + 6 + sab)); };
     const arkHFor = st => st === "lav" ? lavH() : st === "hoy" ? Math.round(innerHeight * 0.9) : Math.round(innerHeight * 0.5);
@@ -6175,7 +6177,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     }
     const sjekk = () => {
       vent = 0;
-      const ute = B.contains("heltKart") || B.contains("bildeFull") || B.contains("guideFull") || B.contains("panel") || B.contains("leserApen");
+      const ute = B.contains("heltKart") || B.contains("bildeFull") || B.contains("guideFull") || B.contains("panel");   // leseren ligger i arket i stående, som lista
       const staa = !ute && innerHeight > innerWidth;
       if (B.contains("staaende") !== staa) B.toggle("staaende", staa);
       if (staa) settKartH();
@@ -7573,12 +7575,15 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const m = String(url).match(/^https?:\/\/([a-z-]+)\.(?:m\.)?wikipedia\.org\/wiki\/([^#?]+)/i);
     return m ? { sp: m[1], tittel: decodeURIComponent(m[2]) } : null;
   }
+  let leserStoppFor = null;   // arkets stilling før artikkelen ble åpnet (stående); settes tilbake når leseren lukkes
   async function leserApne(url, nyStabel) {
     const w = leserDel(url); if (!w) { window.open(url, "_blank", "noopener"); return; }
     if (nyStabel) leserStabel = []; leserStabel.push(url);
     const tur = ++leserTur;
     if (leser.hidden) { leserListeY = window.scrollY; leser.hidden = false; document.body.classList.add("leserApen"); }
-    if (leser.classList.contains("full")) leser.scrollTop = 0; else window.scrollTo(0, 0);
+    if (leser.classList.contains("full")) leser.scrollTop = 0; else { window.scrollTo(0, 0); document.getElementById("kort").scrollTop = 0; }
+    // stående: artikkelen leses i arket, som trekkes helt opp (kan dras ned i topplinja)
+    if (nyStabel && document.body.classList.contains("staaende") && window.arkStopp && window.arkStoppNaa && window.arkStoppNaa() !== "hoy") { leserStoppFor = window.arkStoppNaa(); window.arkStopp("hoy"); }
     leserWiki.href = url;
     leserWiki.textContent = "Åpne på nettsiden ↗";
     leser.querySelector(".leserTittel").textContent = w.tittel.replace(/_/g, " ").replace(/\s*\(.*\)$/, "");
@@ -7661,7 +7666,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   function leserTilbake() {
     leserStabel.pop();
     if (leserStabel.length) { const u = leserStabel.pop(); leserApne(u, false); }
-    else { leserTur++; leser.hidden = true; leserRot.replaceChildren(); document.body.classList.remove("leserApen"); if (leser.classList.contains("full")) { leser.classList.remove("full"); leserRetning(false); } window.scrollTo(0, leserListeY); }
+    else { leserTur++; leser.hidden = true; leserRot.replaceChildren(); document.body.classList.remove("leserApen"); if (leserStoppFor && window.arkStopp && document.body.classList.contains("staaende")) window.arkStopp(leserStoppFor); leserStoppFor = null; if (leser.classList.contains("full")) { leser.classList.remove("full"); leserRetning(false); } window.scrollTo(0, leserListeY); }
   }
   // bilder som ikke lar seg laste fjernes, så det ikke står tomme bokser igjen
   leserRot.addEventListener("error", e => {
