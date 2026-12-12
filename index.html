@@ -7535,6 +7535,10 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     .mw-parser-output :is(figure, .thumb) img { border-radius: 10px; }
     .mw-parser-output :is(figcaption, .thumbcaption) { padding: 6px 0 0 !important; min-width: 0 !important; font-size: 12.5px !important; line-height: 1.4; color: #5f6368; }
     .lHero { display: block; width: 100%; height: auto; margin: 0 0 2px; border-radius: 12px; }   /* bredt hovedbilde over tittelen, egne proporsjoner */
+    .lVed { display: flex; gap: 14px; align-items: flex-start; margin: 0 0 14px; }
+    .lVedBilde { width: clamp(96px, 32%, 160px) !important; height: auto !important; max-height: 240px; object-fit: cover; object-position: 50% 15%; border-radius: 12px; flex: none; display: block; }
+    .lVed p.ingress { margin: 0 !important; flex: 1; min-width: 0; font: 500 clamp(15px, 2.6cqi, 17px)/1.55 Manrope, Arial, sans-serif; color: #202124; hyphens: auto; overflow-wrap: break-word; }
+    .lVed p.ingress a { color: var(--faneFarge, #3366cc); text-decoration: none; font-weight: 500; }
     .lNevnt { margin: 36px 0 0; padding: 18px 0 0; border-top: 2px solid #202124; font-family: Manrope, Arial, sans-serif; }
     .lNevnt h2 { margin: 0 0 2px; font-size: 14px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
     .lNevnt .lnUnder { margin: 0; font-size: 13px; color: #5f6368; }
@@ -7573,21 +7577,30 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (tittel) leserHero(artikkel);
   }
   // bredt hovedbilde (minst 1,3 : 1; faktaboksens, ellers det første bildet med tekst) løftes opp over tittelen i hele bredden.
-  // Høye og kvadratiske bilder blir stående der de er i artikkelen.
+  // Høye og kvadratiske bilder står til venstre for ingressen.
   function leserHero(artikkel) {
     const stor = im => (+im.getAttribute("width") || 0) >= 120 && !/\.svg/i.test(im.getAttribute("src") || "");
     const boks = artikkel.querySelector("table.infobox, table.infoboks, table[class*='infobox']");
     const boksIm = boks ? [...boks.querySelectorAll("img")].find(stor) : null;
     const im = boksIm || [...artikkel.querySelectorAll("figure img, .thumb img")].find(stor);
     const t = leserRot.querySelector(".wp-tittel");
-    if (!im || !t || (+im.getAttribute("width") || 0) / (+im.getAttribute("height") || 1) < 1.3) return;
+    if (!im || !t) return;
+    const fjern = () => { if (im === boksIm) { const tr = im.closest("tr"); if (tr && !tr.textContent.trim()) tr.remove(); else im.remove(); } else (im.closest("figure, .thumb") || im).remove(); };
+    // høyt eller kvadratisk bilde: til venstre for ingressen (bildet tas ut av faktaboksen, faktaene blir stående)
+    if ((+im.getAttribute("width") || 0) / (+im.getAttribute("height") || 1) < 1.3) {
+      const ing = artikkel.querySelector("p.ingress") || [...artikkel.querySelectorAll("p")].find(p => p.textContent.trim().length > 40);
+      if (!ing) return;
+      const rad = document.createElement("div"), b = document.createElement("img");
+      rad.className = "lVed"; b.className = "lVedBilde"; b.alt = im.alt || ""; b.src = im.getAttribute("src") || "";
+      ing.classList.add("ingress"); rad.append(b, ing);
+      (leserRot.querySelector(".lMeta") || t).after(rad); fjern();
+      return;
+    }
     const src = im.getAttribute("src") || "", h = document.createElement("img");
     h.className = "lHero"; h.alt = im.alt || "";
     h.src = /\/thumb\//.test(src) ? src.replace(/\/(\d+)px-([^/]+)$/, (m, b, f) => "/" + Math.max(+b, 960) + "px-" + f) : src;
     h.onerror = () => { h.onerror = null; h.src = src; };
-    t.before(h);
-    if (im === boksIm) { const tr = im.closest("tr"); if (tr && !tr.textContent.trim()) tr.remove(); else im.remove(); }
-    else (im.closest("figure, .thumb") || im).remove();
+    t.before(h); fjern();
   }
   let leserListeY = 0;
   document.getElementById("kort").appendChild(leser);
