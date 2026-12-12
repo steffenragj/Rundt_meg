@@ -378,6 +378,10 @@
   body.staaende #kort::-webkit-scrollbar { display: none; }
   body.staaende #kort > :not(#liste), body.staaende #liste > * { pointer-events: auto; }
   body.staaende #liste { pointer-events: none; }
+  /* stående: arket er én meny (som liggende): «På kartet» og «Utenfor kartet» står rett i arket uten egen ramme, med en tynn strek mellom */
+  body.staaende #liste > section { border: 0 !important; border-radius: 0 !important; box-shadow: none !important; margin-left: 0 !important; margin-right: 0 !important; }
+  body.staaende #liste > section + section { border-top: 1px solid #dadce0 !important; }
+  body.staaende.mork #liste > section + section { border-top-color: #3a3a3a !important; }
   /* lite håndtak over kortene, som i Google Maps */
   body.staaende #kort > #topp { position: sticky; top: 0; z-index: 3; margin: 0; padding: 10px 10px 8px; border-radius: 18px 18px 0 0; background: #fff; }
   body.staaende.mork #kort > #topp { background: #121212; }
