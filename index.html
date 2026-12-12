@@ -437,16 +437,18 @@
   :is(#zoomPanel button, .skuff, #radiusMerke)[data-u="mork"] { color: #fff !important; text-shadow: none !important; }
   #radiusMerke { color: #202124 !important; text-shadow: none !important; }
   #himmel > span > .lb { inset: 0; width: 100%; height: 100%; border-radius: 5px; }
-  /* kompasskorset rundt jeg-ikonet (forslag C) */
+  /* kompasskorset rundt jeg-ikonet (forslag H): lyse, avrundede armer, bokstavene ytterst i armene, N i rødt */
   #himmel .hKors { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
-  #himmel .hKorsSvg { position: absolute; left: -60px; top: -60px; width: 120px; height: 120px; overflow: visible; }
-  #himmel .hKorsSvg path { fill: none; stroke: #5f6368; stroke-width: 1.6; stroke-linecap: round; }
-  #himmel .hKors > span { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; display: grid; place-items: center; border-radius: 50%; background: #fff; border: 1px solid rgba(0,0,0,.15); color: #3c4043; font: 700 12px/1 Manrope, Arial, sans-serif; box-shadow: 0 1px 3px rgba(0,0,0,.2); pointer-events: auto; cursor: pointer; transform: rotate(var(--hB, 0deg)); }
-  #himmel .hKors > .hN { left: 0; top: calc(-1 * var(--hL, 46px)); background: #d93025; border-color: #d93025; color: #fff; } #himmel .hKors > .hS { left: 0; top: var(--hL, 46px); }
-  #himmel .hKors > .hO { left: var(--hL, 46px); top: 0; } #himmel .hKors > .hV { left: calc(-1 * var(--hL, 46px)); top: 0; }
-  #himmel .hKorsSvg { transform: scale(var(--hS, 1)); }
-  #himmel .hKors > span.kurs { background: #1a73e8; border-color: #1a73e8; color: #fff; }
-  body.mork #himmel .hKors > span:not(.hN):not(.kurs) { background: #2a2a2a; color: #e8eaed; border-color: #444; } body.mork #himmel .hKorsSvg path { stroke: #9aa0a6; }
+  #himmel .hKorsSvg { position: absolute; left: -70px; top: -70px; width: 140px; height: 140px; overflow: visible; transform: scale(var(--hS, 1)); filter: drop-shadow(0 1px 2px rgba(0,0,0,.12)); }
+  #himmel .hArmer { opacity: .85; }
+  #himmel .hArm { fill: #fff; stroke: rgba(32,33,36,.25); stroke-width: 1; }
+  #himmel .hArmFyll { fill: #fff; }
+  #himmel .hKors > span { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; display: grid; place-items: center; border-radius: 50%; color: #3c4043; font: 700 12px/1 Manrope, Arial, sans-serif; pointer-events: auto; cursor: pointer; transform: rotate(var(--hB, 0deg)); }
+  #himmel .hKors > .hN { left: 0; top: calc(-1 * var(--hL, 47px)); color: #d93025; font-weight: 800; } #himmel .hKors > .hS { left: 0; top: var(--hL, 47px); }
+  #himmel .hKors > .hO { left: var(--hL, 47px); top: 0; } #himmel .hKors > .hV { left: calc(-1 * var(--hL, 47px)); top: 0; }
+  #himmel .hKors > span.kurs { background: #1a73e8; color: #fff; }
+  body.mork #himmel .hArm, body.mork #himmel .hArmFyll { fill: #282828; } body.mork #himmel .hArm { stroke: rgba(255,255,255,.2); }
+  body.mork #himmel .hKors > span:not(.hN):not(.kurs) { color: #e8eaed; }
   #skuffHand1 > .lb { left: 0; top: 0; width: 28px; height: 88px; border-radius: 0 12px 12px 0; }
   #skuffHand2 > .lb { right: 0; top: 0; width: 28px; height: 88px; border-radius: 12px 0 0 12px; }
   #hoyreHand > .lb { left: 0; top: 0; width: 88px; height: 28px; border-radius: 0 0 12px 12px; }
@@ -9113,8 +9115,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   // gått over den siste strekningen like lang som radius-rammen (fra GPS-sporet): stiplet linje bak jeg-ikonet, fra kanten du kom fra og
   // fram til ikonet, med en pil rett bak ikonet som peker dit du gikk, og himmelretning og grader («NØ 45°») ved enden av linja. Vises ikke når appen ikke vet retningen (står stille, for kort spor). =====
   const himmel = document.createElement("div"); himmel.id = "himmel"; himmel.hidden = true;
-  // kompasset er et kors rundt jeg-ikonet: fire tynne streker og bokstavene i små runde merker (N i rødt), dreid etter kartets nord
-  himmel.innerHTML = '<div class="hKors"><svg class="hKorsSvg" viewBox="-60 -60 120 120" aria-hidden="true"><path d="M0 -21V-35M21 0H35M0 21V35M-21 0H-35"/></svg>'
+  // kompasset er et kors rundt jeg-ikonet med lyse, avrundede armer og bokstavene ytterst i armene (N i rødt), dreid etter kartets nord
+  himmel.innerHTML = '<div class="hKors"><svg class="hKorsSvg" viewBox="-70 -70 140 140" aria-hidden="true"><g class="hArmer"><rect class="hArm" x="-15" y="-62" width="30" height="124" rx="15"/><rect class="hArm" x="-62" y="-15" width="124" height="30" rx="15"/><rect class="hArmFyll" x="-14.5" y="-61.5" width="29" height="123" rx="14.5"/><rect class="hArmFyll" x="-61.5" y="-14.5" width="123" height="29" rx="14.5"/></g></svg>'
     + '<span class="hN">N</span><span class="hS">S</span><span class="hO">' + (EN ? "E" : "Ø") + '</span><span class="hV">' + (EN ? "W" : "V") + '</span></div>' +
     '<svg class="hSvg" aria-hidden="true"><line class="hLinje"/><polygon class="hPil" points="0,-7 6,6 0,3 -6,6"/></svg><b class="hTekst"></b>';
   kart.getContainer().appendChild(himmel);
@@ -9130,10 +9132,10 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     // korset står på jeg-ikonet og dreies med kartet (nord er alltid kartets nord); bokstavene står rett
     { const kors = himmel.querySelector(".hKors"), q0 = minPos ? kart.project([minPos.lon, minPos.lat]) : null, q = q0 && { x: q0.x - kartV(), y: q0.y };
       // lite kart (arket høyt oppe): korset krymper så det får plass; blir det for lite, skjules det
-      const L = Math.min(46, Math.floor(Math.min(himmel.clientWidth, himmel.clientHeight) / 2 - 14));
-      const vis = !!q && L >= 26 && q.x > -40 && q.y > -40 && q.x < himmel.clientWidth + 40 && q.y < himmel.clientHeight + 40;
+      const L = Math.min(62, Math.floor(Math.min(himmel.clientWidth, himmel.clientHeight) / 2 - 4));
+      const vis = !!q && L >= 36 && q.x > -40 && q.y > -40 && q.x < himmel.clientWidth + 40 && q.y < himmel.clientHeight + 40;
       nyStil(kors, "display", vis ? "" : "none");
-      if (vis && kors.style.getPropertyValue("--hL") !== L + "px") { kors.style.setProperty("--hL", L + "px"); kors.style.setProperty("--hS", (L / 46).toFixed(3)); }
+      if (vis && kors.style.getPropertyValue("--hL") !== L + "px") { kors.style.setProperty("--hL", (L - 15) + "px"); kors.style.setProperty("--hS", (L / 62).toFixed(3)); }
       if (vis) { const b = Math.round(kart.getBearing()); nyStil(kors, "transform", "translate(" + Math.round(q.x) + "px," + Math.round(q.y) + "px) rotate(" + -b + "deg)"); if (kors.style.getPropertyValue("--hB") !== b + "deg") kors.style.setProperty("--hB", b + "deg"); } }
     const g = minPos ? snittRetning(boksRadius) : null, W = himmel.clientWidth, H = himmel.clientHeight;
     const p0 = g != null ? kart.project([minPos.lon, minPos.lat]) : null, p = p0 && { x: p0.x - kartV(), y: p0.y };
