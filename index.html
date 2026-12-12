@@ -7867,16 +7867,18 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     sokAlle = k[1].slice().sort((a, b) => a.meter - b.meter);
     visSokFane(); listeRuller().scrollTop = 0;
   };
-  // Adresser: alle gatene i lista (nærmeste avstand), og «vis gata»: åpner gata (og gruppen den ligger i) og ruller fram til den
-  window.gateListe = () => { const m = new Map(); for (const d of document.querySelectorAll("#liste details[data-gate]")) { const g = d.dataset.gate, x = +d.dataset.m; if (!m.has(g) || x < m.get(g)) m.set(g, x); } return [...m].sort((a, b) => a[0].localeCompare(b[0], "nb")); };
-  window.visGate = g => {
-    const d = [...document.querySelectorAll("#liste details[data-gate]")].filter(x => x.dataset.gate === g).sort((a, b) => +a.dataset.m - +b.dataset.m)[0]; if (!d) return;
-    for (let p = d.parentElement && d.parentElement.closest("details"); p; p = p.parentElement && p.parentElement.closest("details")) if (!p.open) p.open = true;
-    if (!d.open) d.open = true;
-    if (window.brukerApnetHoved) window.brukerApnetHoved(d);   // valgt av brukeren: blir stående åpen, de andre gruppene lukkes
-    setTimeout(() => d.scrollIntoView({ block: "start", behavior: "smooth" }), 60);
+  // Adresser: alle veiene innen samme radius som kategorisøket (3 × søkeradiusen), alfabetisk med avstand til nærmeste adresse.
+  // Trykk på en vei lyser opp hele veien: alle adressene på den vises (lista og kartet), og kartet zoomer så alle kommer med.
+  window.gateListeOmrade = async () => {
+    if (!minPos) return [];
+    const pos = { lat: minPos.lat, lon: minPos.lon };
+    const R = Math.min(3 * SOK_RADIUS, (await harKartRuter(pos.lat, pos.lon)) ? SOK_MAKS : OSM_MAKS);
+    const alle = await hentOsmApi(pos.lat, pos.lon, R, true), m = new Map();
+    for (const s of alle) { if (s.type !== "adresse") continue; const g = gateNavn(s); if (g === "Uten gatenavn") continue; const d = avstand(pos, s); if (!m.has(g) || d < m.get(g)) m.set(g, d); }
+    return [...m].map(([g, d]) => [g, Math.round(d)]).sort((a, b) => a[0].localeCompare(b[0], "nb"));
   };
-  window.katSok = async kat => {
+  window.visGate = g => window.katSok(g, s => s.type === "adresse" && gateNavn(s) === g);
+  window.katSok = async (kat, pred) => {
     if (fane === "huske") byttFane(forFane || "steder");
     const flate = document.getElementById("sokFlate");
     if (!minPos) { sokStatus.textContent = "Finn posisjonen din først."; flate.classList.remove("skjult"); return; }
@@ -7888,7 +7890,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       const R = Math.min(3 * SOK_RADIUS, (await harKartRuter(pos.lat, pos.lon)) ? SOK_MAKS : OSM_MAKS);
       const alle = await hentOsmApi(pos.lat, pos.lon, R, true);
       if (tur !== henter) return;
-      const treff = alle.filter(s => kategoriAv(s.type) === kat);
+      const treff = alle.filter(pred || (s => kategoriAv(s.type) === kat));
       const lengst = treff.reduce((m, s) => Math.max(m, avstand(pos, s)), 0);
       const D = Math.max(HALF, Math.min(R, lengst) * 1.1);
       const forR = SOK_RADIUS, forHalv = halv; let steder;
@@ -12059,6 +12061,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     let statusModus = false;
     // kategorier: andre trykk i søkefeltet mens menyen er åpen viser alle underkategoriene (gruppert); trykk på en søker etter den
     let katModus = false;
+    let gaterOmr = null, gaterHentes = false;   // veiene i området (Adresser), hentet når lista vises; glemmes etter ett minutt
     const aktivFane = () => { const b = document.querySelector("#faner button.paa"); return (b && b.dataset.fane) || "steder"; };
     // menyen tegnes på nytt når en fane er ferdig hentet (bare mens fanelista vises)
     window.tegnMenyNy = () => { if (document.body.classList.contains("menyApen") && !statusModus && liste.querySelector("[data-fane]")) tegnMeny(); };
@@ -12081,15 +12084,20 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       if (katModus) {
         const f = aktivFane();
         if (f === "adresser") {
-          // alle gatene, alfabetisk under forbokstaven, med avstanden til nærmeste hus
+          // alle veiene i området, alfabetisk under forbokstaven, med avstanden til nærmeste hus (hentes første gang)
+          if (!gaterOmr) {
+            h = '<li class="mSek" role="presentation">Henter veier …</li>';
+            if (!gaterHentes) { gaterHentes = true; Promise.resolve(window.gateListeOmrade ? window.gateListeOmrade() : []).then(l => { gaterOmr = l; }, () => { gaterOmr = []; }).finally(() => { gaterHentes = false; setTimeout(() => { gaterOmr = null; }, 60000); if (katModus && apen()) tegnMeny(); }); }
+            liste.innerHTML = h; return;
+          }
           let sist = "";
-          for (const [g, m] of window.gateListe ? window.gateListe() : []) {
+          for (const [g, m] of gaterOmr) {
             const b = (g[0] || "#").toLocaleUpperCase("nb");
             if (b !== sist) { h += '<li class="mSek" role="presentation">' + esc(b) + "</li>"; sist = b; }
             const at = m < 1000 ? m + " m" : (m / 1000).toFixed(1).replace(".", ",") + " km";
             h += '<li role="menuitem" data-gate="' + esc(g) + '"><span class="fTekst"><span class="fNavn">' + esc(g) + "</span><small>nærmest " + at + "</small></span></li>";
           }
-          if (!h) h = '<li class="mSek" role="presentation">Ingen gater i lista</li>';
+          if (!h) h = '<li class="mSek" role="presentation">Fant ingen veier</li>';
           liste.innerHTML = h; return;
         }
         const fk = window.filterKatFor && window.filterKatFor(f);
