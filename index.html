@@ -411,7 +411,7 @@
   /* stående: liste nr. 2 glir opp fra bunnen (nedre halvdel) og skyver liste 1 opp i øvre halvdel, så kartet forsvinner.
      Håndtaket står midt på bunnkanten (flate nederst, kule over den) */
   body.staaende #hoyreHand { left: 50%; top: auto; bottom: 0; }
-  body.staaende #hoyreHand::before, body.staaende #hoyreHand > .lb { top: auto; bottom: 0; border-radius: 12px 12px 0 0; }
+  body.staaende #hoyreHand::before { top: auto; bottom: 0; border-radius: 12px 12px 0 0; }
   body.staaende #hoyreHand::after { top: auto; bottom: 26px; }
   body.staaende #hoyreMeny { top: auto; bottom: 0; width: 100%; height: var(--kartH, 50vh); transform: translateY(100%); border-radius: 12px 12px 0 0; box-shadow: 0 -2px 12px rgba(0,0,0,.25); }
   body.staaende #kort.glir { transition: transform .22s ease-out; }
@@ -423,48 +423,31 @@
   body.staaende.enSide #kort::before { display: none; }
   body.staaende.enSide #hoyreMeny { position: absolute; top: var(--dobTopp, 50vh); bottom: auto; height: var(--dobH, 50vh); transform: none !important; border-radius: 0; box-shadow: none; }
   body.staaende.hoyreApen :is(#skuff1, #skuffHand1) { display: none !important; }
-  /* glass (tegnLinser): kompassbokstavene, skuffene, zoomknappene, målestokken, kompassnåla og knappene over minikartet viser kartet under
-     seg forskjøvet og litt uskarpt (brytning), med glans og kant. Tegnet på glasset er mørkt over lyst kart og lyst over mørkt (data-u). */
-  .lb { position: absolute; z-index: -1; pointer-events: none; display: block; }
-  /* glass over lista (ikke over kartet): lista under vises litt uskarpt med samme lette slør, i stedet for kartbildet */
-  .lb.overListe { -webkit-backdrop-filter: blur(1.2px); backdrop-filter: blur(1.2px); background: rgba(255,255,255,.18); }
-  :is(#himmel > span, #skuffHand1, #skuffHand2, #hoyreHand, #zoomPanel button, .skuff, .ruteBoks .miniKnapper button) { isolation: isolate; }
-  :is(#zoomPanel button, .skuff, .ruteBoks .miniKnapper button) > .lb { inset: 0; width: 100%; height: 100%; border-radius: inherit; }
+  /* kartknappene (zoom, skuffene, håndtakene, knappene over minikartet), målestokken og kompassnåla har samme stil som kompasskorset:
+     lys, litt gjennomsiktig flate med tynn kant og svak skygge (mørk flate i mørk modus). En knapp som er slått på, er helfylt. */
   #zoomPanel button { position: relative; overflow: hidden; border-radius: 8px; }
   #radiusMerke { padding: 3px 6px; border-radius: 5px; overflow: hidden; }
-  .ruteBoks .miniKnapper button { position: relative; overflow: hidden; }
-  .ruteBoks .miniKnapper button.paa > .lb { display: none; }
-  :is(#zoomPanel button, .skuff, .ruteBoks .miniKnapper button:not(.paa)) { background: linear-gradient(135deg, rgba(255,255,255,.55) 0, rgba(255,255,255,.1) 40%, rgba(255,255,255,0) 60%, rgba(0,0,0,.12) 100%) !important; border-color: transparent !important; box-shadow: inset 1px 1px 0 rgba(255,255,255,.9), inset -1px -1px 0 rgba(0,0,0,.15), 0 1px 3px rgba(0,0,0,.3) !important; color: #202124; }
-  :is(#zoomPanel button, .skuff)[data-u="mork"] { color: #fff !important; text-shadow: none !important; }
   #radiusMerke { color: #202124 !important; text-shadow: none !important; }
-  /* målestokken: lys, litt gjennomsiktig flate med tynn kant (som kompasset), ikke glass */
-  :is(#radiusMerke, #kompassNal) { background: rgba(255,255,255,.85) !important; box-shadow: 0 0 0 1px rgba(32,33,36,.25), 0 1px 2px rgba(0,0,0,.12) !important; }
-  body.mork :is(#radiusMerke, #kompassNal) { background: rgba(40,40,40,.85) !important; color: #e8eaed !important; box-shadow: 0 0 0 1px rgba(255,255,255,.2), 0 1px 2px rgba(0,0,0,.3) !important; }
-  #himmel > span > .lb { inset: 0; width: 100%; height: 100%; border-radius: 5px; }
-  /* kompasskorset rundt jeg-ikonet (forslag H): lyse, avrundede armer, bokstavene ytterst i armene, N i rødt */
+  :is(#zoomPanel button, .skuff, .ruteBoks .miniKnapper button:not(.paa), #radiusMerke, #kompassNal) { background: rgba(255,255,255,.85) !important; border-color: transparent !important; box-shadow: 0 0 0 1px rgba(32,33,36,.25), 0 1px 2px rgba(0,0,0,.12) !important; }
+  #zoomPanel button { color: #202124 !important; text-shadow: none !important; }
+  body.mork :is(#zoomPanel button, .skuff, .ruteBoks .miniKnapper button:not(.paa), #radiusMerke, #kompassNal) { background: rgba(40,40,40,.85) !important; box-shadow: 0 0 0 1px rgba(255,255,255,.2), 0 1px 2px rgba(0,0,0,.3) !important; }
+  body.mork :is(#zoomPanel button, #radiusMerke, #kompassNal) { color: #e8eaed !important; }
+  /* kompasskorset rundt jeg-ikonet (forslag H): lyse, avrundede armer, bokstavene ytterst i armene, N i samme grønne som jeg-ikonet */
   #himmel .hKors { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
   #himmel .hKorsSvg { position: absolute; left: -70px; top: -70px; width: 140px; height: 140px; overflow: visible; transform: scale(var(--hS, 1)); filter: drop-shadow(0 1px 2px rgba(0,0,0,.12)); }
   #himmel .hArmer { opacity: .85; }
   #himmel .hArm { fill: #fff; stroke: rgba(32,33,36,.25); stroke-width: 1; }
   #himmel .hArmFyll { fill: #fff; }
   #himmel .hKors > span { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; display: grid; place-items: center; border-radius: 50%; color: #3c4043; font: 700 12px/1 Manrope, Arial, sans-serif; pointer-events: auto; cursor: pointer; transform: rotate(var(--hB, 0deg)); }
-  #himmel .hKors > .hN { left: 0; top: calc(-1 * var(--hL, 47px)); color: #d93025; font-weight: 800; } #himmel .hKors > .hS { left: 0; top: var(--hL, 47px); }
+  #himmel .hKors > .hN { left: 0; top: calc(-1 * var(--hL, 47px)); color: #00c404; font-weight: 800; } #himmel .hKors > .hS { left: 0; top: var(--hL, 47px); }
   #himmel .hKors > .hO { left: var(--hL, 47px); top: 0; } #himmel .hKors > .hV { left: calc(-1 * var(--hL, 47px)); top: 0; }
   #himmel .hKors > span.kurs { background: #1a73e8; color: #fff; }
   body.mork #himmel .hArm, body.mork #himmel .hArmFyll { fill: #282828; } body.mork #himmel .hArm { stroke: rgba(255,255,255,.2); }
   body.mork #himmel .hKors > span:not(.hN):not(.kurs) { color: #e8eaed; }
-  #skuffHand1 > .lb { left: 0; top: 0; width: 28px; height: 88px; border-radius: 0 12px 12px 0; }
-  #skuffHand2 > .lb { right: 0; top: 0; width: 28px; height: 88px; border-radius: 12px 0 0 12px; }
-  #hoyreHand > .lb { left: 0; top: 0; width: 88px; height: 28px; border-radius: 0 0 12px 12px; }
-  #himmel > span { overflow: hidden; background: linear-gradient(135deg, rgba(255,255,255,.55) 0, rgba(255,255,255,.1) 40%, rgba(255,255,255,0) 60%, rgba(0,0,0,.12) 100%); box-shadow: inset 1px 1px 0 rgba(255,255,255,.9), inset -1px -1px 0 rgba(0,0,0,.15), 0 1px 3px rgba(0,0,0,.3); }
-  :is(#skuffHand1, #skuffHand2, #hoyreHand)::before { background: linear-gradient(135deg, rgba(255,255,255,.55) 0, rgba(255,255,255,.1) 40%, rgba(255,255,255,0) 60%, rgba(0,0,0,.12) 100%); box-shadow: inset 1px 1px 0 rgba(255,255,255,.9), inset -1px -1px 0 rgba(0,0,0,.15), 0 1px 3px rgba(0,0,0,.3); }
-  #himmel > span { color: #202124; } #himmel > span[data-u="mork"] { color: #fff; }
-  /* kursrute: trykk på N, S, Ø eller V lager en gårute den veien; valgt bokstav er fylt */
-  #himmel > span:not(.hTekst) { pointer-events: auto; cursor: pointer; }
-  #himmel > span.kurs { background: #1a73e8 !important; color: #fff !important; }
-  #himmel > span.kurs > .lb { display: none; }
+  :is(#skuffHand1, #skuffHand2, #hoyreHand)::before { background: rgba(255,255,255,.85); box-shadow: 0 0 0 1px rgba(32,33,36,.25), 0 1px 2px rgba(0,0,0,.12); }
+  body.mork :is(#skuffHand1, #skuffHand2, #hoyreHand)::before { background: rgba(40,40,40,.85); box-shadow: 0 0 0 1px rgba(255,255,255,.2), 0 1px 2px rgba(0,0,0,.3); }
   :is(#skuffHand1, #skuffHand2, #hoyreHand)::after { background: rgba(32,33,36,.6); }
-  :is(#skuffHand1, #skuffHand2, #hoyreHand)[data-u="mork"]::after { background: rgba(255,255,255,.8); }
+  body.mork :is(#skuffHand1, #skuffHand2, #hoyreHand)::after { background: rgba(255,255,255,.8); }
   /* menylinjen og funksjonskort som står rett i kortet (hotspots, terrengrute) får luft og runde hjørner, som kortene i lista */
   body.kartUnder #kort > #topp { margin: 4px 10px 0; border-radius: 12px; }
   body.kartUnder #kort > :is(.funkKort, #terrengRute) { margin-left: 10px !important; margin-right: 10px !important; }
@@ -1440,8 +1423,7 @@
 /* ===== Kompass: N, S, Ø, V midt på kartkantene i blå kort med hvit skrift (samme blå som rammen), snittretningen som stiplet linje og pil ===== */
 #himmel { position: absolute; inset: 0; left: var(--kartV, 0px); bottom: var(--kartB, 0px); z-index: 2; pointer-events: none; }
 #himmel[hidden] { display: none; }
-/* «Retning opp»: bokstavene byttes med kompassnåla (linseglass, nederst til høyre i kartet); nåla dreies så rødt peker mot nord */
-body.retningOpp #himmel > span { display: none; }
+/* «Retning opp»: bokstavene byttes med kompassnåla (nederst til høyre i kartet); nåla dreies så den grønne spissen peker mot nord */
 #kompassNal { position: absolute; right: 10px; bottom: calc(var(--kartB, 0px) + 10px); z-index: 4; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer; overflow: hidden; }
 #kompassNal[hidden] { display: none; }
 /* rutestripa («Vis på kartet»): hvit, én linje, nederst på kartet; målestokken og kompassnåla flyttes opp over den */
@@ -1455,7 +1437,6 @@ body.retningOpp #himmel > span { display: none; }
 :where(body.mork) #ruteStripe .rsTekst span, :where(body.mork) #ruteStripe .rsLukk { color: #9a9a9a; }
 body.ruteStripe #radiusMerke, body.ruteStripe #kompassNal { bottom: calc(var(--kartB, 0px) + 52px + env(safe-area-inset-bottom)); }
 #kompassNal svg { width: 26px; height: 26px; display: block; }
-#himmel > span { position: absolute; min-width: 20px; height: 20px; padding: 0 4px; box-sizing: border-box; display: grid; place-items: center; border-radius: 5px; font: 600 12px/1 system-ui, sans-serif; }
 #himmel .hN { top: 6px; left: 50%; transform: translateX(-50%); } #himmel .hS { bottom: 6px; left: 50%; transform: translateX(-50%); }
 #himmel .hO { right: 8px; top: 50%; transform: translateY(-50%); } #himmel .hV { left: 8px; top: 50%; transform: translateY(-50%); }
 #himmel .hSvg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
@@ -2765,7 +2746,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   // feil i kartet (kartfliser, høydedata, stil) vises i status; avbrutte fliser (du flyttet kartet) er ikke feil
   kart.on("error", e => { const m = (e && e.error && e.error.message) || ""; if (m && !/abort/i.test(m)) appFeilSett("Kart: " + m); });
   // målestokk nede til høyre: en strek med rund lengde (1, 2 eller 5 × 10ⁿ m) som følger zoomen
-  // teksten står i et eget felt, så linseglasset bak den (et eget lerret i merket) ikke forsvinner når teksten byttes; skrives bare ved endring
+  // teksten står i et eget felt i merket og skrives bare ved endring
   function settMerkeTekst(el, t) {
     let sp = el.querySelector(":scope > .rmTekst"); if (!sp) { sp = document.createElement("span"); sp.className = "rmTekst"; el.appendChild(sp); }
     for (const n of [...el.childNodes]) if (n.nodeType === 3) n.remove();
@@ -4929,10 +4910,6 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     });
     miniKart.touchZoomRotate.disableRotation();
     miniKart.on("load", () => fargeKart(miniKart));
-    const miniLinser = () => linseFra(miniKart, ruteBoks.querySelectorAll(".miniKnapper button:not(.paa)"));
-    let miniSist = 0, miniUtdatert = false, miniNeste = false;
-    miniKart.on("render", () => { const na = performance.now(); if (miniNeste || na - miniSist >= 150) { miniNeste = false; miniUtdatert = false; miniSist = na; miniLinser(); } else miniUtdatert = true; });
-    miniKart.on("idle", () => { if (miniUtdatert) { miniNeste = true; miniKart.triggerRepaint(); } });
     miniKart.keyboard.disableRotation();
     miniKart.on("dragstart", e => { if (e.originalEvent && miniFolg) { miniFolg = false; miniKnappStatus(); } });
     miniKart.on("style.load", leggRuteLag);
@@ -6238,57 +6215,6 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     addEventListener("resize", () => { if (vent) { cancelAnimationFrame(vent); vent = 0; } sjekk(); });
     planlegg();
   })();
-  // glass (brytning): hver gang et kart tegnes (mens det flyttes, lastes eller bytter farger), kopieres kartet under hver glassbit inn i dens
-  // eget bilde, forskjøvet og litt uskarpt (ikke rett gjennom), og lysheten der avgjør om tegnet på glasset skal være mørkt eller lyst (data-u). Glasset følger dermed kartet
-  // uten forsinkelse. Står kartet i ro, tegnes det ikke, og da gjøres ingenting. Flyttes en linse (et håndtak eller en skuff som dras),
-  // bes kartet om ett nytt bilde (tegnLinser). Hovedkartet og minikartet i veibeskrivelse/«Gå» har hver sine linser.
-  function linseFra(m, elementer) {
-    const c = m.getCanvas(), cr = c.getBoundingClientRect(); if (!c.width || !cr.width) return;
-    const dpr = c.width / cr.width;
-    // lista (når den synes): glass som står over den, viser lista under seg i stedet for kartet
-    const kortEl = document.getElementById("kort");
-    let kr = kortEl && kortEl.getClientRects().length && getComputedStyle(kortEl).visibility !== "hidden" ? kortEl.getBoundingClientRect() : null;
-    // stående: rulleboksen går over hele skjermen, men kortene starter ved toppkortet – over det er det kartet som synes
-    if (kr && document.body.classList.contains("staaende")) { const tp = document.getElementById("topp"); const t = tp ? tp.getBoundingClientRect().top : kr.top; kr = { left: kr.left, right: kr.right, top: t, bottom: kr.bottom }; }
-    const mork = document.body.classList.contains("mork");
-    for (const el of elementer) {
-      let lb = el.querySelector(":scope > .lb");
-      if (!lb) { lb = document.createElement("canvas"); lb.className = "lb"; el.prepend(lb); }
-      if (el.hidden || el.closest("[hidden]")) continue;
-      const r = lb.getBoundingClientRect(); if (!r.width || !r.height) continue;
-      const mx = r.left + r.width / 2, my = r.top + r.height / 2;
-      const overListe = !!kr && mx >= kr.left && mx <= kr.right && my >= kr.top && my <= kr.bottom;
-      if (lb.classList.contains("overListe") !== overListe) { lb.classList.toggle("overListe", overListe); if (overListe) lb.width = lb.width; }
-      if (overListe) { const u = mork ? "mork" : "lys"; if (el.dataset.u !== u) el.dataset.u = u; continue; }
-      const bw = Math.max(1, Math.round(r.width * dpr)), bh = Math.max(1, Math.round(r.height * dpr));
-      if (lb.width !== bw) lb.width = bw; if (lb.height !== bh) lb.height = bh;
-      // brytning: kartet under vises forskjøvet (7 px til høyre, 5 px ned) og litt uskarpt, med et lett hvitt slør – som gjennom tykt glass
-      const sx = (r.left - cr.left + 7) * dpr, sy = (r.top - cr.top + 5) * dpr;
-      const g = lb.getContext("2d", { willReadFrequently: true });
-      g.clearRect(0, 0, bw, bh); g.filter = "blur(" + (0.8 * dpr).toFixed(1) + "px)";
-      g.drawImage(c, sx, sy, bw, bh, 0, 0, bw, bh);
-      g.filter = "none"; g.fillStyle = "rgba(255,255,255,.18)"; g.fillRect(0, 0, bw, bh);
-      let u = "lys";
-      try { const d = g.getImageData(0, 0, bw, bh).data; let L = 0, n = 0; for (let i = 0; i < d.length; i += 16) { L += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; n++; } u = n && L / n < 140 ? "mork" : "lys"; } catch (e) {}
-      if (el.dataset.u !== u) el.dataset.u = u;
-    }
-  }
-  {
-    const MAL = "#himmel > span, #skuffHand1, #skuffHand2, #hoyreHand, #zoomPanel button, .skuff";   // målestokken og kompassnåla er ikke glass (som kompasset)
-    const tegnAlle = () => linseFra(kart, document.querySelectorAll(MAL));
-    // å lese kartbildet tvinger skjermkortet til å bli ferdig, og koster mer enn å tegne kartet (målt: 10,7 av 11,6 ms per bilde).
-    // Kartbildet leses derfor bare mens det nettopp er tegnet (i «render»), aldri etterpå – da slipper telefonen å ta vare på hvert bilde.
-    // I 2D leses det høyst hvert 150. ms mens kartet beveger seg; i 3D (tunge bygg) ikke mens det beveger seg. Når kartet har lagt seg og
-    // glasset ikke har fått siste bilde, bes kartet om ett bilde til, som glasset leser. Når en skuff dras, leses neste bilde med en gang.
-    let sistLinse = 0, nesteLinse = false, utdatert = false;
-    kart.on("render", () => {
-      const na = performance.now(), beveger = kart.isMoving() || !kart.areTilesLoaded();
-      if (nesteLinse || (!treD || !beveger) && na - sistLinse >= 150) { nesteLinse = false; utdatert = false; sistLinse = na; tegnAlle(); }
-      else utdatert = true;
-    });
-    kart.on("idle", () => { if (utdatert) { nesteLinse = true; kart.triggerRepaint(); } });
-    window.tegnLinser = () => { nesteLinse = true; kart.triggerRepaint(); };
-  }
   function lasTilBoks(bounds, flytt) {
     boks = bounds;
     // Vipp kart styrer utsnittet selv når det er i gang; rammen settes på igjen når det slås av
@@ -9137,7 +9063,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   // gått over den siste strekningen like lang som radius-rammen (fra GPS-sporet): stiplet linje bak jeg-ikonet, fra kanten du kom fra og
   // fram til ikonet, med en pil rett bak ikonet som peker dit du gikk, og himmelretning og grader («NØ 45°») ved enden av linja. Vises ikke når appen ikke vet retningen (står stille, for kort spor). =====
   const himmel = document.createElement("div"); himmel.id = "himmel"; himmel.hidden = true;
-  // kompasset er et kors rundt jeg-ikonet med lyse, avrundede armer og bokstavene ytterst i armene (N i rødt), dreid etter kartets nord
+  // kompasset er et kors rundt jeg-ikonet med lyse, avrundede armer og bokstavene ytterst i armene (N i samme grønne som jeg-ikonet), dreid etter kartets nord
   himmel.innerHTML = '<div class="hKors"><svg class="hKorsSvg" viewBox="-70 -70 140 140" aria-hidden="true"><g class="hArmer"><rect class="hArm" x="-15" y="-62" width="30" height="124" rx="15"/><rect class="hArm" x="-62" y="-15" width="124" height="30" rx="15"/><rect class="hArmFyll" x="-14.5" y="-61.5" width="29" height="123" rx="14.5"/><rect class="hArmFyll" x="-61.5" y="-14.5" width="123" height="29" rx="14.5"/></g></svg>'
     + '<span class="hN">N</span><span class="hS">S</span><span class="hO">' + (EN ? "E" : "Ø") + '</span><span class="hV">' + (EN ? "W" : "V") + '</span></div>' +
     '<svg class="hSvg" aria-hidden="true"><line class="hLinje"/><polygon class="hPil" points="0,-7 6,6 0,3 -6,6"/></svg><b class="hTekst"></b>';
@@ -9228,7 +9154,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   let retningOpp = false;
   try { retningOpp = himmelPaa && localStorage.getItem("rundt-meg-retningopp") === "1"; } catch (e) {}
   const nal = document.createElement("button"); nal.type = "button"; nal.id = "kompassNal"; nal.hidden = true; nal.title = "Nord opp"; nal.setAttribute("aria-label", "Nord opp");
-  nal.innerHTML = '<svg viewBox="0 0 26 26" aria-hidden="true"><path d="M13 2 L17 13 L9 13Z" fill="#d93025"/><path d="M13 24 L17 13 L9 13Z" fill="#9aa0a6"/><circle cx="13" cy="13" r="1.8" fill="#fff"/></svg>';
+  nal.innerHTML = '<svg viewBox="0 0 26 26" aria-hidden="true"><path d="M13 2 L17 13 L9 13Z" fill="#00c404"/><path d="M13 24 L17 13 L9 13Z" fill="#9aa0a6"/><circle cx="13" cy="13" r="1.8" fill="#fff"/></svg>';
   kart.getContainer().appendChild(nal);
   // Vipp kart dreier selv (og flytter deg bakover i kjegle-retningen); da styrer dreiKart bare nåla og «på kartet»
   const aktivDreiing = () => retningOpp && himmelPaa && !fri;
@@ -12219,7 +12145,6 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         D.skuff.style.transform = ""; D.skuff.style.clipPath = "";
       }
       slor.hidden = !(S1.apen || S2.apen);
-      if (window.tegnLinser) window.tegnLinser(); // håndtakene kan ha flyttet seg: linseglasset tegnes på nytt
       // alle skuffene lukker seg selv etter 10 sekunder uten berøring: skuffene glir inn, og skuffknappen slår seg av (håndtakene forsvinner).
       // Hver berøring av knappen, et håndtak eller en skuff starter klokka på nytt (rorSkuff).
       if (!paa) { clearTimeout(lukkTid); lukkTid = 0; }
@@ -12242,7 +12167,6 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       dra.D.skuff.style.clipPath = vist < BREDDE ? (dra.D.hoyre ? "inset(-20px " + (BREDDE - vist) + "px -20px -20px)" : "inset(-20px -20px -20px " + (BREDDE - vist) + "px)") : "";
       dra.D.hand.style.transform = "translateX(" + (dra.D.hoyre ? -vist : vist) + "px)";
       dra.vist = vist;
-      if (window.tegnLinser) window.tegnLinser(); // glasset følger skuffen mens den dras
     };
     const slipp = e => {
       if (!dra || e.pointerId !== dra.id) return;
