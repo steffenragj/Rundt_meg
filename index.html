@@ -147,16 +147,17 @@
   body.mork .nkPlass { background: linear-gradient(90deg, #2a2b2d 25%, #333437 50%, #2a2b2d 75%); background-size: 200% 100%; }
   body.mork .infoBoks .nkBesk { color: #e8eaed; }
   .nkBilder img { cursor: zoom-in; }
-  .nkVis { position: fixed; inset: 0; z-index: 9000; background: rgba(0,0,0,.92); display: grid; place-items: center; touch-action: pan-y; }
-  .nkVis img { max-width: 100vw; max-height: 100vh; max-height: 100dvh; object-fit: contain; user-select: none; -webkit-user-drag: none; }
-  .nkVis button { position: absolute; border: 0; background: rgba(255,255,255,.14); color: #fff; font: inherit; cursor: pointer; display: grid; place-items: center; }
-  .nkVis button:hover { background: rgba(255,255,255,.26); }
-  .nkVisLukk { top: max(12px, env(safe-area-inset-top)); right: 12px; width: 40px; height: 40px; border-radius: 50%; font-size: 18px; }
-  .nkVisPil { top: 50%; transform: translateY(-50%); width: 44px; height: 64px; border-radius: 8px; font-size: 34px; line-height: 1; }
+  .nkVis { position: fixed; z-index: 9000; background: #111; border-radius: 10px; overflow: hidden; box-shadow: 0 14px 44px rgba(0,0,0,.45), 0 0 0 1px rgba(0,0,0,.15); touch-action: pan-y; transition: left .22s ease, top .22s ease, width .22s ease, height .22s ease, opacity .2s; }
+  @media (prefers-reduced-motion: reduce) { .nkVis { transition: none; } }
+  .nkVis img { width: 100%; height: 100%; object-fit: contain; display: block; user-select: none; -webkit-user-drag: none; }
+  .nkVis button { position: absolute; border: 0; background: rgba(0,0,0,.5); color: #fff; font: inherit; cursor: pointer; display: grid; place-items: center; }
+  .nkVis button:hover { background: rgba(0,0,0,.7); }
+  .nkVisLukk { top: 8px; right: 8px; width: 32px; height: 32px; border-radius: 50%; font-size: 15px; }
+  .nkVisPil { top: 50%; transform: translateY(-50%); width: 30px; height: 46px; border-radius: 6px; font-size: 24px; line-height: 1; }
   .nkVisPil.venstre { left: 8px; }
   .nkVisPil.hoyre { right: 8px; }
   .nkVisPil[hidden] { display: none; }
-  .nkVisTall { position: absolute; bottom: max(14px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); color: #fff; font-size: 13px; background: rgba(0,0,0,.45); padding: 2px 10px; border-radius: 20px; }
+  .nkVisTall { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); color: #fff; font-size: 12px; background: rgba(0,0,0,.55); padding: 1px 9px; border-radius: 20px; }
   .nkVisTall:empty { display: none; }
   .nkStikk { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0 0; }
   .nkStikk span { background: #f1f3f4; border-radius: 20px; padding: 2px 10px; font-size: 12px; color: #3c4043; }
@@ -5405,7 +5406,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
 
     // ja/nei → stikkord
     const jaNei = rest.filter(x => /^(Ja|Nei|Delvis)( \(sjekket .*\))?$/.test(x[1]) && !NK_META.includes(x[0]));
-    const chips = jaNei.map(x => '<span class="' + (/^Nei/.test(x[1]) ? "nei" : "") + '">' + esc(x[0]) + (/^Delvis/.test(x[1]) ? " (delvis)" : "") + "</span>");
+    // Avgift: bare «Gratis» er verdt å vise (at et sted tar betalt, er det vanlige)
+    const chips = jaNei.filter(x => !(x[0] === "Avgift" && /^Ja/.test(x[1]))).map(x => x[0] === "Avgift" ? "<span>Gratis</span>" : '<span class="' + (/^Nei/.test(x[1]) ? "nei" : "") + '">' + esc(x[0]) + (/^Delvis/.test(x[1]) ? " (delvis)" : "") + "</span>");
 
     const tider = hent("Åpningstider");
     const kontakt = NK_KONTAKT.map(hent).filter(Boolean);
@@ -5457,9 +5459,10 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     }
     return html + kilde + "</div>";
   }
-  // ===== BILDENE I INFOKORTET: trykk = stort bilde over hele skjermen. Sveip eller piler for neste,
-  // lukk med krysset, trykk utenfor, Esc eller telefonens tilbakeknapp =====
-  const nkVis = { el: null, bilder: [], i: 0 };
+  // ===== BILDENE I INFOKORTET: trykk = bildet vokser ut fra der det sto – bredere enn kortet og inn over
+  // kartet, uten å dekke hele skjermen (resten av appen synes rundt). Piler/sveip for neste, lukk med krysset,
+  // trykk utenfor, Esc eller telefonens tilbakeknapp =====
+  const nkVis = { el: null, bilder: [], i: 0, fra: null };
   function nkVisTegn() {
     const v = nkVis.el;
     v.querySelector("img").src = nkVis.bilder[nkVis.i];
@@ -5467,30 +5470,55 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     v.querySelectorAll(".nkVisPil").forEach(p => { p.hidden = nkVis.bilder.length < 2; });
   }
   function nkVisFlytt(d) { if (nkVis.bilder.length < 2) return; nkVis.i = (nkVis.i + d + nkVis.bilder.length) % nkVis.bilder.length; nkVisTegn(); }
+  // målet: start i bildets venstre kant og topp, 1,6 × kortets bredde (minst 420 px), 4:3, innenfor skjermen
+  function nkVisMaal(r, kort) {
+    const m = 12, B = innerWidth, H = innerHeight;
+    let w = Math.min(B - 2 * m, Math.max(420, kort.width * 1.6));
+    let h = Math.min(H - 2 * m, w * 0.72);
+    w = Math.min(w, h / 0.72 > w ? w : h / 0.72);
+    const left = Math.max(m, Math.min(r.left, B - w - m));
+    const top = Math.max(m, Math.min(r.top - (h - r.height) / 3, H - h - m));
+    return { left, top, w, h };
+  }
   function nkVisLukk(fraHistorikk) {
-    if (!nkVis.el) return;
-    nkVis.el.remove(); nkVis.el = null;
+    const v = nkVis.el;
+    if (!v) return;
+    nkVis.el = null;
+    const f = nkVis.fra;
+    if (f && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      Object.assign(v.style, { left: f.left + "px", top: f.top + "px", width: f.width + "px", height: f.height + "px", opacity: "0" });
+      setTimeout(() => v.remove(), 200);
+    } else v.remove();
+    document.removeEventListener("pointerdown", nkVisUtenfor, true);
     if (!fraHistorikk && history.state && history.state.nkVis) history.back();
   }
-  function nkVisApne(bilder, i) {
+  function nkVisUtenfor(e) { if (nkVis.el && !nkVis.el.contains(e.target)) { e.stopPropagation(); e.preventDefault(); nkVisLukk(); } }
+  function nkVisApne(bilder, i, img) {
     nkVisLukk(true);
+    const r = img.getBoundingClientRect(), kort = infoBoks.getBoundingClientRect();
+    const mål = nkVisMaal(r, kort);
     const v = document.createElement("div");
     v.className = "nkVis";
     v.setAttribute("role", "dialog");
     v.innerHTML = '<img alt=""><button type="button" class="nkVisLukk" aria-label="Lukk">✕</button><button type="button" class="nkVisPil venstre" aria-label="Forrige">‹</button><button type="button" class="nkVisPil hoyre" aria-label="Neste">›</button><span class="nkVisTall"></span>';
+    // starter der det lille bildet står, og vokser ut
+    Object.assign(v.style, { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px" });
     document.body.appendChild(v);
-    nkVis.el = v; nkVis.bilder = bilder; nkVis.i = i;
+    nkVis.el = v; nkVis.bilder = bilder; nkVis.i = i; nkVis.fra = r;
     nkVisTegn();
+    requestAnimationFrame(() => requestAnimationFrame(() => Object.assign(v.style, { left: mål.left + "px", top: mål.top + "px", width: mål.w + "px", height: mål.h + "px" })));
     v.addEventListener("click", e => {
       if (e.target.closest(".nkVisPil")) { nkVisFlytt(e.target.closest(".venstre") ? -1 : 1); return; }
-      if (e.target.tagName !== "IMG" || e.target.closest(".nkVisLukk")) nkVisLukk();
+      if (e.target.closest(".nkVisLukk")) nkVisLukk();
     });
     let x0 = null;
     v.addEventListener("pointerdown", e => { x0 = e.clientX; });
-    v.addEventListener("pointerup", e => { if (x0 != null && Math.abs(e.clientX - x0) > 50) { e.preventDefault(); nkVisFlytt(e.clientX < x0 ? 1 : -1); v.addEventListener("click", ev => ev.stopPropagation(), { capture: true, once: true }); } x0 = null; });
+    v.addEventListener("pointerup", e => { if (x0 != null && Math.abs(e.clientX - x0) > 50) { nkVisFlytt(e.clientX < x0 ? 1 : -1); v.addEventListener("click", ev => ev.stopPropagation(), { capture: true, once: true }); } x0 = null; });
+    setTimeout(() => document.addEventListener("pointerdown", nkVisUtenfor, true), 0);
     history.pushState({ nkVis: true }, "");
   }
   addEventListener("popstate", () => { if (nkVis.el) nkVisLukk(true); });
+  addEventListener("resize", () => { if (nkVis.el) nkVisLukk(); });
   addEventListener("keydown", e => {
     if (!nkVis.el) return;
     if (e.key === "Escape") nkVisLukk();
@@ -5502,7 +5530,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (!img) return;
     e.stopPropagation();
     const alle = [...img.parentNode.querySelectorAll("img")];
-    nkVisApne(alle.map(x => x.currentSrc || x.src), alle.indexOf(img));
+    nkVisApne(alle.map(x => x.currentSrc || x.src), alle.indexOf(img), img);
   });
   function plasserInfo() {
     if (fane === "huske") { huskKortOppdater(); return; }
