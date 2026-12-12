@@ -385,6 +385,11 @@
   body.staaende.menyApen #topp > #menyListe { max-height: calc(var(--arkH, 50vh) - 76px) !important; overflow-y: auto !important; overscroll-behavior: contain; }
   /* liggende: søkefeltet står også fast øverst i lista mens den ruller, og menyen ruller i seg selv */
   body:not(.staaende) #kort > #topp { position: sticky; top: 0; z-index: 7; background: #fff; }
+  /* liggende, liten meny: bare søkefeltet øverst til venstre (som et kort), kartet over hele skjermen */
+  body.listeLiten:not(.staaende) #kort { position: fixed; z-index: 6; top: 0; left: 0; width: min(50%, 440px) !important; min-height: 0; height: auto; background: transparent !important; box-shadow: none; }
+  body.listeLiten:not(.staaende) #kort > :not(#topp) { display: none !important; }
+  body.listeLiten:not(.staaende) #kort > #topp { margin: 8px; border-radius: 14px; box-shadow: 0 1px 6px rgba(0,0,0,.2); }
+  body.listeLiten:not(.staaende) #hoyre { left: 0 !important; width: 100% !important; }
   body.mork:not(.staaende) #kort > #topp { background: #121212; }
   body:not(.staaende).menyApen #topp > #menyListe { max-height: calc(100vh - 90px) !important; max-height: calc(100dvh - 90px) !important; overflow-y: auto !important; overscroll-behavior: contain; }
   body.staaende #kort > :is(.funkKort, #terrengRute) { margin-left: 10px !important; margin-right: 10px !important; }
@@ -6174,7 +6179,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       const staa = !ute && innerHeight > innerWidth;
       if (B.contains("staaende") !== staa) B.toggle("staaende", staa);
       if (staa) settKartH();
-      const r = kortEl.getBoundingClientRect(), V = !staa && !ute && r.width > 50 && r.right < innerWidth - 50 && getComputedStyle(hoyreEl).display !== "none" ? Math.round(r.right) : 0;
+      const r = kortEl.getBoundingClientRect(), V = !staa && !ute && !B.contains("listeLiten") && r.width > 50 && r.right < innerWidth - 50 && getComputedStyle(hoyreEl).display !== "none" ? Math.round(r.right) : 0;
       const Bn = staa ? (draH != null ? Math.round(arkHFor(stopp)) : Math.round(arkH())) : 0;
       if (B.contains("kartUnder") !== V > 0) B.toggle("kartUnder", V > 0);
       const t = V + "px"; if (hoyreEl.style.getPropertyValue("--kartV") !== t) hoyreEl.style.setProperty("--kartV", t);
@@ -12248,7 +12253,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       const d = barnDok(); if (d) d.body.classList.remove("dobbel");
       sett(0, true); setTimeout(() => { if (!apen && !dra) { meny.hidden = true; tegn(); } }, 240);
     }
-    window.lukkHoyreMeny = lukk;
+    window.lukkHoyreMeny = lukk; window.apneHoyreMeny = apne; window.hoyreMenyApen = () => apen;
     // samme fane på begge sider = «dobbel»; når menyen åpnes, får høyre side samme fane som venstre
     function synk(apning) {
       const d = barnDok(); if (!d) return;
@@ -12277,6 +12282,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         const annen = til.querySelector(".ruteKnapp.apen"); if (annen) setTimeout(() => annen.click(), 0);
       }, true);
       enRute(document, d); enRute(d, document);
+      if (window.liggSveip) window.liggSveip(d, "hoyre");
     }
     // dra: menyen følger fingeren fra første berøring
     hand.addEventListener("pointerdown", e => {
@@ -12303,6 +12309,42 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     new MutationObserver(() => { if (apen && document.body.classList.contains("heltKart")) lukk(); }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
     window.addEventListener("resize", () => { if (apen) { if (!staar()) settEnSide(false); sett(hoyde(), false); synk(false); if (staar()) setTimeout(() => { if (apen && staar()) settEnSide(true); }, 240); } });
     tegn();
+  })();
+  // ===== LIGGENDE: sveip mellom liten meny, én liste + kart og to lister =====
+  // Én liste + kart: sveip mot høyre på lista gir to lister (liste 2 til høyre), mot venstre gir liten meny (bare søkefeltet).
+  // Liten meny: sveip ned (eller trykk i søkefeltet) gir lista tilbake. To lister: sveip mot venstre på liste 2 gir én liste + kart.
+  (function () {
+    const B = document.body.classList;
+    const aktiv = () => !B.contains("staaende") && !B.contains("heltKart") && !B.contains("enSide") && !B.contains("bildeFull") && !B.contains("guideFull");
+    const liten = paa => { if (B.contains("listeLiten") !== paa) B.toggle("listeLiten", paa); if (paa && window.lukkMenyNaa && B.contains("menyApen")) window.lukkMenyNaa(); };
+    function gjor(hvor, retn) {
+      if (!aktiv()) return;
+      const to = window.hoyreMenyApen && window.hoyreMenyApen();
+      if (hvor === "hoyre") { if (retn === "v" && to) window.lukkHoyreMeny(); return; }
+      if (B.contains("listeLiten")) { if (retn === "ned") liten(false); return; }
+      if (retn === "h" && !to && window.apneHoyreMeny) window.apneHoyreMeny();
+      else if (retn === "v" && !to) liten(true);
+    }
+    window.liggSveip = (rot, hvor) => {
+      let s = null;
+      const start = (x, y, t) => { s = null; if (!aktiv() || (t && t.closest && t.closest("#kameraVis, input[type=range], .sortMeny"))) return; s = { x, y, t: performance.now() }; };
+      const slutt = (x, y) => {
+        if (!s) return; const dx = x - s.x, dy = y - s.y, dt = performance.now() - s.t; s = null;
+        if (dt > 900) return;
+        if (Math.abs(dx) > 50 && Math.abs(dx) > 1.6 * Math.abs(dy)) gjor(hvor, dx > 0 ? "h" : "v");
+        else if (dy > 50 && dy > 1.6 * Math.abs(dx)) gjor(hvor, "ned");
+      };
+      const el = hvor === "venstre" ? rot.getElementById("kort") : rot;
+      if (!el) return;
+      el.addEventListener("touchstart", e => { if (e.touches.length === 1) start(e.touches[0].clientX, e.touches[0].clientY, e.target); else s = null; }, { passive: true });
+      el.addEventListener("touchend", e => { const t = e.changedTouches[0]; if (t) slutt(t.clientX, t.clientY); }, { passive: true });
+      el.addEventListener("pointerdown", e => { if (e.pointerType !== "touch" && e.button === 0) start(e.clientX, e.clientY, e.target); });
+      el.addEventListener("pointerup", e => { if (e.pointerType !== "touch") slutt(e.clientX, e.clientY); });
+    };
+    window.liggSveip(document, "venstre");
+    // trykk i søkefeltet i liten meny: lista tilbake. Snus telefonen til stående, nullstilles liten meny.
+    document.getElementById("sok").addEventListener("focus", () => { if (B.contains("listeLiten")) liten(false); });
+    new MutationObserver(() => { if (B.contains("listeLiten") && B.contains("staaende")) liten(false); }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
   })();
   // ===== MOBIL: åpner du en kategori eller gate, lukkes de andre (bare én åpen om gangen) =====
   // start: ingen kategorier åpne, til brukeren selv åpner eller lukker noe
