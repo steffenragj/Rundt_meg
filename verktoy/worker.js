@@ -155,12 +155,29 @@ async function nettside(adresse) {
   let tittel = "", ldTekst = null, skjult = 0;
 
   const absolutt = v => { try { return new URL(tekst(String(v)).trim(), url).toString(); } catch { return null; } };
+  // samme bilde i flere størrelser (bilde-1024x683.jpg, bilde.jpg?width=800, bilde@2x.jpg, /w_800/) = ett bilde;
+  // den største varianten beholdes
+  const nokkel = a => {
+    const u = new URL(a);
+    let sti = decodeURIComponent(u.pathname).toLowerCase()
+      .replace(/[-_](\d{2,4})x(\d{2,4})(?=\.\w+$)/, "")
+      .replace(/[-_]scaled(?=\.\w+$)/, "")
+      .replace(/@\dx(?=\.\w+$)/, "")
+      .replace(/\/(w|h|c|q|f)_[^/]+(?=\/)/g, "")
+      .replace(/\/(\d{2,4})x(\d{2,4})?\//g, "/")
+      .replace(/\.(jpe?g|png|webp|avif)$/, "");
+    return u.hostname.replace(/^www\./, "") + sti;
+  };
+  const storrelse = a => { const m = /(\d{2,4})x(\d{2,4})(?=\.\w+$)/.exec(a) || /[?&](?:w|width)=(\d+)/.exec(a); return m ? +m[1] : 99999; };
   const leggBilde = (v, pri) => {
     const a = v && absolutt(v);
     if (!a || !/^https?:/.test(a)) return;
     const sti = new URL(a).pathname.toLowerCase();
     if (/\.(svg|ico|gif)$/.test(sti) || SVARTELISTE.test(sti)) return;
-    if (!bilder.some(b => b[0] === a)) bilder.push([a, pri]);
+    const k = nokkel(a), finnes = bilder.find(b => b[2] === k);
+    if (!finnes) bilder.push([a, pri, k]);
+    else if (storrelse(a) > storrelse(finnes[0])) { finnes[0] = a; finnes[1] = Math.max(finnes[1], pri); }
+    else finnes[1] = Math.max(finnes[1], pri);
   };
 
   await new HTMLRewriter()
