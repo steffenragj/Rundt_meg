@@ -437,6 +437,10 @@
   :is(#zoomPanel button, .skuff, #radiusMerke, .ruteBoks .miniKnapper button:not(.paa), #kompassNal) { background: linear-gradient(135deg, rgba(255,255,255,.55) 0, rgba(255,255,255,.1) 40%, rgba(255,255,255,0) 60%, rgba(0,0,0,.12) 100%) !important; border-color: transparent !important; box-shadow: inset 1px 1px 0 rgba(255,255,255,.9), inset -1px -1px 0 rgba(0,0,0,.15), 0 1px 3px rgba(0,0,0,.3) !important; color: #202124; }
   :is(#zoomPanel button, .skuff, #radiusMerke)[data-u="mork"] { color: #fff !important; text-shadow: none !important; }
   #radiusMerke { color: #202124 !important; text-shadow: none !important; }
+  /* målestokken: lys, litt gjennomsiktig flate med tynn kant (som kompasset), ikke glass */
+  #radiusMerke { background: rgba(255,255,255,.85) !important; box-shadow: 0 0 0 1px rgba(32,33,36,.25), 0 1px 2px rgba(0,0,0,.12) !important; }
+  #radiusMerke > .lb { display: none !important; }
+  body.mork #radiusMerke { background: rgba(40,40,40,.85) !important; color: #e8eaed !important; box-shadow: 0 0 0 1px rgba(255,255,255,.2), 0 1px 2px rgba(0,0,0,.3) !important; }
   #himmel > span > .lb { inset: 0; width: 100%; height: 100%; border-radius: 5px; }
   /* kompasskorset rundt jeg-ikonet (forslag H): lyse, avrundede armer, bokstavene ytterst i armene, N i rødt */
   #himmel .hKors { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
@@ -6264,7 +6268,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     }
   }
   {
-    const MAL = "#himmel > span, #skuffHand1, #skuffHand2, #hoyreHand, #zoomPanel button, .skuff, #radiusMerke, #kompassNal";
+    const MAL = "#himmel > span, #skuffHand1, #skuffHand2, #hoyreHand, #zoomPanel button, .skuff, #kompassNal";   // målestokken er ikke glass (som kompasset)
     const tegnAlle = () => linseFra(kart, document.querySelectorAll(MAL));
     // å lese kartbildet tvinger skjermkortet til å bli ferdig, og koster mer enn å tegne kartet (målt: 10,7 av 11,6 ms per bilde).
     // Kartbildet leses derfor bare mens det nettopp er tegnet (i «render»), aldri etterpå – da slipper telefonen å ta vare på hvert bilde.
