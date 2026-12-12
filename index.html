@@ -999,7 +999,9 @@
   /* bare grupper som faktisk vises teller: en åpen gate inne i et lukket bånd skal ikke tone ut resten */
   #liste:has(details.hoved[open]:not(details:not([open]) details)) details.hoved:not([open]) { opacity: .4; }
   /* gatene inne i en åpen adressegruppe tones ikke ut */
-  #liste details.hoved[open] details.hoved:not([open]) { opacity: 1; }
+  #liste details.hoved[open] details.hoved:not([open]) { opacity: 1 !important; }   /* (vant ikke før: :has-regelen over har høyere prioritet) */
+  /* er en gate åpen, tones de andre gatene i samme gruppe ut */
+  #liste details.hoved[open] details.hoved:not([open]):has(~ details.hoved[open]), #liste details.hoved[open] details.hoved[open] ~ details.hoved:not([open]) { opacity: .4 !important; }
   /* ===== MOBIL (B): åpen meny dekker kortet som et ark – ingen svevende boks, ingen egen ramme ===== */
   body.menyApen :is(#menyListe, #forslag) { top: var(--arkT, 100%) !important; left: var(--arkL, -1px) !important; right: auto !important; width: var(--arkB, auto) !important; height: var(--arkH, auto); max-height: var(--arkH, 70vh) !important; border: 1px solid #dadce0 !important; border-top: 0 !important; box-shadow: none !important; background: #fff; padding: 0 8px; box-sizing: border-box; }
   body.menyApen #forslag:empty { display: none !important; }
