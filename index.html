@@ -4857,8 +4857,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   ruteBoks.appendChild(ruteBoks.querySelector(".miniKnapper"));
   let miniFolg = false, miniTilpassetFor = null;
   function miniKnappStatus() { ruteBoks.querySelector(".miniFolg").classList.toggle("paa", miniFolg); ruteBoks.querySelector(".miniPaKart").classList.toggle("paa", paKart); }
-  // «Vis på kartet»: ruta (bare linjene) tegnes også på hovedkartet, til knappen trykkes igjen, krysset i rutestripa trykkes
-  // eller veibeskrivelsen lukkes. Så lenge den vises, står en hvit stripe nederst på kartet: navn · lengde · tid, og et kryss til slutt.
+  // «Vis på kartet»: ruta (bare linjene) tegnes også på hovedkartet, til knappen trykkes igjen eller krysset i rutestripa trykkes.
+  // Den blir liggende når kortet lukkes: poenget er å lukke kortet, gå ruta og klikke den bort når du er fremme. Så lenge den vises, står en hvit stripe nederst på kartet: navn · lengde · tid, og et kryss til slutt.
   let paKart = false, ruteKortTekst = null;
   const ruteStripe = document.createElement("div"); ruteStripe.id = "ruteStripe"; ruteStripe.hidden = true;
   ruteStripe.innerHTML = '<span class="rsTekst"><b></b><span></span></span><button type="button" class="rsLukk" title="Fjern ruta fra kartet" aria-label="Fjern ruta fra kartet"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l8 8M11 3l-8 8"/></svg></button>';
@@ -5258,7 +5258,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (ruteKnapp.parentElement) ruteKnapp.parentElement.classList.remove("harRute", "harGa");
     if (gaKnapp.parentElement) gaKnapp.parentElement.classList.remove("harGa");
     gaKnapp.remove();
-    if (!valgt) { ruteBoks.remove(); ruteKnapp.remove(); ruteFor = null; ruteApen = false; gaModus = false; tilStart = false; slippPaKart(); return; }
+    if (!valgt) { ruteBoks.remove(); ruteKnapp.remove(); ruteFor = null; ruteApen = false; gaModus = false; tilStart = false; return; }
     let mål = klikket && klikket.isConnected && klikket.dataset.id === valgt ? klikket : null;
     if (!mål) mål = [...document.querySelectorAll("#hotspots [data-id], #sokFlate [data-id], #liste [data-id]")].find(li => li.dataset.id === valgt && li.offsetParent !== null) || null;
     // raden finnes ikke fordi lista er skjult (Helt kart): ruta på kartet blir liggende; den tas bare bort når veibeskrivelsen lukkes
@@ -5272,7 +5272,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     ruteKnapp.title = ruteApen && (!gaModus || tilStart) ? "Skjul veibeskrivelse" : "Vis veibeskrivelse";
     ruteKnapp.setAttribute("aria-label", ruteKnapp.title);
     plasserInfo();
-    if (!ruteApen) { ruteBoks.remove(); miniTilpassetFor = null; slippPaKart(); return; }
+    if (!ruteApen) { ruteBoks.remove(); miniTilpassetFor = null; return; }
     let forran = ruteBoks.previousElementSibling;
     while (forran && (forran === avgangBoks || forran === infoBoks)) forran = forran.previousElementSibling;
     if (forran !== mål) { mål.after(ruteBoks); if (avgangBoks.isConnected) mål.after(avgangBoks); if (infoBoks.isConnected) mål.after(infoBoks); }
