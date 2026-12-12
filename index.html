@@ -12392,10 +12392,15 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       };
       const el = hvor === "venstre" ? rot.getElementById("kort") : rot;
       if (!el) return;
-      el.addEventListener("touchstart", e => { if (e.touches.length === 1) start(e.touches[0].clientX, e.touches[0].clientY, e.target); else s = null; }, { passive: true });
+      // et langt sveip kan ende utenfor lista (over kartet): musa følges på hele vinduet, og fingeren huskes til den slippes
+      // (avbryter nettleseren berøringen, regnes sveipet fra siste kjente punkt)
+      let sist = null;
+      el.addEventListener("touchstart", e => { if (e.touches.length === 1) { start(e.touches[0].clientX, e.touches[0].clientY, e.target); sist = [e.touches[0].clientX, e.touches[0].clientY]; } else s = null; }, { passive: true });
+      el.addEventListener("touchmove", e => { const t = e.touches[0]; if (t) sist = [t.clientX, t.clientY]; }, { passive: true });
       el.addEventListener("touchend", e => { const t = e.changedTouches[0]; if (t) slutt(t.clientX, t.clientY); }, { passive: true });
+      el.addEventListener("touchcancel", () => { if (sist) slutt(sist[0], sist[1]); }, { passive: true });
       el.addEventListener("pointerdown", e => { if (e.pointerType !== "touch" && e.button === 0) start(e.clientX, e.clientY, e.target); });
-      el.addEventListener("pointerup", e => { if (e.pointerType !== "touch") slutt(e.clientX, e.clientY); });
+      (rot.defaultView || window).addEventListener("pointerup", e => { if (e.pointerType !== "touch") slutt(e.clientX, e.clientY); });
     };
     window.liggSveip(document, "venstre");
     // snus telefonen til stående, nullstilles liten meny
