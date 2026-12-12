@@ -128,7 +128,7 @@ jobs:
       - name: Publiser til grenen «publisert»
         run: |
           rm -rf pub && mkdir -p pub/public
-          cp index.html pub/public/
+          cp index.html sw.js pub/public/
           [ -f ruter.tar ] && tar -xf ruter.tar -C pub/public
           # hentingen av bilder og tekst fra nettsider (/api/nettside, /api/bilde); alt annet er appen
           cp verktoy/worker.js pub/worker.js

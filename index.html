@@ -1075,6 +1075,51 @@
   body.mork #hotspots .hsRad { border-top-color: #3c4043; }
   /* inne i overskriften: egen linje mellom menylinjen (knappene) og ikonet/tittelen, med vanlig tekst */
   #kort h2 > .funkKort { flex: 0 0 100%; order: 0; margin: 2px 0 0; border-width: 1px; box-sizing: border-box; white-space: normal; font-size: 13px; font-weight: 400; letter-spacing: normal; line-height: 1.4; color: #202124; }
+  /* «Uten nett» (Verktøy i menyen): last ned et område for bruk uten nett. Oransje ramme; knapper og brytere i samme farge. */
+  #utenNett { --un: #e8590c; margin: 0 0 8px; padding: 10px 12px 12px; background: #fff; border: 2px solid var(--un); border-radius: 12px; font-size: 13px; }
+  #utenNett .unHode { display: flex; align-items: center; gap: 8px; }
+  #utenNett .unHode b { flex: 1; font-size: 14px; }
+  #utenNett .unIk { color: var(--un); display: grid; }
+  #utenNett .unLukk { border: 0; background: none; font: 400 22px/1 Manrope, Arial, sans-serif; color: #5f6368; cursor: pointer; padding: 0 4px; }
+  #utenNett .unHint { color: #5f6368; font-size: 12px; margin: 4px 0 6px; }
+  #utenNett .unSeg { display: flex; background: #f1f3f4; border-radius: 10px; padding: 3px; margin: 6px 0; }
+  #utenNett .unSeg button { flex: 1; border: 0; background: none; padding: 6px 4px; border-radius: 8px; font: 600 12.5px Manrope, Arial, sans-serif; color: #5f6368; cursor: pointer; }
+  #utenNett .unSeg button.paa { background: #fff; color: var(--un); box-shadow: 0 1px 2px rgba(0,0,0,.15); }
+  #utenNett .unRad { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 5px 0; cursor: pointer; }
+  #utenNett .unRad b { white-space: nowrap; }
+  #utenNett .unSkyv { display: flex; align-items: center; gap: 8px; color: #80868b; font-size: 12px; }
+  #utenNett .unSkyv input { flex: 1; accent-color: var(--un); min-width: 0; }
+  #utenNett .unVelg { width: 100%; box-sizing: border-box; margin: 4px 0 2px; padding: 8px 10px; border: 1px solid #dadce0; border-radius: 10px; background: #fff; font: 14px Manrope, Arial, sans-serif; color: #202124; }
+  #utenNett .unOvr { margin: 10px 0 2px; padding-top: 8px; border-top: 1px solid #eceff1; font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #80868b; }
+  #utenNett .unBoks { width: 18px; height: 18px; margin: 0; accent-color: var(--un); flex: none; }
+  #utenNett .unBryter { appearance: none; -webkit-appearance: none; flex: none; width: 34px; height: 20px; margin: 0; border-radius: 10px; background: #bdc1c6; position: relative; cursor: pointer; transition: background .15s; }
+  #utenNett .unBryter::after { content: ""; position: absolute; left: 2px; top: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .15s; }
+  #utenNett .unBryter:checked { background: var(--un); }
+  #utenNett .unBryter:checked::after { left: 16px; }
+  #utenNett .unSum { display: flex; justify-content: space-between; gap: 10px; color: #5f6368; font-size: 12px; margin: 4px 0 6px; }
+  #utenNett .unFeil { color: #c5221f; font-size: 12px; margin: 4px 0; }
+  #utenNett .unLast { display: block; width: 100%; margin: 8px 0 2px; padding: 10px; border: 0; border-radius: 10px; background: var(--un); color: #fff; font: 700 14px Manrope, Arial, sans-serif; cursor: pointer; }
+  #utenNett .unLast:disabled { opacity: .5; cursor: default; }
+  #utenNett .unOmr { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid #f1f3f4; }
+  #utenNett .unOmrTekst { flex: 1; min-width: 0; font-weight: 600; }
+  #utenNett .unOmrTekst small { display: block; font-weight: 400; color: #80868b; font-size: 12px; }
+  #utenNett .unFrem { display: block; height: 5px; margin-top: 5px; border-radius: 3px; background: #f1f3f4; overflow: hidden; }
+  #utenNett .unFrem i { display: block; height: 100%; background: var(--un); }
+  #utenNett .unKnapper { display: flex; gap: 10px; flex: none; }
+  #utenNett .unKnapper button { border: 0; background: none; padding: 4px 0; font: 600 12.5px Manrope, Arial, sans-serif; color: var(--un); cursor: pointer; }
+  #utenNett .unKnapper button.unRod { color: #c5221f; }
+  #utenNett .unBrukt { margin-top: 4px; cursor: default; }
+  #nettVarsel { cursor: pointer; }
+  body.mork #utenNett { background: #1e1e1e; color: #f1f1f1; }
+  body.mork #utenNett :is(.unHint, .unSum, .unLukk, .unSkyv) { color: #9aa0a6; }
+  body.mork #utenNett .unSeg { background: #2a2a2a; }
+  body.mork #utenNett .unSeg button { color: #c4c5c7; }
+  body.mork #utenNett .unSeg button.paa { background: #3c3c3c; }
+  body.mork #utenNett .unVelg { background: #121212; color: #f1f1f1; border-color: #3c3c3c; }
+  body.mork #utenNett :is(.unOvr, .unOmr) { border-color: #333; }
+  body.mork #utenNett .unFrem { background: #333; }
+  body.mork #utenNett .unBryter { background: #5f6368; }
+  body.mork #utenNett .unBryter:checked { background: var(--un); }
   #terrengRute .trHode { display: flex; align-items: center; gap: 8px; }
   #terrengRute .trHode b { flex: 1; font-size: 14px; }
   #terrengRute .trIk { color: var(--tr); display: grid; }
@@ -1710,6 +1755,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     k.hidden = !k.hidden; b.classList.toggle("paa", !k.hidden); document.body.classList.toggle("kilderApen", !k.hidden); b.setAttribute("aria-expanded", String(!k.hidden));
   });
   let HALF = 100;
+  // service worker (sw.js): appen starter uten nett, og nedlastede områder («Uten nett» i menyen) brukes før nettet
+  try { if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register("sw.js").catch(() => {}); } catch (e) {}
   // «Husk områder» (stedsdata lagret i nettleseren) er fjernet: den ble bare brukt uten nett, og skrev mye data ved hver henting.
   // Det som allerede er lagret på telefonen, slettes ved oppstart, så plassen frigjøres (koster ingenting når det ikke finnes).
   try { for (const s of ["", "-en"]) indexedDB.deleteDatabase("rundt-meg-omrader" + s); } catch (e) {}
@@ -6349,7 +6396,10 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const idx = await lesRuteIndeks();
     if (!idx || kartRuteNokkel(idx, lat, lon) === null) return null;   // utenfor rutene: OpenStreetMap-API-et
     try {
-      const docs = await Promise.all(kartRuterFor(idx, lat, lon, meter).map(hentKartRute));
+      // uten nett: rutene som er lastet ned, brukes selv om noen rundt mangler (kanten av et nedlastet område)
+      const svar = await Promise.allSettled(kartRuterFor(idx, lat, lon, meter).map(hentKartRute));
+      const docs = svar.filter(x => x.status === "fulfilled").map(x => x.value);
+      if (docs.length < svar.length && (navigator.onLine !== false || !docs.length)) throw new Error("rute mangler");
       if (idx.format === "json") return new DOMParser().parseFromString(jsonRuterTilXml(docs), "text/xml");
       const ut = document.implementation.createDocument(null, "osm", null), rot = ut.documentElement, sett = new Set();
       for (const d of docs) for (const el of d.documentElement.children) {
@@ -10173,7 +10223,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     };
     const lukk = () => { document.body.classList.remove("terrengModus"); panel.hidden = true; ruteVelger = false; punkter = []; resultat = null; feil = ""; regner = false; jobb++; if (kart.getSource("terrengrute")) tegnKart(); kartModus(); };
     window.lukkTerrengRute = () => { if (!panel.hidden) lukk(); };
-    window.apneTerrengRute = () => { if (window.lukkHotspots) window.lukkHotspots(); document.body.classList.add("terrengModus"); panel.hidden = false; ruteVelger = true; feil = ""; if (til === "naer") finnNaere(); tegnPanel(); plasser(); window.scrollTo(0, 0); };
+    window.apneTerrengRute = () => { if (window.lukkHotspots) window.lukkHotspots(); if (window.lukkUtenNett) window.lukkUtenNett(); document.body.classList.add("terrengModus"); panel.hidden = false; ruteVelger = true; feil = ""; if (til === "naer") finnNaere(); tegnPanel(); plasser(); window.scrollTo(0, 0); };
     panel.addEventListener("click", e => {
       const pv = e.target.closest("[data-prof]"); if (pv) { profVis = pv.dataset.prof; tegnPanel(); tegnKart(); return; }
       if (e.target.closest(".trEndre")) { unngaApen = !unngaApen; tegnPanel(); return; }
@@ -10779,6 +10829,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     window.lukkHotspots = () => { if (!panel.hidden) lukk(); };
     window.apneHotspots = () => {
       if (window.lukkTerrengRute) window.lukkTerrengRute();
+      if (window.lukkUtenNett) window.lukkUtenNett();
       gang = 1; type = "sted"; maal = "antall"; document.body.classList.add("hotspotModus"); panel.hidden = false; listeRuller().scrollTop = 0; beregn(true);
     };
     panel.addEventListener("click", e => {
@@ -10788,6 +10839,435 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       const rad = e.target.closest(".hsRad"); if (rad) velg(+rad.dataset.i);
     });
     // krysset i søkefeltet avslutter hotspots (standard avslutning for en funksjon), når det ikke er tekst å tømme eller meny å lukke
+    document.addEventListener("click", e => {
+      if (panel.hidden || !e.target.closest || !e.target.closest("#sokLukk") || document.body.classList.contains("menyApen")) return;
+      const inp = document.getElementById("sok"); if (inp && inp.value) return;
+      e.preventDefault(); e.stopImmediatePropagation(); lukk();
+    }, true);
+  })();
+  // ===== UTEN NETT: brukeren laster ned et område (radius rundt kartets midtpunkt, en kommune eller et fylke) mens det er nett,
+  // f.eks. hjemme før en tur. Kartfliser (OpenFreeMap) og kartruter (steder, adresser, stier) lagres i cachen «rm-ned», og
+  // service workeren (sw.js) bruker dem før nettet. Områdene står i localStorage; lista over hva hvert område lastet ned, står
+  // i cachen (så sletting bare fjerner det ingen andre områder bruker). Åpnes fra menyen (Verktøy → Uten nett) eller ved å
+  // trykke på «Ingen nett». =====
+  (function () {
+    const NED = "rm-ned", LAGER = "rundt-meg-uten-nett", LISTE_URL = "https://rundt-meg.lokal/omrade/";
+    const T = (no, en) => EN ? en : no;
+    const panel = document.createElement("div"); panel.id = "utenNett"; panel.hidden = true;
+    const plasser = funkKort(panel);
+    // detaljnivå i kartet: høyeste zoom som lastes ned (OpenFreeMap har fliser til zoom 14; kartet forstørrer derfra)
+    const NIVA = [["oversikt", T("Oversikt", "Overview"), 10], ["by", T("By", "Town"), 12], ["gate", T("Gate", "Street"), 14]];
+    // omtrentlig størrelse per flis og rute (gzippet), for anslaget før nedlasting
+    const FLIS_KB = z => z <= 8 ? 40 : z <= 11 ? 30 : z <= 13 ? 22 : 14, RUTE_KB = 45;
+    const GN = "https://ws.geonorge.no/kommuneinfo/v1/";
+    const IKON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 18a3.5 3.5 0 0 0 0 -7h-1a5 4.5 0 0 0 -11 -2a4.6 4.4 0 0 0 -2.1 8.4"/><path d="M12 13l0 9"/><path d="M9 19l3 3l3 -3"/></svg>';
+    let lager = { omrader: [], wifi: true, auto: true, kart: true, data: true };
+    try { const v = JSON.parse(localStorage.getItem(LAGER) || "null"); if (v && Array.isArray(v.omrader)) lager = Object.assign(lager, v); } catch (e) {}
+    // en nedlasting som ble avbrutt da appen ble lukket, kan fortsettes
+    for (const o of lager.omrader) if (o.status === "pagar") o.status = "avbrutt";
+    const lagre = () => { try { localStorage.setItem(LAGER, JSON.stringify(lager)); } catch (e) {} };
+    // valgene i kortet
+    const v = { modus: "radius", r: 5, nr: { kommune: "", fylke: "" }, niva: "by" };
+    let lister = { kommune: null, fylke: null }, flate = null, anslag = null, ledig = null, brukt = null, feil = "", jobb = null, minKom = null;
+    try { const l = JSON.parse(localStorage.getItem(LAGER + "-lister") || "null"); if (l) lister = l; } catch (e) {}
+
+    // ---- knappen menyen bruker (skjult; menyraden «Uten nett» trykker på den). Under navnet: hva som er lastet ned.
+    const knapp = document.createElement("button"); knapp.type = "button"; knapp.id = "utenNettKnapp"; knapp.hidden = true; knapp.style.display = "none";
+    knapp.innerHTML = IKON.replace(/width="18" height="18"/, 'width="20" height="20"');
+    document.getElementById("topp").appendChild(knapp);
+    const mb = b => { const m = b / 1048576; return m >= 1000 ? String(+(m / 1024).toFixed(1)).replace(".", EN ? "." : ",") + " GB" : (m < 10 ? String(+m.toFixed(1)).replace(".", EN ? "." : ",") : Math.round(m)) + " MB"; };
+    function knappTittel() {
+      const o = lager.omrader, b = o.reduce((s, x) => s + (x.bytes || 0), 0);
+      const t = jobb ? T("Laster ned … ", "Downloading … ") + jobb.pst + " %" : o.length ? o.length + " " + (o.length === 1 ? T("område", "area") : T("områder", "areas")) + ", " + mb(b) : T("Ingen områder", "No areas");
+      knapp.title = T("Uten nett", "Offline") + ": " + t;
+    }
+    knappTittel();
+    knapp.addEventListener("click", () => apne());
+    { const nv = document.getElementById("nettVarsel"); if (nv) { nv.style.cursor = "pointer"; nv.addEventListener("click", () => apne()); } }
+
+    // ---- geometri: fliser (x, y) i Web Mercator
+    const lon2x = (lon, z) => Math.floor((lon + 180) / 360 * 2 ** z);
+    const lat2y = (lat, z) => { const r = lat * Math.PI / 180; return Math.floor((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * 2 ** z); };
+    const x2lon = (x, z) => x / 2 ** z * 360 - 180;
+    const y2lat = (y, z) => { const n = Math.PI - 2 * Math.PI * y / 2 ** z; return 180 / Math.PI * Math.atan(Math.sinh(n)); };
+    const Z = 14;
+    // området som et sett med zoom 14-fliser («x,y»)
+    function cellerSirkel(lat, lon, m) {
+      const { dLat, dLon } = meterTilGrader(lat, m), ut = new Set();
+      const x0 = lon2x(lon - dLon, Z), x1 = lon2x(lon + dLon, Z), y0 = lat2y(lat + dLat, Z), y1 = lat2y(lat - dLat, Z);
+      for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) {
+        // nærmeste punkt i flisen
+        const la = Math.max(y2lat(y + 1, Z), Math.min(lat, y2lat(y, Z))), lo = Math.max(x2lon(x, Z), Math.min(lon, x2lon(x + 1, Z)));
+        if (avstand({ lat, lon }, { lat: la, lon: lo }) <= m) ut.add(x + "," + y);
+      }
+      return ut;
+    }
+    // polygon (ringer med [lon, lat]): radvis skjæring (partall/oddetall), så én flis rundt kanten for å få med smale deler
+    function cellerFlate(ringer) {
+      let s = 90, n = -90, w = 180, e = -180;
+      for (const r of ringer) for (const [lo, la] of r) { if (la < s) s = la; if (la > n) n = la; if (lo < w) w = lo; if (lo > e) e = lo; }
+      const inne = new Set(), y0 = lat2y(n, Z), y1 = lat2y(s, Z);
+      for (let y = y0; y <= y1; y++) {
+        const la = y2lat(y + .5, Z), xs = [];
+        for (const r of ringer) for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+          const [ax, ay] = r[i], [bx, by] = r[j];
+          if ((ay > la) !== (by > la)) xs.push(ax + (la - ay) / (by - ay) * (bx - ax));
+        }
+        xs.sort((a, b) => a - b);
+        for (let i = 0; i + 1 < xs.length; i += 2) for (let x = lon2x(xs[i], Z); x <= lon2x(xs[i + 1], Z); x++) inne.add(x + "," + y);
+      }
+      // kantene: hver kantlinje legges inn flis for flis (fanger også øyer og nes smalere enn en flis)
+      for (const r of ringer) for (let i = 1; i < r.length; i++) {
+        const [ax, ay] = r[i - 1], [bx, by] = r[i], steg = Math.max(1, Math.ceil(Math.max(Math.abs(bx - ax), Math.abs(by - ay)) / 0.005));
+        for (let k = 0; k <= steg; k++) inne.add(lon2x(ax + (bx - ax) * k / steg, Z) + "," + lat2y(ay + (by - ay) * k / steg, Z));
+      }
+      const ut = new Set(inne);
+      for (const c of inne) { const [x, y] = c.split(",").map(Number); for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) ut.add((x + dx) + "," + (y + dy)); }
+      return ut;
+    }
+    // flisene for alle zoomnivåer opp til zmax: foreldrene til cellene
+    function fliser(celler, zmax) {
+      const ut = [];
+      for (let z = 0; z <= Math.min(zmax, Z); z++) {
+        const sk = Z - z, sett = new Set();
+        for (const c of celler) { const i = c.indexOf(","); sett.add(z + "/" + (+c.slice(0, i) >> sk) + "/" + (+c.slice(i + 1) >> sk)); }
+        for (const f of sett) ut.push(f);
+      }
+      return ut;
+    }
+    // kartrutene (kvadtre) som overlapper området: ned gjennom treet, bare der det finnes ruter
+    function ruterI(idx, celler) {
+      const [S, W, N, E] = idx.rot, L = idx.maksNiva, blader = idx.blader, ut = [];
+      const harUnder = p => { let lo = 0, hi = blader.length; while (lo < hi) { const m = (lo + hi) >> 1; if (blader[m] < p) lo = m + 1; else hi = m; } return lo < blader.length && blader[lo].startsWith(p); };
+      const treffer = (s, w, n, e) => {
+        const x0 = lon2x(w, Z), x1 = lon2x(e, Z), y0 = lat2y(n, Z), y1 = lat2y(s, Z);
+        if ((x1 - x0 + 1) * (y1 - y0 + 1) > 400) return true;   // stor rute: barna sjekkes
+        for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) if (celler.has(x + "," + y)) return true;
+        return false;
+      };
+      const gaa = (p, s, w, n, e) => {
+        if (!harUnder(p) || !treffer(s, w, n, e)) return;
+        if (idx.sett.has(p)) { ut.push(p); return; }
+        if (p.length >= L) return;
+        const mLat = (s + n) / 2, mLon = (w + e) / 2;
+        gaa(p + "0", mLat, w, n, mLon); gaa(p + "1", mLat, mLon, n, e); gaa(p + "2", s, w, mLat, mLon); gaa(p + "3", s, mLon, mLat, e);
+      };
+      gaa("", S, W, N, E);
+      return ut;
+    }
+
+    // ---- kommuner og fylker (Kartverket)
+    const navnAv = o => o.kommunenavnNorsk || o.kommunenavn || o.fylkesnavn || o.navn || "";
+    const nrAv = o => String(o.kommunenummer || o.fylkesnummer || o.nummer || "");
+    async function hentListe(type) {
+      if (lister[type] && lister[type].length) return lister[type];
+      const d = await (await hentMedTid(GN + (type === "kommune" ? "kommuner" : "fylker"), {}, 10000)).json();
+      const l = (Array.isArray(d) ? d : []).map(o => [nrAv(o), navnAv(o)]).filter(x => x[0] && x[1]).sort((a, b) => a[1].localeCompare(b[1], "nb"));
+      if (l.length) { lister[type] = l; try { localStorage.setItem(LAGER + "-lister", JSON.stringify(lister)); } catch (e) {} }
+      return l;
+    }
+    // ringene i svaret (MultiPolygon/Polygon, hvor i svaret de enn står), som [lon, lat]
+    function ringerAv(d) {
+      const ut = [];
+      const er = a => Array.isArray(a) && a.length > 2 && Array.isArray(a[0]) && typeof a[0][0] === "number";
+      const gaa = a => { if (!Array.isArray(a)) return; if (er(a)) { ut.push(a); return; } for (const b of a) gaa(b); };
+      const finn = o => { if (!o || typeof o !== "object") return; if (o.coordinates) { gaa(o.coordinates); return; } for (const k in o) finn(o[k]); };
+      finn(d);
+      // lat først (EPSG:4258 som lat/lon): bytt
+      return ut.map(r => r.map(p => p[0] > 50 && p[1] < 45 ? [p[1], p[0]] : [p[0], p[1]]));
+    }
+    async function hentFlate(type, nr) {
+      const d = await (await hentMedTid(GN + (type === "kommune" ? "kommuner/" : "fylker/") + nr + "/omrade?utkoordsys=4258", {}, 30000)).json();
+      const r = ringerAv(d.omrade || d);
+      if (!r.length || !r[0].every(p => p[0] > -20 && p[0] < 45 && p[1] > 50 && p[1] < 82)) throw new Error(T("fant ikke grensen", "no boundary found"));
+      return r;
+    }
+
+    // ---- hva et område består av: liste med { url, nokkel }
+    async function flisMal() {
+      let t = null;
+      try { const s = kart.getSource("openmaptiles"); t = s && s.tiles && s.tiles[0]; } catch (e) {}
+      if (!t) { const d = await (await hentMedTid("https://tiles.openfreemap.org/backup_planet", {}, 10000)).json(); t = d.tiles && d.tiles[0]; }
+      if (!t) throw new Error(T("fant ikke kartflisene", "map tiles not found"));
+      return t;
+    }
+    const flisNokkel = u => { const m = /^(https:\/\/tiles\.openfreemap\.org\/[^/]+)\/[^/]+\/(\d+\/\d+\/\d+\.pbf)$/.exec(u); return m ? m[1] + "/_/" + m[2] : u; };
+    async function omradeCeller(o) {
+      if (o.type === "radius") return cellerSirkel(o.lat, o.lon, o.r);
+      return cellerFlate(await hentFlate(o.type, o.nr));
+    }
+    async function innhold(o, celler) {
+      const ut = [];
+      if (o.kart) {
+        const mal = await flisMal();
+        for (const f of fliser(celler, o.zmax)) { const [z, x, y] = f.split("/"); const u = mal.replace("{z}", z).replace("{x}", x).replace("{y}", y); ut.push({ url: u, nokkel: flisNokkel(u) }); }
+        ut.push({ url: "https://tiles.openfreemap.org/backup_planet", nokkel: "https://tiles.openfreemap.org/backup_planet" });
+        for (const f of ["Noto Sans Regular", "Noto Sans Bold", "Noto Sans Italic"]) for (const r of ["0-255", "256-511", "8192-8447"]) {
+          const u = "https://tiles.openfreemap.org/fonts/" + encodeURIComponent(f) + "/" + r + ".pbf"; ut.push({ url: u, nokkel: u });
+        }
+      }
+      if (o.data && RUTE_BASE) {
+        const idx = await lesRuteIndeks();
+        if (idx) {
+          o.laget = idx.laget || "";
+          const json = idx.format === "json";
+          for (const k of ruterI(idx, celler)) { const u = RUTE_BASE + (k || "rot") + (json ? ".json.gz" : ".xml.gz"); ut.push({ url: u, nokkel: u, rute: true }); }
+          ut.push({ url: RUTE_BASE + "indeks.json", nokkel: RUTE_BASE + "indeks.json", alltid: true });
+        }
+      }
+      return ut;
+    }
+
+    // ---- anslag (før nedlasting) og ledig plass
+    let anslagNr = 0;
+    async function regnAnslag() {
+      const nr = ++anslagNr; anslag = null; feil = ""; tegn();
+      try {
+        let celler;
+        if (v.modus === "radius") { const c = kart.getCenter(); celler = cellerSirkel(c.lat, c.lng, v.r * 1000); flate = null; }
+        else {
+          const n = v.nr[v.modus]; if (!n) { anslag = null; tegn(); return; }
+          const r = await hentFlate(v.modus, n); if (nr !== anslagNr) return;
+          flate = r; celler = cellerFlate(r);
+          visFlate(true);
+        }
+        const zmax = v.modus === "radius" ? 14 : NIVA.find(x => x[0] === v.niva)[2];
+        let b = 0;
+        if (lager.kart) { const per = new Map(); for (const f of fliser(celler, zmax)) { const z = +f.split("/")[0]; per.set(z, (per.get(z) || 0) + 1); } for (const [z, n] of per) b += n * FLIS_KB(z) * 1024; }
+        if (lager.data && RUTE_BASE) { const idx = await lesRuteIndeks(); if (idx) b += ruterI(idx, celler).length * RUTE_KB * 1024; }
+        if (nr !== anslagNr) return;
+        // gate-nivå til sammenligning (kommune/fylke)
+        let gate = null;
+        if (v.modus !== "radius" && v.niva !== "gate" && lager.kart) { gate = b; for (const f of fliser(celler, 14)) { const z = +f.split("/")[0]; if (z > zmax) gate += FLIS_KB(z) * 1024; } }
+        anslag = { b, gate };
+      } catch (e) { if (nr === anslagNr) feil = (e && e.message) || String(e); }
+      if (nr === anslagNr) tegn();
+    }
+    async function plass() {
+      try { const e = await navigator.storage.estimate(); ledig = Math.max(0, (e.quota || 0) - (e.usage || 0)); brukt = e.usage || 0; } catch (e) { ledig = brukt = null; }
+    }
+
+    // ---- nedlasting
+    const nettType = () => { const c = navigator.connection; return c && c.type; };
+    const paaWifi = () => { const t = nettType(); return !t || t === "wifi" || t === "ethernet"; };
+    async function lastNed(o, tving) {
+      if (jobb) return;
+      if (navigator.onLine === false) { feil = T("Ingen nett nå", "No connection now"); tegn(); return; }
+      if (lager.wifi && !paaWifi()) { feil = T("Venter på Wi-Fi (slå av «Bare på Wi-Fi» for å bruke mobilnett)", "Waiting for Wi-Fi (turn off «Only on Wi-Fi» to use mobile data)"); tegn(); return; }
+      feil = "";
+      const j = jobb = { o, ferdige: 0, totalt: 0, pst: 0, stopp: false, bytes: 0 };
+      o.status = "pagar"; lagre(); tegn(); knappTittel();
+      let las = null;
+      try { las = await navigator.wakeLock.request("screen"); } catch (e) {}
+      try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch (e) {}
+      try {
+        const c = await caches.open(NED);
+        const celler = await omradeCeller(o);
+        const liste = await innhold(o, celler);
+        // lista over hva området består av, lagres først (sletting fungerer også for et avbrutt område)
+        await c.put(LISTE_URL + o.id + ".json", new Response(JSON.stringify(liste.map(x => x.nokkel)), { headers: { "content-type": "application/json" } }));
+        j.totalt = liste.length;
+        const dato = String(Date.now());
+        let i = 0, sistTegnet = 0, feilet = 0;
+        const arbeider = async () => {
+          while (!j.stopp && i < liste.length) {
+            const x = liste[i++];
+            if (lager.wifi && !paaWifi()) { j.stopp = true; feil = T("Stoppet: ikke lenger på Wi-Fi", "Stopped: no longer on Wi-Fi"); break; }
+            try {
+              if (!tving && !x.alltid) { const har = await c.match(x.nokkel); if (har) { j.bytes += +(har.headers.get("x-storrelse") || 0); j.ferdige++; continue; } }
+              let svar = null;
+              for (let forsok = 0; forsok < 3 && !svar; forsok++) {
+                try { const r = await ekteFetch(x.url, tving ? { cache: "reload" } : {}); if (r.ok) svar = r; else if (r.status === 404) break; } catch (e) { if (navigator.onLine === false) throw e; }
+                if (!svar) await new Promise(ok => setTimeout(ok, 800 * (forsok + 1)));
+              }
+              if (!svar) { feilet++; j.ferdige++; continue; }
+              const blob = await svar.blob();
+              await c.put(x.nokkel, new Response(blob, { headers: { "content-type": svar.headers.get("content-type") || "application/octet-stream", "x-lagret": dato, "x-storrelse": String(blob.size) } }));
+              j.bytes += blob.size; j.ferdige++;
+            } catch (e) { j.stopp = true; feil = navigator.onLine === false ? T("Mistet nettet – trykk Fortsett når du har nett igjen", "Connection lost – tap Continue when you are online again") : (e && e.message) || String(e); }
+            j.pst = Math.floor(j.ferdige / j.totalt * 100);
+            if (Date.now() - sistTegnet > 400) { sistTegnet = Date.now(); o.bytes = j.bytes; tegnFremdrift(); }
+          }
+        };
+        await Promise.all(Array.from({ length: 6 }, arbeider));
+        o.bytes = j.bytes;
+        if (j.ferdige >= j.totalt && !j.stopp) { o.status = "ferdig"; o.dato = Date.now(); if (feilet) feil = feilet + " " + T("deler kunne ikke hentes", "parts could not be fetched"); }
+        else { o.status = "avbrutt"; o.ferdige = j.ferdige; o.totalt = j.totalt; }
+      } catch (e) { o.status = "avbrutt"; feil = (e && e.message) || String(e); }
+      try { if (las) las.release(); } catch (e) {}
+      jobb = null; lagre(); knappTittel(); await plass(); tegn();
+    }
+    async function slett(o) {
+      const c = await caches.open(NED);
+      const les = async x => { try { const r = await c.match(LISTE_URL + x.id + ".json"); return r ? await r.json() : []; } catch (e) { return []; } };
+      const mine = await les(o), andre = new Set();
+      for (const x of lager.omrader) if (x !== o) for (const k of await les(x)) andre.add(k);
+      for (const k of mine) if (!andre.has(k)) await c.delete(k);
+      await c.delete(LISTE_URL + o.id + ".json");
+      lager.omrader = lager.omrader.filter(x => x !== o); lagre(); knappTittel(); await plass(); tegn();
+    }
+    // automatisk oppdatering: områder eldre enn en uke, når telefonen sier at den er på Wi-Fi (ukjent nettype: ikke automatisk)
+    const gammel = o => o.status === "ferdig" && Date.now() - (o.dato || 0) > 7 * 864e5;
+    setTimeout(async () => {
+      if (!lager.auto || navigator.onLine === false || !["wifi", "ethernet"].includes(nettType())) return;
+      for (const o of lager.omrader.slice()) if (gammel(o) && !jobb) await lastNed(o, true);
+    }, 30000);
+
+    // ---- kartet: området tegnes mens kortet er åpent
+    function sirkel(lat, lon, m) {
+      const { dLat, dLon } = meterTilGrader(lat, m), p = [];
+      for (let i = 0; i <= 64; i++) { const a = i / 64 * 2 * Math.PI; p.push([lon + Math.cos(a) * dLon, lat + Math.sin(a) * dLat]); }
+      return [p];
+    }
+    function settKart(ringer) {
+      try {
+        const data = { type: "FeatureCollection", features: ringer ? [{ type: "Feature", properties: {}, geometry: { type: "MultiPolygon", coordinates: ringer.map(r => [r]) } }] : [] };
+        const s = kart.getSource("uten-nett");
+        if (s) { s.setData(data); return; }
+        if (!ringer) return;
+        kart.addSource("uten-nett", { type: "geojson", data });
+        kart.addLayer({ id: "uten-nett-flate", type: "fill", source: "uten-nett", paint: { "fill-color": "#e8590c", "fill-opacity": .12 } });
+        kart.addLayer({ id: "uten-nett-kant", type: "line", source: "uten-nett", paint: { "line-color": "#e8590c", "line-width": 2 } });
+      } catch (e) {}
+    }
+    function visSirkel(tilpass) {
+      if (panel.hidden || v.modus !== "radius") return;
+      const c = kart.getCenter(); settKart(sirkel(c.lat, c.lng, v.r * 1000));
+      if (tilpass) { const { dLat, dLon } = meterTilGrader(c.lat, v.r * 1000); try { kart.fitBounds([[c.lng - dLon, c.lat - dLat], [c.lng + dLon, c.lat + dLat]], { padding: 30, duration: 400 }); } catch (e) {} }
+    }
+    function visFlate(tilpass) {
+      if (panel.hidden || v.modus === "radius" || !flate) return;
+      settKart(flate);
+      if (tilpass) {
+        let s = 90, n = -90, w = 180, e = -180;
+        for (const r of flate) for (const [lo, la] of r) { if (la < s) s = la; if (la > n) n = la; if (lo < w) w = lo; if (lo > e) e = lo; }
+        try { kart.fitBounds([[w, s], [e, n]], { padding: 20, duration: 400 }); } catch (err) {}
+      }
+    }
+    let flyttVent = 0;
+    kart.on("move", () => { if (!panel.hidden && v.modus === "radius") visSirkel(false); });
+    kart.on("moveend", () => { if (panel.hidden || v.modus !== "radius" || jobb) return; clearTimeout(flyttVent); flyttVent = setTimeout(regnAnslag, 300); });
+
+    // ---- kortet
+    const dag = t => new Date(t).toLocaleDateString(EN ? "en-GB" : "nb-NO", { day: "numeric", month: "short" });
+    const seg = (navn, liste, valgt) => '<div class="unSeg">' + liste.map(([k, t]) => '<button type="button" data-' + navn + '="' + k + '"' + (k === valgt ? ' class="paa"' : "") + ">" + esc(t) + "</button>").join("") + "</div>";
+    const bryter = (k, paa, t) => '<label class="unRad"><span>' + esc(t) + '</span><input type="checkbox" class="unBryter" data-innst="' + k + '"' + (paa ? " checked" : "") + "></label>";
+    const boks = (k, paa, t) => '<label class="unRad"><span>' + esc(t) + '</span><input type="checkbox" class="unBoks" data-innst="' + k + '"' + (paa ? " checked" : "") + "></label>";
+    function omradeTekst(o) {
+      if (jobb && jobb.o === o) return '<small>' + T("Laster ned … ", "Downloading … ") + jobb.pst + " %</small>" + '<span class="unFrem"><i style="width:' + jobb.pst + '%"></i></span>';
+      if (o.status === "avbrutt") return "<small>" + T("Avbrutt", "Interrupted") + (o.totalt ? " " + T("ved", "at") + " " + Math.floor(o.ferdige / o.totalt * 100) + " %" : "") + " · " + mb(o.bytes || 0) + "</small>";
+      return "<small>" + T("Lastet", "Saved") + " " + dag(o.dato) + " · " + mb(o.bytes || 0) + (gammel(o) ? " · " + T("bør oppdateres", "needs update") : "") + "</small>";
+    }
+    function tegnFremdrift() {
+      knappTittel();
+      if (panel.hidden || !jobb) return;
+      const el = panel.querySelector('[data-omr="' + jobb.o.id + '"] .unOmrTekst');
+      if (el) el.innerHTML = esc(jobb.o.navn) + omradeTekst(jobb.o);
+      const kn = panel.querySelector(".unLast"); if (kn) kn.textContent = T("Laster ned … ", "Downloading … ") + jobb.pst + " %";
+    }
+    function tegn() {
+      if (panel.hidden) return;
+      const zNiva = v.modus === "radius" ? null : v.niva;
+      let h = '<div class="unHode"><span class="unIk">' + IKON + "</span><b>" + T("Uten nett", "Offline") + '</b><button type="button" class="unLukk" aria-label="' + T("Lukk", "Close") + '">×</button></div>';
+      h += '<div class="unHint">' + T("Last ned kart og steder mens du har nett, så virker appen på tur uten dekning.", "Download maps and places while online, so the app works on trips without coverage.") + "</div>";
+      h += seg("modus", [["radius", "Radius"], ["kommune", T("Kommune", "Municipality")], ["fylke", T("Fylke", "County")]], v.modus);
+      if (v.modus === "radius") {
+        h += '<div class="unRad"><span>' + T("Radius rundt midten av kartet", "Radius around the map centre") + "</span><b>" + v.r + ' km</b></div>';
+        h += '<div class="unSkyv"><span>1</span><input type="range" min="1" max="25" step="1" value="' + v.r + '" class="unRadius" aria-label="Radius"><span>25 km</span></div>';
+        h += '<div class="unHint">' + T("Flytt kartet for å velge et annet sted.", "Move the map to choose another place.") + "</div>";
+      } else {
+        const l = lister[v.modus];
+        h += '<select class="unVelg">' + (l ? '<option value="">' + T("Velg …", "Choose …") + "</option>" + l.map(([n, t]) => '<option value="' + esc(n) + '"' + (n === v.nr[v.modus] ? " selected" : "") + ">" + esc(t) + "</option>").join("") : '<option value="">' + T("Henter liste …", "Loading list …") + "</option>") + "</select>";
+        h += '<div class="unOvr">' + T("Detaljnivå i kartet", "Map detail") + "</div>" + seg("niva", NIVA.map(x => [x[0], x[1]]), zNiva);
+        h += '<div class="unHint">' + ({ oversikt: T("Veier og stedsnavn i grove trekk.", "Roads and place names, roughly."), by: T("Gater og bygg i byer; ikke de minste detaljene.", "Streets and buildings; not the finest details."), gate: T("Alle detaljer – tar mest plass.", "All details – takes the most space.") })[v.niva] + "</div>";
+      }
+      h += '<div class="unOvr">' + T("Ta med", "Include") + "</div>" + boks("kart", lager.kart, T("Kart", "Map")) + boks("data", lager.data, T("Steder, adresser og stier", "Places, addresses and trails"));
+      const sum = anslag ? T("Omtrent ", "About ") + mb(anslag.b) + (anslag.gate ? " · " + T("gate-nivå ca. ", "street level approx. ") + mb(anslag.gate) : "") : (v.modus !== "radius" && !v.nr[v.modus]) ? "" : T("Regner ut …", "Calculating …");
+      h += '<div class="unSum"><span>' + sum + "</span><span>" + (ledig != null ? T("Ledig: ", "Free: ") + mb(ledig) : "") + "</span></div>";
+      h += bryter("wifi", lager.wifi, T("Bare på Wi-Fi", "Only on Wi-Fi"));
+      if (lager.wifi && !nettType()) h += '<div class="unHint">' + T("Telefonen oppgir ikke om den er på Wi-Fi – sjekk selv før du laster ned mye.", "Your phone does not report Wi-Fi – check yourself before large downloads.") + "</div>";
+      if (feil) h += '<div class="unFeil">' + esc(feil) + "</div>";
+      const kan = !jobb && anslag && (lager.kart || lager.data);
+      h += '<button type="button" class="unLast"' + (kan ? "" : " disabled") + ">" + (jobb ? T("Laster ned … ", "Downloading … ") + jobb.pst + " %" : T("Last ned", "Download") + (anslag ? " (" + mb(anslag.b) + ")" : "")) + "</button>";
+      // nedlastede områder
+      if (lager.omrader.length) {
+        h += '<div class="unOvr">' + T("Nedlastede områder", "Downloaded areas") + "</div>";
+        for (const o of lager.omrader) {
+          const her = jobb && jobb.o === o;
+          const knapper = her ? '<button type="button" data-stopp="' + o.id + '" class="unRod">' + T("Stopp", "Stop") + "</button>"
+            : (o.status === "avbrutt" ? '<button type="button" data-fortsett="' + o.id + '">' + T("Fortsett", "Continue") + "</button>" : gammel(o) ? '<button type="button" data-oppdater="' + o.id + '">' + T("Oppdater", "Update") + "</button>" : "")
+              + '<button type="button" data-slett="' + o.id + '" class="unRod">' + T("Slett", "Delete") + "</button>";
+          h += '<div class="unOmr" data-omr="' + o.id + '"><div class="unOmrTekst">' + esc(o.navn) + omradeTekst(o) + '</div><div class="unKnapper">' + knapper + "</div></div>";
+        }
+      }
+      h += '<div class="unRad unBrukt"><span>' + T("Brukt totalt", "Used in total") + "</span><b>" + (brukt != null ? mb(brukt) : "–") + "</b></div>";
+      h += bryter("auto", lager.auto, T("Oppdater nedlastede områder automatisk (Wi-Fi)", "Update downloaded areas automatically (Wi-Fi)"));
+      panel.innerHTML = h;
+      plasser();
+    }
+    async function velgModus(m) {
+      v.modus = m; anslag = null; flate = null; settKart(null); tegn();
+      if (m === "radius") { visSirkel(true); regnAnslag(); return; }
+      try { await hentListe(m); } catch (e) { feil = T("Fikk ikke hentet lista fra Kartverket", "Could not load the list from Kartverket"); }
+      // forhåndsvalg: kommunen/fylket der kartets midtpunkt er
+      if (!v.nr[m]) {
+        try {
+          const c = kart.getCenter();
+          if (!minKom || avstand(minKom.pos, { lat: c.lat, lon: c.lng }) > 5000) minKom = { pos: { lat: c.lat, lon: c.lng }, d: await (await hentMedTid(GN + "punkt?nord=" + c.lat + "&ost=" + c.lng + "&koordsys=4258", {}, 8000)).json() };
+          v.nr[m] = String((m === "kommune" ? minKom.d.kommunenummer : minKom.d.fylkesnummer) || "");
+        } catch (e) {}
+      }
+      if (v.modus !== m) return;
+      tegn(); regnAnslag();
+    }
+    async function nyttOmrade() {
+      const c = kart.getCenter(), id = Date.now().toString(36);
+      let navn;
+      if (v.modus === "radius") {
+        let sted = "";
+        try { const d = await (await hentMedTid(GN + "punkt?nord=" + c.lat + "&ost=" + c.lng + "&koordsys=4258", {}, 6000)).json(); sted = d.kommunenavn || ""; } catch (e) {}
+        navn = (sted || T("Område", "Area")) + " · " + v.r + " km";
+        return { id, navn, type: "radius", lat: c.lat, lon: c.lng, r: v.r * 1000, zmax: 14, kart: lager.kart, data: lager.data, bytes: 0 };
+      }
+      const t = (lister[v.modus] || []).find(x => x[0] === v.nr[v.modus]);
+      navn = (t ? t[1] : v.nr[v.modus]) + " · " + NIVA.find(x => x[0] === v.niva)[1].toLowerCase() + T("-nivå", " level");
+      return { id, navn, type: v.modus, nr: v.nr[v.modus], zmax: NIVA.find(x => x[0] === v.niva)[2], kart: lager.kart, data: lager.data, bytes: 0 };
+    }
+    panel.addEventListener("input", e => {
+      const r = e.target.closest(".unRadius"); if (!r) return;
+      v.r = +r.value; const b = r.closest(".unSkyv").previousElementSibling.querySelector("b"); if (b) b.textContent = v.r + " km";
+      visSirkel(false);
+    });
+    panel.addEventListener("change", async e => {
+      const t = e.target;
+      if (t.closest(".unRadius")) { visSirkel(true); regnAnslag(); return; }
+      if (t.closest(".unVelg")) { v.nr[v.modus] = t.value; flate = null; settKart(null); regnAnslag(); return; }
+      if (t.dataset.innst) { lager[t.dataset.innst] = t.checked; lagre(); if (t.dataset.innst === "kart" || t.dataset.innst === "data") regnAnslag(); else tegn(); }
+    });
+    panel.addEventListener("click", async e => {
+      const t = e.target;
+      if (t.closest(".unLukk")) { lukk(); return; }
+      const m = t.closest("[data-modus]"); if (m) { if (m.dataset.modus !== v.modus) velgModus(m.dataset.modus); return; }
+      const n = t.closest("[data-niva]"); if (n) { if (n.dataset.niva !== v.niva) { v.niva = n.dataset.niva; regnAnslag(); } return; }
+      if (t.closest(".unLast")) { if (jobb || !anslag) return; const o = await nyttOmrade(); lager.omrader.unshift(o); lagre(); lastNed(o, false); return; }
+      const finn = k => lager.omrader.find(x => x.id === t.closest("[data-" + k + "]").dataset[k]);
+      if (t.closest("[data-stopp]")) { if (jobb) jobb.stopp = true; return; }
+      if (t.closest("[data-fortsett]")) { const o = finn("fortsett"); if (o) lastNed(o, false); return; }
+      if (t.closest("[data-oppdater]")) { const o = finn("oppdater"); if (o) lastNed(o, true); return; }
+      if (t.closest("[data-slett]")) { const o = finn("slett"); if (o && !(jobb && jobb.o === o)) slett(o); return; }
+    });
+    function apne() {
+      try { if (window.lukkMenyNaa) window.lukkMenyNaa(); } catch (e) {}
+      if (window.lukkHotspots) window.lukkHotspots();
+      if (window.lukkTerrengRute) window.lukkTerrengRute();
+      panel.hidden = false; document.body.classList.add("utenNettModus"); feil = "";
+      tegn(); plasser(); window.scrollTo(0, 0);
+      plass().then(tegn);
+      if (v.modus === "radius") { visSirkel(true); regnAnslag(); } else velgModus(v.modus);
+    }
+    function lukk() { panel.hidden = true; document.body.classList.remove("utenNettModus"); settKart(null); anslagNr++; }
+    window.apneUtenNett = apne; window.lukkUtenNett = () => { if (!panel.hidden) lukk(); };
+    // krysset i søkefeltet lukker kortet (som for de andre funksjonene)
     document.addEventListener("click", e => {
       if (panel.hidden || !e.target.closest || !e.target.closest("#sokLukk") || document.body.classList.contains("menyApen")) return;
       const inp = document.getElementById("sok"); if (inp && inp.value) return;
@@ -10851,7 +11331,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const firkant = (bg, fg, inni) => '<span class="mIk" style="background:' + bg + ";color:" + fg + '">' + inni + "</span>";
     const svgIk = d => '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' + d + "</svg>";
     const rad = (ik, navn, under, data, tall, farge) => '<li role="menuitem" ' + data + ">" + ik + '<span class="fTekst"><span class="fNavn">' + esc(navn) + "</span>" + (under ? "<small>" + esc(under) + "</small>" : "") + "</span>" + (tall != null ? '<span class="mTall" style="background:' + farge[0] + ";color:" + farge[1] + '">' + esc(tall) + "</span>" : "") + "</li>";
-    const VERKTOY_MENY = [];
+    const VERKTOY_MENY = [["utenNettKnapp", EN ? "Offline" : "Uten nett"]];
     // trippelknapp (én rad, tre deler): jeg-ikonet, fotspor og retning
     function trippelRad() {
       const del = (id, navn) => {
@@ -11062,6 +11542,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     // søk sendt (Enter eller valgt forslag): menyarket lukkes, så trefflista under synes
     bar.addEventListener("submit", () => setTimeout(lukkMeny, 0));
     document.getElementById("forslag").addEventListener("pointerdown", e => { if (e.target.closest("li")) setTimeout(lukkMeny, 0); });
+    window.lukkMenyNaa = () => { lukkMeny(); inp.blur(); };
     function lukkMeny() { ferskHjem(); statusVis = false; statusModus = false; document.body.classList.remove("menyApen"); liste.replaceChildren(); plasserLinje(); document.querySelectorAll(".harMeny").forEach(e => e.classList.remove("harMeny")); }
     // status-pæren i menylinjen: åpner menyen med statusdelen utfoldet
     window.apneMenyStatus = () => { statusModus = true; statusVis = true; if (apen()) { tegnMeny(); return; } inp.focus(); if (!apen()) apneMeny(); statusModus = true; tegnMeny(); };

@@ -22,7 +22,7 @@ jobs:
       - name: Bygg testsiden (appen fra main + kartrutene fra «publisert»)
         run: |
           rm -rf side && mkdir side
-          cp index.html side/
+          cp index.html sw.js side/
           git fetch --depth 1 origin publisert
           git archive FETCH_HEAD public/ruter | tar -x -C side --strip-components=1 || true
           touch side/.nojekyll
