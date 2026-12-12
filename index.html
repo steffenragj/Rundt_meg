@@ -390,10 +390,11 @@
   body.kartUnder:not(.listeLiten) #kort { position: fixed; top: 0; left: 0; bottom: 0; height: 100vh; height: 100dvh; min-height: 0; overflow-y: auto; overscroll-behavior: contain; clip-path: inset(4px 0 0 0); scrollbar-width: none; }
   body.kartUnder:not(.listeLiten) #kort::-webkit-scrollbar { display: none; }
   /* søkefeltet og kortet under henger sammen: søkefeltet er toppen av kortet */
-  body.kartUnder:not(.listeLiten) #kort > #topp { margin-bottom: 0; border: 1px solid #dadce0; border-bottom: 0; border-radius: 12px 12px 0 0; box-shadow: none; }
-  body.mork.kartUnder:not(.listeLiten) #kort > #topp { border-color: #3a3a3a; }
-  body.kartUnder:not(.listeLiten) #liste:has(> .underTopp) { padding-top: 0 !important; }
-  body.kartUnder:not(.listeLiten) #kort :is(.underTopp, .underTopp > .inne:first-child, .underTopp > h2:first-child) { margin-top: 0 !important; border-top-left-radius: 0 !important; border-top-right-radius: 0 !important; border-top: 0 !important; }
+  body.panel:not(.staaende) #kort > #topp { margin: 4px 10px 0; border-radius: 12px; }
+  :is(body.kartUnder, body.panel):not(.listeLiten) #kort > #topp { margin-bottom: 0; border: 1px solid #dadce0; border-bottom: 0; border-radius: 12px 12px 0 0; box-shadow: none; }
+  :is(body.kartUnder, body.panel).mork:not(.listeLiten) #kort > #topp { border-color: #3a3a3a; }
+  :is(body.kartUnder, body.panel):not(.listeLiten) #liste:has(> .underTopp) { padding-top: 0 !important; }
+  :is(body.kartUnder, body.panel):not(.listeLiten) #kort :is(.underTopp, .underTopp > .inne:first-child, .underTopp > h2:first-child) { margin-top: 0 !important; border-top-left-radius: 0 !important; border-top-right-radius: 0 !important; border-top: 0 !important; }
   body.mork:not(.staaende) #kort > #topp { background: #121212 !important; }
   /* liggende, liten meny: bare søkefeltet øverst til venstre (som et kort), kartet over hele skjermen */
   body.listeLiten:not(.staaende) #kort { position: fixed; z-index: 6; top: 0; left: 0; width: min(50%, 440px) !important; min-height: 0; height: auto; background: transparent !important; box-shadow: none; }
@@ -1478,6 +1479,10 @@ body.dobbel:not(.panel) #sokFlate.skjult ~ #liste > section.ute { display: none 
 body.dobbel.panel #sokFlate.skjult ~ #liste > section.inne { display: none !important; }
 /* panel-modus (kopien inne i høyre meny): bare lista, over hele bredden; kartet finnes, men vises ikke */
 body.panel #kort { width: 100% !important; min-height: 0 !important; }
+/* liggende: liste 2 ligger rett på kartet som liste 1 (ingen hvit flate bak kortene), og er bare så høy som innholdet */
+html.liggende, html.liggende body.panel, html.liggende body.panel #kort { background: transparent !important; }
+body:not(.staaende) #hoyreMeny { background: transparent; box-shadow: none; }
+body.mork:not(.staaende) #hoyreMeny { background: transparent; }
 body.panel #hoyre { visibility: hidden !important; pointer-events: none !important; }
 body.panel #sokBar > #sokLukk { display: grid !important; }
 /* stående: «Helt kart» fyller skjermen */
@@ -12336,6 +12341,21 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       }, true);
       enRute(document, d); enRute(d, document);
       if (window.liggSveip) window.liggSveip(d, "hoyre");
+      // liggende: liste 2 er bare så høy som innholdet (resten er kart, som under liste 1); med menyen åpen får den hele høyden
+      const tilpassH = () => {
+        const ligg = !staar(); d.documentElement.classList.toggle("liggende", ligg);
+        if (!ligg) { if (meny.style.height) meny.style.height = ""; return; }
+        const k = d.getElementById("kort"); if (!k) return;
+        let bunn = 0;
+        if (d.body.classList.contains("menyApen")) bunn = innerHeight;
+        else for (const c of k.children) { if (c.offsetHeight && getComputedStyle(c).display !== "none") bunn = Math.max(bunn, c.getBoundingClientRect().bottom); }
+        const h = Math.max(80, Math.min(innerHeight, Math.ceil(bunn + 10))) + "px";
+        if (meny.style.height !== h) meny.style.height = h;
+      };
+      let tv = 0; const planH = () => { if (!tv) tv = requestAnimationFrame(() => { tv = 0; tilpassH(); }); };
+      { const k = d.getElementById("kort"); if (k) { new ResizeObserver(planH).observe(k); new MutationObserver(planH).observe(k, { childList: true, subtree: true }); } }
+      new MutationObserver(planH).observe(d.body, { attributes: true, attributeFilter: ["class"] });
+      addEventListener("resize", planH); planH();
     }
     // dra: menyen følger fingeren fra første berøring
     hand.addEventListener("pointerdown", e => {
