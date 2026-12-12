@@ -12542,10 +12542,11 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     tegn();
   })();
   // ===== LIGGENDE: sveip mellom liten meny, én liste + kart og to lister =====
-  // Én liste + kart: sveip mot høyre på lista gir to lister (liste 2 til høyre), oppover gir liten meny (bare søkefeltet).
-  // Liten meny: sveip ned gir lista tilbake (et trykk i søkefeltet åpner bare menyen). To lister: sveip mot venstre på liste 2 gir én liste + kart.
+  // Én liste + kart: sveip mot høyre på lista gir to lister (liste 2 til høyre), mot venstre gir liten meny (bare søkefeltet).
+  // Liten meny: sveip mot høyre (eller ned) gir lista tilbake (et trykk i søkefeltet åpner bare menyen). To lister: sveip mot venstre gir én liste + kart.
   (function () {
     const B = document.body.classList;
+    if (B.contains("panel")) return;   // liste 2 (kopien i høyre meny) styres av hovedappen, ellers ble den selv «liten meny»
     const aktiv = () => !B.contains("staaende") && !B.contains("heltKart") && !B.contains("enSide") && !B.contains("bildeFull") && !B.contains("guideFull");
     const liten = paa => { if (B.contains("listeLiten") !== paa) B.toggle("listeLiten", paa); if (paa && window.lukkMenyNaa && B.contains("menyApen")) window.lukkMenyNaa(); };
     function gjor(hvor, retn) {
