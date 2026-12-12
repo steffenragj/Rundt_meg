@@ -11449,17 +11449,19 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     }
     async function lastNedWiki(c, celler, j, dato, tving, nokler) {
       const hode = n => ({ headers: { "content-type": "application/json", "x-lagret": dato, "x-storrelse": String(n) } });
-      const kjor = async (liste, fn) => {
-        j.totalt += liste.length; let i = 0, sistTegnet = 0;
+      // hvert steg har sin faste del av fremdriftslinja (fra–til %), så prosenten bare går oppover selv om stegene legger til nye deler
+      const kjor = async (liste, fn, fra, til) => {
+        j.totalt += liste.length; let i = 0, sistTegnet = 0, gjort = 0;
         await Promise.all(Array.from({ length: 4 }, async () => {
           while (!j.stopp && i < liste.length) {
             const x = liste[i++];
             if (lager.wifi && !paaWifi()) { j.stopp = true; feil = T("Stoppet – ikke på Wi-Fi", "Stopped – not on Wi-Fi"); break; }
             try { await fn(x); } catch (e) { if (navigator.onLine === false) { j.stopp = true; feil = T("Mistet nettet", "Connection lost"); } }
-            j.ferdige++; j.pst = Math.floor(j.ferdige / j.totalt * 100);
+            j.ferdige++; gjort++; j.pst = Math.max(j.pst, Math.floor(fra + (til - fra) * gjort / liste.length));
             if (Date.now() - sistTegnet > 400) { sistTegnet = Date.now(); j.o.bytes = j.bytes; tegnFremdrift(); }
           }
         }));
+        j.pst = Math.max(j.pst, til);
       };
       // 1) artiklene med posisjon, per z12-flis og språk
       const t12 = new Set(); for (const k of celler) { const i = k.indexOf(","); t12.add((+k.slice(0, i) >> 2) + "," + (+k.slice(i + 1) >> 2)); }
@@ -11472,7 +11474,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         else { pages = await geoFlis(l, 12, x, y); const tekst = JSON.stringify({ pages }); await c.put(key, new Response(tekst, hode(tekst.length))); j.bytes += tekst.length; }
         const m = artikler.get(l) || new Map(); artikler.set(l, m);
         for (const pg of pages) { const k = pg.coordinates[0]; if (IKKE_ART.test(k.type || "") || +k.dim > 5000) continue; m.set(pg.title, pg.pageprops && pg.pageprops.wikibase_item); }
-      });
+      }, 80, 85);
       if (j.stopp) return;
       // 2) innledning og bilde, 20 artikler per spørring; lagres under adressen appen bruker for én artikkel
       const bilder = new Set(), qs = new Set(), intro = [];
@@ -11500,7 +11502,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
           await c.put(dataNokkel(introUrl(l, t)), new Response(tekst, hode(tekst.length))); j.bytes += tekst.length;
           if (pg.thumbnail) bilder.add(pg.thumbnail.source);
         }
-      });
+      }, 85, 93);
       if (j.stopp) return;
       // 3) Wikidata: bare egenskapene appen bruker (hva artikkelen er, OSM-id, adresse)
       const qMangler = [];
@@ -11513,7 +11515,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
           for (const p of WD_EGENSKAPER) if (e.claims && e.claims[p]) claims[p] = e.claims[p].map(x => ({ mainsnak: { datavalue: x.mainsnak && x.mainsnak.datavalue } }));
           const tekst = JSON.stringify({ id, claims }); await c.put(WD + id, new Response(tekst, hode(tekst.length))); j.bytes += tekst.length;
         }
-      });
+      }, 93, 95);
       if (j.stopp) return;
       // 4) bildene (service workeren ser i «rm-ned» før nettet)
       const bl = [];
@@ -11522,7 +11524,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         const r = await ekteFetch(u, { mode: "cors", credentials: "omit", cache: "reload" }); if (!r.ok) return;
         const blob = await r.blob();
         await c.put(u, new Response(blob, { headers: { "content-type": r.headers.get("content-type") || "image/jpeg", "x-lagret": dato, "x-storrelse": String(blob.size) } })); j.bytes += blob.size;
-      });
+      }, 95, 100);
     }
     async function lastNed(o, tving) {
       if (jobb) return;
@@ -11559,7 +11561,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
               await c.put(x.nokkel, new Response(blob, { headers: { "content-type": svar.headers.get("content-type") || "application/octet-stream", "x-lagret": dato, "x-storrelse": String(blob.size) } }));
               j.bytes += blob.size; j.ferdige++;
             } catch (e) { j.stopp = true; feil = navigator.onLine === false ? T("Mistet nettet", "Connection lost") : (e && e.message) || String(e); }
-            j.pst = Math.floor(j.ferdige / j.totalt * 100);
+            j.pst = Math.max(j.pst, Math.floor(80 * j.ferdige / j.totalt)); // kartet og rutene er 0–80 %, Wikipedia resten
             if (Date.now() - sistTegnet > 400) { sistTegnet = Date.now(); o.bytes = j.bytes; tegnFremdrift(); }
           }
         };
