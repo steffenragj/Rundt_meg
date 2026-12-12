@@ -6937,7 +6937,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     // hver forespørsel prøves opptil tre ganger (Commons svarer av og til tregt, med feil eller «for travel»)
     const hentJson = async u => {
       for (let f = 0; ; f++) {
-        try { const d = await (await hentMedTid(u, {}, 20000)).json(); if (d.error) throw new Error(d.error.code || "feil"); return d; }
+        try { const d = await jsonLagret(u, 20000); if (d.error) throw new Error(d.error.code || "feil"); return d; }
         catch (e) { if (f >= 2 || tur !== bilderTur) throw e; await new Promise(ok => setTimeout(ok, f ? 4000 : 1500)); }
       }
     };
@@ -9281,7 +9281,31 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   var WIKI_SPRAK = EN ? ["en"] : ["no", "nn"];
   const WIKI_NAVN = { no: "bokmål", nn: "nynorsk", en: "engelsk", es: "spansk", fr: "fransk", de: "tysk", it: "italiensk", nl: "nederlandsk", sv: "svensk", da: "dansk", fi: "finsk", is: "islandsk", pt: "portugisisk", cs: "tsjekkisk", pl: "polsk", hu: "ungarsk", el: "gresk", et: "estisk", lv: "latvisk", lt: "litauisk", sk: "slovakisk", sl: "slovensk", hr: "kroatisk", sr: "serbisk", bs: "bosnisk", bg: "bulgarsk", ro: "rumensk", uk: "ukrainsk", tr: "tyrkisk", mt: "maltesisk", ru: "russisk", be: "belarusisk", fo: "færøysk", ca: "katalansk", ja: "japansk", zh: "kinesisk", ko: "koreansk", ar: "arabisk" };
   const wikiCache = new Map(), wikiHel = new Map(), wikiApen = new Set();
-  async function wikiJson(url) { const s = await hentMedTid(url, {}, 12000); return s.json(); }
+  // ===== LAGRET DATA: svar fra Wikipedia, Wikidata, Kulturminner, Lokalhistoriewiki og Commons huskes i nettleseren i 7 dager.
+  // Neste oppstart samme sted bruker det lagrede straks (uten å vente på nettet); eldre svar hentes på nytt, og uten nett brukes
+  // det lagrede uansett alder. Posisjonen i adressen rundes til ca. 100 m i nøkkelen, så små flytt også treffer. Høyst 2000 svar. =====
+  const DATA_LAGER = "rm-data", DATA_UKE = 7 * 864e5;
+  let dataLagt = 0;
+  const dataNokkel = url => "https://rundt-meg.lokal/data?" + encodeURIComponent(url.replace(/(\d+\.\d{3})\d+/g, "$1"));
+  async function jsonLagret(url, ms) {
+    let c = null, har = null;
+    try { c = await caches.open(DATA_LAGER); har = await c.match(dataNokkel(url)); } catch (e) {}
+    if (har && Date.now() - (+har.headers.get("x-lagret") || 0) < DATA_UKE) { try { return await har.json(); } catch (e) {} }
+    try {
+      const svar = await hentMedTid(url, {}, ms);
+      if (!svar.ok) throw new Error("HTTP " + svar.status);
+      const tekst = await svar.text(), d = JSON.parse(tekst);
+      if (c && !d.error) {
+        c.put(dataNokkel(url), new Response(tekst, { headers: { "content-type": "application/json", "x-lagret": String(Date.now()) } })).catch(() => {});
+        if (++dataLagt % 50 === 0) c.keys().then(k => { for (const x of k.slice(0, Math.max(0, k.length - 2000))) c.delete(x); }).catch(() => {});
+      }
+      return d;
+    } catch (e) {
+      if (har) { try { return await har.json(); } catch (e2) {} }
+      throw e;
+    }
+  }
+  async function wikiJson(url) { return jsonLagret(url, 12000); }
   function navnNokkel(x) { return String(x || "").toLowerCase().replace(/[\u2018\u2019\u02bc`\u00b4]/g, "'").replace(/\s+/g, " ").trim(); }
   const IKKE_STED = new Set(["Q123705", "Q2983893", "Q188509", "Q486972", "Q532", "Q3957", "Q515", "Q15284", "Q755707", "Q1500350", "Q17468533", "Q1907114", "Q5084", "Q12813115", "Q1549591", "Q15640612", "Q82794", "Q35657", "Q1637706", "Q3191695", "Q1656682", "Q1190554", "Q3839081", "Q171558", "Q1078765", "Q744913", "Q8065", "Q3241045", "Q2425052", "Q350604", "Q1371849", "Q43229", "Q4830453", "Q163740", "Q7278", "Q15911314", "Q48204", "Q11032", "Q41298", "Q1002697", "Q14350", "Q476028", "Q847017", "Q215380", "Q2088357", "Q18127", "Q783794", "Q6881511", "Q891723", "Q21980538", "Q7210356", "Q2659904", "Q327333", "Q1785733", "Q13406554", "Q132241", "Q27020041", "Q178561", "Q645883", "Q11483816", "Q2401485"]);
   function wikiDel(k) { const i = k.indexOf(":"); return [k.slice(0, i), k.slice(i + 1)]; }
@@ -9509,7 +9533,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   async function hentLokalhistorie(lat, lon, radius, steder) {
     const r = Math.max(10, Math.min(10000, Math.round(radius * 1.42)));
     let d;
-    try { d = await (await hentMedTid(LHW_API + "?action=query&format=json&origin=*&list=geosearch&gsnamespace=0&gslimit=500&gsradius=" + r + "&gscoord=" + lat + "|" + lon, {}, 15000)).json(); }
+    try { d = await jsonLagret(LHW_API + "?action=query&format=json&origin=*&list=geosearch&gsnamespace=0&gslimit=500&gsradius=" + r + "&gscoord=" + lat + "|" + lon, 15000); }
     catch (e) { return; }
     const utenParentes = t => String(t).replace(/\s*\(.*\)$/, "");
     const wikiNavn = steder.filter(s => s.tags && s.tags["@wiki"]).map(s => ({ n: navnNokkel(utenParentes(wikiDel(s.tags["@wiki"])[1] || "")), s }));
@@ -9539,7 +9563,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   async function lhwHent(t) {
     lhwCache.set(t, null);
     try {
-      const d = await (await hentMedTid(LHW_API + "?action=parse&format=json&origin=*&prop=text&section=0&disabletoc=1&disableeditsection=1&redirects=1&page=" + encodeURIComponent(t), {}, 12000)).json();
+      const d = await jsonLagret(LHW_API + "?action=parse&format=json&origin=*&prop=text&section=0&disabletoc=1&disableeditsection=1&redirects=1&page=" + encodeURIComponent(t), 12000);
       const html = d.parse && d.parse.text && d.parse.text["*"];
       if (!html) throw new Error("tom");
       const doc = new DOMParser().parseFromString(html, "text/html");
@@ -9660,7 +9684,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const km = [];
     for (let side = 0; url && side < 5; side++) {
       let d;
-      try { d = await (await hentMedTid(url, {}, 15000)).json(); } catch (e) { break; }
+      try { d = await jsonLagret(url, 15000); } catch (e) { break; }
       for (const f of d.features || []) {
         const g = f.geometry && f.geometry.coordinates;
         if (!g || f.geometry.type !== "Point") continue;

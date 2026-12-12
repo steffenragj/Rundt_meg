@@ -32,6 +32,7 @@ self.addEventListener("fetch", e => {
   const url = new URL(u);
   if (url.origin === location.origin && /\/ruter\/[^/]+\.(json|xml)\.gz$/.test(url.pathname)) { e.respondWith(rute(r)); return; }
   if (url.origin === location.origin && /\/ruter\/indeks\.json$/.test(url.pathname)) { e.respondWith(indeks(r)); return; }
+  if (/^https:\/\/upload\.wikimedia\.org\//.test(u)) { e.respondWith(bilde(r)); return; }
   if (VARIG.test(u)) { e.respondWith(varig(r)); return; }
   if (OPPSETT.test(u)) { e.respondWith(nettForst(r)); return; }
 });
@@ -81,3 +82,17 @@ async function indeks(r) {
   catch (e) { return (await caches.match(r.url.split("?")[0], { cacheName: NED })) || nett; }
 }
 function medFrist(p, ms) { return new Promise((ok, feil) => { const t = setTimeout(() => feil(new Error("frist")), ms); p.then(v => { clearTimeout(t); ok(v); }, v => { clearTimeout(t); feil(v); }); }); }
+// bilder fra Wikipedia/Commons: lagret kopi først (adressen endres aldri), ellers nettet. Hentes med CORS, så kopien ikke
+// blir «ugjennomsiktig» (de teller som flere MB hver i nettleserens plass). Høyst 800 bilder; de eldste slettes.
+const BILDER = "rm-bilder"; let bilderLagt = 0;
+async function bilde(r) {
+  const c = await caches.open(BILDER), har = await c.match(r.url);
+  if (har) return har;
+  let svar;
+  try { svar = await fetch(r.url, { mode: "cors", credentials: "omit" }); } catch (e) { return fetch(r); }
+  if (svar.ok) {
+    c.put(r.url, svar.clone()).catch(() => {});
+    if (++bilderLagt % 40 === 0) c.keys().then(k => { for (const x of k.slice(0, Math.max(0, k.length - 800))) c.delete(x); }).catch(() => {});
+  }
+  return svar;
+}
