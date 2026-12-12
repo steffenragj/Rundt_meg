@@ -3812,6 +3812,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       const del = etter.get(g).slice().sort(adrSort === "alfa" ? (a, b) => ADR_SORTER.compare(husNr(a), husNr(b)) || a.meter - b.meter : (a, b) => a.meter - b.meter);
       const d = document.createElement("details");
       d.className = "hoved";
+      d.dataset.gate = g; d.dataset.m = String(Math.round(Math.min(...del.map(x => x.meter))));   // brukes av gatelista i menyen
       const nokkel = klasse + "|adr|" + g;
       d.open = enAapen || apneHoved.has(nokkel);
       const sm = document.createElement("summary");
@@ -7814,6 +7815,17 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   // hotspot-radius (3 × søkeradiusen; høyst 10 km med kartruter, 2 km uten), og kartet zoomer ut så alle treffene står på kartet. =====
   // menyen ligger utenfor denne blokken: kategoriene og ikonene gjøres tilgjengelige for den
   window.katGrupper = HOVED; window.katIkon = ikonHtml;
+  // underkategoriene per fane (andre trykk i søkefeltet): Steder og Transport har hver sine; de andre fanene har ingen
+  window.katGrupperFor = f => f === "transport" ? HOVED.filter(([h]) => TRANSPORT_GRUPPER.has(h)) : f === "steder" ? HOVED.filter(([h]) => !TRANSPORT_GRUPPER.has(h)) : null;
+  // Adresser: alle gatene i lista (nærmeste avstand), og «vis gata»: åpner gata (og gruppen den ligger i) og ruller fram til den
+  window.gateListe = () => { const m = new Map(); for (const d of document.querySelectorAll("#liste details[data-gate]")) { const g = d.dataset.gate, x = +d.dataset.m; if (!m.has(g) || x < m.get(g)) m.set(g, x); } return [...m].sort((a, b) => a[0].localeCompare(b[0], "nb")); };
+  window.visGate = g => {
+    const d = [...document.querySelectorAll("#liste details[data-gate]")].filter(x => x.dataset.gate === g).sort((a, b) => +a.dataset.m - +b.dataset.m)[0]; if (!d) return;
+    for (let p = d.parentElement && d.parentElement.closest("details"); p; p = p.parentElement && p.parentElement.closest("details")) if (!p.open) p.open = true;
+    if (!d.open) d.open = true;
+    if (window.brukerApnetHoved) window.brukerApnetHoved(d);   // valgt av brukeren: blir stående åpen, de andre gruppene lukkes
+    setTimeout(() => d.scrollIntoView({ block: "start", behavior: "smooth" }), 60);
+  };
   window.katSok = async kat => {
     if (fane === "huske") byttFane(forFane || "steder");
     const flate = document.getElementById("sokFlate");
@@ -11998,6 +12010,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     let statusModus = false;
     // kategorier: andre trykk i søkefeltet mens menyen er åpen viser alle underkategoriene (gruppert); trykk på en søker etter den
     let katModus = false;
+    const aktivFane = () => { const b = document.querySelector("#faner button.paa"); return (b && b.dataset.fane) || "steder"; };
     // menyen tegnes på nytt når en fane er ferdig hentet (bare mens fanelista vises)
     window.tegnMenyNy = () => { if (document.body.classList.contains("menyApen") && !statusModus && liste.querySelector("[data-fane]")) tegnMeny(); };
     // menyen tegnes på nytt når noe endrer seg (f.eks. når en fane er ferdig hentet); rulleposisjonen beholdes, så menyen aldri hopper
@@ -12017,7 +12030,20 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         }
         liste.innerHTML = h; liste.querySelectorAll(".loggBoks").forEach(lb => { lb.scrollTop = lb.scrollHeight; }); return; }
       if (katModus) {
-        for (const [hov, kat] of window.katGrupper || []) h += '<li class="mSek" role="presentation">' + esc(hov) + "</li>" + kat.map(k => '<li role="menuitem" data-kat="' + esc(k) + '">' + window.katIkon(k, 20) + '<span class="fTekst"><span class="fNavn">' + esc(k) + "</span></span></li>").join("");
+        const f = aktivFane();
+        if (f === "adresser") {
+          // alle gatene, alfabetisk under forbokstaven, med avstanden til nærmeste hus
+          let sist = "";
+          for (const [g, m] of window.gateListe ? window.gateListe() : []) {
+            const b = (g[0] || "#").toLocaleUpperCase("nb");
+            if (b !== sist) { h += '<li class="mSek" role="presentation">' + esc(b) + "</li>"; sist = b; }
+            const at = m < 1000 ? m + " m" : (m / 1000).toFixed(1).replace(".", ",") + " km";
+            h += '<li role="menuitem" data-gate="' + esc(g) + '"><span class="fTekst"><span class="fNavn">' + esc(g) + "</span><small>nærmest " + at + "</small></span></li>";
+          }
+          if (!h) h = '<li class="mSek" role="presentation">Ingen gater i lista</li>';
+          liste.innerHTML = h; return;
+        }
+        for (const [hov, kat] of (window.katGrupperFor && window.katGrupperFor(f)) || []) h += '<li class="mSek" role="presentation">' + esc(hov) + "</li>" + kat.map(k => '<li role="menuitem" data-kat="' + esc(k) + '">' + window.katIkon(k, 20) + '<span class="fTekst"><span class="fNavn">' + esc(k) + "</span></span></li>").join("");
         liste.innerHTML = h; return;
       }
       h += '<li class="mSek" role="presentation">Faner</li>';
@@ -12178,9 +12204,14 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     // andre trykk i feltet (menyen åpen, feltet tomt): kategoriene. Tredje trykk gir tastaturet (telefon).
     inp.addEventListener("click", () => {
       if (!apenVedTrykk || !apen() || statusModus || katModus || inp.value.trim() || document.activeElement !== inp) return;
+      const f = aktivFane();
+      // faner uten liste (Stier, Kultur, Historie, Bilder): andre trykk gir tastaturet med en gang
+      if (f !== "adresser" && !(window.katGrupperFor && window.katGrupperFor(f))) { menyValgTid = Date.now(); inp.inputMode = ""; inp.blur(); inp.focus({ preventScroll: true }); return; }
       katModus = true; tegnMeny(); liste.scrollTop = 0;
     });
     liste.addEventListener("click", e => {
+      const gt = e.target.closest("li[data-gate]");
+      if (gt) { e.stopPropagation(); lukkMeny(); inp.blur(); if (window.visGate) window.visGate(gt.dataset.gate); return; }
       const k = e.target.closest("li[data-kat]"); if (!k) return;
       e.stopPropagation(); lukkMeny(); inp.blur(); window.katSok(k.dataset.kat);
     });
