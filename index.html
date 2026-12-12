@@ -362,15 +362,22 @@
      så den aldri dekker kartet. Kartets nederste del (--kartB, også kartets padding) ligger under lista, så kamera og ramme sentreres i
      den synlige delen. */
   body.staaende #hoyre { left: 0 !important; width: 100% !important; }
-  body.staaende #kort { position: fixed; z-index: 6; top: var(--kartH, 50vh); left: 0; right: 0; bottom: 0; width: 100% !important; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
-    border-radius: 16px 16px 0 0; box-shadow: 0 -2px 8px rgba(0,0,0,.14); padding-top: 12px; scroll-padding-top: 12px; }
+  /* stående, som Google Maps: kortene står rett på kartet (ingen hvit flate rundt), fra --kartH og ned. Rulleboksen går helt til
+     toppen av skjermen, så kortene glir oppover over kartet når du ruller – med skarp kant, ingen uttoning. Toppkortet (søk/meny)
+     blir liggende fast øverst. Mellomrommene mellom kortene slipper trykk gjennom til kartet. */
+  body.staaende #kort { position: fixed; z-index: 6; top: 0; left: 0; right: 0; bottom: 0; width: 100% !important; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+    padding-top: calc(var(--kartH, 50vh) - 14px); scroll-padding-top: 76px; background: transparent !important; pointer-events: none; scrollbar-width: none; }
+  body.staaende #kort::-webkit-scrollbar { display: none; }
+  body.staaende #kort > :not(#liste), body.staaende #liste > * { pointer-events: auto; }
+  body.staaende #liste { pointer-events: none; }
+  /* lite håndtak over kortene, som i Google Maps */
+  body.staaende #kort::before { content: ""; flex: none; align-self: center; width: 36px; height: 4px; border-radius: 2px; background: rgba(60,64,67,.55); margin: 0 0 6px; box-shadow: 0 0 0 1px rgba(255,255,255,.6); }
+  body.staaende.mork #kort::before { background: rgba(232,234,237,.6); box-shadow: none; }
+  body.staaende #kort > #topp { position: sticky; top: 8px; z-index: 3; margin: 4px 10px 0; border-radius: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.18); }
+  body.staaende #kort > :is(.funkKort, #terrengRute) { margin-left: 10px !important; margin-right: 10px !important; }
   /* luft øverst i lista som ikke ruller med: en fast stripe på skjermen (ikke inne i det som ruller) i listas farge, over listas øverste
      12 px, så innholdet forsvinner under den og aldri går rett i kanten */
-  body.staaende::after { content: ""; position: fixed; z-index: 7; left: 0; right: 0; top: var(--kartH, 50vh); height: 12px; background: #fff; border-radius: 16px 16px 0 0; pointer-events: none; }
-  body.staaende.mork::after { background: #121212; }
   /* når lista er rullet, blir stripen lengre og toner mykt ut mot bunnen, så innholdet forsvinner gradvis (ingen hard strek som skjærer teksten) */
-  body.staaende.listeRullet::after { height: 28px; background: linear-gradient(#fff 10px, rgba(255,255,255,0)); }
-  body.staaende.mork.listeRullet::after { background: linear-gradient(#121212 10px, rgba(18,18,18,0)); }
   /* skuffene og høyre meny dekker bare kartdelen */
   body.staaende :is(.skuff, .skuffHand) { position: fixed !important; top: calc(var(--kartH, 50vh) / 2) !important; }
   /* stående: liste nr. 2 glir opp fra bunnen (nedre halvdel) og skyver liste 1 opp i øvre halvdel, så kartet forsvinner.
@@ -380,11 +387,12 @@
   body.staaende #hoyreHand::after { top: auto; bottom: 26px; }
   body.staaende #hoyreMeny { top: auto; bottom: 0; width: 100%; height: var(--kartH, 50vh); transform: translateY(100%); border-radius: 12px 12px 0 0; box-shadow: 0 -2px 12px rgba(0,0,0,.25); }
   body.staaende #kort.glir { transition: transform .22s ease-out; }
-  /* mens lista løftes og når den er oppe, står stripen øverst i lista ikke fast på skjermen */
-  body.staaende.hoyreLoft::after { display: none; }
   /* når begge listene er oppe: én side. Liste 1 i full lengde (ingen egen rulleboks), liste 2 rett under den (--dobTopp) og like høy
      som innholdet sitt (--dobH), og hele siden ruller samlet */
-  body.staaende.enSide #kort { position: relative; top: auto; bottom: auto; min-height: 0; overflow: visible; transform: none !important; border-radius: 0; box-shadow: none; }
+  body.staaende.enSide #kort { position: relative; top: auto; bottom: auto; min-height: 0; overflow: visible; transform: none !important; border-radius: 0; box-shadow: none;
+    padding-top: 12px; background: #fff !important; pointer-events: auto; }
+  body.staaende.mork.enSide #kort { background: #121212 !important; }
+  body.staaende.enSide #kort::before { display: none; }
   body.staaende.enSide #hoyreMeny { position: absolute; top: var(--dobTopp, 50vh); bottom: auto; height: var(--dobH, 50vh); transform: none !important; border-radius: 0; box-shadow: none; }
   body.staaende.hoyreApen :is(#skuff1, #skuffHand1) { display: none !important; }
   /* glass (tegnLinser): kompassbokstavene, skuffene, zoomknappene, målestokken, kompassnåla og knappene over minikartet viser kartet under
@@ -5991,7 +5999,10 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const c = m.getCanvas(), cr = c.getBoundingClientRect(); if (!c.width || !cr.width) return;
     const dpr = c.width / cr.width;
     // lista (når den synes): glass som står over den, viser lista under seg i stedet for kartet
-    const kortEl = document.getElementById("kort"), kr = kortEl && kortEl.getClientRects().length && getComputedStyle(kortEl).visibility !== "hidden" ? kortEl.getBoundingClientRect() : null;
+    const kortEl = document.getElementById("kort");
+    let kr = kortEl && kortEl.getClientRects().length && getComputedStyle(kortEl).visibility !== "hidden" ? kortEl.getBoundingClientRect() : null;
+    // stående: rulleboksen går over hele skjermen, men kortene starter ved toppkortet – over det er det kartet som synes
+    if (kr && document.body.classList.contains("staaende")) { const tp = document.getElementById("topp"); const t = tp ? tp.getBoundingClientRect().top : kr.top; kr = { left: kr.left, right: kr.right, top: t, bottom: kr.bottom }; }
     const mork = document.body.classList.contains("mork");
     for (const el of elementer) {
       let lb = el.querySelector(":scope > .lb");
