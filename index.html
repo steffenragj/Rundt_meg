@@ -12412,9 +12412,10 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       if (!aktiv()) return;
       const to = window.hoyreMenyApen && window.hoyreMenyApen();
       if (hvor === "hoyre") { if (retn === "v" && to) window.lukkHoyreMeny(); return; }
-      if (B.contains("listeLiten")) { if (retn === "ned") liten(false); return; }
+      // liten meny: sveip til høyre (eller ned) gir lista tilbake; én liste: venstre gir liten meny, høyre gir to lister; to lister: venstre gir én
+      if (B.contains("listeLiten")) { if (retn === "h" || retn === "ned") liten(false); return; }
       if (retn === "h" && !to && window.apneHoyreMeny) window.apneHoyreMeny();
-      else if (retn === "opp" && !to) liten(true);
+      else if (retn === "v") { if (to) window.lukkHoyreMeny(); else liten(true); }
     }
     window.liggSveip = (rot, hvor) => {
       let s = null;
@@ -12425,9 +12426,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         const langt = d => Math.abs(d) > 90 || (Math.abs(d) > 40 && dt < 700);
         if (langt(dx) && Math.abs(dx) > 1.4 * Math.abs(dy)) gjor(hvor, dx > 0 ? "h" : "v");
         else if (langt(dy) && Math.abs(dy) > 1.4 * Math.abs(dx)) {
-          // oppover gjelder bare når lista står helt øverst (ellers er det vanlig rulling)
-          if (dy < 0 && st <= 2) gjor(hvor, "opp");
-          else if (dy > 0) gjor(hvor, "ned");
+          // loddrett er vanlig rulling; bare ned i liten meny (der det ikke er noen liste å rulle) betyr noe
+          if (dy > 0 && st <= 2) gjor(hvor, "ned");
         }
       };
       const el = hvor === "venstre" ? rot.getElementById("kort") : rot;
