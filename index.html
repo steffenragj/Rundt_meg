@@ -7534,6 +7534,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     .mw-parser-output :is(figure, .thumb) img { display: block; width: auto !important; max-width: 100% !important; height: auto !important; max-height: min(55vh, 420px) !important; border: 0 !important; }
     .mw-parser-output :is(figure, .thumb) img { border-radius: 10px; }
     .mw-parser-output :is(figcaption, .thumbcaption) { padding: 6px 0 0 !important; min-width: 0 !important; font-size: 12.5px !important; line-height: 1.4; color: #5f6368; }
+    .lHero { display: block; width: 100%; height: auto; margin: 0 0 2px; border-radius: 12px; }   /* bredt hovedbilde over tittelen, egne proporsjoner */
     .lNevnt { margin: 36px 0 0; padding: 18px 0 0; border-top: 2px solid #202124; font-family: Manrope, Arial, sans-serif; }
     .lNevnt h2 { margin: 0 0 2px; font-size: 14px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
     .lNevnt .lnUnder { margin: 0; font-size: 13px; color: #5f6368; }
@@ -7569,6 +7570,24 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     leserRot.innerHTML = css + "<style>" + LESER_CSS + KORT_TAB_CSS + "</style>" + (tittel ? '<h1 class="wp-tittel">' + esc(tittel) + '</h1><p class="lMeta">' + String(leserMeta || "").split(" · ").concat(leserKildeNavn).filter(Boolean).map(x => '<span class="lChip">' + esc(x) + "</span>").join("") + "</p>" : "") + '<div class="mw-parser-output">' + (kropp || "") + "</div>" +
       (tittel && leserUrl ? '<p class="lAapne"><a href="' + esc(leserUrl) + '" target="_blank" rel="noopener">Åpne på ' + esc(leserAapne) + " ↗</a></p>" : "") + (tittel && leserLisens ? '<p class="lKred">' + esc(leserLisens) + "</p>" : "");
     const artikkel = leserRot.querySelector(".mw-parser-output"); fjernFillenker(artikkel); kortTabeller(artikkel);
+    if (tittel) leserHero(artikkel);
+  }
+  // bredt hovedbilde (minst 1,3 : 1; faktaboksens, ellers det første bildet med tekst) løftes opp over tittelen i hele bredden.
+  // Høye og kvadratiske bilder blir stående der de er i artikkelen.
+  function leserHero(artikkel) {
+    const stor = im => (+im.getAttribute("width") || 0) >= 120 && !/\.svg/i.test(im.getAttribute("src") || "");
+    const boks = artikkel.querySelector("table.infobox, table.infoboks, table[class*='infobox']");
+    const boksIm = boks ? [...boks.querySelectorAll("img")].find(stor) : null;
+    const im = boksIm || [...artikkel.querySelectorAll("figure img, .thumb img")].find(stor);
+    const t = leserRot.querySelector(".wp-tittel");
+    if (!im || !t || (+im.getAttribute("width") || 0) / (+im.getAttribute("height") || 1) < 1.3) return;
+    const src = im.getAttribute("src") || "", h = document.createElement("img");
+    h.className = "lHero"; h.alt = im.alt || "";
+    h.src = /\/thumb\//.test(src) ? src.replace(/\/(\d+)px-([^/]+)$/, (m, b, f) => "/" + Math.max(+b, 960) + "px-" + f) : src;
+    h.onerror = () => { h.onerror = null; h.src = src; };
+    t.before(h);
+    if (im === boksIm) { const tr = im.closest("tr"); if (tr && !tr.textContent.trim()) tr.remove(); else im.remove(); }
+    else (im.closest("figure, .thumb") || im).remove();
   }
   let leserListeY = 0;
   document.getElementById("kort").appendChild(leser);
