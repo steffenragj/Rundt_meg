@@ -509,6 +509,8 @@
   body.leserApen #kort > :not(#leser) { display: none !important; }
   #leser[hidden] { display: none; }
   /* søk pågår: plassholderrader som glimter */
+  body:not(.soker) #sokVent, body.soker #kort > #liste { display: none !important; }
+  #sokVent { margin: 8px 10px 0; }
   .sokVent { display: flex; flex-direction: column; gap: 4px; padding: 4px 0; }
   .svRad { display: flex; align-items: center; gap: 10px; padding: 8px 6px; }
   .svIk { width: 26px; height: 26px; border-radius: 8px; flex: none; }
@@ -3855,12 +3857,23 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     }
     }
   }
-  // mens det søkes: plassholderrader som glimter der treffene kommer (byttes ut av visSok)
+  // mens det søkes: plassholderrader som glimter der treffene kommer. Egen flate foran lista (lista skjules), så ingenting som
+  // tegner lista på nytt underveis kan ta dem bort; borte når treffene (visSok) eller «ingen treff» kommer, ellers etter 25 s.
+  let sokVentTid = 0;
   function sokVenter(tekst) {
     sokStatus.textContent = tekst; sokRad.replaceChildren();
-    document.getElementById("liste").innerHTML = '<section class="inne sokVentSek">' + '<div class="sokVent" role="status" aria-label="Søker">' + [1, .6, .85, .5, .75].map(b => '<div class="svRad"><span class="svIk"></span><span class="svLinjer"><span style="width:' + Math.round(b * 100) + '%"></span><span style="width:' + Math.round(b * 45) + '%"></span></span></div>').join("") + "</div></section>";
+    let v = document.getElementById("sokVent");
+    if (!v) {
+      v = document.createElement("section"); v.id = "sokVent"; v.className = "inne"; v.setAttribute("role", "status"); v.setAttribute("aria-label", "Søker");
+      v.innerHTML = '<div class="sokVent">' + [1, .6, .85, .5, .75].map(b => '<div class="svRad"><span class="svIk"></span><span class="svLinjer"><span style="width:' + Math.round(b * 100) + '%"></span><span style="width:' + Math.round(b * 45) + '%"></span></span></div>').join("") + "</div>";
+      const l = document.getElementById("liste"); l.parentNode.insertBefore(v, l);
+    }
+    document.body.classList.add("soker");
+    clearTimeout(sokVentTid); sokVentTid = setTimeout(sokFerdig, 25000);
   }
+  function sokFerdig() { clearTimeout(sokVentTid); document.body.classList.remove("soker"); }
   function visSok(steder, tekst) {
+    sokFerdig();
     sokRad.replaceChildren();
     const flate = document.getElementById("sokFlate");
     if (!tekst) { sokStatus.textContent = "Søkeresultat"; flate.classList.add("skjult"); return; }
@@ -3998,7 +4011,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   // ingen treff innen søkeradien: si det tydelig
   function visIngenTreff(q, feil) {
     const liste = document.getElementById("liste");
-    sokRad.replaceChildren();   // plassholderradene (søk pågår) bort
+    sokFerdig();   // plassholderradene (søk pågår) bort
     const sek = document.createElement("section"); sek.className = "inne ingenTreff";
     sek.innerHTML = '<h2 class="sek"><span class="sekTekst"><span class="sekTit">' + (feil ? (EN ? "Search failed" : "Søket feilet") : (EN ? "No results" : "Ingen treff")) + '</span><span class="sekSub">«' + esc(q) + "» " + (EN ? "within " : "innen ") + avstTekst(SOK_RADIUS) + '</span></span></h2>';
     liste.replaceChildren(sek);
