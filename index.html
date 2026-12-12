@@ -527,6 +527,8 @@
   .leserTopp button { width: 36px; height: 36px; flex: none; border: 0; background: transparent; color: var(--faneFarge, #1a73e8); display: grid; place-items: center; padding: 0; cursor: pointer; }
   .leserTittel { flex: 1; min-width: 0; font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #leser.full { position: fixed; inset: 0; z-index: 60; width: 100%; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  /* artikkel i fullskjerm: kortet (som leseren ligger i) må ikke klippe den eller legge den under kartet */
+  body.leserFull #kort { z-index: 70 !important; clip-path: none !important; transform: none !important; contain: none !important; }
   .leserTopp [hidden] { display: none !important; }
   #leser.full .leserFull { color: #fff; background: var(--faneFarge, #1a73e8); border-radius: 8px; }
   .leserWiki { font-size: 13px; font-weight: 600; color: #1a73e8; text-decoration: none; white-space: nowrap; }
