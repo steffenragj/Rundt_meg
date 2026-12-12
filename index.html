@@ -8431,12 +8431,15 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       const før = kvVist.get(t.e.id);
       if (!synlig) { tegn.push({ t, synlig, før, k, sk }); continue; }
       const m = modellAv(t.e), skal = Math.max(1, 10 * t.y / f), bunn = P(t.x, t.y, 0), ppm = f / t.y * skal, mTopp = P(t.x, t.y, (t.d < 5 ? 1.2 : 2) * skal)[1];
-      const bw = (44 + 7.5 * t.e.navn.length) * sk, bh = 34 * sk;
+      // lappens faktiske størrelse (målt når teksten sist ble endret); første gang et anslag
+      const mal = før && før.el && før.el._str, bw = (mal ? mal[0] : 44 + 7.5 * t.e.navn.length) * sk + 6, bh = (mal ? mal[1] : 46) * sk + 4;
       const yAv = l => Math.max(34 + l * (bh + 4), mTopp - 6 - l * (bh + 4));
       const fri = l => !plassert.some(p => Math.abs(p.x - bunn[0]) < (p.w + bw) / 2 && Math.abs(p.y - yAv(l)) < (p.h + bh) / 2);
       let lvl = før && før.lvl != null && fri(før.lvl) ? før.lvl : -1;
-      if (lvl < 0) for (let l = 0; l < 4; l++) if (fri(l)) { lvl = l; break; }
-      if (lvl < 0) lvl = før && før.lvl != null ? før.lvl : 0; // ingen ledig plass: blir likevel stående (kan overlappe) – forsvinner ikke
+      if (lvl < 0) for (let l = 0; l < 5; l++) if (fri(l)) { lvl = l; break; }
+      // ingen ledig plass: lappen skjules (de nærmeste er plassert først, så det er en av de fjerneste); den valgte vises alltid
+      if (lvl < 0 && !t.e.valgt) { tegn.push({ t, synlig: false, før, k, sk }); continue; }
+      if (lvl < 0) lvl = 0;
       const yTopp = yAv(lvl);
       plassert.push({ x: bunn[0], y: yTopp, w: bw, h: bh });
       tegn.push({ t, synlig, før, k, sk, bunn, m, ppm, mTopp, yTopp, lvl });
@@ -8463,7 +8466,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       const tf = "translate(" + Math.round(bunn[0]) + "px," + Math.round(yTopp) + "px) translate(-50%,-100%) scale(" + sk.toFixed(2) + ")";
       if (el.style.transform !== tf) el.style.transform = tf;
       const zi = String(t.e.valgt ? 1000 : Math.round(900 - k * 800)); if (el.style.zIndex !== zi) el.style.zIndex = zi;
-      const at = kvAvst(t.d) + (t.e.info ? " · " + t.e.info : "") + (t.e.avg && kvAvg.has(t.e.id) && kvAvg.get(t.e.id).tekst ? " · " + kvAvg.get(t.e.id).tekst : ""), sm = el.querySelector("small"); if (sm.textContent !== at) sm.textContent = at;
+      const at = kvAvst(t.d) + (t.e.info ? " · " + t.e.info : "") + (t.e.avg && kvAvg.has(t.e.id) && kvAvg.get(t.e.id).tekst ? " · " + kvAvg.get(t.e.id).tekst : ""), sm = el.querySelector("small"); if (sm.textContent !== at) { sm.textContent = at; el._str = null; }
+      if (!el._str) el._str = [el.offsetWidth, el.offsetHeight];   // måles bare når teksten er ny (uten skalering)
       if (t.e.avg) kvHentAvg(t.e);
       el.classList.toggle("valgt", !!t.e.valgt); el.classList.toggle("vindu", t.e.bilde != null);
     }
