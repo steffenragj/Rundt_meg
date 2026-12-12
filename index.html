@@ -383,6 +383,10 @@
   body.staaende.mork #kort > #topp { background: #121212; }
   /* menyen står under søkefeltet øverst i arket og ruller i seg selv, så søkefeltet alltid synes helt */
   body.staaende.menyApen #topp > #menyListe { max-height: calc(var(--arkH, 50vh) - 76px) !important; overflow-y: auto !important; overscroll-behavior: contain; }
+  /* liggende: søkefeltet står også fast øverst i lista mens den ruller, og menyen ruller i seg selv */
+  body:not(.staaende) #kort > #topp { position: sticky; top: 0; z-index: 7; background: #fff; }
+  body.mork:not(.staaende) #kort > #topp { background: #121212; }
+  body:not(.staaende).menyApen #topp > #menyListe { max-height: calc(100vh - 90px) !important; max-height: calc(100dvh - 90px) !important; overflow-y: auto !important; overscroll-behavior: contain; }
   body.staaende #kort > :is(.funkKort, #terrengRute) { margin-left: 10px !important; margin-right: 10px !important; }
   /* luft øverst i lista som ikke ruller med: en fast stripe på skjermen (ikke inne i det som ruller) i listas farge, over listas øverste
      12 px, så innholdet forsvinner under den og aldri går rett i kanten */
@@ -6112,39 +6116,56 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     window.arkStopp = tilStopp;
     // dra eller sveip i søkefeltets rad: arket følger fingeren; slippes det, går det til nærmeste stopp – eller videre i retningen ved et raskt sveip
     let sistDrag = 0;
-    { let st0 = null, dratt = false;
-      // dra fra toppen av arket: søkefeltets rad, eller den øverste stripen av arket
-      kortEl.addEventListener("pointerdown", e => {
-        if (!B.contains("staaende") || B.contains("enSide") || e.button > 0) return;
-        const r = sokRad(), k = kortEl.getBoundingClientRect();
-        if (!(r && r.contains(e.target)) && e.clientY - k.top > 28) return;
-        st0 = { y: e.clientY, x: e.clientX, h: arkH(), t: performance.now(), id: e.pointerId, sistY: e.clientY, sistT: performance.now() }; dratt = false; });
-      // bevegelsen følges på hele vinduet (med mus kan pekeren gå utenfor det lave arket før draget er i gang)
-      addEventListener("pointermove", e => {
-        if (!st0 || e.pointerId !== st0.id) return;
-        const dy = e.clientY - st0.y;
-        if (!dratt) { if (Math.abs(dy) < 8 || Math.abs(dy) < Math.abs(e.clientX - st0.x)) return; dratt = true; B.add("arkDras"); try { kortEl.setPointerCapture(e.pointerId); } catch (err) {} try { getSelection().removeAllRanges(); } catch (err) {}
-          // et drag er ikke et trykk i søkefeltet: menyen og tastaturet lukkes
-          if (B.contains("menyApen") && window.lukkMenyNaa) window.lukkMenyNaa(); else { const i = document.getElementById("sok"); if (document.activeElement === i) i.blur(); } }
-        e.preventDefault();
-        const v = (e.clientY - st0.sistY) / Math.max(1, performance.now() - st0.sistT); st0.v = v; st0.sistY = e.clientY; st0.sistT = performance.now();
+    // dra arket: fra søkefeltets rad (alltid), eller fra lista – opp når arket ikke er helt oppe, ned når lista er rullet helt til toppen
+    // (som i Google Maps). Ellers ruller lista som vanlig. Fingeren (touch) og musa følges hver for seg.
+    { let st0 = null, modus = null;
+      const iTopp = (t, y) => { const r = sokRad(), k = kortEl.getBoundingClientRect(); return !!(r && r.contains(t)) || y - k.top <= 28; };
+      const egenRull = t => { const m = t && t.closest && t.closest("#menyListe"); return m && m.scrollHeight > m.clientHeight + 2 ? m : null; };
+      const start = (x, y, t, id) => {
+        if (!B.contains("staaende") || B.contains("enSide")) { st0 = null; return; }
+        if (t && t.closest && t.closest("#kameraVis")) { st0 = null; return; }   // Nært 3D har egne drag
+        st0 = { x, y, h: arkH(), id, topp: iTopp(t, y), rull: egenRull(t), sistY: y, sistT: performance.now(), v: 0, s0: kortEl.scrollTop }; modus = null;
+      };
+      const flytt = (x, y, touch) => {
+        if (!st0) return false;
+        const dy = y - st0.y;
+        if (!modus) {
+          if (Math.abs(dy) < (touch ? 4 : 8) || Math.abs(dy) < Math.abs(x - st0.x)) return false;
+          const iToppen = st0.rull ? st0.rull.scrollTop <= 0 : kortEl.scrollTop <= 0;
+          modus = st0.topp || (dy < 0 && stopp !== "hoy" && !st0.rull) || (dy > 0 && iToppen) ? "ark" : "rull";
+          if (modus === "ark") {
+            B.add("arkDras"); try { getSelection().removeAllRanges(); } catch (err) {}
+            // et drag i søkefeltets rad er ikke et trykk i søkefeltet: menyen og tastaturet lukkes
+            if (st0.topp) { if (B.contains("menyApen") && window.lukkMenyNaa) window.lukkMenyNaa(); else { const i = document.getElementById("sok"); if (document.activeElement === i) i.blur(); } }
+          }
+        }
+        const naa = performance.now(); st0.v = (y - st0.sistY) / Math.max(1, naa - st0.sistT); st0.sistY = y; st0.sistT = naa;
+        if (modus === "rull") { if (!touch && !st0.rull) kortEl.scrollTop = st0.s0 - dy; return !touch; }   // musa ruller lista ved å dra
         draH = Math.max(arkHFor("lav"), Math.min(arkHFor("hoy"), st0.h - dy)); settKartH();
-      });
-      const slipp = e => {
-        if (!st0 || (e && e.pointerId !== st0.id)) return;
-        const v = st0.v || 0; st0 = null; B.remove("arkDras");
-        if (!dratt) return;
-        sistDrag = Date.now();
+        return true;
+      };
+      const slipp = () => {
+        if (!st0) return;
+        const v = st0.v || 0, varArk = modus === "ark", varDrag = !!modus; st0 = null; modus = null; B.remove("arkDras");
+        if (varDrag) sistDrag = Date.now();
+        if (!varArk) return;
         const rekke = ["lav", "halv", "hoy"], h = draH, naer = rekke.reduce((a, b) => Math.abs(arkHFor(b) - h) < Math.abs(arkHFor(a) - h) ? b : a);
         let ny = naer;
         if (v > 0.5) ny = rekke.slice().reverse().find(x => arkHFor(x) < h - 4) || "lav";
         else if (v < -0.5) ny = rekke.find(x => arkHFor(x) > h + 4) || "hoy";
         tilStopp(ny);
       };
-      addEventListener("pointerup", slipp); addEventListener("pointercancel", slipp);
-      // klikket etter et drag skal ikke åpne menyen eller trykke på en knapp
-      kortEl.addEventListener("click", e => { if (dratt) { dratt = false; e.stopPropagation(); e.preventDefault(); } }, true);
-      // trykk i søkefeltet mens arket er lavt: opp til halv, så menyen og forslagene synes
+      kortEl.addEventListener("touchstart", e => { if (e.touches.length !== 1) { st0 = null; return; } const t = e.touches[0]; start(t.clientX, t.clientY, e.target, "touch"); }, { passive: true });
+      kortEl.addEventListener("touchmove", e => { if (!st0 || st0.id !== "touch" || e.touches.length !== 1) return; const t = e.touches[0]; if (flytt(t.clientX, t.clientY, true) && e.cancelable) e.preventDefault(); }, { passive: false });
+      kortEl.addEventListener("touchend", () => { if (st0 && st0.id === "touch") slipp(); });
+      kortEl.addEventListener("touchcancel", () => { if (st0 && st0.id === "touch") slipp(); });
+      kortEl.addEventListener("pointerdown", e => { if (e.pointerType === "touch" || e.button > 0) return; start(e.clientX, e.clientY, e.target, e.pointerId); });
+      // musa følges på hele vinduet (pekeren kan gå utenfor det lave arket før draget er i gang)
+      addEventListener("pointermove", e => { if (!st0 || st0.id !== e.pointerId) return; if (flytt(e.clientX, e.clientY, false)) e.preventDefault(); });
+      addEventListener("pointerup", e => { if (st0 && st0.id === e.pointerId) slipp(); });
+      addEventListener("pointercancel", e => { if (st0 && st0.id === e.pointerId) slipp(); });
+      // klikket etter et drag skal ikke velge noe, åpne menyen eller trykke på en knapp
+      kortEl.addEventListener("click", e => { if (Date.now() - sistDrag < 350) { e.stopPropagation(); e.preventDefault(); } }, true);
       document.getElementById("sok").addEventListener("focus", () => { if (stopp === "lav" && B.contains("staaende") && Date.now() - sistDrag > 1000) tilStopp("halv"); });
     }
     const sjekk = () => {
@@ -12044,8 +12065,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       const mApen = document.body.classList.contains("menyApen");
       if (mApen) document.body.classList.remove("menyApen");
       document.body.classList.add("finnKort");
-      // stående (arket): søkefeltet står fast øverst i arket (som i Google Maps), ikke i det første kortet – lista ruller under det
-      const k = document.body.classList.contains("staaende") && !document.body.classList.contains("enSide") ? null : finnKort();
+      // søkefeltet står fast øverst i lista (som i Google Maps), ikke i det første kortet – lista ruller under det (stående og liggende)
+      const k = document.body.classList.contains("enSide") ? finnKort() : null;
       document.body.classList.remove("finnKort");
       if (mApen) document.body.classList.add("menyApen");
       // søkeforslagene ligger i kortet under knappelinjen, akkurat som menyen (samme bredde og oppsett)
