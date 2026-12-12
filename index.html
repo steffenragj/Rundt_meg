@@ -386,9 +386,9 @@
   /* liggende: søkefeltet står også fast øverst i lista mens den ruller, og menyen ruller i seg selv */
   body:not(.staaende) #kort > #topp { position: sticky; top: 4px; z-index: 7; background: #fff !important; }
   /* liggende med kartet under lista: lista ruller i sin egen boks (ikke hele siden), og det som ruller forbi toppen klippes bort
-     over søkefeltet, så søkefeltet står helt i ro og ingenting stikker fram over det */
-  body.kartUnder:not(.listeLiten) #kort { position: fixed; top: 0; left: 0; bottom: 0; height: 100vh; height: 100dvh; min-height: 0; overflow-y: auto; overscroll-behavior: contain; clip-path: inset(4px 0 0 0); scrollbar-width: none; }
-  body.kartUnder:not(.listeLiten) #kort::-webkit-scrollbar { display: none; }
+     over søkefeltet, så søkefeltet står helt i ro og ingenting stikker fram over det. Liggende gjelder det samme for liste 2 (høyre meny). */
+  :is(body.kartUnder, body.panel:not(.staaende)):not(.listeLiten) #kort { position: fixed; top: 0; left: 0; bottom: 0; height: 100vh; height: 100dvh; min-height: 0; overflow-y: auto; overscroll-behavior: contain; clip-path: inset(4px 0 0 0); scrollbar-width: none; }
+  :is(body.kartUnder, body.panel:not(.staaende)):not(.listeLiten) #kort::-webkit-scrollbar { display: none; }
   /* søkefeltet og kortet under henger sammen: søkefeltet er toppen av kortet */
   body.panel:not(.staaende) #kort > #topp { margin: 4px 10px 0; border-radius: 12px; }
   :is(body.kartUnder, body.panel):not(.listeLiten) #kort > #topp { margin-bottom: 0; border: 1px solid #dadce0; border-bottom: 0; border-radius: 12px 12px 0 0; box-shadow: none; }
