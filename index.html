@@ -1818,6 +1818,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     k.hidden = !k.hidden; b.classList.toggle("paa", !k.hidden); document.body.classList.toggle("kilderApen", !k.hidden); b.setAttribute("aria-expanded", String(!k.hidden));
   });
   let HALF = 100;
+  // høyreklikk (nettleserens egen meny) er slått av i appen; i tekstfelt virker det fortsatt (lim inn, stavekontroll)
+  document.addEventListener("contextmenu", e => { if (!e.target.closest || !e.target.closest("input, textarea, [contenteditable]")) e.preventDefault(); });
   // service worker (sw.js): appen starter uten nett, og nedlastede områder («Uten nett» i menyen) brukes før nettet
   try { if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register("sw.js").catch(() => {}); } catch (e) {}
   // «Husk områder» (stedsdata lagret i nettleseren) er fjernet: den ble bare brukt uten nett, og skrev mye data ved hver henting.
