@@ -5335,6 +5335,12 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const el = infoBoks.querySelector(".nk");
     if (el && el.dataset.web === url && infoBoks.isConnected) plasserInfo();
   }
+  // nettsidene har ofte HTML-koder i teksten (&#xE5; = å, &quot; = "): gjøres om til vanlig tekst
+  function nkTekst(t) {
+    let x = String(t || "");
+    for (let i = 0; i < 2 && /&(#x?[0-9a-f]+|[a-z]+);/i.test(x); i++) x = new DOMParser().parseFromString("<!doctype html><body>" + x, "text/html").body.textContent || "";
+    return x.replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim();
+  }
   function nkErFoto(img) {
     const b = img.naturalWidth, h = img.naturalHeight;
     if (b < 240 || h < 160 || b / h > 2.6 || b / h < 0.5) return false;
@@ -5431,7 +5437,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     }
     html += '<h3 class="nkNavn">' + esc(navn) + " " + stjerne + "</h3>";
     if (meta.length) html += '<p class="nkMeta">' + meta.join(" · ") + "</p>";
-    if (wd && wd.beskrivelse) html += '<p class="nkBesk">' + esc(wd.beskrivelse) + "</p>";
+    if (wd && wd.beskrivelse) html += '<p class="nkBesk">' + esc(nkTekst(wd.beskrivelse)) + "</p>";
     else if (ws && ws.status === "henter") html += '<div class="nkPlass nkTekstV"></div><div class="nkPlass nkTekstV kort"></div>';
     if (chips.length) {
       const vis = chips.slice(0, 5), mer = chips.length - vis.length;
