@@ -4255,7 +4255,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (her && Number.isFinite(x.lat)) felt.push(["Avstand nå", avstTekst(Math.round(avstand(her, x) / 10) * 10) + " " + KOMPASS[Math.round(retningMellom(her, x) / 45) % 8]]);
     if (x.t) { const d = new Date(x.t); felt.push(["Lagret", d.getDate() + "." + (d.getMonth() + 1) + "." + d.getFullYear() + " kl. " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"), "diskret"]); }
     const innhold = "<dl>" + felt.map(([k, v, kl, href]) => "<dt" + (kl ? ' class="' + kl + '"' : "") + ">" + esc(k) + "</dt><dd" + (kl ? ' class="' + kl + '"' : "") + ">" + (href ? '<a href="' + esc(href) + '" target="_blank" rel="noopener">' + esc(v) + "</a>" : esc(v)) + "</dd>").join("") + "</dl>" + ekstra + lese
-      + '<p class="kilde">Kilde: ' + (x.art === "wiki" ? "Wikipedia" : x.art === "pos" ? "din posisjon (GPS), adresse fra OpenStreetMap" : "OpenStreetMap") + "</p>";
+      + '<p class="kilde">Kilde: ' + (x.art === "wiki" ? "Wikipedia" : x.art === "pos" ? "din posisjon (GPS), adresse fra OSM" : "OSM") + "</p>";
     // samme kort på samme rad: bare teksten oppdateres, kartutsnittet står i ro
     if (utsnittKart && utsnittFor && utsnittFor.id === x.id && infoBoks.previousElementSibling === li && infoBoks.contains(utsnittKart.getContainer()) && infoBoks.querySelector(".huskInnhold")) {
       infoBoks.querySelector(".huskInnhold").innerHTML = innhold; utsnittFor = x;
@@ -5634,7 +5634,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const wd = ws && ws.data;
     const wVert = webUrl ? webUrl.replace(/^https?:\/\/(www\.)?/i, "").split(/[/?#]/)[0] : "";
     const diskret = f.filter(x => /\bdiskret\b/.test(x[2] || "") && /^Sist /.test(x[0]));
-    const kilde = '<p class="kilde">Fra OpenStreetMap' + (t["@wiki"] ? " · Wikipedia" : "") + (bilder.length ? " · bilder: Wikimedia Commons" : "")
+    const kilde = '<p class="kilde">Fra OSM' + (t["@wiki"] ? " · Wikipedia" : "") + (bilder.length ? " · bilder: Wikimedia Commons" : "")
       + (ws && ws.status === "henter" ? " · henter fra " + esc(wVert) + " …" : wd && (wd.beskrivelse || ws.foto.length || (wd.some || []).length) ? " · " + (ws.foto.length ? "bilder og tekst" : "tekst") + " fra " + esc(wVert) : "")
       + diskret.map(x => " · " + esc(x[0].replace(/^Sist endret i kartet$/, "sist endret").replace(/^Sist kontrollert$/, "sist kontrollert").toLowerCase()) + " " + esc(x[1])).join("") + "</p>";
     const rest = f.filter(x => !diskret.includes(x));
