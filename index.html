@@ -943,6 +943,7 @@
   #menyListe .mDel { flex: 1 1 0; min-width: 0; height: 100%; display: flex; align-items: center; gap: 8px; padding: 0 6px; cursor: pointer; }
   #menyListe .mDel + .mDel { border-left: 1px solid #f1f3f4; }
   #menyListe .mDel:hover { background: #e8f0fe; }
+  #menyListe .mDel.ute { opacity: .45; cursor: default; } #menyListe .mDel.ute:hover { background: none; }
   #menyListe .mDel .fTekst { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
   #menyListe .mDel .fNavn, #menyListe .mDel small { overflow: hidden; text-overflow: ellipsis; }
   #menyListe .mDel .fNavn { font-size: 14px; }
@@ -9531,6 +9532,28 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   });
   document.addEventListener("fullscreenchange", fsIkon);
   document.addEventListener("webkitfullscreenchange", fsIkon);
+  // ===== LÅS SKJERMRETNING (menyen, Verktøy): skjermen låses i retningen den har nå (stående eller liggende). Chrome på Android låser
+  // bare i fullskjerm, så appen går i fullskjerm først; går du ut av fullskjerm, slipper nettleseren låsen og valget står som av.
+  // iPhone og PC kan ikke låse skjermretningen. Huskes ikke mellom oppstarter (fullskjerm krever et trykk). =====
+  {
+    const kan = !!(screen.orientation && screen.orientation.lock) && navigator.maxTouchPoints > 0;
+    let last = false, feilet = false;
+    const tegn = () => { if (window.tegnMenyIgjen) window.tegnMenyIgjen(); };
+    window.retningLaas = () => ({ kan: kan && !feilet, paa: last });
+    window.retningLaasBytt = async () => {
+      if (!kan || feilet) return;
+      if (last) { try { screen.orientation.unlock(); } catch (e) {} last = false; tegn(); return; }
+      const type = screen.orientation.type.startsWith("portrait") ? "portrait" : "landscape", el = document.documentElement;
+      try {
+        if (!fsAktiv()) await (el.requestFullscreen || el.webkitRequestFullscreen).call(el);
+        await screen.orientation.lock(type); last = true;
+      } catch (e) { last = false; feilet = true; logg("Lås skjermretning: " + ((e && e.message) || e), true); }
+      tegn();
+    };
+    const ut = () => { if (last && !fsAktiv()) { last = false; tegn(); } };
+    document.addEventListener("fullscreenchange", ut);
+    document.addEventListener("webkitfullscreenchange", ut);
+  }
 
   var fri = false;
   const INTER = ["scrollZoom", "dragPan", "touchZoomRotate", "doubleClickZoom"];
@@ -11843,16 +11866,19 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       // Kompass har ingen knapp utenfor menyen: menyvalget slår laget av/på direkte
     const himmelDel = () => { const paa = window.himmelPaa && window.himmelPaa();
       return '<span class="mDel' + (paa ? " paa" : "") + '" role="menuitem" data-himmel="1">' + firkant(paa ? "#1a73e8" : "#5f6368", "#fff", '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><path d="M14.5 9.5l-4 1.5l-1.5 4l4 -1.5z"/></svg>') + '<span class="fTekst"><span class="fNavn">' + esc(EN ? "Compass" : "Kompass") + "</span><small>" + esc(!paa ? (EN ? "Off" : "Av") : window.retningOppPaa && window.retningOppPaa() ? (EN ? "Heading up" : "Retning opp") : (EN ? "North up" : "Nord opp")) + "</small></span></span>"; };
-    const bryterDel = (paa, data, navn, ik) => '<span class="mDel' + (paa ? " paa" : "") + '" role="menuitem" ' + data + ">" + firkant(paa ? "#1a73e8" : "#5f6368", "#fff", '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round">' + ik + "</svg>") +
-      '<span class="fTekst"><span class="fNavn">' + navn + "</span><small>" + (paa ? "På" : "Av") + "</small></span></span>";
+    const bryterDel = (paa, data, navn, ik, under, ute) => '<span class="mDel' + (paa ? " paa" : "") + (ute ? " ute" : "") + '" role="menuitem" ' + data + ">" + firkant(paa ? "#1a73e8" : "#5f6368", "#fff", '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round">' + ik + "</svg>") +
+      '<span class="fTekst"><span class="fNavn">' + navn + "</span><small>" + (under || (paa ? "På" : "Av")) + "</small></span></span>";
     const vippDel = () => bryterDel(window.vippKartPaa && window.vippKartPaa(), 'data-vipp="1"', "Vipp kart", '<path d="M6 7h12l4 11H2z"/><path d="M12 7v11M4 12.5h16"/>');
+    const laasDel = () => { const r = window.retningLaas ? window.retningLaas() : { kan: false, paa: false };
+      return bryterDel(r.paa, 'data-laas="1"', "Lås skjermretning", '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>', r.kan ? "" : "Støttes ikke her", !r.kan); };
     const kameraDel = () => bryterDel(window.kameraErPaa && window.kameraErPaa(), 'data-kamera="1"', "Nært 3D", '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>');
     // dobbeltknapp: jeg-ikonet og retningen hører sammen; fotspor har egen rad
       return '<li class="mTrippel" role="presentation">' + del("huskKnapp", "Lagret") + del("pekerKnapp", "Retning") + "</li>" +
         '<li class="mTrippel" role="presentation">' + del("fotsporKnapp", "Fotspor") + del("linjalKnapp", "Linjal") + "</li>" +
         '<li class="mTrippel" role="presentation">' + del("morkKnapp", "Mørk") + del("kartKnapp", "Karttype") + "</li>" +
         '<li class="mTrippel" role="presentation">' + del("heltKartKnapp", "Helt kart") + himmelDel() + "</li>" +
-        '<li class="mTrippel" role="presentation">' + vippDel() + kameraDel() + "</li>";
+        '<li class="mTrippel" role="presentation">' + vippDel() + kameraDel() + "</li>" +
+        '<li class="mTrippel" role="presentation">' + laasDel() + "</li>";
     }
     // status: øverst i menyen; trykk viser statusdetaljene inne i menyen (ikke i en linje utenfor)
     const fersk = document.getElementById("ferskRad");
@@ -11998,6 +12024,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     }
     window.addEventListener("resize", plasserLinje);
     window.menyPlasserLinje = plasserLinje;
+    // menyen tegnes på nytt (rulleposisjonen beholdes) når noe utenfor den har endret et valg som vises i den
+    window.tegnMenyIgjen = () => { if (!apen()) return; const yh = liste.scrollTop; tegnMeny(); liste.scrollTop = yh; };
     // menyen bruker all høyden den har: fra toppen av menylista og ned til bunnen av skjermen (eller arket)
     // menyen går helt ned: høyden regnes i CSS fra skjermhøyden (100dvh) minus der menyen starter, så den følger vinduet med en gang
     // (etter minimert → maksimert vindu ble en gammel pikselhøyde stående; da var menyen bare et par linjer høy)
@@ -12073,6 +12101,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       if (st) { statusVis = !statusVis; const y0 = liste.scrollTop; tegnMeny(); liste.scrollTop = y0; return; }
       if (e.target.closest("[data-kamera]")) { window.kameraBytt(); const yh = liste.scrollTop; tegnMeny(); liste.scrollTop = yh; return; }
       if (e.target.closest("[data-vipp]")) { window.vippKartBytt(); const yh = liste.scrollTop; tegnMeny(); liste.scrollTop = yh; return; }
+      if (e.target.closest("[data-laas]")) { if (window.retningLaasBytt) window.retningLaasBytt(); return; }   // menyen tegnes på nytt når låsen er satt
       if (e.target.closest("[data-himmel]")) { window.himmelBytt(); const yh = liste.scrollTop; tegnMeny(); liste.scrollTop = yh; return; }
       const li = e.target.closest("li[data-fane], [data-verktoy]"); if (!li) return;
       // menyen blir stående åpen etter et valg; den tegnes på nytt så «Valgt», «På/Av» og antall stemmer
