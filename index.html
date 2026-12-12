@@ -442,8 +442,9 @@
   #himmel .hKorsSvg { position: absolute; left: -60px; top: -60px; width: 120px; height: 120px; overflow: visible; }
   #himmel .hKorsSvg path { fill: none; stroke: #5f6368; stroke-width: 1.6; stroke-linecap: round; }
   #himmel .hKors > span { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; display: grid; place-items: center; border-radius: 50%; background: #fff; border: 1px solid rgba(0,0,0,.15); color: #3c4043; font: 700 12px/1 Manrope, Arial, sans-serif; box-shadow: 0 1px 3px rgba(0,0,0,.2); pointer-events: auto; cursor: pointer; transform: rotate(var(--hB, 0deg)); }
-  #himmel .hKors > .hN { left: 0; top: -46px; background: #d93025; border-color: #d93025; color: #fff; } #himmel .hKors > .hS { left: 0; top: 46px; }
-  #himmel .hKors > .hO { left: 46px; top: 0; } #himmel .hKors > .hV { left: -46px; top: 0; }
+  #himmel .hKors > .hN { left: 0; top: calc(-1 * var(--hL, 46px)); background: #d93025; border-color: #d93025; color: #fff; } #himmel .hKors > .hS { left: 0; top: var(--hL, 46px); }
+  #himmel .hKors > .hO { left: var(--hL, 46px); top: 0; } #himmel .hKors > .hV { left: calc(-1 * var(--hL, 46px)); top: 0; }
+  #himmel .hKorsSvg { transform: scale(var(--hS, 1)); }
   #himmel .hKors > span.kurs { background: #1a73e8; border-color: #1a73e8; color: #fff; }
   body.mork #himmel .hKors > span:not(.hN):not(.kurs) { background: #2a2a2a; color: #e8eaed; border-color: #444; } body.mork #himmel .hKorsSvg path { stroke: #9aa0a6; }
   #skuffHand1 > .lb { left: 0; top: 0; width: 28px; height: 88px; border-radius: 0 12px 12px 0; }
@@ -9126,8 +9127,11 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const svg = himmel.querySelector(".hSvg"), linje = himmel.querySelector(".hLinje"), pil = himmel.querySelector(".hPil"), tekst = himmel.querySelector(".hTekst");
     // korset står på jeg-ikonet og dreies med kartet (nord er alltid kartets nord); bokstavene står rett
     { const kors = himmel.querySelector(".hKors"), q0 = minPos ? kart.project([minPos.lon, minPos.lat]) : null, q = q0 && { x: q0.x - kartV(), y: q0.y };
-      const vis = !!q && q.x > -40 && q.y > -40 && q.x < himmel.clientWidth + 40 && q.y < himmel.clientHeight + 40;
+      // lite kart (arket høyt oppe): korset krymper så det får plass; blir det for lite, skjules det
+      const L = Math.min(46, Math.floor(Math.min(himmel.clientWidth, himmel.clientHeight) / 2 - 14));
+      const vis = !!q && L >= 26 && q.x > -40 && q.y > -40 && q.x < himmel.clientWidth + 40 && q.y < himmel.clientHeight + 40;
       nyStil(kors, "display", vis ? "" : "none");
+      if (vis && kors.style.getPropertyValue("--hL") !== L + "px") { kors.style.setProperty("--hL", L + "px"); kors.style.setProperty("--hS", (L / 46).toFixed(3)); }
       if (vis) { const b = Math.round(kart.getBearing()); nyStil(kors, "transform", "translate(" + Math.round(q.x) + "px," + Math.round(q.y) + "px) rotate(" + -b + "deg)"); if (kors.style.getPropertyValue("--hB") !== b + "deg") kors.style.setProperty("--hB", b + "deg"); } }
     const g = minPos ? snittRetning(boksRadius) : null, W = himmel.clientWidth, H = himmel.clientHeight;
     const p0 = g != null ? kart.project([minPos.lon, minPos.lat]) : null, p = p0 && { x: p0.x - kartV(), y: p0.y };
