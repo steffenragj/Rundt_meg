@@ -382,7 +382,7 @@
   body.staaende #kort > #topp { position: sticky; top: 0; z-index: 3; margin: 0; padding: 10px 10px 8px; border-radius: 18px 18px 0 0; background: #fff; }
   body.staaende.mork #kort > #topp { background: #121212; }
   /* menyen står under søkefeltet øverst i arket og ruller i seg selv, så søkefeltet alltid synes helt */
-  body.staaende.menyApen #topp > #menyListe { max-height: calc(var(--arkH, 50vh) - 76px) !important; overflow-y: auto !important; overscroll-behavior: contain; }
+  body.staaende.menyApen #topp > #menyListe { max-height: var(--menyMaks, calc(var(--arkH, 50vh) - 76px)) !important; overflow-y: auto !important; overscroll-behavior: contain; }
   /* liggende: søkefeltet står også fast øverst i lista mens den ruller, og menyen ruller i seg selv */
   body:not(.staaende) #kort > #topp { position: sticky; top: 0; z-index: 7; background: #fff !important; }
   /* søkefeltet og kortet under henger sammen: søkefeltet er toppen av kortet */
@@ -396,7 +396,7 @@
   body.listeLiten:not(.staaende) #kort > :not(#topp) { display: none !important; }
   body.listeLiten:not(.staaende) #kort > #topp { margin: 8px; border-radius: 14px; box-shadow: 0 1px 6px rgba(0,0,0,.2); }
   body.listeLiten:not(.staaende) #hoyre { left: 0 !important; width: 100% !important; }
-  body:not(.staaende).menyApen #topp > #menyListe { max-height: calc(100vh - 90px) !important; max-height: calc(100dvh - 90px) !important; overflow-y: auto !important; overscroll-behavior: contain; }
+  body:not(.staaende).menyApen #topp > #menyListe { max-height: var(--menyMaks, calc(100dvh - 90px)) !important; overflow-y: auto !important; overscroll-behavior: contain; }
   body.staaende #kort > :is(.funkKort, #terrengRute) { margin-left: 10px !important; margin-right: 10px !important; }
   /* luft øverst i lista som ikke ruller med: en fast stripe på skjermen (ikke inne i det som ruller) i listas farge, over listas øverste
      12 px, så innholdet forsvinner under den og aldri går rett i kanten */
@@ -11862,7 +11862,12 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     }
     window.addEventListener("resize", plasserLinje);
     window.menyPlasserLinje = plasserLinje;
-    function apneMeny() { katModus = false; tomt(); try { skjulForslag(); } catch (e) {} tegnMeny(); document.body.classList.add("menyApen"); plasserLinje(); liste.scrollTop = 0; }
+    // menyen bruker all høyden den har: fra toppen av menylista og ned til bunnen av skjermen (eller arket)
+    const menyMaks = () => { if (!apen() || !liste.isConnected) return; const t = liste.getBoundingClientRect().top, h = Math.max(120, Math.floor(innerHeight - t - 8)) + "px"; if (document.body.style.getPropertyValue("--menyMaks") !== h) document.body.style.setProperty("--menyMaks", h); };
+    window.menyMaksOppdater = () => requestAnimationFrame(menyMaks);
+    window.addEventListener("resize", window.menyMaksOppdater);
+    new ResizeObserver(() => window.menyMaksOppdater()).observe(document.getElementById("kort"));
+    function apneMeny() { katModus = false; tomt(); try { skjulForslag(); } catch (e) {} tegnMeny(); document.body.classList.add("menyApen"); plasserLinje(); liste.scrollTop = 0; window.menyMaksOppdater(); }
     // søkefeltet ER menyen: tomt felt i fokus → menylista under; skriver man, vises søkeforslagene i stedet; tømmes feltet, kommer menyen tilbake
     const apen = () => document.body.classList.contains("menyApen");
     const visMenyHvisTomt = () => { if (document.activeElement !== inp) return; if (!inp.value.trim()) { if (!apen()) apneMeny(); } else if (apen()) lukkMeny(); };
