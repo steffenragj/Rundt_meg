@@ -6137,7 +6137,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       if (B.contains("arkLav") !== (stopp === "lav" && draH == null)) B.toggle("arkLav", stopp === "lav" && draH == null);
     };
     const tilStopp = st => { stopp = st; draH = null; kortEl.classList.add("arkGlir"); settKartH(); setTimeout(() => kortEl.classList.remove("arkGlir"), 300); if (st === "lav") kortEl.scrollTop = 0; planlegg(); };
-    window.arkStopp = tilStopp;
+    window.arkStopp = tilStopp; window.arkStoppNaa = () => draH != null ? "dras" : stopp;
     // dra eller sveip i søkefeltets rad: arket følger fingeren; slippes det, går det til nærmeste stopp – eller videre i retningen ved et raskt sveip
     let sistDrag = 0;
     // dra arket: fra søkefeltets rad (alltid), eller fra lista – opp når arket ikke er helt oppe, ned når lista er rullet helt til toppen
@@ -6307,7 +6307,9 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       ring.push(ring[0]);
       if (src) src.setData({ type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [ring] } }] });
       // fritt kart (Lagret, 3D med zoom): zoom og flytting endrer bare visningen, ikke hva som telles «innen 100 m»
-      if (boksRadius === HALF && minPos && !fri) {
+      // stående: hva som er «på kartet» regnes med arket i halv høyde, så antallet ikke endrer seg når arket dras opp eller ned
+      const arkFast = document.body.classList.contains("staaende") && window.arkStoppNaa && window.arkStoppNaa() !== "halv";
+      if (boksRadius === HALF && minPos && !fri && !arkFast) {
         const midt = kart.getCenter();
         const cos = Math.cos(midt.lat * Math.PI / 180);
         const ny = { x: Math.abs(so.lng - nv.lng) / 2 * 111320 * cos, y: Math.abs(nv.lat - so.lat) / 2 * 111320 };
