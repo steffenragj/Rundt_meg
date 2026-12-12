@@ -1958,7 +1958,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   function settMegMarkor(k, pos, kant) {
     if (!k) return;
     let m = megMarkorer.get(k);
-    if (!pos) { if (m) { m.remove(); megMarkorer.delete(k); } return; }
+    if (!pos) { if (m) { m.remove(); megMarkorer.delete(k); } if (k === kart && pyrMarkor) { pyrMarkor.remove(); pyrMarkor = null; } return; }
     if (!m) {
       const el = document.createElement("div"); el.className = "megMarkor";
       el.style.cssText = "width:32px;height:32px;z-index:5;pointer-events:none";
@@ -1974,12 +1974,78 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       if (k === kart && typeof flyttPaa !== "undefined" && flyttPaa) setTimeout(flyttOppsett, 0);
     }
     const el = m.getElement(), b = (kant ? "kant" : "vanlig");
-    if (el.dataset.b !== b) { el.dataset.b = b; el.querySelector(".megIkon").style.backgroundImage = "url(" + jegLerret(kant).toDataURL() + ")"; }
+    if (k === kart) {
+      // pyramiden: egen markør som alltid står rett mot skjermen og tegnes i 3D etter kartets vipping og retningen
+      el.querySelector(".megIkon").style.display = "none";
+      if (!pyrMarkor) {
+        const pe = document.createElement("div");
+        pe.style.cssText = "width:" + PYR_PX + "px;height:" + PYR_PX + "px;pointer-events:none;z-index:6";
+        const pc = document.createElement("canvas"); pc.style.cssText = "width:100%;height:100%;display:block";
+        pe.append(pc);
+        pyrMarkor = new maplibregl.Marker({ element: pe, anchor: "center", rotationAlignment: "viewport", pitchAlignment: "viewport" }).setLngLat([pos.lon, pos.lat]).addTo(kart);
+        pyrSist = "";
+        kart.on("rotate", tegnPyramide); kart.on("pitch", tegnPyramide);
+      }
+      if (!el.dataset.drar) pyrMarkor.setLngLat([pos.lon, pos.lat]);
+      tegnPyramide();
+    } else if (el.dataset.b !== b) { el.dataset.b = b; el.querySelector(".megIkon").style.backgroundImage = "url(" + jegLerret(kant).toDataURL() + ")"; }
     if (!el.dataset.drar) m.setLngLat([pos.lon, pos.lat]); m.setRotation(retning || 0);
     // 3D-visning: samme ikon, men stående mot deg i stedet for flatt på bakken
     if (k === kart) { const st = treD ? "viewport" : "map"; if (m.getPitchAlignment() !== st) m.setPitchAlignment(st); }
     // kjeglen vises bare når appen vet hvilken vei du går (kompass eller GPS-retning)
     const kj = el.querySelector(".megKjegle"); if (kj) kj.style.display = retningHarVerdi && megRetning === "kjegle" ? "block" : "none";
+  }
+  // ===== JEG-IKONET SOM PYRAMIDE (hovedkartet): tresidet pyramide som peker i retningen du ser/går. Ovenfra er den en
+  // trekant delt i tre flater; når kartet vippes (eller telefonen, se vippIkon) tegnes den i 3D fra samme vinkel som kartet.
+  // Tegnes på nytt når kartet vippes/dreies og når retningen endres. Lys fra venstre: lys og mørk grønn som før.
+  var PYR_PX = 56, PYR_SKALA = 2;   // var: settMegMarkor kan kalles tidlig
+  function jegPyramide(c, vipp, dreining) {
+    const W = PYR_PX * PYR_SKALA;
+    if (c.width !== W) { c.width = c.height = W; }
+    const g = c.getContext("2d");
+    g.clearRect(0, 0, W, W);
+    const p = Math.max(0, Math.min(70, vipp)) * Math.PI / 180, d = dreining * Math.PI / 180;
+    const cosD = Math.cos(d), sinD = Math.sin(d), cosP = Math.cos(p), sinP = Math.sin(p);
+    // verden: x høyre, y framover på skjermen, z opp; pyramiden dreies med retningen, kameraet vippes med kartet
+    const kam = (x, y, z) => { const xr = x * cosD + y * sinD, yr = -x * sinD + y * cosD; return [xr, yr * cosP + z * sinP, -yr * sinP + z * cosP]; };
+    const S = 13.5 * PYR_SKALA;
+    const skj = q => [W / 2 + q[0] * S, W / 2 - q[1] * S];
+    const h = 0.8;
+    const base = [[0, 1.0, 0], [0.66, -0.5, 0], [-0.66, -0.5, 0]], topp = [0, 0.05, h];
+    const B = base.map(q => kam(...q)), T = kam(...topp);
+    // skygge på bakken, litt ned til høyre
+    g.fillStyle = "rgba(0,0,0,.22)"; g.beginPath();
+    base.forEach((q, i) => { const s = skj(kam(q[0] + 0.12, q[1] - 0.12, 0)); i ? g.lineTo(s[0], s[1]) : g.moveTo(s[0], s[1]); });
+    g.closePath(); g.fill();
+    // lys fra venstre og litt bakfra (i verden, ikke på skjermen – så lyset står stille når kartet dreies)
+    const lys = (() => { const v = [-0.6, 0.35, 0.75], l = Math.hypot(v[0], v[1], v[2]); return v.map(x => x / l); })();
+    const flater = [];
+    for (let i = 0; i < 3; i++) {
+      const a = base[i], b = base[(i + 1) % 3];
+      const u = [a[0] - topp[0], a[1] - topp[1], -h], v = [b[0] - topp[0], b[1] - topp[1], -h];
+      let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+      const l = Math.hypot(n[0], n[1], n[2]); n = n.map(x => x / l); if (n[2] < 0) n = n.map(x => -x);
+      const nk = kam(n[0], n[1], n[2]);
+      if (nk[2] <= 0.02) continue;                      // vender bort fra kameraet
+      const t = Math.max(0, n[0] * lys[0] + n[1] * lys[1] + n[2] * lys[2]);
+      const farge = [0, 135, 18].map((m, k) => Math.round(m + ([140, 255, 142][k] - m) * t * t));
+      flater.push({ pts: [B[i], B[(i + 1) % 3], T], dybde: (B[i][2] + B[(i + 1) % 3][2] + T[2]) / 3, farge });
+    }
+    flater.sort((x, y) => x.dybde - y.dybde);
+    const sti = f => { g.beginPath(); f.pts.forEach((q, i) => { const s = skj(q); i ? g.lineTo(s[0], s[1]) : g.moveTo(s[0], s[1]); }); g.closePath(); };
+    for (const f of flater) { sti(f); g.fillStyle = "rgb(" + f.farge + ")"; g.fill(); }
+    g.strokeStyle = "#fff"; g.lineWidth = 1.6 * PYR_SKALA; g.lineJoin = "round";
+    for (const f of flater) { sti(f); g.stroke(); }
+  }
+  var pyrMarkor = null, pyrSist = "";
+  function tegnPyramide() {
+    if (!pyrMarkor || typeof kart === "undefined" || !kart) return;
+    const vipp = kart.getPitch() + (typeof vippSatt === "number" && !treD ? vippSatt : 0);
+    const dreining = (retningHarVerdi ? (retning || 0) : 0) - kart.getBearing();
+    const nokkel = Math.round(vipp) + "/" + Math.round(dreining);
+    if (nokkel === pyrSist) return;
+    pyrSist = nokkel;
+    jegPyramide(pyrMarkor.getElement().firstChild, vipp, dreining);
   }
   function jegLerret(kant) {
     const c = document.createElement("canvas");
@@ -7702,13 +7768,13 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   const kompassSett = new Set();
   // jeg-ikonet vipper med telefonen: vinkelen mellom skjermen og bakken (0° flat, 90° oppreist), jevnet ut så hånden ikke får det til å riste.
   // Flat telefon → ikonet ligger 60° ned; oppreist → står rett opp. I 3D-visning står ikonet allerede, da vippes det ikke.
-  let vippJevn = null, vippSatt = null;
+  var vippJevn = null, vippSatt = null;   // var: tegnPyramide kan lese den før denne linjen er kjørt
   function vippIkon(e) {
     if (e.beta == null || e.gamma == null) return;
     const d = Math.PI / 180, hold = Math.acos(Math.max(-1, Math.min(1, Math.cos(e.beta * d) * Math.cos(e.gamma * d)))) / d;
     vippJevn = vippJevn == null ? hold : vippJevn + (hold - vippJevn) * 0.15;
     const v = treD ? 0 : Math.round(60 * (1 - Math.min(90, vippJevn) / 90));
-    if (v !== vippSatt) { vippSatt = v; document.documentElement.style.setProperty("--megVipp", v + "deg"); }
+    if (v !== vippSatt) { vippSatt = v; document.documentElement.style.setProperty("--megVipp", v + "deg"); tegnPyramide(); }
     if (vippPaa) vippKart();
     if (typeof kameraPaa !== "undefined" && kameraPaa) kameraTegn();
   }
