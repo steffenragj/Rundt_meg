@@ -2027,14 +2027,16 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       const l = Math.hypot(n[0], n[1], n[2]); n = n.map(x => x / l); if (n[2] < 0) n = n.map(x => -x);
       const nk = kam(n[0], n[1], n[2]);
       if (nk[2] <= 0.02) continue;                      // vender bort fra kameraet
-      const t = Math.max(0, n[0] * lys[0] + n[1] * lys[1] + n[2] * lys[2]);
-      const farge = [0, 135, 18].map((m, k) => Math.round(m + ([140, 255, 142][k] - m) * t * t));
-      flater.push({ pts: [B[i], B[(i + 1) % 3], T], dybde: (B[i][2] + B[(i + 1) % 3][2] + T[2]) / 3, farge });
+      const t = n[0] * lys[0] + n[1] * lys[1] + n[2] * lys[2];
+      flater.push({ pts: [B[i], B[(i + 1) % 3], T], dybde: (B[i][2] + B[(i + 1) % 3][2] + T[2]) / 3, t });
     }
+    // samme to farger som før: den best belyste flaten lys grønn, resten grønn
+    const lysest = flater.reduce((a, f) => (!a || f.t > a.t ? f : a), null);
+    for (const f of flater) f.farge = f === lysest && flater.length > 1 ? "#8cff8e" : "#00c404";
     flater.sort((x, y) => x.dybde - y.dybde);
     const sti = f => { g.beginPath(); f.pts.forEach((q, i) => { const s = skj(q); i ? g.lineTo(s[0], s[1]) : g.moveTo(s[0], s[1]); }); g.closePath(); };
-    for (const f of flater) { sti(f); g.fillStyle = "rgb(" + f.farge + ")"; g.fill(); }
-    g.strokeStyle = "#fff"; g.lineWidth = 1.6 * PYR_SKALA; g.lineJoin = "round";
+    for (const f of flater) { sti(f); g.fillStyle = f.farge; g.fill(); }
+    g.strokeStyle = "#fff"; g.lineWidth = 0.7 * PYR_SKALA; g.lineJoin = "round";
     for (const f of flater) { sti(f); g.stroke(); }
   }
   var pyrMarkor = null, pyrSist = "";
