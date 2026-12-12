@@ -384,13 +384,18 @@
   /* menyen står under søkefeltet øverst i arket og ruller i seg selv, så søkefeltet alltid synes helt */
   body.staaende.menyApen #topp > #menyListe { max-height: calc(var(--arkH, 50vh) - 76px) !important; overflow-y: auto !important; overscroll-behavior: contain; }
   /* liggende: søkefeltet står også fast øverst i lista mens den ruller, og menyen ruller i seg selv */
-  body:not(.staaende) #kort > #topp { position: sticky; top: 0; z-index: 7; background: #fff; }
+  body:not(.staaende) #kort > #topp { position: sticky; top: 0; z-index: 7; background: #fff !important; }
+  /* søkefeltet og kortet under henger sammen: søkefeltet er toppen av kortet */
+  body.kartUnder:not(.listeLiten) #kort > #topp { margin-bottom: 0; border: 1px solid #dadce0; border-bottom: 0; border-radius: 12px 12px 0 0; box-shadow: none; }
+  body.mork.kartUnder:not(.listeLiten) #kort > #topp { border-color: #3a3a3a; }
+  body.kartUnder:not(.listeLiten) #liste:has(> .underTopp) { padding-top: 0 !important; }
+  body.kartUnder:not(.listeLiten) #kort :is(.underTopp, .underTopp > .inne:first-child, .underTopp > h2:first-child) { margin-top: 0 !important; border-top-left-radius: 0 !important; border-top-right-radius: 0 !important; border-top: 0 !important; }
+  body.mork:not(.staaende) #kort > #topp { background: #121212 !important; }
   /* liggende, liten meny: bare søkefeltet øverst til venstre (som et kort), kartet over hele skjermen */
   body.listeLiten:not(.staaende) #kort { position: fixed; z-index: 6; top: 0; left: 0; width: min(50%, 440px) !important; min-height: 0; height: auto; background: transparent !important; box-shadow: none; }
   body.listeLiten:not(.staaende) #kort > :not(#topp) { display: none !important; }
   body.listeLiten:not(.staaende) #kort > #topp { margin: 8px; border-radius: 14px; box-shadow: 0 1px 6px rgba(0,0,0,.2); }
   body.listeLiten:not(.staaende) #hoyre { left: 0 !important; width: 100% !important; }
-  body.mork:not(.staaende) #kort > #topp { background: #121212; }
   body:not(.staaende).menyApen #topp > #menyListe { max-height: calc(100vh - 90px) !important; max-height: calc(100dvh - 90px) !important; overflow-y: auto !important; overscroll-behavior: contain; }
   body.staaende #kort > :is(.funkKort, #terrengRute) { margin-left: 10px !important; margin-right: 10px !important; }
   /* luft øverst i lista som ikke ruller med: en fast stripe på skjermen (ikke inne i det som ruller) i listas farge, over listas øverste
@@ -12071,7 +12076,12 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       if (mApen) document.body.classList.remove("menyApen");
       document.body.classList.add("finnKort");
       // søkefeltet står fast øverst i lista (som i Google Maps), ikke i det første kortet – lista ruller under det (stående og liggende)
-      const k = document.body.classList.contains("enSide") ? finnKort() : null;
+      const forsteKort = finnKort(), k = document.body.classList.contains("enSide") ? forsteKort : null;
+      // det første kortet under søkefeltet henger sammen med det (liggende: ett kort med søkefeltet øverst)
+      let under = null;
+      for (const e of document.getElementById("kort").children) { if (e.id === "liste") { under = forsteKort; break; } if (e.id === "topp" || e.id === "faner" || e.classList.contains("skjult") || e.hidden) continue; if (e.offsetHeight > 20 && getComputedStyle(e).display !== "none") { under = e; break; } }
+      document.querySelectorAll(".underTopp").forEach(e => { if (e !== under) e.classList.remove("underTopp"); });
+      if (under && !k && !under.classList.contains("underTopp")) under.classList.add("underTopp");
       document.body.classList.remove("finnKort");
       if (mApen) document.body.classList.add("menyApen");
       // søkeforslagene ligger i kortet under knappelinjen, akkurat som menyen (samme bredde og oppsett)
