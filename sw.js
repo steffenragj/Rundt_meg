@@ -37,11 +37,12 @@ self.addEventListener("fetch", e => {
 });
 
 async function side(r) {
-  // treg forbindelse: lagret kopi etter 6 s; finnes ingen kopi, ventes det på nettet som vanlig
+  // lagret kopi straks (rask start også med dårlig dekning); ny versjon hentes i bakgrunnen og brukes ved neste oppstart
   const c = await caches.open(SKALL), nokkel = self.registration.scope;
-  const nett = fetch(r).then(svar => { if (svar.ok) c.put(nokkel, svar.clone()).catch(() => {}); return svar; });
-  try { return await medFrist(nett, 6000); }
-  catch (e) { return (await c.match(nokkel)) || nett; }
+  const nett = fetch(r.url, { cache: "no-cache" }).then(svar => { if (svar.ok) c.put(nokkel, svar.clone()).catch(() => {}); return svar; });
+  const har = await c.match(nokkel);
+  if (har) { nett.catch(() => {}); return har; }
+  return nett;
 }
 async function varig(r) {
   const har = await caches.match(r);   // også skrifter lagret av en nedlasting
