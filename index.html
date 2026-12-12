@@ -133,6 +133,16 @@
   .infoBoks .nkMinimal .nkMeta { margin: 8px 0 0; color: #3c4043; font-size: 14px; }
   .infoBoks .nkMeta .aapen { color: #188038; font-weight: 600; }
   .infoBoks .nkMeta .stengt { color: #c5221f; font-weight: 600; }
+  .nkPlass { background: linear-gradient(90deg, #eef0f3 25%, #f7f8fa 50%, #eef0f3 75%); background-size: 200% 100%; animation: nkGlans 1.2s linear infinite; min-height: 0; }
+  .nkBilder.n3 .nkPlass:first-child, .nkBilder.n3 img:first-child { grid-row: 1 / 3; }
+  .nkTekstV { height: 12px; border-radius: 6px; margin-top: 8px; }
+  .nkTekstV.kort { width: 65%; }
+  @keyframes nkGlans { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+  .infoBoks .nkBesk { margin: 8px 0 0; font-size: 13.5px; color: #3c4043; line-height: 1.4; }
+  .nkSome { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+  .nkSome a { font-weight: 600; }
+  body.mork .nkPlass { background: linear-gradient(90deg, #2a2b2d 25%, #333437 50%, #2a2b2d 75%); background-size: 200% 100%; }
+  body.mork .infoBoks .nkBesk { color: #e8eaed; }
   .nkStikk { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0 0; }
   .nkStikk span { background: #f1f3f4; border-radius: 20px; padding: 2px 10px; font-size: 12px; color: #3c4043; }
   .nkStikk .nei { color: #9aa0a6; text-decoration: line-through; }
@@ -5296,13 +5306,74 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   }
   // e-post og nettadresser brytes bare etter @, / og . – aldri midt i et ord
   const nkBryt = x => esc(x).replace(/([@/])/g, "$1<wbr>").replace(/\.(?=[^.]*$)/, "<wbr>.");
+  // ===== BILDER OG TEKST FRA NETTSIDEN (via hentingen på Cloudflare, /api/nettside og /api/bilde) =====
+  // Kortet vises straks med OSM-dataene; det som kommer fra nettsiden fylles inn når det er klart.
+  // Bildene sjekkes her i nettleseren: bare foto slipper gjennom (ikke logoer, reklame eller grafikk), maks 3.
+  const NK_API = /(^|\.)workers\.dev$/.test(location.hostname) ? "" : "https://rundt-meg.st-gjengaar.workers.dev";
+  const nkWeb = new Map();   // nettadresse → { status, data, foto, bilderFerdig }
+  const nkProxy = u => NK_API + "/api/bilde?url=" + encodeURIComponent(u);
+  function nkOppdater(url) {
+    const el = infoBoks.querySelector(".nk");
+    if (el && el.dataset.web === url && infoBoks.isConnected) plasserInfo();
+  }
+  function nkErFoto(img) {
+    const b = img.naturalWidth, h = img.naturalHeight;
+    if (b < 240 || h < 160 || b / h > 2.6 || b / h < 0.5) return false;
+    try {
+      const c = document.createElement("canvas"); c.width = c.height = 64;
+      const g = c.getContext("2d", { willReadFrequently: true });
+      g.drawImage(img, 0, 0, 64, 64);
+      const d = g.getImageData(0, 0, 64, 64).data;
+      const telle = new Map(); let gjennom = 0;
+      for (let i = 0; i < d.length; i += 4) {
+        if (d[i + 3] < 250) gjennom++;
+        const k = (d[i] >> 4) << 8 | (d[i + 1] >> 4) << 4 | (d[i + 2] >> 4);
+        telle.set(k, (telle.get(k) || 0) + 1);
+      }
+      if (gjennom > 82) return false;                       // gjennomsiktig bunn = logo/ikon
+      const topp = [...telle.values()].sort((x, y) => y - x);
+      const andel = topp.slice(0, 6).reduce((a, x) => a + x, 0) / 4096;
+      return !(andel > 0.45 || telle.size < 90);             // få, flate farger = grafikk/reklame
+    } catch (e) { return false; }
+  }
+  function nkBerik(url) {
+    if (nkWeb.has(url)) return;
+    const st = { status: "henter", data: null, foto: [], bilderFerdig: false };
+    nkWeb.set(url, st);
+    fetch(NK_API + "/api/nettside?url=" + encodeURIComponent(url)).then(r => r.ok ? r.json() : Promise.reject()).then(data => {
+      st.status = "ferdig"; st.data = data;
+      nkOppdater(url);
+      const kø = (data.bilder || []).slice();
+      let igang = 0;
+      const neste = () => {
+        if (st.foto.length >= 3 || (!kø.length && !igang)) { if (!st.bilderFerdig) { st.bilderFerdig = true; nkOppdater(url); } return; }
+        while (igang < 4 && kø.length && st.foto.length < 3) {
+          const src = nkProxy(kø.shift());
+          igang++;
+          const img = new Image();
+          img.crossOrigin = "anonymous";
+          img.onload = () => { igang--; if (st.foto.length < 3 && nkErFoto(img)) { st.foto.push(src); nkOppdater(url); } neste(); };
+          img.onerror = () => { igang--; neste(); };
+          img.src = src;
+        }
+      };
+      neste();
+    }).catch(() => { st.status = "feil"; st.bilderFerdig = true; nkOppdater(url); });
+  }
   function nyttKort(s, felt, navn, stjerne) {
     const t = s.tags || {};
     const f = felt.filter(x => x[0] !== "Navn");
     const hent = n => f.find(x => x[0] === n);
     const bilder = nkBilder(t);
+    const webF = f.find(x => x[0] === "Nettside");
+    const webUrl = webF && webF[3];
+    if (webUrl && !nkWeb.has(webUrl)) setTimeout(() => nkBerik(webUrl), 0);
+    const ws = webUrl ? nkWeb.get(webUrl) || { status: "henter", foto: [], bilderFerdig: false } : null;
+    const wd = ws && ws.data;
+    const wVert = webUrl ? webUrl.replace(/^https?:\/\/(www\.)?/i, "").split(/[/?#]/)[0] : "";
     const diskret = f.filter(x => /\bdiskret\b/.test(x[2] || "") && /^Sist /.test(x[0]));
     const kilde = '<p class="kilde">Fra OpenStreetMap' + (t["@wiki"] ? " · Wikipedia" : "") + (bilder.length ? " · bilder: Wikimedia Commons" : "")
+      + (ws && ws.status === "henter" ? " · henter fra " + esc(wVert) + " …" : wd && (wd.beskrivelse || ws.foto.length || (wd.some || []).length) ? " · " + (ws.foto.length ? "bilder og tekst" : "tekst") + " fra " + esc(wVert) : "")
       + diskret.map(x => " · " + esc(x[0].replace(/^Sist endret i kartet$/, "sist endret").replace(/^Sist kontrollert$/, "sist kontrollert").toLowerCase()) + " " + esc(x[1])).join("") + "</p>";
     const rest = f.filter(x => !diskret.includes(x));
 
@@ -5331,10 +5402,17 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     }
 
     let linjer = 1;
-    let html = '<div class="nk">';
+    let html = '<div class="nk"' + (webUrl ? ' data-web="' + esc(webUrl) + '"' : "") + ">";
     if (bilder.length) html += '<div class="nkBilder n' + bilder.length + '">' + bilder.map(u => '<img src="' + esc(u) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="var p=this.parentNode;this.remove();if(p&&!p.querySelector(\'img\'))p.remove()">').join("") + "</div>";
+    else if (ws && (ws.foto.length || !ws.bilderFerdig)) {
+      // bilder fra nettsiden: de som er godkjent, og grå plassholdere til sjekken er ferdig
+      const n = ws.bilderFerdig ? ws.foto.length : 3;
+      html += '<div class="nkBilder n' + n + '">' + ws.foto.map(u => '<img src="' + esc(u) + '" alt="">').join("") + (ws.bilderFerdig ? "" : '<div class="nkPlass"></div>'.repeat(3 - ws.foto.length)) + "</div>";
+    }
     html += '<h3 class="nkNavn">' + esc(navn) + " " + stjerne + "</h3>";
     if (meta.length) html += '<p class="nkMeta">' + meta.join(" · ") + "</p>";
+    if (wd && wd.beskrivelse) html += '<p class="nkBesk">' + esc(wd.beskrivelse) + "</p>";
+    else if (ws && ws.status === "henter") html += '<div class="nkPlass nkTekstV"></div><div class="nkPlass nkTekstV kort"></div>';
     if (chips.length) {
       const vis = chips.slice(0, 5), mer = chips.length - vis.length;
       html += '<div class="nkStikk">' + vis.join("") + (mer > 0 ? '<span class="mer">+' + mer + "</span>" : "") + "</div>";
@@ -5350,7 +5428,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       html += '<div class="nkSek">' + kontakt.map(([k, v, kl, href]) => {
         const verdier = k === "E-post" ? v.split(/\s*;\s*/) : [v];
         return verdier.map(x => '<div class="nkLinje"><span class="k">' + esc(k) + "</span><span>" + (href ? '<a href="' + esc(href) + '"' + (k === "Nettside" ? ' target="_blank" rel="noopener"' : "") + ">" + nkBryt(x) + "</a>" : k === "E-post" ? '<a href="mailto:' + esc(x) + '">' + nkBryt(x) + "</a>" : esc(x)) + "</span></div>").join("");
-      }).join("") + "</div>";
+      }).join("") + (wd && (wd.some || []).length ? '<div class="nkLinje"><span class="k">Følg</span><span class="nkSome">' + wd.some.map(x => '<a href="' + esc(x.url) + '" target="_blank" rel="noopener">' + esc(x.navn) + "</a>").join("") + "</span></div>" : "") + "</div>";
       linjer += kontakt.length;
     }
     if (detaljer.length) {

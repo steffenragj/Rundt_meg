@@ -130,11 +130,14 @@ jobs:
           rm -rf pub && mkdir -p pub/public
           cp index.html pub/public/
           [ -f ruter.tar ] && tar -xf ruter.tar -C pub/public
+          # hentingen av bilder og tekst fra nettsider (/api/nettside, /api/bilde); alt annet er appen
+          cp verktoy/worker.js pub/worker.js
           cat > pub/wrangler.jsonc <<'JSON'
           {
             "name": "rundt-meg",
+            "main": "worker.js",
             "compatibility_date": "2026-12-01",
-            "assets": { "directory": "./public" }
+            "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*"] }
           }
           JSON
           cd pub
