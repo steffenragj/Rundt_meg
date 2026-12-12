@@ -3868,10 +3868,14 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       v.innerHTML = '<div class="sokVent">' + [1, .6, .85, .5, .75].map(b => '<div class="svRad"><span class="svIk"></span><span class="svLinjer"><span style="width:' + Math.round(b * 100) + '%"></span><span style="width:' + Math.round(b * 45) + '%"></span></span></div>').join("") + "</div>";
       const l = document.getElementById("liste"); l.parentNode.insertBefore(v, l);
     }
-    document.body.classList.add("soker");
+    document.body.classList.add("soker"); sokVentStart = Date.now();
     clearTimeout(sokVentTid); sokVentTid = setTimeout(sokFerdig, 25000);
+    // la nettleseren tegne radene før det tunge arbeidet (tolking av kartdata) begynner
+    return new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 0))));
   }
-  function sokFerdig() { clearTimeout(sokVentTid); document.body.classList.remove("soker"); }
+  // radene står minst 0,5 s, så de synes også når treffene kommer fort (fra lagrede kartdata)
+  let sokVentStart = 0;
+  function sokFerdig() { clearTimeout(sokVentTid); const rest = 500 - (Date.now() - sokVentStart); if (rest > 0) sokVentTid = setTimeout(() => document.body.classList.remove("soker"), rest); else document.body.classList.remove("soker"); }
   function visSok(steder, tekst) {
     sokFerdig();
     sokRad.replaceChildren();
@@ -7800,7 +7804,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     aktivIds = null;
     stederNaa = [];
     oppdaterSteder();
-    sokVenter("Søker etter «" + tekst + "» …");
+    await sokVenter("Søker etter «" + tekst + "» …");
     const ord = tekst.trim().toLowerCase().split(/\s+/);
     const joker = tekst.includes("*");
     try {
@@ -7861,10 +7865,16 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     }
     return null;
   };
-  window.filterKatFor = f => { if (f === "stier") return STI_KAT.map(([n]) => [n, null, ikonHtml(kategoriAv("sti"), 20)]); const k = filterKat(f); return k ? k.map(([n, l]) => [n, l.length, ikonHtml(kategoriAv(l[0].type), 20)]) : null; };
+  window.filterKatFor = f => {
+    if (f === "stier") return STI_KAT.map(([n]) => [n, null, ikonHtml(kategoriAv("sti"), 20)]);
+    // Kultur: fredede bygg og Wikipedia-artikler, og stedstypene som finnes i lista nå
+    if (f === "lokalhistorie") { const typer = (filterKat(f) || []).map(x => x[0]).filter(n => n !== "Fredet bygning" && n !== "Wikipedia-artikkel"); return [["Fredet bygning", null, ikonHtml(kategoriAv("kulturminne"), 20)], ["Wikipedia-artikkel", null, ikonHtml(kategoriAv("wikipedia"), 20)]].concat(typer.map(n => [n, null, ikonHtml(n, 20)])); }
+    const k = filterKat(f); return k ? k.map(([n, l]) => [n, l.length, ikonHtml(kategoriAv(l[0].type), 20)]) : null; };
   window.visFilterKat = (f, navn) => {
     // Stier: som kategorisøket – alle stier av typen innen samme radius (3 × søkeradiusen), og kartet zoomer så alle kommer med
     if (f === "stier") { const t = STI_KAT.find(x => x[0] === navn); if (t) window.katSok(navn, s => s.type === "sti" && !!s.tags && t[1](s)); return; }
+    // Kultur: samme søk og radius; fredede bygg, Wikipedia-artikler eller steder av typen som har artikkel/kulturminne
+    if (f === "lokalhistorie") { window.katSok(navn, navn === "Fredet bygning" ? (s => s.type === "kulturminne") : navn === "Wikipedia-artikkel" ? (s => s.type === "wikipedia") : (s => s.type !== "kulturminne" && s.type !== "wikipedia" && harHistorie(s) && kategoriAv(s.type) === navn), true); return; }
     const k = (filterKat(f) || []).find(x => x[0] === navn); if (!k) return;
     sokInput.value = navn; sokAktiv = true; valgt = null; aktivKat = null; aktivIds = null;
     sokAlle = k[1].slice().sort((a, b) => a.meter - b.meter);
@@ -7881,17 +7891,19 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     return [...m].map(([g, d]) => [g, Math.round(d)]).sort((a, b) => a[0].localeCompare(b[0], "nb"));
   };
   window.visGate = g => window.katSok(g, s => s.type === "adresse" && gateNavn(s) === g);
-  window.katSok = async (kat, pred) => {
+  window.katSok = async (kat, pred, kultur) => {
     if (fane === "huske") byttFane(forFane || "steder");
     const flate = document.getElementById("sokFlate");
     if (!minPos) { sokStatus.textContent = "Finn posisjonen din først."; flate.classList.remove("skjult"); return; }
     sokInput.value = kat;
     const pos = { lat: minPos.lat, lon: minPos.lon }, tur = ++henter;
     katR = 0; sokAktiv = true; senter = pos; visAllePrikker = true; valgt = null; aktivKat = null; aktivIds = null;
-    stederNaa = []; oppdaterSteder(); sokVenter("Søker etter «" + kat + "» …");
+    stederNaa = []; oppdaterSteder(); await sokVenter("Søker etter «" + kat + "» …");
     try {
       const R = Math.min(3 * SOK_RADIUS, (await harKartRuter(pos.lat, pos.lon)) ? SOK_MAKS : OSM_MAKS);
       const alle = await hentOsmApi(pos.lat, pos.lon, R, true);
+      // Kultur: Wikipedia-artikler og fredede bygg for det samme området legges til (og knyttes til stedene) før det filtreres
+      if (kultur) { try { await hentWiki(pos.lat, pos.lon, R, alle); } catch (e) {} if (tur !== henter) return; try { await hentKulturminner(pos.lat, pos.lon, R, alle); } catch (e) {} }
       if (tur !== henter) return;
       const treff = alle.filter(pred || (s => kategoriAv(s.type) === kat));
       const lengst = treff.reduce((m, s) => Math.max(m, avstand(pos, s)), 0);
