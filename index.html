@@ -12272,7 +12272,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       const d = barnDok(); if (d) d.body.classList.remove("dobbel");
       sett(0, true); setTimeout(() => { if (!apen && !dra) { meny.hidden = true; tegn(); } }, 240);
     }
-    window.lukkHoyreMeny = lukk; window.apneHoyreMeny = apne; window.hoyreMenyApen = () => apen;
+    window.lukkHoyreMeny = lukk; window.apneHoyreMeny = () => { lag(); apne(); }; window.hoyreMenyApen = () => apen;
     // samme fane på begge sider = «dobbel»; når menyen åpnes, får høyre side samme fane som venstre
     function synk(apning) {
       const d = barnDok(); if (!d) return;
@@ -12330,8 +12330,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     tegn();
   })();
   // ===== LIGGENDE: sveip mellom liten meny, én liste + kart og to lister =====
-  // Én liste + kart: sveip mot høyre på lista gir to lister (liste 2 til høyre), mot venstre gir liten meny (bare søkefeltet).
-  // Liten meny: sveip ned (eller trykk i søkefeltet) gir lista tilbake. To lister: sveip mot venstre på liste 2 gir én liste + kart.
+  // Én liste + kart: sveip mot høyre på lista gir to lister (liste 2 til høyre), oppover gir liten meny (bare søkefeltet).
+  // Liten meny: sveip ned gir lista tilbake (et trykk i søkefeltet åpner bare menyen). To lister: sveip mot venstre på liste 2 gir én liste + kart.
   (function () {
     const B = document.body.classList;
     const aktiv = () => !B.contains("staaende") && !B.contains("heltKart") && !B.contains("enSide") && !B.contains("bildeFull") && !B.contains("guideFull");
@@ -12342,16 +12342,21 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       if (hvor === "hoyre") { if (retn === "v" && to) window.lukkHoyreMeny(); return; }
       if (B.contains("listeLiten")) { if (retn === "ned") liten(false); return; }
       if (retn === "h" && !to && window.apneHoyreMeny) window.apneHoyreMeny();
-      else if (retn === "v" && !to) liten(true);
+      else if (retn === "opp" && !to) liten(true);
     }
     window.liggSveip = (rot, hvor) => {
       let s = null;
-      const start = (x, y, t) => { s = null; if (!aktiv() || (t && t.closest && t.closest("#kameraVis, input[type=range], .sortMeny"))) return; s = { x, y, t: performance.now() }; };
+      const start = (x, y, t) => { s = null; if (!aktiv() || (t && t.closest && t.closest("#kameraVis, input[type=range], .sortMeny"))) return; s = { x, y, t: performance.now(), st: window.listeRuller ? window.listeRuller().scrollTop : 0 }; };
+      // et sveip: minst 40 px i én retning og tydelig mer enn i den andre (raskt), eller minst 90 px (rolig)
       const slutt = (x, y) => {
-        if (!s) return; const dx = x - s.x, dy = y - s.y, dt = performance.now() - s.t; s = null;
-        if (dt > 900) return;
-        if (Math.abs(dx) > 50 && Math.abs(dx) > 1.6 * Math.abs(dy)) gjor(hvor, dx > 0 ? "h" : "v");
-        else if (dy > 50 && dy > 1.6 * Math.abs(dx)) gjor(hvor, "ned");
+        if (!s) return; const dx = x - s.x, dy = y - s.y, dt = performance.now() - s.t, st = s.st; s = null;
+        const langt = d => Math.abs(d) > 90 || (Math.abs(d) > 40 && dt < 700);
+        if (langt(dx) && Math.abs(dx) > 1.4 * Math.abs(dy)) gjor(hvor, dx > 0 ? "h" : "v");
+        else if (langt(dy) && Math.abs(dy) > 1.4 * Math.abs(dx)) {
+          // oppover gjelder bare når lista står helt øverst (ellers er det vanlig rulling)
+          if (dy < 0 && st <= 2) gjor(hvor, "opp");
+          else if (dy > 0) gjor(hvor, "ned");
+        }
       };
       const el = hvor === "venstre" ? rot.getElementById("kort") : rot;
       if (!el) return;
@@ -12361,8 +12366,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       el.addEventListener("pointerup", e => { if (e.pointerType !== "touch") slutt(e.clientX, e.clientY); });
     };
     window.liggSveip(document, "venstre");
-    // trykk i søkefeltet i liten meny: lista tilbake. Snus telefonen til stående, nullstilles liten meny.
-    document.getElementById("sok").addEventListener("focus", () => { if (B.contains("listeLiten")) liten(false); });
+    // snus telefonen til stående, nullstilles liten meny
     new MutationObserver(() => { if (B.contains("listeLiten") && B.contains("staaende")) liten(false); }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
   })();
   // ===== MOBIL: åpner du en kategori eller gate, lukkes de andre (bare én åpen om gangen) =====
