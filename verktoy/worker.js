@@ -103,6 +103,21 @@ async function lesOpptil(r, maks) {
 
 // ---------- nettsiden ----------
 
+// HTMLRewriter gir attributter og tekst slik de står i HTML-en, med koder som &#xE5; og &amp;.
+// Gjøres om til vanlig tekst (to runder, siden noen sider koder dobbelt: &amp;#xE5;).
+const NAVNGITT = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", aring: "å", Aring: "Å", oslash: "ø", Oslash: "Ø", aelig: "æ", AElig: "Æ", eacute: "é", Eacute: "É", egrave: "è", auml: "ä", ouml: "ö", uuml: "ü", Auml: "Ä", Ouml: "Ö", Uuml: "Ü", ndash: "–", mdash: "—", hellip: "…", laquo: "«", raquo: "»", rsquo: "’", lsquo: "‘", rdquo: "”", ldquo: "“", copy: "©", reg: "®", trade: "™", middot: "·", bull: "•" };
+function tekst(v) {
+  if (v == null) return v;
+  let x = String(v);
+  for (let i = 0; i < 2 && /&(#\d+|#x[0-9a-f]+|[a-z]+);/i.test(x); i++) {
+    x = x.replace(/&(#\d+|#x[0-9a-f]+|[a-z]+);/gi, (m, k) => {
+      if (k[0] === "#") { const n = k[1] === "x" || k[1] === "X" ? parseInt(k.slice(2), 16) : parseInt(k.slice(1), 10); try { return String.fromCodePoint(n); } catch { return m; } }
+      return NAVNGITT[k] != null ? NAVNGITT[k] : m;
+    });
+  }
+  return x.replace(/\u00a0/g, " ");
+}
+
 const SVARTELISTE = /logo|brand|banner|kampanj|campaign|promo|annonse|advert|sponsor|partner|badge|award|sertifi|certif|trustpilot|cookie|newsletter|nyhetsbrev|payment|betal|vipps|klarna|visa|mastercard|paypal|app-?store|google-?play|favicon|sprite|tracking|pixel|placeholder|spacer|loading|avatar|icon|ikon|flag|arrow|qr-?code|signatur|rating/i;
 const SOME = [["Facebook", /(^|\.)facebook\.com$/], ["Instagram", /(^|\.)instagram\.com$/], ["YouTube", /(^|\.)youtube\.com$/], ["TikTok", /(^|\.)tiktok\.com$/], ["LinkedIn", /(^|\.)linkedin\.com$/], ["X", /(^|\.)(x|twitter)\.com$/]];
 const BOKS = new Set(["div", "section", "footer", "aside", "ul", "ol", "nav", "span", "figure", "p"]);
@@ -139,7 +154,7 @@ async function nettside(adresse) {
   const some = new Map();
   let tittel = "", ldTekst = null, skjult = 0;
 
-  const absolutt = v => { try { return new URL(String(v).trim(), url).toString(); } catch { return null; } };
+  const absolutt = v => { try { return new URL(tekst(String(v)).trim(), url).toString(); } catch { return null; } };
   const leggBilde = (v, pri) => {
     const a = v && absolutt(v);
     if (!a || !/^https?:/.test(a)) return;
@@ -152,7 +167,7 @@ async function nettside(adresse) {
     .on("meta", { element(e) {
       const k = (e.getAttribute("property") || e.getAttribute("name") || e.getAttribute("itemprop") || "").toLowerCase();
       const v = e.getAttribute("content");
-      if (k && v && !(k in meta)) meta[k] = v.trim();
+      if (k && v && !(k in meta)) meta[k] = tekst(v).trim();
     } })
     .on("title", { text(t) { tittel += t.text; } })
     .on("link[rel]", { element(e) {
@@ -211,7 +226,7 @@ async function nettside(adresse) {
   for (const k of ["twitter:image", "twitter:image:src"]) if (meta[k]) leggBilde(meta[k], 90);
   bilder.sort((a, b) => b[1] - a[1]);
 
-  let besk = meta["description"] || meta["og:description"] || meta["twitter:description"] || ldBesk || null;
+  let besk = meta["description"] || meta["og:description"] || meta["twitter:description"] || tekst(ldBesk) || null;
   if (besk) {
     besk = besk.replace(/\s+/g, " ").trim();
     if (/cookie|informasjonskapsl|javascript/i.test(besk) || besk.length < 25) besk = null;
@@ -223,7 +238,7 @@ async function nettside(adresse) {
 
   return {
     url,
-    navn: ldNavn || meta["og:site_name"] || tittel.trim() || null,
+    navn: tekst(ldNavn || meta["og:site_name"] || tittel.trim() || "") || null,
     beskrivelse: besk,
     bilder: bilder.slice(0, KANDIDATER).map(b => b[0]),
     some: [...some].map(([navn, url]) => ({ navn, url }))
