@@ -1163,6 +1163,8 @@
   #utenNett .unBr input:checked { background: var(--un); }
   #utenNett .unBr input:checked::after { left: 12px; }
   #nettVarsel { cursor: pointer; }
+  /* husnumrene under en gate i Adresser: uten ikon (alle er like hus) */
+  #liste .adrGrid .merke { display: none; }
   body.mork #utenNett { background: #1e1e1e; color: #f1f1f1; border-color: #333; --spor: #444; }
   body.mork #utenNett :is(.unStor span, .unLinje > span, .unBr, .unStor b small, .unOmrTekst small) { color: #9aa0a6; }
   body.mork #utenNett .unSeg { background: #2a2a2a; }
@@ -3804,7 +3806,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       }
       d.appendChild(sm);
       const grid = document.createElement("div");
-      grid.className = "under";
+      grid.className = "under adrGrid";
       grid.style.marginTop = "0";
       for (const s of del) grid.appendChild(kortFor(s, husNr(s), true));
       d.appendChild(grid);
