@@ -967,7 +967,8 @@
   #liste [data-id].valgt + .infoBoks { box-shadow: -1px 0px 0 var(--faneFarge, #1a73e8), 1px 0px 0 var(--faneFarge, #1a73e8), 0px 1px 0 var(--faneFarge, #1a73e8), -1px 1px 0 var(--faneFarge, #1a73e8), 1px 1px 0 var(--faneFarge, #1a73e8), -1.5px 0px 0 color-mix(in srgb, var(--faneFarge, #1a73e8) 45%, transparent), 1.5px 0px 0 color-mix(in srgb, var(--faneFarge, #1a73e8) 45%, transparent), 0px 1.5px 0 color-mix(in srgb, var(--faneFarge, #1a73e8) 45%, transparent), -1.5px 1.5px 0 color-mix(in srgb, var(--faneFarge, #1a73e8) 45%, transparent), 1.5px 1.5px 0 color-mix(in srgb, var(--faneFarge, #1a73e8) 45%, transparent) !important; }
   /* ===== MOBIL: er en kategori (eller gate) åpen, tones de andre kategoriene ut ===== */
   #liste details.hoved { }
-  #liste:has(details.hoved[open]) details.hoved:not([open]) { opacity: .4; }
+  /* bare grupper som faktisk vises teller: en åpen gate inne i et lukket bånd skal ikke tone ut resten */
+  #liste:has(details.hoved[open]:not(details:not([open]) details)) details.hoved:not([open]) { opacity: .4; }
   /* gatene inne i en åpen adressegruppe tones ikke ut */
   #liste details.hoved[open] details.hoved:not([open]) { opacity: 1; }
   /* ===== MOBIL (B): åpen meny dekker kortet som et ark – ingen svevende boks, ingen egen ramme ===== */
