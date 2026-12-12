@@ -8219,12 +8219,14 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     { const r5 = klipp(sirkel(5)); if (r5.length >= 3) svg += '<polygon class="nrMerke" points="' + pts(r5) + '"/>'; }
     // rute på bakken til stedet Nært 3D er låst mot (Rute-knappen)
     const maalR = nrRute ? nrMaal() : null;
+    nrKartRute(maalR ? (nrRuteC && nrRuteC.id === nrLaas ? nrRuteC : null) : null);
     if (maalR) {
       if (!nrRuteC || nrRuteC.id !== nrLaas || performance.now() - nrRuteC.t > 3000) {
         let r = null; try { r = finnRute(minPos, maalR); } catch (e) {}
         const pk = [minPos].concat(r && r.punkter ? r.punkter : []).concat([maalR]);
         let len = 0; for (let i = 1; i < pk.length; i++) len += avstand(pk[i - 1], pk[i]);
         nrRuteC = { id: nrLaas, t: performance.now(), pk, len };
+        nrKartRute(nrRuteC);
       }
       let d = "";
       for (let i = 1; i < nrRuteC.pk.length; i++) {
@@ -8482,10 +8484,26 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     kv.classList.remove("medKamera");
     if (kvStrom) { kvStrom.getTracks().forEach(t => t.stop()); kvStrom = null; kvVideo.srcObject = null; }
   }
+  // ruten vises også på kartet (samme blå linje med hvite prikker), så lenge Nært 3D er låst mot et sted og Rute er på
+  let nrKartSist = null;
+  function nrKartRute(r) {
+    if (r === nrKartSist) return; nrKartSist = r;
+    try {
+      const data = { type: "FeatureCollection", features: r ? [{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: r.pk.map(q => [q.lon, q.lat]) } }] : [] };
+      const k = kart.getSource("naer-rute");
+      if (k) { k.setData(data); return; }
+      if (!r) return;
+      kart.addSource("naer-rute", { type: "geojson", data });
+      const under = kart.getLayer("steder-ikon") ? "steder-ikon" : undefined;
+      kart.addLayer({ id: "naer-rute", type: "line", source: "naer-rute", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#1a73e8", "line-width": 6, "line-opacity": 0.9 } }, under);
+      kart.addLayer({ id: "naer-rute-prikk", type: "line", source: "naer-rute", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#fff", "line-width": 2, "line-dasharray": [0.1, 3] } }, under);
+    } catch (e) {}
+  }
   function nrKnapperVis() {
     for (const b of kv.querySelectorAll(".nrKnapp")) b.classList.toggle("paa", b.dataset.nr === "kamera" ? nrKamera : nrRute);
   }
   function stoppKamera() {
+    try { nrKartRute(null); } catch (e) {}
     kv.hidden = true; document.body.classList.remove("kameraModus");
     if (kvStrom) { kvStrom.getTracks().forEach(t => t.stop()); kvStrom = null; kvVideo.srcObject = null; }
   }
