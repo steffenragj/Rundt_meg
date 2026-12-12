@@ -6169,6 +6169,14 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         el.addEventListener("touchcancel", () => { if (st0 && st0.id === "touch") slipp(); }, { capture: fang });
         el.addEventListener("pointerdown", e => { if (e.pointerType === "touch" || e.button > 0) return; start(e.clientX, e.clientY, e.target, e.pointerId); }, { capture: fang });
       }
+      // styreplate/rullehjul over kartet (stående, kartet låst): ruller lista, som et drag på kartet. Knipe (ctrl) røres ikke.
+      hoyreEl.addEventListener("wheel", e => {
+        if (!B.contains("staaende") || e.ctrlKey || (typeof fri !== "undefined" && fri)) return;
+        if (e.target && e.target.closest && e.target.closest("#kameraVis")) return;
+        const d = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * innerHeight : e.deltaY;
+        if (!d) return;
+        kortEl.scrollTop += d; e.preventDefault(); e.stopPropagation();
+      }, { passive: false, capture: true });
       // klikket etter et drag på kartet skal heller ikke velge noe
       hoyreEl.addEventListener("click", e => { if (Date.now() - sistDrag < 350) { e.stopPropagation(); e.preventDefault(); } }, true);
       // musa følges på hele vinduet (pekeren kan gå utenfor det lave arket før draget er i gang)
