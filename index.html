@@ -7512,8 +7512,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     /* D: én spalte, Manrope, stor tittel, ingress, bilder og faktabokser i full bredde */
     .lMeta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: -8px 0 14px; font: 600 12px/1.4 Manrope, Arial, sans-serif; color: #3c4043; }
     .lChip { background: #f1f3f4; border-radius: 12px; padding: 3px 10px; white-space: nowrap; }
-    /* B: artikkelens første bilde stort øverst (avrundet), lavere når skjermen ligger */
-    .lHero { display: block; width: 100%; height: clamp(140px, 30vh, 260px); object-fit: cover; border-radius: 12px; background: #f1f3f4; margin: 0 0 2px; }
+    /* B: artikkelens første bilde stort øverst (avrundet), i sine egne proporsjoner, lavere når skjermen ligger */
+    .lHero { display: block; width: auto; height: auto; max-width: 100%; max-height: clamp(160px, 34vh, 300px); margin: 0 auto 2px; border-radius: 12px; }   /* hele bildet, aldri beskåret (portretter mistet hodet) */
     .lMeta .kMerke { width: 16px; height: 16px; font-size: 10px; }
     .lMeta span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .lAapne { margin: 24px 0 0; font: 700 14px Manrope, Arial, sans-serif; }
@@ -7584,7 +7584,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   }
   let leserListeY = 0;
   document.getElementById("kort").appendChild(leser);
-  let leserStabel = [], leserTur = 0, leserMeta = "", leserNevnt = null, leserKildeLhw = false, leserKildeNavn = "", leserUrl = "", leserAapne = "", leserLisens = "";
+  let leserStabel = [], leserTur = 0, leserMeta = "", leserMetaUrl = "", leserMetaLagret = "", leserNevnt = null, leserKildeLhw = false, leserKildeNavn = "", leserUrl = "", leserAapne = "", leserLisens = "";
   function leserPlasser() { return;
     const r = document.getElementById("kort").getBoundingClientRect();
     leser.style.left = Math.max(0, r.left) + "px"; leser.style.width = r.width + "px";
@@ -7612,11 +7612,14 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     leser.querySelector(".leserTittel").textContent = w.tittel.replace(/_/g, " ").replace(/\s*\(.*\)$/, "");
     leserKildeLhw = w.km ? "km" : !!w.lhw; leserKildeNavn = w.km ? "Riksantikvaren" : w.lhw ? "Lokalhistoriewiki" : "Wikipedia" + (w.sp && w.sp !== "no" ? " (" + (WIKI_NAVN[w.sp] || w.sp) + ")" : ""); leserUrl = url;
     leserAapne = w.lhw ? "Lokalhistoriewiki" : "Wikipedia"; leserLisens = "Fra " + leserKildeNavn + ". Tekst under CC BY-SA 4.0.";
-    // linja over tittelen: hva stedet er og hvor langt unna (bare når artikkelen åpnes fra et sted)
+    // brikkene under tittelen: hva stedet er og hvor langt unna – bare for artikkelen som ble åpnet fra stedet, ikke for lenker videre
     if (nyStabel) {
+      leserMetaUrl = url;
       const st = valgt ? kjente().find(x => x.id === valgt) : null;
       leserMeta = st && Number.isFinite(st.meter) ? [st.type === "adresse" ? "Adresse" : st.type === "lhw" || st.type === "wikipedia" ? "" : kategoriAv(st.type), avstTekst(Math.round(st.meter)) + " fra deg"].filter(Boolean).join(" · ") : "";
-    }
+      leserMetaLagret = leserMeta;
+    } else leserMeta = url === leserMetaUrl ? leserMetaLagret : "";
+
     leserNevnt = null;
     if (w.km) {
       const k = kmLeser.get(w.id);
