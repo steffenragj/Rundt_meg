@@ -1323,8 +1323,17 @@
   .bildeKol figure { position: relative; }
   .bildeFullKnapp { position: absolute; top: 6px; right: 6px; z-index: 2; width: 28px; height: 28px; display: grid; place-items: center; color: #fff; cursor: pointer; filter: drop-shadow(0 0 2px rgba(0,0,0,.8)); }
   .bildeFullKnapp svg { width: 22px; height: 22px; }
-  .bildeMosaikk { columns: 3; column-gap: 4px; }
-  .bildeMosaikk button { display: block; width: 100%; margin: 0 0 4px; padding: 0; border: 0; background: #f1f3f4; cursor: zoom-in; break-inside: avoid; overflow: hidden; }
+  .bildeMosaikk { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 640px), 1fr)); gap: 4px; }
+  .bildeMosaikk .bBlokk { display: grid; gap: 4px; aspect-ratio: 2.2; grid-template-columns: 2fr 1fr 1fr; grid-template-rows: 1fr 1fr; }
+  .bildeMosaikk .bBlokk > :first-child { grid-row: span 2; }
+  .bildeMosaikk .b4 > :last-child { grid-column: span 2; }
+  .bildeMosaikk .b4.speil { grid-template-columns: 1fr 1fr 2fr; }
+  .bildeMosaikk .b4.speil > :first-child { grid-column: 3; grid-row: 1 / span 2; }
+  .bildeMosaikk .b3 { grid-template-columns: 2fr 1fr; }
+  .bildeMosaikk .b2 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr; }
+  .bildeMosaikk .b1 { grid-template-columns: 1fr; grid-template-rows: 1fr; }
+  .bildeMosaikk :is(.b1, .b2) > :first-child { grid-row: auto; }
+  .bildeMosaikk button { display: block; width: 100%; height: 100%; min-height: 0; margin: 0; padding: 0; border: 0; background: #f1f3f4; cursor: zoom-in; overflow: hidden; }
   .bildeMosaikk img { display: block; width: 100%; height: 100%; object-fit: cover; }
   body.mork .bildeMosaikk button { background: #303134; }
   .bildeKol figure { margin: 0 0 14px; }
@@ -1335,9 +1344,6 @@
   body.mork .bildeKol figcaption b { color: #e8eaed; }
   body.bildeFull #kort { width: 100% !important; }
   body.bildeFull #hoyre { display: none !important; }
-  body.bildeFull .bildeMosaikk { columns: 5; }
-  /* smalt kort (mobil): mosaikken i to spalter */
-  @container kort (max-width: 600px) { .bildeMosaikk { columns: 2; } }
   body.bildeFull .bildeKol { max-width: 1000px; margin: 0 auto; }
   /* guidemodus (Wikivoyage): bare menylinjen og guiden i venstre kort; fullskjerm = guiden over hele skjermen */
   body.guideModus #kort > :not(#topp):not(#guide) { display: none !important; }
@@ -7226,13 +7232,20 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     // bildene samles i avstandsbånd som Historie; åpen gruppe viser mosaikken (ingen fullskjerm-ikon) eller kolonnen.
     // data-bilde er nummeret i hele lista, så trykk, kart og fullskjerm virker som før
     const mosaikk = bildeVisning === "mosaikk";
-    const BILDE_HTML = mosaikk ? (b, i) => '<button type="button" data-bilde="' + i + '" title="' + esc(b.tittel) + '" style="aspect-ratio:' + (b.forhold || 1.33) + '"><img loading="lazy" src="' + esc(b.liten) + '" alt=""></button>' : (b, i) => '<figure data-bilde="' + i + '">' + fsIk + '<img loading="lazy" src="' + esc(b.stor) + '" data-liten="' + esc(b.liten) + '" alt="' + esc(b.tittel) + '" style="aspect-ratio:' + (b.forhold || 1.33) + '">' +
+    const BILDE_HTML = mosaikk ? (b, i) => '<button type="button" data-bilde="' + i + '" title="' + esc(b.tittel) + '"><img loading="lazy" src="' + esc(b.liten) + '" alt=""></button>' : (b, i) => '<figure data-bilde="' + i + '">' + fsIk + '<img loading="lazy" src="' + esc(b.stor) + '" data-liten="' + esc(b.liten) + '" alt="' + esc(b.tittel) + '" style="aspect-ratio:' + (b.forhold || 1.33) + '">' +
       '<figcaption><b>' + esc(b.tittel) + '</b><span>' + esc([b.fotograf && "Foto: " + b.fotograf, b.lisens, avstTekst(Math.round(b.meter / 10) * 10)].filter(Boolean).join(" · ")) + "</span>" +
       (b.side ? '<a href="' + esc(b.side) + '" target="_blank" rel="noopener">Åpne på Wikimedia Commons ↗</a>' : "") + "</figcaption></figure>";
     const [bGrupper, bGruppeAv] = grupperFor(sortNaa("bilder", "inne"));
     byggRadgrupper(sek, bilder.map((b, i) => ({ b, i, meter: b.meter, kurs: b.kurs })), "inne", bGrupper, bGruppeAv, null, (div, del) => {
       div.className = mosaikk ? "bildeMosaikk" : "bildeKol";
-      div.innerHTML = del.map(x => BILDE_HTML(x.b, x.i)).join("");
+      // mosaikk: blokker på fire (ett stort, to små, ett bredt; annenhver speilet), resten i en mindre blokk – flaten fylles alltid
+      if (!mosaikk) { div.innerHTML = del.map(x => BILDE_HTML(x.b, x.i)).join(""); return; }
+      let h = "";
+      for (let k = 0; k < del.length; k += 4) {
+        const bit = del.slice(k, k + 4);
+        h += '<div class="bBlokk b' + bit.length + (bit.length === 4 && (k / 4) % 2 ? " speil" : "") + '">' + bit.map(x => BILDE_HTML(x.b, x.i)).join("") + "</div>";
+      }
+      div.innerHTML = h;
     });
     if (mosaikk) return;
     // stort bilde som ikke lastes: miniatyren brukes i stedet
