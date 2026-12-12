@@ -6421,7 +6421,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       return svar;
     } finally { clearTimeout(timer); }
   }
-  let byggListe = [];
+  let byggListe = [], byggEkstra = [];
   // byggtype, etasjer og byggeår fra OSM-merkene til bygget (brukes av kameravisningen)
   const BYGG_TYPE = { house: "Hus", detached: "Enebolig", semidetached_house: "Tomannsbolig", terrace: "Rekkehus", apartments: "Leilighetsbygg", residential: "Bolig", commercial: "Næringsbygg", retail: "Forretning", office: "Kontorbygg", industrial: "Industribygg", school: "Skole", church: "Kirke", garage: "Garasje", garages: "Garasjer", cabin: "Hytte", farm: "Gårdsbygg", barn: "Låve", hospital: "Sykehus", university: "Universitet", kindergarten: "Barnehage", hotel: "Hotell", public: "Offentlig bygg", civic: "Offentlig bygg", warehouse: "Lager", shed: "Bod" };
   function byggInfo(ring) {
@@ -6445,11 +6445,12 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   function byggFor(s, naer) {
     if (s.poly) return s.poly;
     const x = s.olon != null ? s.olon : s.lon, y = s.olat != null ? s.olat : s.lat;
-    for (const b of byggListe) if (x >= b.w && x <= b.e && y >= b.s && y <= b.n && inniRing(x, y, b.ring)) return b.ring;
+    for (const liste of [byggListe, byggEkstra]) for (const b of liste) if (x >= b.w && x <= b.e && y >= b.s && y <= b.n && inniRing(x, y, b.ring)) return b.ring;
     if (!naer) return null;
     // punktet ligger ofte på inngangen/veggen: ta nærmeste bygg innen ca. 10 m
     let best = null, bd = 10;
-    for (const b of byggListe) {
+    for (const b of byggListe.concat(byggEkstra)) {
+      if (x < b.w - 0.0004 || x > b.e + 0.0004 || y < b.s - 0.0002 || y > b.n + 0.0002) continue;   // langt unna: hoppes over (raskt)
       const cx = Math.max(b.w, Math.min(b.e, x)), cy = Math.max(b.s, Math.min(b.n, y));
       const d = avstand({ lat: y, lon: x }, { lat: cy, lon: cx });
       if (d < bd) { bd = d; best = b.ring; }
@@ -6625,7 +6626,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       const lukket = komplett && ring.length >= 4 && ring[0][0] === ring[ring.length - 1][0] && ring[0][1] === ring[ring.length - 1][1];
       tolk(tags, slat / c, slon / c, steder, poly, lukket ? ring : null, "w" + el.getAttribute("id"));
     }
-    if (!lokal) { byggListe = bygg; osmGater = gaterNy; }
+    if (!lokal) { byggListe = bygg; osmGater = gaterNy; } else byggEkstra = bygg;   // byggene fra et større søk (f.eks. en hel vei): adressene der får også bygget sitt farget
     lagStier(doc, noder, lat, lon, meter, steder);
     if (!lokal) veinett = byggVeinett(doc, noder);
     const veier = new Map();
