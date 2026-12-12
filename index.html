@@ -9625,11 +9625,42 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   const DATA_LAGER = "rm-data", DATA_UKE = 7 * 864e5;
   let dataLagt = 0;
   const dataNokkel = url => "https://rundt-meg.lokal/data?" + encodeURIComponent(url.replace(/(\d+\.\d{3})\d+/g, "$1"));
+  // Wikipedia lastet ned med et område («Uten nett»): artiklene med posisjon per z12-flis, innledningene og det appen bruker fra
+  // Wikidata ligger i «rm-ned». Spørsmål som området dekker helt, besvares derfra (uansett hvor du står); ellers brukes det som reserve.
+  const OMR_LAGER = "rm-ned", OMR = "https://rundt-meg.lokal/";
+  const z12x = lon => Math.floor((lon + 180) / 360 * 4096);
+  const z12y = lat => { const r = lat * Math.PI / 180; return Math.floor((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * 4096); };
+  async function fraOmrade(url) {
+    const c = await caches.open(OMR_LAGER);
+    let m = /^https:\/\/(\w+)\.wikipedia\.org\/w\/api\.php\?.*generator=geosearch&.*ggsradius=(\d+)&ggscoord=(-?[\d.]+)\|(-?[\d.]+)/.exec(url);
+    if (m) {
+      const l = m[1], r = +m[2], lat = +m[3], lon = +m[4], { dLat, dLon } = meterTilGrader(lat, r), pages = {};
+      let mangler = 0, funnet = 0;
+      for (let x = z12x(lon - dLon); x <= z12x(lon + dLon); x++) for (let y = z12y(lat + dLat); y <= z12y(lat - dLat); y++) {
+        const h = await c.match(OMR + "wgeo/" + l + "/" + x + "/" + y);
+        if (!h) { mangler++; continue; }
+        funnet++;
+        for (const pg of (await h.json()).pages || []) { const k = pg.coordinates && pg.coordinates[0]; if (k && avstand({ lat, lon }, { lat: k.lat, lon: k.lon }) <= r) pages[pg.pageid] = pg; }
+      }
+      return funnet ? { komplett: !mangler, d: { query: { pages } } } : null;
+    }
+    m = /^https:\/\/www\.wikidata\.org\/w\/api\.php\?.*props=claims&ids=([Q\d|%7C]+)$/.exec(url);
+    if (m) {
+      const entities = {}; let mangler = 0;
+      for (const id of decodeURIComponent(m[1]).split("|")) { const h = await c.match(OMR + "wd/" + id); if (h) entities[id] = await h.json(); else mangler++; }
+      return Object.keys(entities).length ? { komplett: !mangler, d: { entities } } : null;
+    }
+    const h = await c.match(dataNokkel(url));
+    return h ? { komplett: true, d: await h.json() } : null;
+  }
   async function jsonLagret(url, ms) {
-    let c = null, har = null;
+    let c = null, har = null, omr = null;
     try { c = await caches.open(DATA_LAGER); har = await c.match(dataNokkel(url)); } catch (e) {}
     if (har && Date.now() - (+har.headers.get("x-lagret") || 0) < DATA_UKE) { try { return await har.json(); } catch (e) {} }
+    try { omr = await fraOmrade(url); } catch (e) {}
+    if (omr && omr.komplett) return omr.d;
     try {
+      if (navigator.onLine === false) throw new Error("uten nett");
       const svar = await hentMedTid(url, {}, ms);
       if (!svar.ok) throw new Error("HTTP " + svar.status);
       const tekst = await svar.text(), d = JSON.parse(tekst);
@@ -9640,6 +9671,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       return d;
     } catch (e) {
       if (har) { try { return await har.json(); } catch (e2) {} }
+      if (omr) return omr.d;
       throw e;
     }
   }
@@ -11268,7 +11300,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     // detaljnivå i kartet: høyeste zoom som lastes ned (OpenFreeMap har fliser til zoom 14; kartet forstørrer derfra)
     const NIVA = [["oversikt", T("Oversikt", "Overview"), 10], ["by", T("By", "Town"), 12], ["gate", T("Gate", "Street"), 14]];
     // omtrentlig størrelse per flis og rute (gzippet), for anslaget før nedlasting
-    const FLIS_KB = z => z <= 8 ? 40 : z <= 11 ? 30 : z <= 13 ? 22 : 14, RUTE_KB = 45;
+    const FLIS_KB = z => z <= 8 ? 40 : z <= 11 ? 30 : z <= 13 ? 22 : 14, RUTE_KB = 45, WIKI_KB_KM2 = 100;
     const GN = "https://ws.geonorge.no/kommuneinfo/v1/";
     const IKON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 18a3.5 3.5 0 0 0 0 -7h-1a5 4.5 0 0 0 -11 -2a4.6 4.4 0 0 0 -2.1 8.4"/><path d="M12 13l0 9"/><path d="M9 19l3 3l3 -3"/></svg>';
     let lager = { omrader: [], wifi: true, auto: true };
@@ -11446,6 +11478,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         let b = 0;
         if (lager.kart) { const per = new Map(); for (const f of fliser(celler, zmax)) { const z = +f.split("/")[0]; per.set(z, (per.get(z) || 0) + 1); } for (const [z, n] of per) b += n * FLIS_KB(z) * 1024; }
         if (lager.data && RUTE_BASE) { const idx = await lesRuteIndeks(); if (idx) b += ruterI(idx, celler).length * RUTE_KB * 1024; }
+        // Wikipedia (tekst og bilder): grovt anslag per km² (flisens side regnes fra breddegraden)
+        { const c0 = celler.values().next().value; if (c0) { const la = y2lat(+c0.split(",")[1] + .5, Z), km = 40075 / 2 ** Z * Math.cos(la * Math.PI / 180); b += celler.size * km * km * WIKI_KB_KM2 * 1024; } }
         if (nr !== anslagNr) return;
         // gate-nivå til sammenligning (kommune/fylke)
         let gate = null;
@@ -11461,6 +11495,106 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     // ---- nedlasting
     const nettType = () => { const c = navigator.connection; return c && c.type; };
     const paaWifi = () => { const t = nettType(); return !t || t === "wifi" || t === "ethernet"; };
+    // ---- Wikipedia for området: artiklene med posisjon (per z12-flis, delt opp der det er over 500), innledningen og bildet til
+    // hver artikkel, og det appen bruker fra Wikidata. Lagres i «rm-ned» med nøkler appen (jsonLagret) og service workeren slår opp.
+    const WGEO = "https://rundt-meg.lokal/wgeo/", WD = "https://rundt-meg.lokal/wd/", WD_EGENSKAPER = ["P31", "P11693", "P10689", "P402", "P6375"];
+    const IKKE_ART = /^(city|adm1st|adm2nd|adm3rd|country|state|region|event)$/;
+    const geoUrl = (l, lat, lon, r) => "https://" + l + ".wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=geosearch&ggslimit=500&ggsradius=" + r + "&ggscoord=" + lat + "|" + lon + "&prop=coordinates|pageprops&ppprop=wikibase_item&colimit=500&coprop=type|dim";
+    const introUrl = (l, t) => "https://" + l + ".wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=extracts|pageimages&exintro=1&explaintext=1&pithumbsize=640&titles=" + encodeURIComponent(t);
+    async function hentJ(u) {
+      let siste = null;
+      for (let forsok = 0; forsok < 3; forsok++) {
+        try { const r = await hentMedTid(u, {}, 20000); if (r.ok) return await r.json(); siste = new Error("HTTP " + r.status); if (r.status === 404) break; }
+        catch (e) { siste = e; if (navigator.onLine === false) throw e; }
+        await new Promise(ok => setTimeout(ok, 800 * (forsok + 1)));
+      }
+      throw siste;
+    }
+    async function geoFlis(l, z, x, y) {
+      const n = y2lat(y, z), s = y2lat(y + 1, z), w = x2lon(x, z), e = x2lon(x + 1, z), lat = (n + s) / 2, lon = (w + e) / 2;
+      const r = Math.min(10000, Math.ceil(avstand({ lat, lon }, { lat: n, lon: w }) + 50));
+      const d = await hentJ(geoUrl(l, lat.toFixed(5), lon.toFixed(5), r));
+      const pages = Object.values((d.query && d.query.pages) || {});
+      if (pages.length >= 500 && z < 15) { const ut = []; for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) ut.push(...await geoFlis(l, z + 1, 2 * x + dx, 2 * y + dy)); return ut; }
+      return pages.filter(pg => { const k = pg.coordinates && pg.coordinates[0]; return k && k.lat <= n && k.lat > s && k.lon >= w && k.lon < e; });
+    }
+    async function lastNedWiki(c, celler, j, dato, tving, nokler) {
+      const hode = n => ({ headers: { "content-type": "application/json", "x-lagret": dato, "x-storrelse": String(n) } });
+      const kjor = async (liste, fn) => {
+        j.totalt += liste.length; let i = 0, sistTegnet = 0;
+        await Promise.all(Array.from({ length: 4 }, async () => {
+          while (!j.stopp && i < liste.length) {
+            const x = liste[i++];
+            if (lager.wifi && !paaWifi()) { j.stopp = true; feil = T("Stoppet – ikke på Wi-Fi", "Stopped – not on Wi-Fi"); break; }
+            try { await fn(x); } catch (e) { if (navigator.onLine === false) { j.stopp = true; feil = T("Mistet nettet", "Connection lost"); } }
+            j.ferdige++; j.pst = Math.floor(j.ferdige / j.totalt * 100);
+            if (Date.now() - sistTegnet > 400) { sistTegnet = Date.now(); j.o.bytes = j.bytes; tegnFremdrift(); }
+          }
+        }));
+      };
+      // 1) artiklene med posisjon, per z12-flis og språk
+      const t12 = new Set(); for (const k of celler) { const i = k.indexOf(","); t12.add((+k.slice(0, i) >> 2) + "," + (+k.slice(i + 1) >> 2)); }
+      const artikler = new Map();
+      await kjor(WIKI_SPRAK.flatMap(l => [...t12].map(t => [l, t])), async ([l, t]) => {
+        const [x, y] = t.split(",").map(Number), key = WGEO + l + "/" + x + "/" + y; nokler.push(key);
+        let pages = null;
+        const har = !tving && await c.match(key);
+        if (har) pages = (await har.json()).pages || [];
+        else { pages = await geoFlis(l, 12, x, y); const tekst = JSON.stringify({ pages }); await c.put(key, new Response(tekst, hode(tekst.length))); j.bytes += tekst.length; }
+        const m = artikler.get(l) || new Map(); artikler.set(l, m);
+        for (const pg of pages) { const k = pg.coordinates[0]; if (IKKE_ART.test(k.type || "") || +k.dim > 5000) continue; m.set(pg.title, pg.pageprops && pg.pageprops.wikibase_item); }
+      });
+      if (j.stopp) return;
+      // 2) innledning og bilde, 20 artikler per spørring; lagres under adressen appen bruker for én artikkel
+      const bilder = new Set(), qs = new Set(), intro = [];
+      for (const [l, m] of artikler) {
+        const mangler = [];
+        for (const [t, q] of m) {
+          if (q) qs.add(q);
+          const k = dataNokkel(introUrl(l, t)); nokler.push(k);
+          const h = !tving && await c.match(k);
+          if (h) { try { const pg = Object.values((await h.json()).query.pages)[0]; if (pg && pg.thumbnail) bilder.add(pg.thumbnail.source); } catch (e) {} continue; }
+          mangler.push(t);
+        }
+        for (let i = 0; i < mangler.length; i += 20) intro.push([l, mangler.slice(i, i + 20)]);
+      }
+      await kjor(intro, async ([l, tt]) => {
+        const d = await hentJ("https://" + l + ".wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=extracts|pageimages&exintro=1&explaintext=1&exlimit=20&pithumbsize=640&pilimit=20&titles=" + encodeURIComponent(tt.join("|")));
+        const q = d.query || {}, norm = new Map(), red = new Map();
+        for (const x of q.normalized || []) norm.set(x.from, x.to);
+        for (const x of q.redirects || []) red.set(x.from, x.to);
+        const avTittel = new Map(Object.values(q.pages || {}).map(pg => [pg.title, pg]));
+        for (const t of tt) {
+          let f = norm.get(t) || t; f = red.get(f) || f;
+          const pg = avTittel.get(f); if (!pg || !pg.extract) continue;
+          const tekst = JSON.stringify({ query: { pages: { [pg.pageid]: pg } } });
+          await c.put(dataNokkel(introUrl(l, t)), new Response(tekst, hode(tekst.length))); j.bytes += tekst.length;
+          if (pg.thumbnail) bilder.add(pg.thumbnail.source);
+        }
+      });
+      if (j.stopp) return;
+      // 3) Wikidata: bare egenskapene appen bruker (hva artikkelen er, OSM-id, adresse)
+      const qMangler = [];
+      for (const q of qs) { const k = WD + q; nokler.push(k); if (!tving && await c.match(k)) continue; qMangler.push(q); }
+      const qBiter = []; for (let i = 0; i < qMangler.length; i += 50) qBiter.push(qMangler.slice(i, i + 50));
+      await kjor(qBiter, async ids => {
+        const d = await hentJ("https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&origin=*&props=claims&ids=" + ids.join("|"));
+        for (const [id, e] of Object.entries(d.entities || {})) {
+          const claims = {};
+          for (const p of WD_EGENSKAPER) if (e.claims && e.claims[p]) claims[p] = e.claims[p].map(x => ({ mainsnak: { datavalue: x.mainsnak && x.mainsnak.datavalue } }));
+          const tekst = JSON.stringify({ id, claims }); await c.put(WD + id, new Response(tekst, hode(tekst.length))); j.bytes += tekst.length;
+        }
+      });
+      if (j.stopp) return;
+      // 4) bildene (service workeren ser i «rm-ned» før nettet)
+      const bl = [];
+      for (const u of bilder) { nokler.push(u); if (!tving && await c.match(u)) continue; bl.push(u); }
+      await kjor(bl, async u => {
+        const r = await ekteFetch(u, { mode: "cors", credentials: "omit", cache: "reload" }); if (!r.ok) return;
+        const blob = await r.blob();
+        await c.put(u, new Response(blob, { headers: { "content-type": r.headers.get("content-type") || "image/jpeg", "x-lagret": dato, "x-storrelse": String(blob.size) } })); j.bytes += blob.size;
+      });
+    }
     async function lastNed(o, tving) {
       if (jobb) return;
       if (navigator.onLine === false) { feil = T("Ingen nett nå", "No connection now"); tegn(); return; }
@@ -11501,6 +11635,12 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
           }
         };
         await Promise.all(Array.from({ length: 6 }, arbeider));
+        // Wikipedia for området; lista over hva området består av, får med de nye delene (også når det avbrytes underveis)
+        if (!j.stopp) {
+          const nokler = [];
+          try { await lastNedWiki(c, celler, j, dato, tving, nokler); }
+          finally { await c.put(LISTE_URL + o.id + ".json", new Response(JSON.stringify([...new Set(liste.map(x => x.nokkel).concat(nokler))]), { headers: { "content-type": "application/json" } })); }
+        }
         o.bytes = j.bytes;
         if (j.ferdige >= j.totalt && !j.stopp) { o.status = "ferdig"; o.dato = Date.now(); if (feilet) feil = feilet + " " + T("deler kunne ikke hentes", "parts could not be fetched"); }
         else { o.status = "avbrutt"; o.ferdige = j.ferdige; o.totalt = j.totalt; }

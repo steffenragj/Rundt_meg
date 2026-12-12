@@ -2,7 +2,7 @@
    1) Appskallet: siden selv, MapLibre, skrifter og kartets oppsett lagres, så appen starter også uten nett.
    2) Nedlastede områder («Uten nett» i menyen): kartfliser og kartruter som brukeren har lastet ned, ligger i
       cachen «rm-ned». De brukes før nettet (raskere og sparer data); ruter eldre enn 7 dager hentes på nytt når det er nett.
-   Alt annet (Wikipedia, Entur, Overpass …) går rett til nettet som før. Ingenting lagres løpende av kartfliser og ruter:
+   Wikipedia for området (tekst og bilder) lastes også ned dit. Alt annet (Entur, Overpass …) går rett til nettet som før. Ingenting lagres løpende av kartfliser og ruter:
    det er bare det brukeren selv har valgt å laste ned, som tar plass. */
 const SKALL = "rm-skall-v1", NED = "rm-ned";
 const UKE = 7 * 864e5;
@@ -86,6 +86,9 @@ function medFrist(p, ms) { return new Promise((ok, feil) => { const t = setTimeo
 // blir «ugjennomsiktig» (de teller som flere MB hver i nettleserens plass). Høyst 800 bilder; de eldste slettes.
 const BILDER = "rm-bilder"; let bilderLagt = 0;
 async function bilde(r) {
+  if (r.cache === "reload") return fetch(r);   // nedlasting av et område (lagres i «rm-ned»)
+  const ned = await caches.match(r.url, { cacheName: NED });   // bilder lastet ned med et område
+  if (ned) return ned;
   const c = await caches.open(BILDER), har = await c.match(r.url);
   if (har) return har;
   let svar;
