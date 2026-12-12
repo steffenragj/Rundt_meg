@@ -5326,6 +5326,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   // Kortet vises straks med OSM-dataene; det som kommer fra nettsiden fylles inn når det er klart.
   // Bildene sjekkes her i nettleseren: bare foto slipper gjennom (ikke logoer, reklame eller grafikk), maks 3.
   const NK_API = /(^|\.)workers\.dev$/.test(location.hostname) ? "" : "https://rundt-meg.st-gjengaar.workers.dev";
+  // øk når hentingen på Cloudflare endres, så gamle svar (huskes et døgn) ikke brukes
+  const NK_API_V = 2;
   const nkWeb = new Map();   // nettadresse → { status, data, foto, bilderFerdig }
   // merkeikonene for sosiale medier (Simple Icons); laster et ikon ikke, vises navnet
   // i merkefargene; X og TikTok er svarte (hvite i mørk modus). Laster et farget ikon ikke, prøves det svarte, så navnet
@@ -5378,7 +5380,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (nkWeb.has(url)) return;
     const st = { status: "henter", data: null, foto: [], avtrykk: [], bilderFerdig: false };
     nkWeb.set(url, st);
-    fetch(NK_API + "/api/nettside?url=" + encodeURIComponent(url)).then(r => r.ok ? r.json() : Promise.reject()).then(data => {
+    fetch(NK_API + "/api/nettside?v=" + NK_API_V + "&url=" + encodeURIComponent(url)).then(r => r.ok ? r.json() : Promise.reject()).then(data => {
       st.status = "ferdig"; st.data = data;
       nkOppdater(url);
       const kø = (data.bilder || []).slice();
