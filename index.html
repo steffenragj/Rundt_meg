@@ -133,11 +133,6 @@
   .infoBoks .nkMinimal .nkMeta { margin: 8px 0 0; color: #3c4043; font-size: 14px; }
   .infoBoks .nkMeta .aapen { color: #188038; font-weight: 600; }
   .infoBoks .nkMeta .stengt { color: #c5221f; font-weight: 600; }
-  .nkKnapper { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 2px; margin: 10px 0 4px; }
-  .infoBoks .nkKnapp { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 0; white-space: nowrap; border: 0; background: none; font: inherit; font-size: 11.5px; font-weight: 600; color: var(--faneFarge, #1a73e8) !important; cursor: pointer; text-decoration: none; }
-  .nkKnapp svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-  .nkKnapp i { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 16px; background: color-mix(in srgb, var(--faneFarge, #1a73e8) 12%, #fff); }
-  .nkKnapp:hover i { background: color-mix(in srgb, var(--faneFarge, #1a73e8) 20%, #fff); }
   .nkStikk { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0 0; }
   .nkStikk span { background: #f1f3f4; border-radius: 20px; padding: 2px 10px; font-size: 12px; color: #3c4043; }
   .nkStikk .nei { color: #9aa0a6; text-decoration: line-through; }
@@ -162,7 +157,6 @@
   body.mork .nkStikk span { background: #2a2b2d; color: #e8eaed; }
   body.mork .nkStikk .nei { color: #80868b; }
   body.mork .nkStikk .mer { background: none; color: var(--faneFarge, #8ab4f8); }
-  body.mork .nkKnapp i { background: color-mix(in srgb, var(--faneFarge, #8ab4f8) 22%, #1e1e1e); }
   body.mork .nkSek, body.mork .nkMer { border-top-color: #333; }
   body.mork .nkRad, body.mork .infoBoks .nkMinimal .nkMeta { color: #e8eaed; }
   body.mork .infoBoks .nkMeta { color: #9aa0a6; }
@@ -5319,13 +5313,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (kj) meta.push(esc(kj[1].split(", ").slice(0, 2).join(", ")));
     if (st) { const [a, ...b] = st[1].split(" · "); meta.push('<span class="' + (st[2] || "") + '">' + esc(a) + "</span>" + (b.length ? " · " + esc(b.join(" · ")) : "")); }
 
-    // knapper: bare for det som finnes
     const tlf = hent("Telefon"), web = hent("Nettside");
-    const kn = [];
-    if (tlf && tlf[3]) kn.push('<a class="nkKnapp" href="' + esc(tlf[3]) + '"><i><svg viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7l.7 2.8-1.8 3.4a16 16 0 0 0 6 6l3.4-1.8 2.8.7a2 2 0 0 1 1.7 2z"/></svg></i>Ring</a>');
-    kn.push('<button type="button" class="nkKnapp" data-k="gaa"><i><svg viewBox="0 0 24 24"><path d="M3 11 22 2l-9 19-2-8-8-2z"/></svg></i>Gå hit</button>');
-    if (web && web[3]) kn.push('<a class="nkKnapp" href="' + esc(web[3]) + '" target="_blank" rel="noopener"><i><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5a14.5 14.5 0 0 1 0 19M12 2.5a14.5 14.5 0 0 0 0 19"/></svg></i>Nettside</a>');
-    kn.push('<button type="button" class="nkKnapp" data-k="del"><i><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg></i><span>Del</span></button>');
 
     // ja/nei → stikkord
     const jaNei = rest.filter(x => /^(Ja|Nei|Delvis)( \(sjekket .*\))?$/.test(x[1]) && !NK_META.includes(x[0]));
@@ -5342,12 +5330,11 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       return '<div class="nk nkMinimal"><p class="nkMeta">' + (deler.length ? deler.map(esc).join(" · ") : esc(navn)) + " " + stjerne + "</p>" + kilde + "</div>";
     }
 
-    let linjer = 1 + 2;
+    let linjer = 1;
     let html = '<div class="nk">';
     if (bilder.length) html += '<div class="nkBilder n' + bilder.length + '">' + bilder.map(u => '<img src="' + esc(u) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="var p=this.parentNode;this.remove();if(p&&!p.querySelector(\'img\'))p.remove()">').join("") + "</div>";
     html += '<h3 class="nkNavn">' + esc(navn) + " " + stjerne + "</h3>";
     if (meta.length) html += '<p class="nkMeta">' + meta.join(" · ") + "</p>";
-    html += '<div class="nkKnapper">' + kn.join("") + "</div>";
     if (chips.length) {
       const vis = chips.slice(0, 5), mer = chips.length - vis.length;
       html += '<div class="nkStikk">' + vis.join("") + (mer > 0 ? '<span class="mer">+' + mer + "</span>" : "") + "</div>";
@@ -5375,22 +5362,6 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     }
     return html + kilde + "</div>";
   }
-  infoBoks.addEventListener("click", e => {
-    const b = e.target.closest(".nkKnapp[data-k]");
-    if (!b) return;
-    e.preventDefault();
-    const s = valgt ? kjente().find(x => x.id === valgt) : null;
-    if (!s) return;
-    if (b.dataset.k === "gaa") {
-      const li = infoBoks.previousElementSibling, r = li && li.querySelector(".ruteKnapp:not(.gaKnapp)");
-      if (r) r.click();
-    } else if (b.dataset.k === "del") {
-      const navn = (infoBoks.querySelector(".nkNavn") || {}).textContent || visningsnavn(s) || "";
-      const url = "https://www.openstreetmap.org/?mlat=" + s.lat.toFixed(5) + "&mlon=" + s.lon.toFixed(5) + "#map=18/" + s.lat.toFixed(5) + "/" + s.lon.toFixed(5);
-      if (navigator.share) navigator.share({ title: navn.trim(), url }).catch(() => {});
-      else if (navigator.clipboard) navigator.clipboard.writeText(navn.trim() + " " + url).then(() => { b.lastChild.textContent = "Kopiert"; setTimeout(() => { b.lastChild.textContent = "Del"; }, 1500); }).catch(() => {});
-    }
-  });
   function plasserInfo() {
     if (fane === "huske") { huskKortOppdater(); return; }
     if (infoBoks.classList.contains("huskKort")) { fjernUtsnitt(); infoBoks.classList.remove("huskKort"); }
