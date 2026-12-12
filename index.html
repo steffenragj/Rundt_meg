@@ -2288,7 +2288,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   // fanefargen (Stier grønn, Kultur brun, Historie lilla), Adresser grå
   const KAT_IKON = {
     "Wikipedia": ["#6d4c41", "brand-wikipedia"],
-    "Kultur": ["#8d5a2b", "category"],
+    "Kultur": ["#8d5a2b", "masks-theater"],
     "Historie": ["#7b1fa2", "history"],
     "Sti": ["#558b2f", "trekking"],
     "Dagligvare": ["#9a4a00", "shopping-cart"], "Bakeri": ["#b35900", "bread"], "Mat": ["#d26a00", "tools-kitchen-2"],
@@ -2300,18 +2300,18 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     "Sykkel": ["#137a45", "bike"], "Kollektiv": ["#1a73e8", "bus"], "Skole": ["#00606b", "school"],
     "Barnehage": ["#00897b", "baby-carriage"], "Overnatting": ["#6f4f3a", "bed"], "Lekeplass": ["#43a047", "horse-toy"],
     "Park": ["#188038", "trees"], "Utsikt": ["#4e7d3a", "binoculars"], "Rasteplass": ["#5b7f2b", "armchair"],
-    "Gudshus": ["#6b4a3a", "building-church"], "Bibliotek": ["#00666e", "books"], "Samfunn": ["#00776a", "users-group"],
+    "Gudshus": ["#6b4a3a", "building-church"], "Bibliotek": ["#00666e", "bibliotek"], "Samfunn": ["#00776a", "users-group"],
     "Rådhus": ["#005b63", "building-community"], "Museum": ["#8d6e63", "building-monument"], "Kunst": ["#795548", "palette"],
     "Kino": ["#6d4c41", "movie"], "Teater": ["#5d4037", "masks-theater"], "Idrett": ["#1b7a3a", "ball-football"],
-    "Trening": ["#33691e", "barbell"], "Svømmehall": ["#1967d2", "swimming"], "Klær": ["#8e24aa", "shirt"],
+    "Trening": ["#33691e", "barbell"], "Svømmehall": ["#1967d2", "svommehall"], "Klær": ["#8e24aa", "shirt"],
     "Frisør": ["#5c6bc0", "scissors"], "Bil": ["#5b3f80", "car"], "Byggevare": ["#5e2a84", "hammer"],
     "Møbler": ["#7b3f8f", "sofa"], "Elektronikk": ["#5e35b1", "device-desktop"], "Bøker": ["#7b1fa2", "book"],
     "Blomster": ["#ad3fb5", "flower"], "Gave": ["#9c3fa0", "gift"], "Smykker": ["#82307a", "diamond"],
-    "Optiker": ["#6d3fa8", "eyeglass"], "Post": ["#303f9f", "mail"], "Toalett": ["#456b68", "toilet-paper"],
+    "Optiker": ["#6d3fa8", "eyeglass"], "Post": ["#303f9f", "mail"], "Toalett": ["#456b68", "wc"],
     "Politi": ["#7a1616", "shield"], "Brannstasjon": ["#9b1c1c", "flame"], "Gjenvinning": ["#00796b", "recycle"],
     "Automat": ["#757575", "coin"], "Informasjon": ["#00838f", "info-circle"], "Adresse": ["#5f6368", "home"], "Kontor": ["#37438f", "briefcase"], "Håndverk": ["#4a55a2", "tool"],
     "Hjertestarter": ["#d93025", "heartbeat"], "Natur": ["#2e7d32", "leaf"], "Fjelltopp": ["#2f5d2a", "mountain"],
-    "Varde": ["#4f6f3f", "varde"], "Brønn": ["#0d47a1", "bronn"], "Ur": ["#5d6b4a", "ur"], "Skar": ["#4a6b3a", "skar"], "Torg": ["#8a6a55", "torg"], "Parsellhage": ["#388e3c", "parsell"], "Skiløype": ["#2e7d5b", "ski"],
+    "Varde": ["#4f6f3f", "varde"], "Brønn": ["#0d47a1", "bronn"], "Ur": ["#5d6b4a", "ur"], "Skar": ["#4a6b3a", "skar"], "Torg": ["#8a6a55", "torg"], "Parsellhage": ["#388e3c", "parsell"], "Skiløype": ["#2e7d5b", "snowflake"],
     "Kilde": ["#1e88e5", "droplet"], "Foss": ["#1565c0", "ripple"],
     "Grillplass": ["#558b2f", "grill"], "Leskur": ["#3d7a46", "bus-stop"], "Drikkevann": ["#1e88e5", "droplet"], "Fontene": ["#1976d2", "fountain"],
     "Båthavn": ["#0b6e99", "anchor"], "Badeplass": ["#1a73e8", "swimming"], "Minnesmerke": ["#6d4c41", "building-monument"], "Kulturminne": ["#8d6e63", "building-castle"],
@@ -2321,7 +2321,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     "Billettsalg": ["#3f6fd1", "ticket"],
     "Tog": ["#174ea6", "train"], "T-bane": ["#1967d2", "train"], "Bybane/trikk": ["#1565c0", "train"], "Ferje": ["#0b6e99", "ship"], "Taxi": ["#0d47a1", "car"], "Taubane": ["#2b5fc4", "aerial-lift"],
     "Bysykkel": ["#0f9d58", "bike"], "Sparkesykkel": ["#2e7d32", "scooter"], "Sykkelverksted": ["#1e7e4a", "tool"], "Sykkelbutikk": ["#8a3fb0", "bike"],
-    "MC-parkering": ["#1a3a6b", "motorbike"], "Parkeringsautomat": ["#4a4f55", "parking-circle"], "Billettautomat": ["#5f6368", "ticket"], "HC-parkering": ["#283593", "wheelchair"], "Bilutleie": ["#2b3a86", "car-suv"], "Bildeling": ["#24357a", "car-suv"], "Bilvask": ["#1e3a8a", "wash"], "Bilverksted": ["#2c3e7a", "car-garage"], "Bomstasjon": ["#1f2f6b", "road"], "Veirasteplass": ["#34518f", "road"],
+    "MC-parkering": ["#1a3a6b", "motorbike"], "Parkeringsautomat": ["#4a4f55", "parking-circle"], "Billettautomat": ["#5f6368", "ticket"], "HC-parkering": ["#283593", "disabled"], "Bilutleie": ["#2b3a86", "car-suv"], "Bildeling": ["#24357a", "car-suv"], "Bilvask": ["#1e3a8a", "wash"], "Bilverksted": ["#2c3e7a", "car-garage"], "Bomstasjon": ["#1f2f6b", "road"], "Veirasteplass": ["#34518f", "road"],
     "Brygge": ["#174ea6", "anchor"], "Slipp": ["#0a5f84", "sailboat"], "Flyplass": ["#0e7fa8", "plane-departure"], "Helikopterplass": ["#075570", "helicopter-landing"],
     "Fotgjengerfelt": ["#3c4043", "walk"], "Lyskryss": ["#45494e", "traffic-lights"], "Heis": ["#50555b", "elevator"], "Trapp": ["#3c4043", "stairs"], "Gangbru": ["#5f6368", "building-bridge"], "Undergang": ["#4a4e53", "building-tunnel"], "Bru": ["#5f6368", "building-bridge"], "Tunnel": ["#55595e", "building-tunnel"],
     "Benk": ["#4f7a2a", "armchair"], "Utsiktstårn": ["#3e6b2e", "tower"], "Fyr": ["#7b5a3c", "building-lighthouse"], "Brannhydrant": ["#b71c1c", "fire-hydrant"], "Nødtelefon": ["#8e1b1b", "phone"], "Livbøye": ["#a52714", "lifebuoy"], "Stedsnavn": ["#3f6b3a", "map-pin"], "Vei": ["#5f6368", "road"], "Vann": ["#1a73e8", "ripple"], "Annet": ["#5f6368", "point"]
@@ -2474,7 +2474,12 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     "trees":["SM16 5l3 3l-2 1l4 4l-3 1l4 4h-9","SM15 21l0 -3","SM8 13l-2 -2","SM8 12l2 -2","SM8 21v-13","SM5.824 16a3 3 0 0 1 -2.743 -3.69a3 3 0 0 1 .304 -4.833a3 3 0 0 1 4.615 -3.707a3 3 0 0 1 4.614 3.707a3 3 0 0 1 .305 4.833a3 3 0 0 1 -2.919 3.695h-4l-.176 -.005"],
     "trekking":["SM11 4a1 1 0 1 0 2 0a1 1 0 1 0 -2 0","SM7 21l2 -4","SM13 21v-4l-3 -3l1 -6l3 4l3 2","SM10 14l-1.827 -1.218a2 2 0 0 1 -.831 -2.15l.28 -1.117a2 2 0 0 1 1.939 -1.515h1.439l4 1l3 -2","SM17 12v9","SM16 20h2"],
     "users-group":["SM10 13a2 2 0 1 0 4 0a2 2 0 0 0 -4 0","SM8 21v-1a2 2 0 0 1 2 -2h4a2 2 0 0 1 2 2v1","SM15 5a2 2 0 1 0 4 0a2 2 0 0 0 -4 0","SM17 10h2a2 2 0 0 1 2 2v1","SM5 5a2 2 0 1 0 4 0a2 2 0 0 0 -4 0","SM3 13v-1a2 2 0 0 1 2 -2h2"],
-    "wash-machine":["SM5 5a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2l0 -14","SM8 14a4 4 0 1 0 8 0a4 4 0 1 0 -8 0","SM8 6h.01","SM11 6h.01","SM14 6h2","SM8 14c1.333 -.667 2.667 -.667 4 0c1.333 .667 2.667 .667 4 0"]};
+    "wash-machine":["SM5 5a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2l0 -14","SM8 14a4 4 0 1 0 8 0a4 4 0 1 0 -8 0","SM8 6h.01","SM11 6h.01","SM14 6h2","SM8 14c1.333 -.667 2.667 -.667 4 0c1.333 .667 2.667 .667 4 0"],
+    "snowflake":["SM10 4l2 1l2 -1", "SM12 2v6.5l3 1.72", "SM17.928 6.268l.134 2.232l1.866 1.232", "SM20.66 7l-5.629 3.25l.01 3.458", "SM19.928 14.268l-1.866 1.232l-.134 2.232", "SM20.66 17l-5.629 -3.25l-2.99 1.738", "SM14 20l-2 -1l-2 1", "SM12 22v-6.5l-3 -1.72", "SM6.072 17.732l-.134 -2.232l-1.866 -1.232", "SM3.34 17l5.629 -3.25l-.01 -3.458", "SM4.072 9.732l1.866 -1.232l.134 -2.232", "SM3.34 7l5.629 3.25l2.99 -1.738"],
+    "wc":["SM2 8.5L4.6 16L7.2 10.5L9.8 16L12.4 8.5", "SM21.4 9.6A4 4 0 1 0 21.4 14.9"],
+    "bibliotek":["SM3 8.2L12 2.6L21 8.2", "SM4.8 21.6 a7.2 7.2 0 0 1 7.2 0 a7.2 7.2 0 0 1 7.2 0", "SM4.8 11.2 a7.2 7.2 0 0 1 7.2 0 a7.2 7.2 0 0 1 7.2 0", "SM4.8 11.2 l0 10.4", "SM12 11.2 l0 10.4", "SM19.2 11.2 l0 10.4"],
+    "svommehall":["SM3 8.2L12 2.6L21 8.2", "SM14.85 13.75 a0.95 0.95 0 1 0 1.9 0 a0.95 0.95 0 1 0 -1.9 0", "SM6.3 15.65 l3.8 -1.9 l3.325 2.85 l-1.425 1.9", "SM3.45 21.113 a2.28 2.28 0 0 0 0.95 0.237 a2.28 2.28 0 0 0 1.9 -0.95 a2.28 2.28 0 0 1 1.9 -0.95 a2.28 2.28 0 0 1 1.9 0.95 a2.28 2.28 0 0 0 1.9 0.95 a2.28 2.28 0 0 0 1.9 -0.95 a2.28 2.28 0 0 1 1.9 -0.95 a2.28 2.28 0 0 1 1.9 0.95 a2.28 2.28 0 0 0 1.9 0.95 a2.28 2.28 0 0 0 0.95 -0.237"]
+  };
   const tablerSti = {};
   function tegnForm(g, form, farge) {
     const deler = TABLER[form] || TABLER.point;
