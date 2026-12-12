@@ -7515,12 +7515,14 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     /* B: artikkelens første bilde stort øverst (avrundet), i sine egne proporsjoner, lavere når skjermen ligger */
     .lHero { display: block; width: 100%; height: auto; max-width: 100%; margin: 0 auto 2px; border-radius: 12px; }   /* brede bilder: hele bredden, egne proporsjoner */
     .lFaktakort { display: flex; gap: 12px; align-items: flex-start; background: #f6f7f8; border-radius: 12px; padding: 10px; margin: 0 0 16px; font-family: Manrope, Arial, sans-serif; }
-    .lFaktaBilde { width: 96px; height: auto; max-height: 140px; object-fit: cover; object-position: 50% 15%; border-radius: 8px; flex: none; display: block; }
-    .lFaktakort dl { margin: 0; flex: 1; min-width: 0; display: grid; grid-template-columns: auto 1fr; gap: 5px 10px; align-content: start; font-size: 13px; line-height: 1.35; }
-    .lFaktakort dt { color: #5f6368; font-weight: 600; }
-    .lFaktakort dd { margin: 0; font-weight: 600; color: #202124; overflow-wrap: anywhere; }
+    .lFaktaBilde { width: 96px !important; max-width: 30% !important; height: auto !important; max-height: 140px; object-fit: cover; object-position: 50% 15%; border-radius: 8px; flex: none; display: block; }
+    /* faktaene stablet (merkelapp over verdi), så smale skjermer aldri klemmer verdien til én bokstav per linje */
+    .lFaktakort dl { margin: 0 !important; padding: 0 !important; flex: 1 1 auto; min-width: 0; display: block !important; font-size: 13px; line-height: 1.35; }
+    .lFaktakort dt { display: block !important; margin: 0 !important; padding: 0 !important; font-size: 11.5px; color: #5f6368; font-weight: 600; }
+    .lFaktakort dd { display: block !important; margin: 0 0 7px !important; padding: 0 !important; font-weight: 600; color: #202124; overflow-wrap: break-word; hyphens: auto; }
+    .lFaktakort dd:last-child { margin-bottom: 0 !important; }
     .lVed { display: flex; gap: 14px; align-items: flex-start; margin: 0 0 14px; }
-    .lVedBilde { width: clamp(96px, 32%, 160px); height: auto; max-height: 220px; object-fit: cover; object-position: 50% 15%; border-radius: 12px; flex: none; display: block; }
+    .lVedBilde { width: clamp(96px, 32%, 160px) !important; height: auto !important; max-height: 220px; object-fit: cover; object-position: 50% 15%; border-radius: 12px; flex: none; display: block; }
     .lVed p.ingress { margin: 0; flex: 1; min-width: 0; font: 500 clamp(15px, 2.6cqi, 17px)/1.55 Manrope, Arial, sans-serif; color: #202124; hyphens: auto; overflow-wrap: break-word; }
     .lVed p.ingress a { color: var(--faneFarge, #3366cc); text-decoration: none; font-weight: 500; }
     .lMeta .kMerke { width: 16px; height: 16px; font-size: 10px; }
