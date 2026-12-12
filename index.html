@@ -6138,15 +6138,15 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     window.arkStopp = tilStopp; window.arkStoppNaa = () => draH != null ? "dras" : stopp;
     // dra eller sveip i søkefeltets rad: arket følger fingeren; slippes det, går det til nærmeste stopp – eller videre i retningen ved et raskt sveip
     let sistDrag = 0;
-    // dra arket: fra søkefeltets rad (alltid), eller fra lista – opp når arket ikke er helt oppe, ned når lista er rullet helt til toppen
-    // (som i Google Maps). Ellers ruller lista som vanlig. Fingeren (touch) og musa følges hver for seg.
+    // arket flyttes opp og ned BARE ved å dra i menylinja (søkefeltets rad). Et drag i lista eller på kartet ruller lista, aldri arket.
+    // Fingeren (touch) og musa følges hver for seg.
     { let st0 = null, modus = null;
       const iTopp = (t, y) => { const r = sokRad(), k = kortEl.getBoundingClientRect(); return !!(r && r.contains(t)) || y - k.top <= 28; };
       const egenRull = t => { const m = t && t.closest && t.closest("#menyListe"); return m && m.scrollHeight > m.clientHeight + 2 ? m : null; };
       const start = (x, y, t, id) => {
         if (!B.contains("staaende") || B.contains("enSide")) { st0 = null; return; }
         if (t && t.closest && t.closest("#kameraVis")) { st0 = null; return; }   // Nært 3D har egne drag
-        // på kartet (når det står låst): et loddrett drag flytter arket og ruller lista, akkurat som på lista
+        // på kartet (når det står låst): et loddrett drag ruller lista, akkurat som på lista
         const paaKart = !!(t && t.closest && t.closest("#hoyre"));
         if (paaKart && (typeof fri !== "undefined" && fri)) { st0 = null; return; }
         const iMeny = !!(t && t.closest && t.closest("#menyListe"));   // i den åpne menyen ruller menyen (den er ikke søkefeltets rad)
@@ -6157,12 +6157,11 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         const dy = y - st0.y;
         if (!modus) {
           if (Math.abs(dy) < (touch ? 4 : 8) || Math.abs(dy) < Math.abs(x - st0.x)) return false;
-          const iToppen = st0.rull ? st0.rull.scrollTop <= 0 : kortEl.scrollTop <= 0;
-          modus = st0.topp || (dy < 0 && stopp !== "hoy" && !st0.rull) || (dy > 0 && iToppen) ? "ark" : "rull";
+          modus = st0.topp ? "ark" : "rull";
           if (modus === "ark") {
             B.add("arkDras"); try { getSelection().removeAllRanges(); } catch (err) {}
             // et drag i søkefeltets rad er ikke et trykk i søkefeltet: menyen og tastaturet lukkes
-            if (st0.topp) { if (B.contains("menyApen") && window.lukkMenyNaa) window.lukkMenyNaa(); else { const i = document.getElementById("sok"); if (document.activeElement === i) i.blur(); } }
+            if (B.contains("menyApen") && window.lukkMenyNaa) window.lukkMenyNaa(); else { const i = document.getElementById("sok"); if (document.activeElement === i) i.blur(); }
           }
         }
         const naa = performance.now(); st0.v = (y - st0.sistY) / Math.max(1, naa - st0.sistT); st0.sistY = y; st0.sistT = naa;
@@ -12486,14 +12485,16 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       if (!aktiv()) return;
       const to = window.hoyreMenyApen && window.hoyreMenyApen();
       if (hvor === "hoyre") { if (retn === "v" && to) window.lukkHoyreMeny(); return; }
-      // liten meny: sveip til høyre (eller ned) gir lista tilbake; én liste: venstre gir liten meny, høyre gir to lister; to lister: venstre gir én
+      // (sveip i menylinja) liten meny: sveip til høyre (eller ned) gir lista tilbake; én liste: venstre gir liten meny, høyre gir to lister; to lister: venstre gir én
       if (B.contains("listeLiten")) { if (retn === "h" || retn === "ned") liten(false); return; }
       if (retn === "h" && !to && window.apneHoyreMeny) window.apneHoyreMeny();
       else if (retn === "v") { if (to) window.lukkHoyreMeny(); else liten(true); }
     }
     window.liggSveip = (rot, hvor) => {
       let s = null;
-      const start = (x, y, t) => { s = null; if (!aktiv() || (t && t.closest && t.closest("#kameraVis, input[type=range], .sortMeny"))) return; s = { x, y, t: performance.now(), st: window.listeRuller ? window.listeRuller().scrollTop : 0 }; };
+      // som stående: sveipene virker bare i menylinja (raden med søkefeltet); i lista og på kartet ruller man bare
+      const iMenylinja = t => { if (!t || !t.closest) return false; const i = rot.getElementById("sok"), rad = i && i.closest("h2, #topp"); return !!t.closest("#topp") || !!(rad && rad.contains(t)); };
+      const start = (x, y, t) => { s = null; if (!aktiv() || !iMenylinja(t) || t.closest("#kameraVis, input[type=range], .sortMeny")) return; s = { x, y, t: performance.now(), st: window.listeRuller ? window.listeRuller().scrollTop : 0 }; };
       // et sveip: minst 40 px i én retning og tydelig mer enn i den andre (raskt), eller minst 90 px (rolig)
       const slutt = (x, y) => {
         if (!s) return; const dx = x - s.x, dy = y - s.y, dt = performance.now() - s.t, st = s.st; s = null;
