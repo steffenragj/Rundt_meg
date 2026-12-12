@@ -4875,9 +4875,10 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   }
   function tegnHovedRute() {
     tegnRuteStripe();
-    if (!kart.isStyleLoaded()) return;
+    // finnes ruta på kartet fra før, oppdateres (eller tømmes) den alltid: kartet kan si «ikke ferdig lastet» et øyeblikk mens fliser
+    // eller ikoner kommer inn, og da ble ruta liggende igjen på kartet etter at kortet var lukket og stripa borte
     if (!kart.getSource("hoved-rute")) {
-      if (!paKart) return;
+      if (!paKart || !kart.isStyleLoaded()) return;
       const forsteTekst = (kart.getStyle().layers.find(l => l.type === "symbol") || {}).id;
       kart.addSource("hoved-rute", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
       kart.addLayer({ id: "hoved-rute-kant", type: "line", source: "hoved-rute", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#fff", "line-width": 7 } }, forsteTekst);
