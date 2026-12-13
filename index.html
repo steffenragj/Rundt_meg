@@ -12041,7 +12041,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         liste.innerHTML = h; return;
       }
       // fanene står ikke i menyen: fanen vises i søkefeltet («Steder: Årstad») og byttes med sveip i lista
-      h += '<li class="mSek" role="presentation">Verktøy</li>'; // Lagret først, så dobbeltradene
+      // verktøyene uten overskrift: Uten nett først, så dobbeltradene
       for (const [id, navn] of VERKTOY_MENY) {
         const b = document.getElementById(id); if (!b) continue;
         let inni = "";
