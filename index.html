@@ -9138,7 +9138,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   // fram til ikonet, med en pil rett bak ikonet som peker dit du gikk, og himmelretning og grader («NØ 45°») ved enden av linja. Vises ikke når appen ikke vet retningen (står stille, for kort spor). =====
   const himmel = document.createElement("div"); himmel.id = "himmel"; himmel.hidden = true;
   // kompasset: fire korte, tynne streker rundt jeg-ikonet og bokstavene utenfor dem (N i samme grønne som jeg-ikonet), dreid etter kartets nord
-  himmel.innerHTML = '<div class="hKors"><svg class="hKorsSvg" viewBox="-70 -70 140 140" aria-hidden="true"><g class="hStreker"><line y1="-34" y2="-20"/><line y1="34" y2="20"/><line x1="34" x2="20"/><line x1="-34" x2="-20"/></g></svg>'
+  himmel.innerHTML = '<div class="hKors"><svg class="hKorsSvg" viewBox="-70 -70 140 140" aria-hidden="true"><g class="hStreker"><line y1="-42" y2="-30"/><line y1="42" y2="30"/><line x1="42" x2="30"/><line x1="-42" x2="-30"/></g></svg>'
     + '<span class="hN">N</span><span class="hS">S</span><span class="hO">' + (EN ? "E" : "Ø") + '</span><span class="hV">' + (EN ? "W" : "V") + '</span></div>' +
     '<svg class="hSvg" aria-hidden="true"><line class="hLinje"/><polygon class="hPil" points="0,-7 6,6 0,3 -6,6"/></svg><b class="hTekst"></b>';
   kart.getContainer().appendChild(himmel);
@@ -9157,7 +9157,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       const L = Math.min(62, Math.floor(Math.min(himmel.clientWidth, himmel.clientHeight) / 2 - 4));
       const vis = !!q && L >= 36 && q.x > -40 && q.y > -40 && q.x < himmel.clientWidth + 40 && q.y < himmel.clientHeight + 40;
       nyStil(kors, "display", vis ? "" : "none");
-      if (vis && kors.style.getPropertyValue("--hL") !== L + "px") { kors.style.setProperty("--hL", (L - 15) + "px"); kors.style.setProperty("--hS", (L / 62).toFixed(3)); }
+      if (vis && kors.style.getPropertyValue("--hL") !== L + "px") { kors.style.setProperty("--hL", (L - 7) + "px"); kors.style.setProperty("--hS", (L / 62).toFixed(3)); }
       if (vis) { const b = Math.round(kart.getBearing()); nyStil(kors, "transform", "translate(" + Math.round(q.x) + "px," + Math.round(q.y) + "px) rotate(" + -b + "deg)"); if (kors.style.getPropertyValue("--hB") !== b + "deg") kors.style.setProperty("--hB", b + "deg"); } }
     const g = minPos ? snittRetning(boksRadius) : null, W = himmel.clientWidth, H = himmel.clientHeight;
     const p0 = g != null ? kart.project([minPos.lon, minPos.lat]) : null, p = p0 && { x: p0.x - kartV(), y: p0.y };
