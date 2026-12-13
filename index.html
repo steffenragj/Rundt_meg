@@ -2053,7 +2053,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   if (!SIST_POS) document.body.classList.add("utenPos");
   let sist = null;
   try { const v = JSON.parse(localStorage.getItem("rundt-meg-sist") || "null"); if (v && Number.isFinite(v.lat) && Number.isFinite(v.lon)) sist = v; } catch (e) {}
-  const LAG_STANDARD = { vann: true, gront: true, bygg: true, veier: true, stier: true, navn: true, hoyde: true, turX: false, byX: false, trX: false, detX: false, syX: false };
+  const LAG_STANDARD = { vann: true, gront: true, bygg: true, veier: true, stier: true, navn: true, hoyde: true, turX: false, byX: false, trX: false, detX: false, detV: false, syX: false };
   const FARGE_STANDARD = { bakgrunn: "#f5f5f5", vann: "#f0f2ff", gront: "#ffffff", bygg: "#ffffff", vei: "#ffffff", sti: "#d4d4d4", tekst: "#636363", hoyde: "#dedede", adresse: "#fed681" };
       const LAG_IDS = {
     vann: ["vann", "elv"],
@@ -2068,6 +2068,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     byX: ["x-husnr", "x-parknavn-by", "x-sted-by"],
     syX: ["x-s-sykkel-kant", "x-s-sykkel", "x-s-terrengsykkel", "x-s-poi-prikk", "x-s-poi"],
     detX: ["x-d-osm"],
+    detV: ["x-v-landdekke", "x-v-arealbruk", "x-v-park", "x-v-skogmonster", "x-v-vann", "x-v-elv", "x-v-bygg", "x-v-bygg-linje", "x-v-sti", "x-v-trapp", "x-v-gangomrade", "x-v-vei-kant", "x-v-vei", "x-v-bane", "x-v-bane-prikk", "x-v-ferje", "x-v-taubane", "x-v-vannnavn", "x-v-elvnavn", "x-v-parknavn", "x-v-veinavn", "x-v-husnr", "x-v-parkering", "x-v-sted"],
     trX: ["x-flyplass", "x-rullebane", "x-tunnel", "x-ferje", "x-bane-kant", "x-bane", "x-taubane-tr", "x-taubane-prikk-tr", "x-flynavn", "x-sted-tr"]
   };
 
@@ -2260,6 +2261,9 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   };
   let modus = "standard";
   try { const m = localStorage.getItem("rundt-meg-modus"); if (MODUS[m]) modus = m; } catch (e) {}
+  // forhåndsvisning: ?vektor i adressen gir Detaljert tegnet som vektor (samme OSM-innhold, skarpt) i stedet for OpenStreetMaps ferdige bilder
+  const DET_VEKTOR = /[?&]vektor\b/.test(location.search);
+  if (DET_VEKTOR) { MODUS.detaljert.lag = { detV: true, vann: false, gront: false, veier: false, stier: false, navn: false, hoyde: false }; MODUS.detaljert.farge = { bakgrunn: "#f2efe9" }; }
   function lesInn() {
     const m = MODUS[modus];
     return { lag: Object.assign({}, LAG_STANDARD, m.lag), farge: Object.assign({}, FARGE_STANDARD, m.farge), m };
@@ -2340,6 +2344,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       }
     }
     // Detaljert (OpenStreetMaps ferdige bilder): lysheten snus, men fargetonen beholdes, og fargene dempes
+    if (k.getLayer("x-v-skogmonster")) k.setPaintProperty("x-v-skogmonster", "fill-opacity", mk ? 0.3 : 1);
     if (k.getLayer("x-d-osm")) {
       const P = mk ? { "raster-brightness-min": 0.84, "raster-brightness-max": 0.1, "raster-hue-rotate": 180, "raster-saturation": -0.3, "raster-contrast": 0.05 } : { "raster-brightness-min": 0, "raster-brightness-max": 1, "raster-hue-rotate": 0, "raster-saturation": 0, "raster-contrast": 0 };
       for (const e in P) k.setPaintProperty("x-d-osm", e, P[e]);
@@ -2358,6 +2363,36 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       layers: [
         { id: "bakgrunn", type: "background", paint: { "background-color": f.bakgrunn } },
         { id: "x-d-osm", type: "raster", source: "osm", layout: { visibility: vis("detX") } },
+        // Detaljert som vektor (forhåndsvisning med ?vektor): samme innhold og farger som OpenStreetMaps standardkart, men tegnet skarpt av appen
+        { id: "x-v-landdekke", type: "fill", source: "openmaptiles", "source-layer": "landcover", layout: { visibility: vis("detV") }, paint: { "fill-color": ["match", ["get", "subclass"], "scrub", "#c8d7ab", "heath", "#d6d99f", "meadow", "#cdebb0", "grassland", "#cdebb0", "bare_rock", "#eee5dc", "scree", "#ede4dc", "beach", "#fff1ba", "sand", "#f5e9c6", "wetland", "#d6e5dc", "bog", "#d6e5dc", "marsh", "#d6e5dc",
+            ["match", ["get", "class"], "wood", "#add19e", "grass", "#cdebb0", "farmland", "#eef0d5", "wetland", "#d6e5dc", "sand", "#f5e9c6", "rock", "#eee5dc", "ice", "#ddecec", "rgba(0,0,0,0)"]] } },
+        { id: "x-v-arealbruk", type: "fill", source: "openmaptiles", "source-layer": "landuse", layout: { visibility: vis("detV") }, paint: { "fill-color": ["match", ["get", "class"], "residential", "#e0dfdf", "suburb", "#e0dfdf", "neighbourhood", "#e0dfdf", "commercial", "#f2dad9", "retail", "#ffd6d1", "industrial", "#ebdbe8", "railway", "#ebdbe8", "garages", "#dfddce",
+            ["school", "university", "college", "kindergarten", "hospital"], "#ffffe5", "cemetery", "#aacbaf", "military", "#f3e3dd", ["pitch", "playground", "stadium", "track"], "#aae0cb", "zoo", "#c8facc", "theme_park", "#c8facc", "bus_station", "#e9e7e2", "rgba(0,0,0,0)"],
+            "fill-outline-color": ["match", ["get", "class"], ["school", "university", "college", "kindergarten", "hospital"], "#d8c9a8", ["pitch", "playground", "stadium", "track"], "#88b8a8", "rgba(0,0,0,0)"] } },
+        { id: "x-v-park", type: "fill", source: "openmaptiles", "source-layer": "park", filter: ["==", ["geometry-type"], "Polygon"], layout: { visibility: vis("detV") }, paint: { "fill-color": ["match", ["get", "class"], "park", "#c8facc", "rgba(0,0,0,0)"], "fill-outline-color": ["match", ["get", "class"], "park", "#a6dbab", "rgba(0,128,0,.35)"] } },
+        { id: "x-v-skogmonster", type: "fill", source: "openmaptiles", "source-layer": "landcover", minzoom: 13, filter: ["==", ["get", "class"], "wood"], layout: { visibility: vis("detV") }, paint: { "fill-pattern": "x-v-traer" } },
+        { id: "x-v-vann", type: "fill", source: "openmaptiles", "source-layer": "water", layout: { visibility: vis("detV") }, paint: { "fill-color": "#aad3df" } },
+        { id: "x-v-elv", type: "line", source: "openmaptiles", "source-layer": "waterway", layout: { visibility: vis("detV"), "line-cap": "round" }, paint: { "line-color": "#aad3df", "line-width": ["interpolate", ["exponential", 1.4], ["zoom"], 12, ["match", ["get", "class"], ["river", "canal"], 2, 0.6], 18, ["match", ["get", "class"], ["river", "canal"], 14, 3]] } },
+        { id: "x-v-bygg", type: "fill", source: "openmaptiles", "source-layer": "building", minzoom: 13, layout: { visibility: vis("detV") }, paint: { "fill-color": "#d9d0c9" } },
+        { id: "x-v-bygg-linje", type: "line", source: "openmaptiles", "source-layer": "building", minzoom: 15, layout: { visibility: vis("detV") }, paint: { "line-color": "#c4b6ab", "line-width": 0.7 } },
+        // gangveier og stier som OSM: laksrød stiplet (gangvei/sti), blå (sykkelvei), brun (traktorvei), trapper tett stiplet
+        { id: "x-v-sti", type: "line", source: "openmaptiles", "source-layer": "transportation", minzoom: 13, filter: ["all", ["match", ["get", "class"], ["path", "track"], true, false], ["!=", ["get", "subclass"], "steps"]], layout: { visibility: vis("detV") },
+          paint: { "line-color": ["match", ["get", "subclass"], "cycleway", "#0000ff", "bridleway", "#008000", ["match", ["get", "class"], "track", "#996600", "#fa8072"]], "line-width": ["interpolate", ["linear"], ["zoom"], 14, 1, 18, 2], "line-dasharray": [2, 1.5], "line-opacity": ["match", ["get", "brunnel"], "tunnel", 0.5, 1] } },
+        { id: "x-v-trapp", type: "line", source: "openmaptiles", "source-layer": "transportation", minzoom: 15, filter: ["==", ["get", "subclass"], "steps"], layout: { visibility: vis("detV") }, paint: { "line-color": "#fa8072", "line-width": ["interpolate", ["linear"], ["zoom"], 15, 2, 18, 5], "line-dasharray": [0.5, 0.4] } },
+        { id: "x-v-gangomrade", type: "fill", source: "openmaptiles", "source-layer": "transportation", filter: ["all", ["==", ["geometry-type"], "Polygon"], ["match", ["get", "class"], ["pedestrian", "path"], true, false]], layout: { visibility: vis("detV") }, paint: { "fill-color": "#dddde8", "fill-outline-color": "#c4c4d0" } },
+        { id: "x-v-vei-kant", type: "line", source: "openmaptiles", "source-layer": "transportation", filter: ["all", ["==", ["geometry-type"], "LineString"], ["match", ["get", "class"], ["motorway", "trunk", "primary", "secondary", "tertiary", "minor", "service", "pedestrian", "busway", "raceway"], true, false]],
+          layout: { visibility: vis("detV"), "line-cap": "round", "line-join": "round" },
+          paint: { "line-color": ["match", ["get", "class"], "motorway", "#dc2a67", "trunk", "#c84e2f", "primary", "#a06b00", "secondary", "#707d05", "pedestrian", "#999999", "#bbbbbb"],
+            "line-width": ["interpolate", ["exponential", 1.5], ["zoom"], 10, ["match", ["get", "class"], ["motorway", "trunk"], 2.5, ["primary", "secondary"], 1.8, 0], 13, ["match", ["get", "class"], ["motorway", "trunk"], 5, ["primary", "secondary"], 4, "tertiary", 3, ["minor", "pedestrian", "busway"], 2, 0], 18, ["match", ["get", "class"], ["motorway", "trunk"], 26, "primary", 24, "secondary", 22, "tertiary", 20, ["minor", "pedestrian", "busway", "raceway"], 17, 9]],
+            "line-opacity": ["match", ["get", "brunnel"], "tunnel", 0.4, 1] } },
+        { id: "x-v-vei", type: "line", source: "openmaptiles", "source-layer": "transportation", filter: ["all", ["==", ["geometry-type"], "LineString"], ["match", ["get", "class"], ["motorway", "trunk", "primary", "secondary", "tertiary", "minor", "service", "pedestrian", "busway", "raceway"], true, false]],
+          layout: { visibility: vis("detV"), "line-cap": "round", "line-join": "round" },
+          paint: { "line-color": ["match", ["get", "brunnel"], "tunnel", ["match", ["get", "class"], "motorway", "#f2c0ca", "trunk", "#fbd5c9", "primary", "#fde8cb", "secondary", "#fafcdd", "#ffffff"], ["match", ["get", "class"], "motorway", "#e892a2", "trunk", "#f9b29c", "primary", "#fcd6a4", "secondary", "#f7fabf", "pedestrian", "#dddde8", "#ffffff"]],
+            "line-width": ["interpolate", ["exponential", 1.5], ["zoom"], 10, ["match", ["get", "class"], ["motorway", "trunk"], 1.5, ["primary", "secondary"], 1, 0], 13, ["match", ["get", "class"], ["motorway", "trunk"], 3.5, ["primary", "secondary"], 2.8, "tertiary", 2, ["minor", "pedestrian", "busway"], 1.2, 0.5], 18, ["match", ["get", "class"], ["motorway", "trunk"], 24, "primary", 22, "secondary", 20, "tertiary", 18, ["minor", "pedestrian", "busway", "raceway"], 15, 7]] } },
+        { id: "x-v-bane", type: "line", source: "openmaptiles", "source-layer": "transportation", filter: ["match", ["get", "class"], ["rail", "transit"], true, false], layout: { visibility: vis("detV") }, paint: { "line-color": "#707070", "line-width": ["interpolate", ["linear"], ["zoom"], 12, 1.5, 18, 3.5], "line-opacity": ["match", ["get", "brunnel"], "tunnel", 0.4, 1] } },
+        { id: "x-v-bane-prikk", type: "line", source: "openmaptiles", "source-layer": "transportation", minzoom: 13, filter: ["all", ["match", ["get", "class"], ["rail", "transit"], true, false], ["!=", ["get", "brunnel"], "tunnel"]], layout: { visibility: vis("detV") }, paint: { "line-color": "#ffffff", "line-width": ["interpolate", ["linear"], ["zoom"], 12, 0.6, 18, 1.8], "line-dasharray": [3, 3] } },
+        { id: "x-v-ferje", type: "line", source: "openmaptiles", "source-layer": "transportation", filter: ["==", ["get", "class"], "ferry"], layout: { visibility: vis("detV") }, paint: { "line-color": "#6666ff", "line-width": 1.2, "line-dasharray": [6, 4] } },
+        { id: "x-v-taubane", type: "line", source: "openmaptiles", "source-layer": "transportation", filter: ["==", ["get", "class"], "aerialway"], layout: { visibility: vis("detV") }, paint: { "line-color": "#606060", "line-width": 1.2 } },
         // Tur: terreng i farger
         { id: "x-terreng", type: "fill", source: "openmaptiles", "source-layer": "landcover", filter: ["match", ["get", "class"], ["wetland", "rock", "sand", "ice"], true, false], layout: { visibility: vis("turX") }, paint: { "fill-color": ["match", ["get", "class"], "wetland", "#c9e3dc", "rock", "#dcd9d3", "sand", "#f1e6c8", "ice", "#f4fbff", "#dddddd"], "fill-opacity": 0.9 } },
         { id: "x-ur", type: "fill", source: "openmaptiles", "source-layer": "landcover", filter: ["match", ["get", "subclass"], ["scree", "bare_rock"], true, false], layout: { visibility: vis("turX") }, paint: { "fill-color": "#d2cfc8" } },
@@ -2407,7 +2442,17 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         // Sykkel: sykkelparkering, bysykler og sykkelbutikker/-verksteder fra kartet, som grønn prikk med navn
         { id: "x-s-poi-prikk", type: "circle", source: "openmaptiles", "source-layer": "poi", minzoom: 14, filter: ["any", ["==", ["get", "class"], "bicycle"], ["match", ["get", "subclass"], ["bicycle_parking", "bicycle_rental", "bicycle_repair_station", "bicycle"], true, false]], layout: { visibility: vis("syX") }, paint: { "circle-radius": 4, "circle-color": "#1b8a3a", "circle-stroke-color": "#ffffff", "circle-stroke-width": 1.5 } },
         { id: "x-s-poi", type: "symbol", source: "openmaptiles", "source-layer": "poi", minzoom: 15, filter: ["any", ["==", ["get", "class"], "bicycle"], ["match", ["get", "subclass"], ["bicycle_parking", "bicycle_rental", "bicycle_repair_station", "bicycle"], true, false]], layout: { visibility: vis("syX"), "text-field": ["coalesce", ["get", "name:nor"], ["get", "name"], ["match", ["get", "subclass"], "bicycle_parking", "Sykkelparkering", "bicycle_rental", "Bysykkel", "bicycle_repair_station", "Sykkelreparasjon", "Sykkel"]], "text-font": ["Noto Sans Bold"], "text-size": 10.5, "text-offset": [0, 0.9], "text-anchor": "top", "text-max-width": 8 }, paint: { "text-color": "#1b6b30", "text-halo-color": "#ffffff", "text-halo-width": 1.3 } },
-        { id: "x-sted-tr", type: "symbol", source: "openmaptiles", "source-layer": "place", filter: ["match", ["get", "class"], ["city", "town", "village", "hamlet", "suburb", "quarter", "neighbourhood", "locality", "isolated_dwelling"], true, false], layout: { visibility: vis("trX"), "text-field": ["coalesce", ["get", "name:nor"], ["get", "name:latin"], ["get", "name"]], "text-font": ["Noto Sans Bold"], "text-transform": "none", "text-letter-spacing": 0, "text-size": ["match", ["get", "class"], ["city", "town"], 16, ["village", "suburb"], 14, ["quarter", "neighbourhood"], 12.5, 11], "text-max-width": 8 }, paint: { "text-color": "#202124", "text-halo-color": f.bakgrunn, "text-halo-width": 1.8 } }
+        { id: "x-sted-tr", type: "symbol", source: "openmaptiles", "source-layer": "place", filter: ["match", ["get", "class"], ["city", "town", "village", "hamlet", "suburb", "quarter", "neighbourhood", "locality", "isolated_dwelling"], true, false], layout: { visibility: vis("trX"), "text-field": ["coalesce", ["get", "name:nor"], ["get", "name:latin"], ["get", "name"]], "text-font": ["Noto Sans Bold"], "text-transform": "none", "text-letter-spacing": 0, "text-size": ["match", ["get", "class"], ["city", "town"], 16, ["village", "suburb"], 14, ["quarter", "neighbourhood"], 12.5, 11], "text-max-width": 8 }, paint: { "text-color": "#202124", "text-halo-color": f.bakgrunn, "text-halo-width": 1.8 } },
+        // navn: veinavn langs veien, husnumre, stedsnavn, vann, parker og P for parkering, med OSM-kartets farger
+        { id: "x-v-vannnavn", type: "symbol", source: "openmaptiles", "source-layer": "water_name", filter: ["==", ["geometry-type"], "Point"], layout: { visibility: vis("detV"), "text-field": ["coalesce", ["get", "name:nor"], ["get", "name:latin"], ["get", "name"]], "text-font": ["Noto Sans Italic"], "text-size": 12 }, paint: { "text-color": "#4d80b3", "text-halo-color": "#ffffff", "text-halo-width": 1.2 } },
+        { id: "x-v-elvnavn", type: "symbol", source: "openmaptiles", "source-layer": "waterway", minzoom: 13, layout: { visibility: vis("detV"), "text-field": ["coalesce", ["get", "name:nor"], ["get", "name:latin"], ["get", "name"]], "text-font": ["Noto Sans Italic"], "text-size": 11, "symbol-placement": "line" }, paint: { "text-color": "#4d80b3", "text-halo-color": "#ffffff", "text-halo-width": 1.2 } },
+        { id: "x-v-parknavn", type: "symbol", source: "openmaptiles", "source-layer": "park", minzoom: 14, filter: ["==", ["geometry-type"], "Point"], layout: { visibility: vis("detV"), "text-field": ["coalesce", ["get", "name:nor"], ["get", "name:latin"], ["get", "name"]], "text-font": ["Noto Sans Italic"], "text-size": 11.5, "text-max-width": 8 }, paint: { "text-color": "#297d29", "text-halo-color": "#ffffff", "text-halo-width": 1.2 } },
+        { id: "x-v-veinavn", type: "symbol", source: "openmaptiles", "source-layer": "transportation_name", minzoom: 13, layout: { visibility: vis("detV"), "text-field": ["coalesce", ["get", "name:latin"], ["get", "name"]], "text-font": ["Noto Sans Regular"], "text-size": ["interpolate", ["linear"], ["zoom"], 13, 10, 18, 13], "symbol-placement": "line", "text-max-angle": 30 }, paint: { "text-color": "#222222", "text-halo-color": "#ffffff", "text-halo-width": 1.5 } },
+        { id: "x-v-husnr", type: "symbol", source: "openmaptiles", "source-layer": "housenumber", minzoom: 17, layout: { visibility: vis("detV"), "text-field": ["get", "housenumber"], "text-font": ["Noto Sans Regular"], "text-size": 10 }, paint: { "text-color": "#666666", "text-halo-color": "#ffffff", "text-halo-width": 1 } },
+        { id: "x-v-parkering", type: "symbol", source: "openmaptiles", "source-layer": "poi", minzoom: 16, filter: ["==", ["get", "class"], "parking"], layout: { visibility: vis("detV"), "text-field": "P", "text-font": ["Noto Sans Bold"], "text-size": 15 }, paint: { "text-color": "#0092da", "text-halo-color": "#ffffff", "text-halo-width": 1 } },
+        { id: "x-v-sted", type: "symbol", source: "openmaptiles", "source-layer": "place", filter: ["match", ["get", "class"], ["city", "town", "village", "hamlet", "suburb", "quarter", "neighbourhood", "locality", "isolated_dwelling"], true, false],
+          layout: { visibility: vis("detV"), "text-field": ["coalesce", ["get", "name:nor"], ["get", "name:latin"], ["get", "name"]], "text-font": ["Noto Sans Regular"], "text-size": ["match", ["get", "class"], "city", 18, "town", 16, ["village", "suburb"], 14, 12], "text-max-width": 8 },
+          paint: { "text-color": ["match", ["get", "class"], ["suburb", "quarter", "neighbourhood"], "#555555", "#222222"], "text-halo-color": "#ffffff", "text-halo-width": 1.5 } },
       ]
     };
   }
@@ -2441,6 +2486,19 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const kjor = () => { clearInterval(vakt); kartVenter = false; const ko = [...kartKo.values()]; kartKo.clear(); ko.forEach(f => f()); };
     const vakt = setInterval(() => { if (klar() || performance.now() - start > 8000) kjor(); }, 100);
   }
+  // skogmønsteret i Detaljert (vektor): små trær som i OpenStreetMaps kart, tegnet første gang kartet ber om det
+  function traerMonster(k) {
+    k.on("styleimagemissing", e => {
+      if (e.id !== "x-v-traer" || k.hasImage(e.id)) return;
+      const c = document.createElement("canvas"); c.width = c.height = 128;
+      const g = c.getContext("2d"); g.scale(4, 4);
+      g.strokeStyle = "rgba(70,120,60,.55)"; g.lineWidth = 0.8; g.lineCap = "round";
+      const tre = (x, y) => { g.beginPath(); g.arc(x, y, 2.2, 0, 2 * Math.PI); g.moveTo(x, y + 2.2); g.lineTo(x, y + 4.4); g.stroke(); };
+      tre(7, 6); tre(11.5, 7); tre(23, 21); tre(27.5, 22);
+      k.addImage(e.id, g.getImageData(0, 0, 128, 128), { pixelRatio: 4 });
+    });
+  }
+  traerMonster(kart);
   let kartLastet = false; kart.once("load", () => { kartLastet = true; if (document.body.classList.contains("mork")) setTimeout(() => { try { brukUtseende(); } catch (e) {} }, 0); });
   ["scrollZoom", "boxZoom", "doubleClickZoom", "touchZoomRotate", "dragPan", "keyboard"].forEach(n => kart[n].disable());
 
@@ -4350,6 +4408,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   function lagUtsnitt(x, el) {
     utsnittFor = x;
     utsnittKart = new maplibregl.Map({ container: el, style: lagStil(), center: [Number.isFinite(x.lon) ? x.lon : FALLBACK.lon, Number.isFinite(x.lat) ? x.lat : FALLBACK.lat], zoom: 16.5, interactive: false, attributionControl: false, fadeDuration: 0 });
+    traerMonster(utsnittKart);
     utsnittKart.on("load", tegnUtsnitt);
     utsnittKart.on("load", () => fargeKart(utsnittKart));
     utsnittKart.on("styledata", () => { if (utsnittKart && !utsnittKart.getSource("utsnitt")) tegnUtsnitt(); });
@@ -4946,6 +5005,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       container: ruteBoks.querySelector(".miniKart"), style: lagStil(), center: [FALLBACK.lon, FALLBACK.lat], zoom: 16,
       attributionControl: false, fadeDuration: 0, dragRotate: false, pitchWithRotate: false, touchPitch: false, maxZoom: 19.5
     });
+    traerMonster(miniKart);
     miniKart.touchZoomRotate.disableRotation();
     miniKart.on("load", () => fargeKart(miniKart));
     miniKart.keyboard.disableRotation();
