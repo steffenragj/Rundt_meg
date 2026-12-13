@@ -463,8 +463,9 @@
   #kompassNal svg { filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff); }
   body.mork #kompassNal svg { filter: drop-shadow(0 0 1.5px #121212) drop-shadow(0 0 1.5px #121212); }
   body.mork #radiusMerke { color: #bdc1c6 !important; text-shadow: 0 0 2px #121212, 0 0 2px #121212, 0 0 3px #121212 !important; }
-  /* nede til høyre; står kompassnåla der, legger målestokken seg til venstre for den */
-  body:has(#kompassNal:not([hidden])) #radiusMerke { right: calc(58px + env(safe-area-inset-right)); }
+  /* nede til høyre: målestokken ytterst, kompassnåla rett til venstre for den, på samme høyde (midt på teksten) */
+  #kompassNal { width: 26px !important; height: 26px !important; right: calc(10px + env(safe-area-inset-right) + var(--maalB, 84px) + 4px) !important; bottom: calc(var(--kartB, 0px) + 10px + env(safe-area-inset-bottom) - 6px) !important; }
+  body.ruteStripe #kompassNal { bottom: calc(var(--kartB, 0px) + 46px + env(safe-area-inset-bottom)) !important; }
   #radiusMerke .skala { position: relative; display: block; height: 16px; margin-top: 0; margin-right: auto; border: 1.5px solid #202124; border-top: 0; box-shadow: 0 1px 0 #fff, 1px 0 0 #fff, -1px 0 0 #fff; }
   /* mørk modus: nøytral mørkegrå. De fleste fargene kommer fra <style id="morkAuto"> (generert); her står det som må håndlages */
   html:has(body.mork) { background: #202124; color-scheme: dark; }
@@ -2702,7 +2703,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   function settMerkeTekst(el, t) {
     let sp = el.querySelector(":scope > .rmTekst"); if (!sp) { sp = document.createElement("span"); sp.className = "rmTekst"; el.appendChild(sp); }
     for (const n of [...el.childNodes]) if (n.nodeType === 3) n.remove();
-    if (sp.textContent !== t) sp.textContent = t;
+    if (sp.textContent !== t) { sp.textContent = t; document.documentElement.style.setProperty("--maalB", el.offsetWidth + "px"); }   // kompassnåla står rett til venstre for teksten
   }
   function oppdaterMalestokk() {
     const el = document.getElementById("radiusMerke"); if (!el) return;
