@@ -2009,7 +2009,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   if (!SIST_POS) document.body.classList.add("utenPos");
   let sist = null;
   try { const v = JSON.parse(localStorage.getItem("rundt-meg-sist") || "null"); if (v && Number.isFinite(v.lat) && Number.isFinite(v.lon)) sist = v; } catch (e) {}
-  const LAG_STANDARD = { vann: true, gront: true, bygg: true, veier: true, stier: true, navn: true, hoyde: true, turX: false, byX: false, trX: false, detX: false, detV: false, syX: false };
+  const LAG_STANDARD = { vann: true, gront: true, bygg: true, veier: true, stier: true, navn: true, hoyde: true, turX: false, byX: false, trX: false, detV: false, syX: false };
   const FARGE_STANDARD = { bakgrunn: "#f5f5f5", vann: "#f0f2ff", gront: "#ffffff", bygg: "#ffffff", vei: "#ffffff", sti: "#d4d4d4", tekst: "#636363", hoyde: "#dedede", adresse: "#fed681" };
       const LAG_IDS = {
     vann: ["vann", "elv"],
@@ -2023,7 +2023,6 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     turX: ["x-terreng", "x-ur", "x-taubane", "x-taubane-prikk", "x-elvnavn", "x-vannnavn", "x-vannnavn-linje", "x-parknavn-tur", "x-topp", "x-topp-trekant", "x-topper"],
     byX: ["x-husnr", "x-parknavn-by", "x-sted-by"],
     syX: ["x-s-sykkel-kant", "x-s-sykkel", "x-s-terrengsykkel", "x-s-poi-prikk", "x-s-poi"],
-    detX: ["x-d-osm"],
     detV: ["x-v-landdekke", "x-v-arealbruk", "x-v-park", "x-v-skogmonster", "x-v-vann", "x-v-elv", "x-v-bygg", "x-v-bygg-linje", "x-v-sti", "x-v-trapp", "x-v-gangomrade", "x-v-vei-kant", "x-v-vei", "x-v-bane", "x-v-bane-prikk", "x-v-ferje", "x-v-taubane", "x-v-vannnavn", "x-v-elvnavn", "x-v-parknavn", "x-v-veinavn", "x-v-husnr", "x-v-parkering", "x-v-sted"],
     trX: ["x-flyplass", "x-rullebane", "x-tunnel", "x-ferje", "x-bane-kant", "x-bane", "x-taubane-tr", "x-taubane-prikk-tr", "x-flynavn", "x-sted-tr"]
   };
@@ -2169,9 +2168,9 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   let boks = null;
   const MODUS = {
     standard: { lag: {}, farge: {}, k: 1, sti: 1.5, byggLinje: "#d0d0d0", veiKant: "#d4d4d4", hoydeBredde: 1, navnStr: 12 },
-    // Detaljert: OpenStreetMaps eget standardkart (alle ikoner, navn, husnumre, arealer og gangveier). Appens egne vektorlag skjules;
+    // Detaljert: OpenStreetMap-innholdet tegnet som vektor med OSM-kartets farger (arealbruk, skogmønster, stier, husnumre, P, navn). Appens egne vektorlag skjules;
     // byggene beholdes usynlige, så adressebygg og høyder fortsatt kan slås opp.
-    detaljert: { lag: { detX: true, vann: false, gront: false, veier: false, stier: false, navn: false, hoyde: false }, farge: {}, k: 1, sti: 1.5, byggLinje: "#c4c4c4", veiKant: "#d4d4d4", hoydeBredde: 1, navnStr: 12 },
+    detaljert: { lag: { detV: true, vann: false, gront: false, veier: false, stier: false, navn: false, hoyde: false }, farge: { bakgrunn: "#f2efe9" }, k: 1, sti: 1.5, byggLinje: "#c4c4c4", veiKant: "#d4d4d4", hoydeBredde: 1, navnStr: 12 },
     tur: { lag: { turX: true }, farge: { bakgrunn: "#f4f1e8", vann: "#a8d4f5", gront: "#cfe8c0", bygg: "#ebe8e2", vei: "#ffffff", sti: "#a0522d", tekst: "#6b5b45", hoyde: "#b08458" }, k: 0.9, sti: 2.6, byggLinje: "#dcd8d0", veiKant: "#cfc9bd", hoydeBredde: 1.5, navnStr: 12 },
     by: { lag: { hoyde: false, byX: true }, farge: { bakgrunn: "#eeeeee", vann: "#cfe0f2", gront: "#e3efdc", bygg: "#ffffff", vei: "#ffffff", sti: "#c4c4c4", tekst: "#303030" }, k: 1.3, sti: 1.2, byggLinje: "#9e9e9e", veiKant: "#bdbdbd", hoydeBredde: 1, navnStr: 12 },
     // Sykkel: dempet kart der alt for syklister springer fram – sykkelveier (og veier/stier merket for sykkel) i sterk grønn,
@@ -2181,9 +2180,6 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   };
   let modus = "standard";
   try { const m = localStorage.getItem("rundt-meg-modus"); if (MODUS[m]) modus = m; } catch (e) {}
-  // forhåndsvisning: ?vektor i adressen gir Detaljert tegnet som vektor (samme OSM-innhold, skarpt) i stedet for OpenStreetMaps ferdige bilder
-  const DET_VEKTOR = /[?&]vektor\b/.test(location.search);
-  if (DET_VEKTOR) { MODUS.detaljert.lag = { detV: true, vann: false, gront: false, veier: false, stier: false, navn: false, hoyde: false }; MODUS.detaljert.farge = { bakgrunn: "#f2efe9" }; }
   function lesInn() {
     const m = MODUS[modus];
     return { lag: Object.assign({}, LAG_STANDARD, m.lag), farge: Object.assign({}, FARGE_STANDARD, m.farge), m };
@@ -2263,12 +2259,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         try { k.setPaintProperty(L.id, e, ny); } catch (err) {}
       }
     }
-    // Detaljert (OpenStreetMaps ferdige bilder): lysheten snus, men fargetonen beholdes, og fargene dempes
+    // Detaljert: skogmønsteret dempes i mørk modus
     if (k.getLayer("x-v-skogmonster")) k.setPaintProperty("x-v-skogmonster", "fill-opacity", mk ? 0.3 : 1);
-    if (k.getLayer("x-d-osm")) {
-      const P = mk ? { "raster-brightness-min": 0.84, "raster-brightness-max": 0.1, "raster-hue-rotate": 180, "raster-saturation": -0.3, "raster-contrast": 0.05 } : { "raster-brightness-min": 0, "raster-brightness-max": 1, "raster-hue-rotate": 0, "raster-saturation": 0, "raster-contrast": 0 };
-      for (const e in P) k.setPaintProperty("x-d-osm", e, P[e]);
-    }
   }
   function lagre() { try { localStorage.setItem("rundt-meg-modus", modus); } catch (e) {} }
   function vis(gruppe) { return inn.lag[gruppe] ? "visible" : "none"; }
@@ -2277,13 +2269,10 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     return {
       version: 8,
       glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
-      sources: { openmaptiles: { type: "vector", url: "https://tiles.openfreemap.org/backup_planet" },
-        // Detaljert: OpenStreetMaps eget standardkart (rasterfliser); hentes bare når Detaljert er valgt
-        osm: { type: "raster", tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"], tileSize: 256, maxzoom: 19, attribution: "© OpenStreetMap-bidragsytere" } },
+      sources: { openmaptiles: { type: "vector", url: "https://tiles.openfreemap.org/backup_planet" } },
       layers: [
         { id: "bakgrunn", type: "background", paint: { "background-color": f.bakgrunn } },
-        { id: "x-d-osm", type: "raster", source: "osm", layout: { visibility: vis("detX") } },
-        // Detaljert som vektor (forhåndsvisning med ?vektor): samme innhold og farger som OpenStreetMaps standardkart, men tegnet skarpt av appen
+        // Detaljert: samme innhold og farger som OpenStreetMaps standardkart, men tegnet skarpt av appen
         { id: "x-v-landdekke", type: "fill", source: "openmaptiles", "source-layer": "landcover", layout: { visibility: vis("detV") }, paint: { "fill-color": ["match", ["get", "subclass"], "scrub", "#c8d7ab", "heath", "#d6d99f", "meadow", "#cdebb0", "grassland", "#cdebb0", "bare_rock", "#eee5dc", "scree", "#ede4dc", "beach", "#fff1ba", "sand", "#f5e9c6", "wetland", "#d6e5dc", "bog", "#d6e5dc", "marsh", "#d6e5dc",
             ["match", ["get", "class"], "wood", "#add19e", "grass", "#cdebb0", "farmland", "#eef0d5", "wetland", "#d6e5dc", "sand", "#f5e9c6", "rock", "#eee5dc", "ice", "#ddecec", "rgba(0,0,0,0)"]] } },
         { id: "x-v-arealbruk", type: "fill", source: "openmaptiles", "source-layer": "landuse", layout: { visibility: vis("detV") }, paint: { "fill-color": ["match", ["get", "class"], "residential", "#e0dfdf", "suburb", "#e0dfdf", "neighbourhood", "#e0dfdf", "commercial", "#f2dad9", "retail", "#ffd6d1", "industrial", "#ebdbe8", "railway", "#ebdbe8", "garages", "#dfddce",
@@ -9611,7 +9600,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     }
     function oppdater() {
       if (!kart.getLayer("bygg-skygge")) return;
-      // ikke i «Detaljert»: der er byggene et ferdig kartbilde, og vektorbyggene er usynlige
+      // ikke i «Detaljert»: der tegnes byggene i OSM-stil av egne lag, og appens vanlige bygg er usynlige
       const s = sol(), oppe = s.hoyde > 0.5, bygg = kart.getLayoutProperty("bygg", "visibility") !== "none" && modus !== "detaljert";
       const vis2 = oppe && bygg;
       const fa = farge();
