@@ -10659,19 +10659,20 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     // tallene: lengde · tid · ↑ stigning ↓ fall; varsel på egen linje når noe er over 20°
     const svarLinje = r => '<div class="trTall"><b>' + km(r.m) + "</b> · " + varighet(r.min) +
       (Math.round(r.opp) ? ' · <span class="opp">↑' + Math.round(r.opp) + " m</span>" : "") + (Math.round(r.ned) ? ' <span class="ned">↓' + Math.round(r.ned) + " m</span>" : "") + "</div>" +
-      (r.over20m ? '<div class="trVarsel">⚠ ' + km(r.over20m) + " over 20°</div>" : "");
+      (r.over20m ? '<div class="trVarsel">⚠ ' + km(r.over20m) + " i terreng brattere enn 20°</div>" : "");
     // grafen (høyere enn før): prikket kurve, det bratteste/høyeste stykket tykt og heltrukket, rød stripe nederst under partier over 20°
     const B = 300, H = 96;
     const graf = r => {
       const P = r.prof, S = P[P.length - 1].s || 1, X = s => (s / S * B).toFixed(1);
       let svg = "", ekstra = "", tekst = "";
+      // Helling: hvor bratt terrenget er der du går (bratthet i gangretningen og sidehelling samlet) – samme mål som varselet over 20°
       if (profVis === "side") {
-        const v = r.side || [], maks = Math.max(1, ...v), Y = g => (H - 4 - Math.min(maks, g) / maks * (H - 10)).toFixed(1);
+        const v = r.helling || [], maks = Math.max(1, ...v), Y = g => (H - 4 - Math.min(maks, g) / maks * (H - 10)).toFixed(1);
         const kurve = (a, b) => { let d = ""; for (let q = a; q <= b; q++) d += (d ? "L" : "M") + X(P[q].s) + " " + Y(v[q]) + " "; return d; };
-        svg = (maks >= 20 ? '<line class="tr20" x1="0" x2="' + B + '" y1="' + Y(20) + '" y2="' + Y(20) + '"/>' : "") + '<path class="trSideK prikk" d="' + kurve(0, P.length - 1) + '"/>' + (r.sideTopp ? '<path class="trSideK fet" d="' + kurve(r.sideTopp.i, r.sideTopp.j) + '"/>' : "");
+        svg = (maks >= 20 ? '<line class="tr20" x1="0" x2="' + B + '" y1="' + Y(20) + '" y2="' + Y(20) + '"/>' : "") + '<path class="trSideK prikk" d="' + kurve(0, P.length - 1) + '"/>' + (r.hellingTopp ? '<path class="trSideK fet" d="' + kurve(r.hellingTopp.i, r.hellingTopp.j) + '"/>' : "");
         if (maks >= 20) ekstra += '<span class="tr20T" style="top:' + (Y(20) / H * 100).toFixed(1) + '%">20°</span>';
-        if (r.sidePkt != null) ekstra += '<span class="trPkt side" style="left:' + (X(P[r.sidePkt].s) / B * 100).toFixed(1) + "%;top:" + (Y(v[r.sidePkt]) / H * 100).toFixed(1) + '%"></span>';
-        tekst = "Høyeste punkt " + Math.round(v[r.sidePkt] || 0) + "°" + (r.sideTopp ? " · høyeste snitt " + Math.round(r.sideTopp.v) + "° (" + km(P[r.sideTopp.j].s - P[r.sideTopp.i].s) + ")" : "");
+        if (r.hellingPkt != null) ekstra += '<span class="trPkt side" style="left:' + (X(P[r.hellingPkt].s) / B * 100).toFixed(1) + "%;top:" + (Y(v[r.hellingPkt]) / H * 100).toFixed(1) + '%"></span>';
+        tekst = "Terrenget: brattest " + Math.round(v[r.hellingPkt] || 0) + "°" + (r.hellingTopp ? " · bratteste stykke " + Math.round(r.hellingTopp.v) + "° (" + km(P[r.hellingTopp.j].s - P[r.hellingTopp.i].s) + ")" : "");
       } else {
         const hs = P.map(x => x.h).filter(h => h === h); if (!hs.length) return "";
         const lo = Math.min(...hs), hi = Math.max(...hs), sp = Math.max(1, hi - lo), Y = h => (H - 4 - (h - lo) / sp * (H - 10)).toFixed(1);
@@ -10680,7 +10681,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
           svg += '<path class="trF ' + ret + '" d="' + kurve(a, b) + "L" + X(P[b].s) + " " + H + " L" + X(P[a].s) + " " + H + 'Z"/><path class="trK ' + ret + ' terreng" d="' + kurve(a, b) + '"/>'; a = b; }
         for (const [x, ret] of [[r.brattOpp, "opp"], [r.brattNed, "ned"]]) if (x) svg += '<path class="trK fet ' + ret + '" d="' + kurve(x.i, x.j) + '"/>';
         const bo = r.brattOpp ? grader(r.brattOpp.st) : 0, bn = r.brattNed ? grader(r.brattNed.st) : 0;
-        tekst = (bo || bn ? "Brattest " + (bo >= bn ? bo + "° opp" : bn + "° ned") + " · " : "") + Math.round(lo) + "–" + Math.round(hi) + " moh.";
+        tekst = (bo || bn ? "Brattest stigning " + (bo >= bn ? bo + "° opp" : bn + "° ned") + " · " : "") + Math.round(lo) + "–" + Math.round(hi) + " moh.";
       }
       const faner = '<div class="trFaner">' + [["hoyde", "Høyde"], ["side", "Helling"]].map(([k, t]) => '<button type="button" class="trFane' + (profVis === k ? " paa" : "") + '" data-prof="' + k + '">' + t + "</button>").join("") + "</div>";
       return faner + '<div class="trGraf"><svg class="trProfil" viewBox="0 0 ' + B + " " + H + '" preserveAspectRatio="none" aria-hidden="true">' + svg + "</svg>" + ekstra + "</div>" + '<div class="trForkl">' + tekst + "</div>";
@@ -10725,8 +10726,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       const r = resultat;
       if (r && profVis === "side") {
         linje({ side: true }, r.ptk);
-        if (r.sideTopp) linje({ side: true, fet: true }, r.sideTopp.linje);
-        if (r.sidePkt != null && r.ptk[r.sidePkt]) f.push({ type: "Feature", properties: { side: true }, geometry: { type: "Point", coordinates: r.ptk[r.sidePkt] } });
+        if (r.hellingTopp) linje({ side: true, fet: true }, r.hellingTopp.linje);
+        if (r.hellingPkt != null && r.ptk[r.hellingPkt]) f.push({ type: "Feature", properties: { side: true }, geometry: { type: "Point", coordinates: r.ptk[r.hellingPkt] } });
       } else if (r) {
         for (const d of r.deler) linje({ retning: d.retning }, d.linje);
         for (const [x, ret] of [[r.brattOpp, "opp"], [r.brattNed, "ned"]]) if (x) linje({ fet: true, retning: ret }, x.linje);
@@ -11037,13 +11038,9 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         for (let i = 0; i < n; i++) { const a3 = hh[i], b4 = hh[n + i]; side[i] = a3 === a3 && b4 === b4 ? Math.atan(Math.abs(a3 - b4) / (2 * OFF)) * 180 / Math.PI : 0; }
         // jevnes over ca. 20 m så enkeltpunkter ikke slår ut
         const r1 = Math.max(1, Math.round(10 / steg)), raa = side.slice(); for (let i = 0; i < n; i++) { let sm = 0, an = 0; for (let k = Math.max(0, i - r1); k <= Math.min(n - 1, i + r1); k++) { sm += raa[k]; an++; } side[i] = sm / an; } }
-      const sideMaks = Math.max(0, ...side);
       // bratthet i gangretningen per punkt (grader, + opp, − ned), fra den glattede høyden
       const bratt = glatt.map((g, i) => { const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1), ds = ss[b] - ss[a]; return ds > 0 ? Math.atan((glatt[b] - glatt[a]) / ds) * 180 / Math.PI : 0; });
-      // strekninger med sidehelling over 10° (vises på kartet og i profilen)
-      const sideDeler = [];
-      for (let a = 0; a < n; a++) { if (side[a] <= 10) continue; let b = a; while (b + 1 < n && side[b + 1] > 10) b++; if (b > a) sideDeler.push({ i: a, j: b, maks: Math.max(...side.slice(a, b + 1)), linje: bit(a, b) }); a = b; }
-      const res = { deler, m: L, min: sek / 60, opp, ned, prof, retning, paSti, brattOpp, brattNed, linje, side, sideMaks, sideDeler, bratt, ptk: ss.map(x => punktVed(x).p),
+      const res = { deler, m: L, min: sek / 60, opp, ned, prof, retning, paSti, brattOpp, brattNed, linje, side, bratt, ptk: ss.map(x => punktVed(x).p),
         // høyeste strekning (som det bratteste stykket i høyden): gjennomsnitt over minst 40 m / 10 % av ruta
         maksStykke: arr => { let best = null; for (let i = 0, j = 0; i < n; i++) { while (j < n && ss[j] - ss[i] < vindu) j++; if (j >= n) break; let sm = 0; for (let q = i; q <= j; q++) sm += arr[q] || 0; const v = sm / (j - i + 1); if (!best || v > best.v) best = { i, j, v }; } if (best) best.linje = bit(best.i, best.j); return best; },
         // nivå (vist som «Nivå»): bratthet og sidehelling slått sammen (den samme lia målt i to retninger på tvers av hverandre)
@@ -11052,10 +11049,10 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       res.over20 = []; res.over20m = 0;
       for (let a = 0; a < n; a++) { if (!(res.helling[a] > 20)) continue; let b = a; while (b + 1 < n && res.helling[b + 1] > 20) b++; 
         res.over20.push({ i: a, j: b, linje: bit(Math.max(0, a - 1), Math.min(n - 1, b + 1)) }); res.over20m += ss[b] - ss[a] + steg; a = b; }
-      res.sideTopp = res.maksStykke(res.side); res.hellingTopp = res.maksStykke(res.helling); delete res.maksStykke;
+      res.hellingTopp = res.maksStykke(res.helling); delete res.maksStykke;
       // høyeste enkeltpunkt for helling og nivå (indeks i profilen)
       const maksPkt = arr => { let b = 0; for (let q = 1; q < arr.length; q++) if ((arr[q] || 0) > (arr[b] || 0)) b = q; return b; };
-      res.sidePkt = maksPkt(res.side); res.hellingPkt = maksPkt(res.helling);
+      res.hellingPkt = maksPkt(res.helling);
       return res;
     }
     // ---- utregningen
