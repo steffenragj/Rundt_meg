@@ -6159,13 +6159,16 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       const iTopp = (t, y) => { const r = sokRad(), k = kortEl.getBoundingClientRect(); return !!(r && r.contains(t)) || y - k.top <= 28; };
       const egenRull = t => { const m = t && t.closest && t.closest("#menyListe"); return m && m.scrollHeight > m.clientHeight + 2 ? m : null; };
       const start = (x, y, t, id) => {
-        if (!B.contains("staaende") || B.contains("enSide")) { st0 = null; return; }
         if (t && t.closest && t.closest("#kameraVis")) { st0 = null; return; }   // Nært 3D har egne drag
         // på kartet (når det står låst): et loddrett drag ruller lista, akkurat som på lista
         const paaKart = !!(t && t.closest && t.closest("#hoyre"));
         if (paaKart && (typeof fri !== "undefined" && fri)) { st0 = null; return; }
+        // utenom arket (liggende, og én side i stående) er det bare draget på kartet som håndteres her: det ruller lista, som musehjulet
+        const ark = B.contains("staaende") && !B.contains("enSide");
+        if (!ark && (!paaKart || B.contains("listeLiten") || B.contains("heltKart"))) { st0 = null; return; }
         const iMeny = !!(t && t.closest && t.closest("#menyListe"));   // i den åpne menyen ruller menyen (den er ikke søkefeltets rad)
-        st0 = { x, y, h: arkH(), id, topp: !paaKart && !iMeny && iTopp(t, y), kart: paaKart, rull: paaKart ? null : egenRull(t), sistY: y, sistT: performance.now(), v: 0, s0: kortEl.scrollTop }; modus = null;
+        const ruller = ark ? kortEl : (window.listeRuller ? window.listeRuller() : kortEl);
+        st0 = { x, y, h: arkH(), id, topp: ark && !paaKart && !iMeny && iTopp(t, y), kart: paaKart, rull: paaKart ? null : egenRull(t), sistY: y, sistT: performance.now(), v: 0, ruller, s0: ruller.scrollTop }; modus = null;
       };
       const flytt = (x, y, touch) => {
         if (!st0) return false;
@@ -6180,7 +6183,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
           }
         }
         const naa = performance.now(); st0.v = (y - st0.sistY) / Math.max(1, naa - st0.sistT); st0.sistY = y; st0.sistT = naa;
-        if (modus === "rull") { if ((!touch || st0.kart) && !st0.rull) kortEl.scrollTop = st0.s0 - dy; return !touch || st0.kart; }   // musa (og drag på kartet) ruller lista
+        if (modus === "rull") { if ((!touch || st0.kart) && !st0.rull) st0.ruller.scrollTop = st0.s0 - dy; return !touch || st0.kart; }   // musa (og drag på kartet) ruller lista
         draH = Math.max(arkHFor("lav"), Math.min(arkHFor("hoy"), st0.h - dy)); settKartH();
         return true;
       };
