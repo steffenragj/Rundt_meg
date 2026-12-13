@@ -766,9 +766,9 @@
   #ferskRad #pekerKnapp { cursor: pointer; color: #5f6368; }
   #ferskRad #flyttKnapp { cursor: pointer; }
   #ferskRad #flyttKnapp.paa { background: #1a73e8; color: #fff; }
-  /* jeg-ikonet følger telefonens vipp: flat telefon = flate, fulle sirkler (2D); jo mer telefonen holdes opp, jo mer blir sirklene kuler som løftes og blåses opp (--megT 0–1 settes av vippIkon) */
-  .megIkon { position: absolute; inset: -8px; background: center / 48px 48px no-repeat; transform: scale(calc(1 + .22 * var(--megT, 0))); }
-  .megIkon3 { position: absolute; inset: 0; background: center / 48px 48px no-repeat; opacity: var(--megT, 0); }
+  /* jeg-ikonet: flate, fulle sirkler. Bare når «Vipp kart» er på: jo mer telefonen holdes opp, jo mer kommer den lille sirkelen nærmere (glir inn over den store, blir større og får skygge). --megT 0–1 settes av vippIkon */
+  .megIkon { position: absolute; inset: -8px; background: center / 48px 48px no-repeat; }
+  .megLiten { position: absolute; inset: 0; background: center / 48px 48px no-repeat; transform-origin: 50% 7.125px; transform: translateY(calc(9px * var(--megT, 0))) scale(calc(1 + .515 * var(--megT, 0))); filter: drop-shadow(0 calc(1.5px * var(--megT, 0)) calc(3px * var(--megT, 0)) rgba(0,0,0,.3)); }
   /* kameravisning: på venstre side i stedet for lista, i en tykk svart ramme med merket «Kamera»; kartet til høyre er urørt */
   body.kameraModus #kort > :is(#sokFlate, #status, #faner, #liste) { display: none !important; }
   #kameraVis { position: relative; flex: 1 1 auto; min-height: 320px; margin: 8px 10px calc(10px + env(safe-area-inset-bottom)); overflow: hidden; background: #fff; border: 1px solid #e3e5e8; border-radius: 14px; }
@@ -2147,7 +2147,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       const el = document.createElement("div"); el.className = "megMarkor";
       el.style.cssText = "width:32px;height:32px;z-index:5;pointer-events:none";
       // selve ikonet ligger i et eget lag, så det kan vippe med telefonen (se vippIkon)
-      el.insertAdjacentHTML("beforeend", '<div class="megIkon"><i class="megIkon3"></i></div>');
+      el.insertAdjacentHTML("beforeend", '<div class="megIkon"><i class="megLiten"></i></div>');
       // retningskjegle foran ikonet (bare i hovedkartet), roterer med ikonet
       if (k === kart) {
         el.style.overflow = "visible";
@@ -2158,7 +2158,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       if (k === kart && typeof flyttPaa !== "undefined" && flyttPaa) setTimeout(flyttOppsett, 0);
     }
     const el = m.getElement();
-    if (!el.dataset.b) { el.dataset.b = "1"; el.querySelector(".megIkon").style.backgroundImage = "url(" + jegLerret(0).toDataURL() + ")"; el.querySelector(".megIkon3").style.backgroundImage = "url(" + jegLerret(1).toDataURL() + ")"; }
+    if (!el.dataset.b) { el.dataset.b = "1"; el.querySelector(".megIkon").style.backgroundImage = "url(" + jegLerret("stor").toDataURL() + ")"; el.querySelector(".megLiten").style.backgroundImage = "url(" + jegLerret("liten").toDataURL() + ")"; }
     if (!el.dataset.drar) m.setLngLat([pos.lon, pos.lat]); m.setRotation(retning || 0);
     // 3D-visning: samme ikon, men stående mot deg i stedet for flatt på bakken
     if (k === kart) { const st = treD ? "viewport" : "map"; if (m.getPitchAlignment() !== st) m.setPitchAlignment(st); }
@@ -2166,27 +2166,19 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const kj = el.querySelector(".megKjegle"); if (kj) kj.style.display = retningHarVerdi && megRetning === "kjegle" ? "block" : "none";
   }
   // jeg-ikonet: en stor sirkel (der du er, midt i bildet) og en liten foran den (retningen du ser/går), grønne med hvit kant og skygge
-  // t = 0: flate sirkler; t = 1: kuler med lys og skygge, løftet fra kartet (de to tegnes over hverandre og blandes etter telefonens vipp)
-  function jegLerret(t) {
-    t = t || 0;
+  // del: "stor" = bare den store sirkelen, "liten" = bare den lille (jeg-markøren legger dem i hvert sitt lag); ellers hele ikonet
+  function jegLerret(del) {
     const c = document.createElement("canvas");
     c.width = 64; c.height = 64;
     const g = c.getContext("2d");
     g.fillStyle = "#00FF05"; g.strokeStyle = "#ffffff";
-    g.save(); g.shadowColor = "rgba(0,0,0," + (.35 + .15 * t) + ")"; g.shadowBlur = 4 + 6 * t; g.shadowOffsetY = 1.5 + 4 * t;
-    g.beginPath(); g.arc(32, 32, 14.5, 0, 2 * Math.PI); g.fillStyle = "#ffffff"; g.fill();
-    g.restore();
-    const kule = (x, y, r) => {
-      g.beginPath(); g.arc(x, y, r, 0, 2 * Math.PI); g.fillStyle = "#00FF05"; g.fill();
-      if (!t) return;
-      const gr = g.createRadialGradient(x - r * .35, y - r * .4, r * .1, x, y, r);
-      gr.addColorStop(0, "rgba(255,255,255," + .75 * t + ")"); gr.addColorStop(.45, "rgba(255,255,255,0)"); gr.addColorStop(1, "rgba(0,60,0," + .35 * t + ")");
-      g.fillStyle = gr; g.fill();
-    };
-    kule(32, 32, 12);
-    g.save(); g.shadowColor = "rgba(0,0,0," + .25 * t + ")"; g.shadowBlur = 3 * t; g.shadowOffsetY = 2 * t;
-    g.beginPath(); g.arc(32, 9.5, 6.6, 0, 2 * Math.PI); g.lineWidth = 3.3; g.stroke(); g.restore();
-    kule(32, 9.5, 6.6);
+    if (del !== "liten") {
+      g.save(); g.shadowColor = "rgba(0,0,0,.35)"; g.shadowBlur = 4; g.shadowOffsetY = 1.5;
+      g.beginPath(); g.arc(32, 32, 14.5, 0, 2 * Math.PI); g.fillStyle = "#ffffff"; g.fill();
+      g.restore();
+      g.beginPath(); g.arc(32, 32, 12, 0, 2 * Math.PI); g.fillStyle = "#00FF05"; g.fill();
+    }
+    if (del !== "stor") { g.beginPath(); g.arc(32, 9.5, 6.6, 0, 2 * Math.PI); g.lineWidth = 3.3; g.stroke(); g.fill(); }
     return c;
   }
   let valgt = null;
@@ -8123,13 +8115,13 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   // loggen: hvilke kompassmålinger telefonen sender (første av hver slag), og om ingen brukbare kommer
   const kompassSett = new Set();
   // jeg-ikonet vipper med telefonen: vinkelen mellom skjermen og bakken (0° flat, 90° oppreist), jevnet ut så hånden ikke får det til å riste.
-  // Flat telefon → flate sirkler; oppreist → kuler, løftet og 22 % større.
+  // Bare med «Vipp kart» på: flat telefon → vanlig ikon; oppreist → den lille sirkelen kommer nærmere (se .megLiten).
   var vippJevn = null, vippSatt = null;   // var: kan leses før denne linjen er kjørt
   function vippIkon(e) {
     if (e.beta == null || e.gamma == null) return;
     const d = Math.PI / 180, hold = Math.acos(Math.max(-1, Math.min(1, Math.cos(e.beta * d) * Math.cos(e.gamma * d)))) / d;
     vippJevn = vippJevn == null ? hold : vippJevn + (hold - vippJevn) * 0.15;
-    const v = Math.round(50 * Math.min(90, vippJevn) / 90) / 50;
+    const v = vippPaa ? Math.round(50 * Math.min(90, vippJevn) / 90) / 50 : 0;
     if (v !== vippSatt) { vippSatt = v; document.documentElement.style.setProperty("--megT", String(v)); }
     if (vippPaa) vippKart();
     if (typeof kameraPaa !== "undefined" && kameraPaa) kameraTegn();
@@ -9035,7 +9027,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   // to egne valg i menyen (huskes hver for seg, kan være på samtidig): Vipp kart og Kamera
   window.vippKartPaa = () => vippPaa;
   window.vippKartBytt = () => {
-    vippPaa = !vippPaa; vippDreid = null; vippZoom = null;
+    vippPaa = !vippPaa; vippDreid = null; vippZoom = null; if (!vippPaa) { vippSatt = 0; document.documentElement.style.setProperty("--megT", "0"); }
     try { localStorage.setItem("rundt-meg-vipp", vippPaa ? "1" : "0"); } catch (e) {}
     logg("Vipp kart: " + (vippPaa ? "på" : "av"));
     if (vippPaa) { lyttKompass(); if (typeof beOmKompass === "function") beOmKompass(); vippKart(); }
