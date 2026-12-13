@@ -517,6 +517,11 @@
   #leser { position: relative; background: #fff; box-sizing: border-box; padding: 0 14px 40px; min-height: 100vh; min-height: 100dvh; }
   body.leserApen #kort > :not(#leser) { display: none !important; }
   #leser[hidden] { display: none; }
+  /* fanebytte: lista glir inn fra siden */
+  #liste.glirH { animation: listeInnH .24s cubic-bezier(.2, .7, .3, 1); }
+  #liste.glirV { animation: listeInnV .24s cubic-bezier(.2, .7, .3, 1); }
+  @keyframes listeInnH { from { transform: translateX(45%); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes listeInnV { from { transform: translateX(-45%); opacity: 0; } to { transform: none; opacity: 1; } }
   /* søk pågår: plassholderrader som glimter */
   body:not(.soker) #sokVent, body.soker #kort > #liste { display: none !important; }
   #sokVent { margin: 8px 10px 0; }
@@ -12204,7 +12209,14 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     document.getElementById("faner").addEventListener("click", () => setTimeout(tegn, 0));
     // tomme faner hoppes over
     const tom = b => { const t = b.querySelector(".tall"); return !!t && t.textContent.trim() === "0"; };
-    const nesteFane = retning => { const l = faner(), i = l.findIndex(b => b.classList.contains("paa")); for (let k = 1; k < l.length; k++) { const n = l[(i + retning * k + l.length * k) % l.length]; if (!tom(n)) { n.click(); return; } } };
+    const nesteFane = retning => { const l = faner(), i = l.findIndex(b => b.classList.contains("paa")); for (let k = 1; k < l.length; k++) { const n = l[(i + retning * k + l.length * k) % l.length]; if (!tom(n)) { n.click(); glidFane(retning); return; } } };
+    // fanebytte: den nye lista glir inn fra siden du sveiper mot (neste fane fra høyre, forrige fra venstre)
+    const glidFane = retning => {
+      const l = document.getElementById("liste"); if (!l || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      l.classList.remove("glirH", "glirV"); void l.offsetWidth;
+      l.classList.add(retning > 0 ? "glirH" : "glirV");
+      setTimeout(() => l.classList.remove("glirH", "glirV"), 300);
+    };
     // trykk på fane-ikonet i «På kartet»-rammen: neste fane med innhold (som et sveip mot venstre)
     document.addEventListener("click", e => {
       const ik = e.target.closest && e.target.closest("#liste h2.sek .sekIkon"); if (!ik) return;
