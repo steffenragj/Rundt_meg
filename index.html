@@ -456,8 +456,10 @@
   #linjalFlate.paa { display: block; }
   #linjalFlate svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; }
   #linjalTekst { position: absolute; display: none; transform: translate(10px, -50%); background: #202124; color: #fff; font-size: 13px; font-weight: 700; padding: 4px 8px; white-space: nowrap; pointer-events: none; }
-  #radiusMerke { position: absolute; left: calc(var(--kartV, 0px) + 10px + env(safe-area-inset-left)); bottom: calc(var(--kartB, 0px) + 10px + env(safe-area-inset-bottom)); z-index: 3; color: #202124; font-size: 9px; font-weight: 700; text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff; pointer-events: none; text-align: left; }
+  #radiusMerke { position: absolute; left: auto; right: calc(10px + env(safe-area-inset-right)); bottom: calc(var(--kartB, 0px) + 10px + env(safe-area-inset-bottom)); z-index: 3; color: #202124; font-size: 9px; font-weight: 700; text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff; pointer-events: none; text-align: left; }
   #radiusMerke { display: flex; align-items: flex-end; gap: 5px; }
+  /* nede til høyre; står kompassnåla der, legger målestokken seg til venstre for den */
+  body:has(#kompassNal:not([hidden])) #radiusMerke { right: calc(58px + env(safe-area-inset-right)); }
   #radiusMerke .skala { position: relative; display: block; height: 16px; margin-top: 0; margin-right: auto; border: 1.5px solid #202124; border-top: 0; box-shadow: 0 1px 0 #fff, 1px 0 0 #fff, -1px 0 0 #fff; }
   /* mørk modus: nøytral mørkegrå. De fleste fargene kommer fra <style id="morkAuto"> (generert); her står det som må håndlages */
   html:has(body.mork) { background: #202124; color-scheme: dark; }
