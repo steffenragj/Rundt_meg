@@ -4964,7 +4964,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         miniKart.addImage("kv-hus", g.getImageData(0, 0, 88, 88), { pixelRatio: 4 });
       }
       // samme jeg-ikon som i hovedkartet, også rotert etter retningen
-      miniKart.addLayer({ id: "mini-meg", type: "symbol", source: "mini-meg", layout: { "icon-image": "jeg", "icon-rotate": ["coalesce", ["get", "retning"], 0], "icon-rotation-alignment": "map", "icon-allow-overlap": true, "icon-ignore-placement": true, "text-field": ["coalesce", ["get", "nr"], ""], "text-font": ["Noto Sans Bold"], "text-size": 11.5, "text-offset": [0, 0.3], "text-allow-overlap": true, "text-ignore-placement": true }, paint: { "text-color": "#fff" } });
+      miniKart.addLayer({ id: "mini-meg", type: "symbol", source: "mini-meg", layout: { "icon-image": "jeg", "icon-rotate": ["coalesce", ["get", "retning"], 0], "icon-rotation-alignment": "map", "icon-allow-overlap": true, "icon-ignore-placement": true, "text-field": ["coalesce", ["get", "nr"], ""], "text-font": ["Noto Sans Bold"], "text-size": 11.5, "text-offset": [0, 0], "text-allow-overlap": true, "text-ignore-placement": true }, paint: { "text-color": "#fff" } });
       miniKart.addSource("rute-nr", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
       miniKart.addLayer({ id: "rute-nr-tekst", type: "symbol", source: "rute-nr", layout: { "text-field": ["to-string", ["get", "nr"]], "text-font": ["Noto Sans Bold"], "text-size": 11.5, "text-offset": ["case", ["has", "hus"], ["literal", [0, 0.4]], ["literal", [0, 0]]], "text-allow-overlap": true, "text-ignore-placement": true }, paint: { "text-color": "#fff" } });
     }
