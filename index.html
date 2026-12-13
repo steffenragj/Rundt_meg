@@ -9562,7 +9562,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     };
     const tom = { type: "FeatureCollection", features: [] };
     let sist3D = "", sist2D = "";
-    const sol = () => { const c = kart.getCenter(); return Object.assign(solStilling(Date.now(), c.lat, c.lng), { lat: c.lat }); };
+    const sol = () => { const c = kart.getCenter(), s = solStilling(Date.now(), c.lat, c.lng); return { hoyde: Math.round(s.hoyde * 2) / 2, retning: Math.round(s.retning), lat: Math.round(c.lat * 10) / 10 }; };
     // skyggens retning (bort fra sola) i meter øst/nord per meter lengde
     const bort = s => ({ o: -Math.sin(s.retning * Math.PI / 180), n: -Math.cos(s.retning * Math.PI / 180) });
     function leggTil() {
@@ -9619,7 +9619,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     kart.on("styledata", leggTil);
     kart.on("idle", () => { if (treD) oppdater(); });
     setInterval(oppdater, 5 * 60000);
-    new MutationObserver(oppdater).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+    { let mork = document.body.classList.contains("mork"); new MutationObserver(() => { const m = document.body.classList.contains("mork"); if (m !== mork) { mork = m; oppdater(); } }).observe(document.body, { attributes: true, attributeFilter: ["class"] }); }
     window.solSkygge = oppdater;
   }
   function oppdater3D() {
@@ -12355,9 +12355,12 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const plasser = () => {
       ventet = false;
       // kortet finnes som om menyen var lukket (åpen meny skjuler de andre kortene, og det nye kortet kan være blant dem)
-      const mApen = document.body.classList.contains("menyApen");
-      if (mApen) document.body.classList.remove("menyApen");
-      document.body.classList.add("finnKort");
+      // (bare når noe faktisk skjuler kortene: åpen meny, søkeforslag eller hotspots – ellers ville klassene endres hvert 1,5 sekund
+      // for ingenting, og alt som følger med på klassene, også kartet, ble vekket hver gang)
+      const B = document.body.classList, fo0 = window.forslagEl;
+      const mApen = B.contains("menyApen"), skjuler = mApen || B.contains("hotspotModus") || !!(fo0 && fo0.firstElementChild);
+      if (mApen) B.remove("menyApen");
+      if (skjuler) B.add("finnKort");
       // søkefeltet står fast øverst i lista (som i Google Maps), ikke i det første kortet – lista ruller under det (stående og liggende)
       const forsteKort = finnKort(), k = document.body.classList.contains("enSide") ? forsteKort : null;
       // det første kortet under søkefeltet henger sammen med det (liggende: ett kort med søkefeltet øverst)
@@ -12365,8 +12368,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       for (const e of document.getElementById("kort").children) { if (e.id === "liste") { under = forsteKort; break; } if (e.id === "topp" || e.id === "faner" || e.classList.contains("skjult") || e.hidden) continue; if (e.offsetHeight > 20 && getComputedStyle(e).display !== "none") { under = e; break; } }
       document.querySelectorAll(".underTopp").forEach(e => { if (e !== under) e.classList.remove("underTopp"); });
       if (under && !k && !under.classList.contains("underTopp")) under.classList.add("underTopp");
-      document.body.classList.remove("finnKort");
-      if (mApen) document.body.classList.add("menyApen");
+      if (skjuler) B.remove("finnKort");
+      if (mApen) B.add("menyApen");
       // søkeforslagene ligger i kortet under knappelinjen, akkurat som menyen (samme bredde og oppsett)
       const fo = window.forslagEl, h2k = k && k.querySelector("h2");
       if (fo) { if (h2k) { if (fo.parentNode !== h2k) h2k.appendChild(fo); } else if (window.sokBarEl && fo.parentNode !== window.sokBarEl) window.sokBarEl.appendChild(fo); }
