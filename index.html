@@ -1048,6 +1048,13 @@
   body.menyApen h2 > #menyListe { display: block !important; position: static !important; overflow: visible !important; width: auto !important; height: auto !important; max-height: none !important; margin: 0 !important; padding: 0 !important; border: 0 !important; box-shadow: none !important; background: transparent !important; }
   body.menyApen :has(> h2 > #menyListe) > :not(h2):not(#fullskjerm) { display: none !important; }
   body.menyApen #liste:has(#menyListe) > :not(:has(#menyListe)), body.menyApen #kort:has(#menyListe) > :not(#topp):not(:has(#menyListe)) { display: none !important; }
+  /* søkeforslagene i menylinja (mens du skriver): samme oppsett som menyen – full bredde rett under linja, helt ned (rulles),
+     resten av lista skjules */
+  #topp > #forslag { display: none !important; }
+  body.forslagApen:not(.tomtSok) #topp > #forslag:not(:empty) { order: 50 !important; flex: 0 0 100% !important; display: block !important; position: static !important; top: auto !important; left: auto !important; right: auto !important; width: 100% !important; height: auto !important; max-height: var(--menyMaks, calc(100dvh - 90px)) !important; overflow-y: auto !important; overscroll-behavior: contain; border: 0 !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; }
+  #topp > #forslag li { height: auto !important; min-height: 46px; white-space: normal !important; }
+  body.forslagApen:not(.tomtSok) #topp:has(> #forslag > li) > #menyListe { display: none !important; }
+  body.forslagApen:not(.tomtSok):not(.finnKort) #kort:has(> #topp > #forslag > li) > :not(#topp) { display: none !important; }
   body.menyApen #topp > #menyListe { display: block !important; position: static !important; flex: 0 0 100%; width: 100% !important; max-height: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
   #fullskjerm.iKort { background: var(--faneFyll, #1a73e8) !important; color: #fff !important; }
   /* fullskjerm helt til venstre i menylinjen (ikke lenger i høyre hjørne) */
@@ -9394,7 +9401,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   }
   // Helt kart: lista med søketreff er skjult, så treffet som passer best (samme navn, ellers det første) velges og vises som boble på kartet
   async function velgForslag(navn, sted) {
-    sokInput.value = navn; skjulForslag();
+    // valget er gjort: søkefeltet slippes (tastaturet lukkes), ellers fikk feltet fokus igjen og viste forslaget på nytt
+    sokInput.value = navn; skjulForslag(); sokInput.blur();
     await sokEtter(navn, sted);
     if (!document.body.classList.contains("heltKart")) return;
     // ingen treff: søkestatusen (f.eks. «Ingen steder innen 150 m») vises kort over kartet, siden søkeflaten er skjult
@@ -12358,7 +12366,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       // (bare når noe faktisk skjuler kortene: åpen meny, søkeforslag eller hotspots – ellers ville klassene endres hvert 1,5 sekund
       // for ingenting, og alt som følger med på klassene, også kartet, ble vekket hver gang)
       const B = document.body.classList, fo0 = window.forslagEl;
-      const mApen = B.contains("menyApen"), skjuler = mApen || B.contains("hotspotModus") || !!(fo0 && fo0.firstElementChild);
+      const mApen = B.contains("menyApen"), skjuler = mApen || B.contains("hotspotModus") || (B.contains("forslagApen") && !B.contains("tomtSok"));
       if (mApen) B.remove("menyApen");
       if (skjuler) B.add("finnKort");
       // søkefeltet står fast øverst i lista (som i Google Maps), ikke i det første kortet – lista ruller under det (stående og liggende)
@@ -12372,7 +12380,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       if (mApen) B.add("menyApen");
       // søkeforslagene ligger i kortet under knappelinjen, akkurat som menyen (samme bredde og oppsett)
       const fo = window.forslagEl, h2k = k && k.querySelector("h2");
-      if (fo) { if (h2k) { if (fo.parentNode !== h2k) h2k.appendChild(fo); } else if (window.sokBarEl && fo.parentNode !== window.sokBarEl) window.sokBarEl.appendChild(fo); }
+      // uten kort: forslagene ligger i menylinja rett etter søkefeltet, med samme oppsett som menyen (full bredde, helt ned, lista skjules)
+      if (fo) { if (h2k) { if (fo.parentNode !== h2k) h2k.appendChild(fo); } else if (fo.parentNode !== topp) topp.appendChild(fo); }
       document.querySelectorAll(".fsHer").forEach(e => { if (e !== k) e.classList.remove("fsHer"); });
       if (k) { (k.classList.contains("fsHer") || k.classList.add("fsHer")); (fs.classList.contains("iKort") || fs.classList.add("iKort")); if (fs.parentNode !== k && !(k.querySelector("h2") && k.querySelector("h2").contains(fs))) k.appendChild(fs); }
       else { (fs.classList.contains("iKort") && fs.classList.remove("iKort")); if (fs.parentNode !== topp) topp.appendChild(fs); }
