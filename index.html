@@ -12206,7 +12206,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     let st = null;
     const start = (x, y, t, id) => {
       st = null;
-      if (!document.body.classList.contains("fanerKlar") || !t || !t.closest || !t.closest("#kort") || t.closest("#topp, #faner, .funkKort, #kameraVis, h2 > #sokBar, #menyListe, #forslag, input, textarea") || sidelengsRull(t)) return;
+      if (!document.body.classList.contains("fanerKlar") || !t || !t.closest || !t.closest("#kort") || t.closest("#topp, #faner, #terrengRute, #kameraVis, h2 > #sokBar, #menyListe, #forslag, input, textarea") || sidelengsRull(t)) return;
       st = { x, y, id };
     };
     const slutt = (x, y, id) => {
