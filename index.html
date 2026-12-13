@@ -2499,10 +2499,11 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   // Entur-merket: stoppested med sanntid fra Entur (Skyss m.fl.), tegnet selv: hvit E på marineblå flate
   const EN_IKON = '<svg width="14" height="14" viewBox="0 0 24 24" style="display:block"><rect x="0" y="0" width="24" height="24" rx="4" fill="#181c56"/><path d="M8 6.5H16.5M8 12H15M8 17.5H16.5M8 6.5V17.5" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="square"/></svg>';
   // valgt sted: samme firkant og størrelse, men hvit flate med ramme og symbol i kategorifargen
+  // kartikonene tegnes i dobbel størrelse (128 px) og legges inn med pixelRatio 4, så de er skarpe også på telefoner med 3x-skjerm
   function ikonBilde(farge, form, valgtIkon) {
     const c = document.createElement("canvas");
-    c.width = 64; c.height = 64;
-    const g = c.getContext("2d");
+    c.width = 128; c.height = 128;
+    const g = c.getContext("2d"); g.scale(2, 2);
     g.fillStyle = valgtIkon ? "#fff" : farge;
     // avrundede hjørner, som resten av appen; et valgt ikon er rundt (og hvitt med fargen som kant og tegn)
     g.beginPath();
@@ -2655,6 +2656,14 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     for (const [t, p] of tablerSti[form]) { if (t === "F") g.fill(p); g.stroke(p); }
     g.restore();
   }
+  // samme ikon som SVG (til lister og andre HTML-steder, skarpt på alle skjermer)
+  function ikonSvg(farge, form) {
+    const deler = TABLER[form] || TABLER.point;
+    let x = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect x="7" y="7" width="50" height="50" rx="10" fill="' + farge + '" stroke="rgba(255,255,255,.85)" stroke-width="2.5"/>'
+      + '<g transform="translate(15 15) scale(' + (34 / 24) + ')" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">';
+    for (const d of deler) x += '<path d="' + d.slice(1) + '" fill="' + (d[0] === "F" ? "#fff" : "none") + '"/>';
+    return "data:image/svg+xml," + encodeURIComponent(x + "</g></svg>");
+  }
   function sikreIkon(kat) {
     const kjent = Object.prototype.hasOwnProperty.call(KAT_IKON, kat) ? kat : "Annet";
     const slug = ikonSlug(kjent);
@@ -2662,14 +2671,14 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       const spec = KAT_IKON[kjent];
       ikonLerret[slug] = ikonBilde(spec[0], spec[1], false);
       ikonLerret[slug + "-v"] = ikonBilde(spec[0], spec[1], true);
-      ikonUrl[slug] = ikonLerret[slug].toDataURL();
+      ikonUrl[slug] = ikonSvg(spec[0], spec[1]);
     }
     return slug;
   }
   function registrerIkon(slug) {
     const legg = (id, lerret) => {
       if (kart.hasImage(id)) return;
-      kart.addImage(id, lerret.getContext("2d").getImageData(0, 0, lerret.width, lerret.height), { pixelRatio: 2 });
+      kart.addImage(id, lerret.getContext("2d").getImageData(0, 0, lerret.width, lerret.height), { pixelRatio: 4 });
     };
     legg(slug, ikonLerret[slug]);
     legg(slug + "-v", ikonLerret[slug + "-v"]);
@@ -2704,11 +2713,11 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     // forskyves sidelengs av laget (icon-offset), så begge bruker samme bilde
     for (const navn of ["spor-sko-v", "spor-sko-h"]) {
       if (kart.hasImage(navn)) continue;
-      const fl = document.createElement("canvas"); fl.width = 32; fl.height = 48;
-      const fg = fl.getContext("2d");
+      const fl = document.createElement("canvas"); fl.width = 64; fl.height = 96;
+      const fg = fl.getContext("2d"); fg.scale(2, 2);
       fg.fillStyle = "#7C4DFF"; fg.strokeStyle = "#ffffff";
       for (const [y, r, lw] of [[15, 12, 4], [34, 5.5, 3.2]]) { fg.beginPath(); fg.arc(16, y, r, 0, 2 * Math.PI); fg.lineWidth = lw; fg.stroke(); fg.fill(); }
-      kart.addImage(navn, fg.getImageData(0, 0, 32, 48), { pixelRatio: 2 });
+      kart.addImage(navn, fg.getImageData(0, 0, 64, 96), { pixelRatio: 4 });
     }
     kart.addSource("fotspor", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
     kart.addLayer({
@@ -2732,7 +2741,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     // W-merke på kartikonene er fjernet (unødvendig)
     kart.on("click", "steder-ikon", e => { if (ruteVelger) return; const f = e.features[0]; bobleLL = f.geometry.coordinates.slice(); bobleFor = f.properties.pid; velgFraKart(f.properties.pid); });
     // bilder: kamera-ikon der hvert bilde ble tatt; det åpne bildet med valgt-ramme
-    if (!kart.hasImage("bilde")) { for (const v of [false, true]) { const l = ikonBilde("#d81b60", "camera", v); kart.addImage(v ? "bilde-v" : "bilde", l.getContext("2d").getImageData(0, 0, l.width, l.height), { pixelRatio: 2 }); } }
+    if (!kart.hasImage("bilde")) { for (const v of [false, true]) { const l = ikonBilde("#d81b60", "camera", v); kart.addImage(v ? "bilde-v" : "bilde", l.getContext("2d").getImageData(0, 0, l.width, l.height), { pixelRatio: 4 }); } }
     kart.addSource("bilder", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
     kart.addLayer({ id: "bilder-ikon", type: "symbol", source: "bilder", layout: { "icon-image": ["case", ["==", ["get", "valgt"], true], "bilde-v", "bilde"], "icon-size": 0.82, "icon-allow-overlap": true, "icon-ignore-placement": true, "symbol-sort-key": ["case", ["==", ["get", "valgt"], true], 1, 0] }, paint: { "icon-opacity": KART_OPAS() } });
     kart.on("click", "bilder-ikon", e => ruteVelger || apneBilde(+e.features[0].properties.i));
@@ -4955,11 +4964,11 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       miniKart.addLayer({ id: "rute-linje-stiplet", type: "line", source: "rute", filter: ["all", ["==", ["geometry-type"], "LineString"], ["has", "stiplet"]], layout: { "line-join": "round" }, paint: { "line-color": ["get", "farge"], "line-width": 4, "line-dasharray": [1.5, 1.2] } }, forsteTekst);
       const kv = (id, farge, str) => {
         if (miniKart.hasImage(id)) return;
-        const c = document.createElement("canvas"); c.width = c.height = str * 2 + 8;
+        const c = document.createElement("canvas"); c.width = c.height = (str * 2 + 8) * 2;
         const g = c.getContext("2d");
         g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
-        g.fillStyle = farge; g.fillRect(4, 4, str * 2, str * 2);
-        miniKart.addImage(id, g.getImageData(0, 0, c.width, c.height), { pixelRatio: 2 });
+        g.fillStyle = farge; g.fillRect(8, 8, str * 4, str * 4);
+        miniKart.addImage(id, g.getImageData(0, 0, c.width, c.height), { pixelRatio: 4 });
       };
       kv("kv-start", "#7C4DFF", 11); kv("kv-mal", "#d93025", 11); kv("kv-nr", "#1a73e8", 15); kv("kv-nr-gronn", "#2e7d32", 15); kv("kv-malnr", "#d93025", 15); kv("kv-startnr", "#7C4DFF", 15);
       miniKart.addLayer({ id: "rute-punkt", type: "symbol", source: "rute", filter: ["all", ["==", ["geometry-type"], "Point"], ["!", ["has", "nr"]]], layout: { "icon-image": ["match", ["get", "rolle"], "start", "kv-start", "kv-mal"], "icon-allow-overlap": true, "icon-ignore-placement": true } });
@@ -4970,12 +4979,12 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       }
       miniKart.addSource("mini-meg", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
       if (!miniKart.hasImage("kv-hus")) {
-        const c = document.createElement("canvas"); c.width = c.height = 44;
-        const g = c.getContext("2d");
+        const c = document.createElement("canvas"); c.width = c.height = 88;
+        const g = c.getContext("2d"); g.scale(2, 2);
         const hus = (a) => { g.beginPath(); g.moveTo(22, 2 + a); g.lineTo(42 - a, 29.5 - 0.375 * a); g.lineTo(42 - a, 42 - a); g.lineTo(2 + a, 42 - a); g.lineTo(2 + a, 29.5 - 0.375 * a); g.closePath(); };
         hus(0); g.fillStyle = "#fff"; g.fill();
         hus(4); g.fillStyle = "#7C4DFF"; g.fill();
-        miniKart.addImage("kv-hus", g.getImageData(0, 0, 44, 44), { pixelRatio: 2 });
+        miniKart.addImage("kv-hus", g.getImageData(0, 0, 88, 88), { pixelRatio: 4 });
       }
       // samme jeg-ikon som i hovedkartet, også rotert etter retningen
       miniKart.addLayer({ id: "mini-meg", type: "symbol", source: "mini-meg", layout: { "icon-image": "jeg", "icon-rotate": ["coalesce", ["get", "retning"], 0], "icon-rotation-alignment": "map", "icon-allow-overlap": true, "icon-ignore-placement": true, "text-field": ["coalesce", ["get", "nr"], ""], "text-font": ["Noto Sans Bold"], "text-size": 11.5, "text-offset": [0, 0.3], "text-allow-overlap": true, "text-ignore-placement": true }, paint: { "text-color": "#fff" } });
