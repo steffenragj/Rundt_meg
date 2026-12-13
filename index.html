@@ -4952,7 +4952,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       miniKart.addLayer({ id: "rute-nr", type: "symbol", source: "rute", filter: ["has", "nr"], layout: { "icon-image": ["match", ["get", "rolle"], "mal", "kv-malnr", "start", "kv-startnr", ["case", ["==", ["get", "farge"], "#2e7d32"], "kv-nr-gronn", "kv-nr"]], "icon-allow-overlap": true, "icon-ignore-placement": true } });
       if (!miniKart.hasImage("jeg")) {
         const lerret = jegLerret(0, 4);
-        miniKart.addImage("jeg", lerret.getContext("2d").getImageData(0, 0, lerret.width, lerret.height), { pixelRatio: 8 });   // full størrelse i rutebeskrivelsen (hovedkartet har 50 %)
+        miniKart.addImage("jeg", lerret.getContext("2d").getImageData(0, 0, lerret.width, lerret.height), { pixelRatio: 16 / 3 });   // samme størrelse som jeg-ikonet hadde i hovedkartet før det ble krympet (48 px, stor sirkel ca. 20 px); hovedkartet har nå 50 %
       }
       miniKart.addSource("mini-meg", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
       if (!miniKart.hasImage("kv-hus")) {
