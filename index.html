@@ -845,13 +845,6 @@
   #kameraVis .nrBy :is(.f-stier, .f-transport, .f-historie).valgt polygon { stroke-width: 2; }
   #kameraVis .nrRute { fill: none; stroke: #1a73e8; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; opacity: .9; }
   #kameraVis .nrRuteP { fill: none; stroke: #fff; stroke-width: 2; stroke-dasharray: 2 9; stroke-linecap: round; }
-  /* knappene langs høyre side, nederst (der står det aldri lapper), i samme stil som menylinjens knapper: bytt fane, kamera, rute */
-  #kameraVis .nrKnapper { position: absolute; z-index: 4; bottom: 6px; right: 6px; display: flex; flex-direction: column; gap: 4px; }
-  #kameraVis:not(.naer3d) .nrKnapper { display: none; }
-  /* bare ikonene (ingen flate eller ramme), men samme trykkflate (38 × 38 px); slått på = fanefargen */
-  #kameraVis .nrKnapp { width: 38px; height: 38px; box-sizing: border-box; padding: 0; border: 0; display: grid; place-items: center; background: none; color: #5f6368; cursor: pointer; }
-  #kameraVis .nrKnapp svg { width: 22px; height: 22px; filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff); }
-  #kameraVis .nrKnapp.paa { color: var(--faneFyll, #1a73e8); }
   #kameraVis .nrLaas { position: absolute; z-index: 4; top: 10px; left: 10px; max-width: calc(100% - 20px); display: flex; align-items: center; gap: 7px; padding: 5px 6px 5px 12px; border-radius: 18px; background: #202124; color: #fff; font-size: 12.5px; white-space: nowrap; }
   #kameraVis .nrLaas[hidden] { display: none; }
   #kameraVis .nrLaas b { overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
@@ -866,9 +859,6 @@
   body.mork #kameraVis { border: 1px solid #333 !important; }
   body.mork #kameraVis.naer3d .kvLapp.nr { background: #202124; border-color: #3c4043; } body.mork #kameraVis .nrRad + .nrRad { border-top-color: #303134; } body.mork #kameraVis .nrRad small { color: #9aa0a6; } body.mork #kameraVis .nrRad b { color: #e8eaed; } body.mork #kameraVis .nrRad.valgt b, body.mork #kameraVis .nrFler { color: #8ab4f8; }
   body.mork #kameraVis .nrHz { stroke: #3c4043; } body.mork #kameraVis.naer3d .nrMerke { stroke: #333; }
-  body.mork #kameraVis .nrKnapp { color: #bdc1c6; }
-  body.mork #kameraVis .nrKnapp svg { filter: drop-shadow(0 0 1.5px #1b1c1e) drop-shadow(0 0 1.5px #1b1c1e); }
-  body.mork #kameraVis .nrKnapp.paa { color: var(--faneFyll, #8ab4f8); }
   #kameraVis .kv3d, #kameraVis .kv3dSvg { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
   #kameraVis .trBy { fill: none; stroke: #1a73e8; stroke-width: 1.6; stroke-linejoin: round; }
   #kameraVis .trNett { stroke: rgba(26, 115, 232, .35); stroke-width: 1; }
@@ -1482,6 +1472,15 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
   #kort#kort :is(#topp, h2) > #sokBar:focus-within { background: #fff !important; border-color: #1a73e8 !important; box-shadow: inset 0 0 0 1px #1a73e8 !important; }
   #kort#kort :is(#topp, h2) > #skuffKnapp { flex: none !important; width: 38px !important; min-width: 38px !important; padding: 0 !important; position: static !important; display: grid !important; place-items: center; }
   #kort#kort :is(#topp, h2) > #skuffKnapp { order: -10 !important; }
+  /* Nært 3D: bytt fane, kamera og rute som én gruppe til høyre for søkefeltet (bare mens Nært 3D er på) */
+  #kort#kort :is(#topp, h2) > .nrKnapper { order: -8 !important; flex: none; display: flex; height: 38px; box-sizing: border-box; margin: 0; align-self: center; border: 1px solid #dadce0; border-radius: 9px; background: #f8f9fa; overflow: hidden; }
+  .nrKnapper .nrKnapp { width: 36px; height: 100%; padding: 0; border: 0; background: none; color: #5f6368; display: grid; place-items: center; cursor: pointer; }
+  .nrKnapper .nrKnapp + .nrKnapp { border-left: 1px solid #dadce0; }
+  .nrKnapper .nrKnapp svg { width: 19px; height: 19px; }
+  .nrKnapper .nrKnapp.paa { background: color-mix(in srgb, var(--faneFyll, #1a73e8) 16%, #f8f9fa); color: var(--faneFyll, #1a73e8); }
+  body.mork #kort#kort :is(#topp, h2) > .nrKnapper { background: #26272a; border-color: #4a4c50; }
+  body.mork .nrKnapper .nrKnapp { color: #bdc1c6; } body.mork .nrKnapper .nrKnapp + .nrKnapp { border-left-color: #4a4c50; }
+  body.mork .nrKnapper .nrKnapp.paa { background: color-mix(in srgb, var(--faneFyll, #8ab4f8) 25%, #303134); color: var(--faneFyll, #8ab4f8); }
   #kort#kort :is(#topp, h2) > .pilKnapp[hidden] { display: none !important; }
   #kort#kort :is(#topp, h2) > #skuffKnapp svg { width: 22px !important; height: 22px !important; clip-path: none; }
   #kort#kort :is(#topp, h2) > #skuffKnapp[aria-pressed="true"] { background: color-mix(in srgb, var(--faneFyll, #1a73e8) 16%, #f8f9fa) !important; border-color: color-mix(in srgb, var(--faneFyll, #1a73e8) 45%, #dadce0) !important; color: var(--faneFyll, #1a73e8) !important; }
@@ -8282,6 +8281,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     }
     neste();
   }
+  // Nært 3D-knappene (bytt fane, kamera, rute) står i menylinjen mens Nært 3D er på (plasseres av koden for menylinjen)
+  const nrKnapper = kv.querySelector(".nrKnapper"); nrKnapper.remove(); window.nrKnapperEl = nrKnapper;
   const kvVideo = kv.querySelector("video"), kvLapper = kv.querySelector(".kvLapper"), kvKomp = kv.querySelector(".kvKomp"), kvMeld = kv.querySelector(".kvMelding");
   let kvStrom = null, kvRamme = 0, kvDreid = null, kvHorisont = null, kvVist = new Map(), kvGater = [], kvGaterTid = 0;
   const kvGateLag = kv.querySelector(".kvGater"), kv3dLag = kv.querySelector(".kv3d"), kvByggH = new WeakMap();
@@ -8700,7 +8701,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     } catch (e) {}
   }
   function nrKnapperVis() {
-    for (const b of kv.querySelectorAll(".nrKnapp")) if (b.dataset.nr !== "fane") b.classList.toggle("paa", b.dataset.nr === "kamera" ? nrKamera : nrRute);
+    for (const b of nrKnapper.querySelectorAll(".nrKnapp")) if (b.dataset.nr !== "fane") b.classList.toggle("paa", b.dataset.nr === "kamera" ? nrKamera : nrRute);
   }
   function stoppKamera() {
     try { nrKartRute(null); } catch (e) {}
@@ -8731,21 +8732,23 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; }
     el.hidden = false;
   }
-  kv.addEventListener("click", e => {
-    const k = e.target.closest(".nrKnapp");
-    if (k) {
-      if (k.dataset.nr === "fane") { if (window.nesteFane) window.nesteFane(1); return; }
+  nrKnapper.addEventListener("click", e => {
+    const k = e.target.closest(".nrKnapp"); if (!k) return;
+    if (k.dataset.nr === "fane") { if (window.nesteFane) window.nesteFane(1); return; }
+    {
       if (k.dataset.nr === "kamera") { nrKamera = !nrKamera; try { localStorage.setItem("rundt-meg-naer-kamera", nrKamera ? "1" : "0"); } catch (err) {} if (nrKamera) nrKameraStart(); else nrKameraStopp(); }
       else { nrRute = !nrRute; nrRuteC = null; try { localStorage.setItem("rundt-meg-naer-rute", nrRute ? "1" : "0"); } catch (err) {} }
-      nrKnapperVis(); kameraTegn(); return;
+      nrKnapperVis(); kameraTegn();
     }
+  });
+  kv.addEventListener("click", e => {
     if (e.target.closest(".nrLaasX")) { if (nrLaas) { nrLaas = null; nrRuteC = null; } else nrFri = null; kameraTegn(); }
   });
   // dra sidelengs i 3D-bildet: fri retning (låsen slippes). Et trykk uten å dra velger fortsatt det du trykker på.
   { let start = null, dratt = false;
     kv.addEventListener("pointerdown", e => {
       dratt = false;   // et nytt trykk: et drag som sluttet uten klikk, skal ikke spise neste trykk (f.eks. på en knapp)
-      if (!KV_NAER || e.button > 0 || e.target.closest(".nrKnapp, .nrLaas")) return;
+      if (!KV_NAER || e.button > 0 || e.target.closest(".nrLaas")) return;
       start = { x: e.clientX, y: e.clientY, g: kvDreid ?? 0, id: e.pointerId }; dratt = false;
     });
     kv.addEventListener("pointermove", e => {
@@ -12299,7 +12302,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     tegn();
     document.getElementById("topp").appendChild(knapp);
   })();
-  // ===== MOBIL: menylinjen (skuffknappen og søkefeltet) står i #topp, eller i overskriften til første kort når listene vises som én side. =====
+  // ===== MOBIL: menylinjen (skuffknappen, søkefeltet, og Nært 3D-knappene mens Nært 3D er på) står i #topp, eller i overskriften til første kort når listene vises som én side. =====
   (function () {
     const topp = document.getElementById("topp");
     const synlig = e => e && e.offsetParent !== null && e.offsetHeight > 0;
@@ -12333,8 +12336,9 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       // uten kort: forslagene ligger i menylinja rett etter søkefeltet, med samme oppsett som menyen (full bredde, helt ned, lista skjules)
       if (fo) { if (h2k) { if (fo.parentNode !== h2k) h2k.appendChild(fo); } else if (fo.parentNode !== topp) topp.appendChild(fo); }
       document.querySelectorAll(".fsHer").forEach(e => { if (e !== k) e.classList.remove("fsHer"); });
-      const sk = window.skuffEl, sb = window.sokBarEl;
-      const linje = [sk, sb].filter(Boolean);
+      const sk = window.skuffEl, sb = window.sokBarEl, nk = window.nrKnapperEl, nkMed = !!nk && document.body.classList.contains("kameraModus");
+      if (nk && !nkMed && nk.parentNode) nk.remove();
+      const linje = [sk, sb, nkMed ? nk : null].filter(Boolean);
       const h2 = k && k.querySelector(":scope > h2");
       if (h2) {
         // menylinjen først i kortets overskrift
@@ -12360,8 +12364,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       if (window.menyPlasserLinje) window.menyPlasserLinje();
     };
     const planlegg = () => { if (!ventet) { ventet = true; requestAnimationFrame(plasser); } };
-    // snudd telefon
-    { const tilst = () => document.body.classList.contains("staaende"); let t0 = tilst(); new MutationObserver(() => { const n = tilst(); if (n !== t0) { t0 = n; planlegg(); } }).observe(document.body, { attributes: true, attributeFilter: ["class"] }); }
+    // snudd telefon, og Nært 3D av/på (knappene legges i menylinjen eller tas ut)
+    { const tilst = () => document.body.classList.contains("staaende") + "|" + document.body.classList.contains("kameraModus"); let t0 = tilst(); new MutationObserver(() => { const n = tilst(); if (n !== t0) { t0 = n; planlegg(); } }).observe(document.body, { attributes: true, attributeFilter: ["class"] }); }
     // når lista bygges på nytt, settes søkefeltet tilbake med en gang, og fokus/markør beholdes (man kan skrive uforstyrret)
     try {
       const inp = document.getElementById("sok"), vl0 = visListe;
@@ -12373,7 +12377,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       };
     } catch (x) {}
     // statuslinjen og knappene vi selv flytter endrer seg hele tiden; de skal ikke utløse ny plassering (ellers går det i ring og appen blir treg)
-    const egen = n => { const e = n.nodeType === 1 ? n : n.parentElement; return !e || !!e.closest("#ferskRad, #statusKnapp, #sokBar, #menyListe, #forslag, .sekIkon"); };
+    const egen = n => { const e = n.nodeType === 1 ? n : n.parentElement; return !e || !!e.closest("#ferskRad, #statusKnapp, #sokBar, .nrKnapper, #menyListe, #forslag, .sekIkon"); };
     new MutationObserver(ms => { if (ms.some(m => !(m.type === "attributes" && egen(m.target)) && !(m.type === "childList" && egen(m.target)))) planlegg(); }).observe(document.getElementById("kort"), { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "hidden"] });
     plasser();
     // sikkerhet: også når fanen i nettleseren hentes fram igjen, vinduet endrer størrelse, og jevnlig (billig sjekk),
