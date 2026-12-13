@@ -438,7 +438,7 @@
   #himmel .hStreker line { stroke: rgba(60, 64, 67, .5); stroke-width: 1.6; stroke-linecap: round; vector-effect: non-scaling-stroke; }
   body.mork #himmel .hStreker line { stroke: rgba(232, 234, 237, .5); }
   #himmel .hKors > span { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; display: grid; place-items: center; border-radius: 50%; color: #3c4043; font: 700 12px/1 Manrope, Arial, sans-serif; text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 4px #fff; pointer-events: auto; cursor: pointer; transform: rotate(var(--hB, 0deg)); }
-  #himmel .hKors > .hN { left: 0; top: calc(-1 * var(--hL, 47px)); color: #00c404; font-weight: 800; } #himmel .hKors > .hS { left: 0; top: var(--hL, 47px); }
+  #himmel .hKors > .hN { left: 0; top: calc(-1 * var(--hL, 47px)); color: #00FF05; font-weight: 800; } #himmel .hKors > .hS { left: 0; top: var(--hL, 47px); }
   #himmel .hKors > .hO { left: var(--hL, 47px); top: 0; } #himmel .hKors > .hV { left: calc(-1 * var(--hL, 47px)); top: 0; }
   #himmel .hKors > span.kurs { background: #1a73e8; color: #fff; }
   body.mork #himmel .hKors > span:not(.hN):not(.kurs) { color: #e8eaed; }
@@ -9233,7 +9233,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   let retningOpp = false;
   try { retningOpp = himmelPaa && localStorage.getItem("rundt-meg-retningopp") === "1"; } catch (e) {}
   const nal = document.createElement("button"); nal.type = "button"; nal.id = "kompassNal"; nal.hidden = true; nal.title = "Nord opp"; nal.setAttribute("aria-label", "Nord opp");
-  nal.innerHTML = '<svg viewBox="0 0 26 26" aria-hidden="true"><path d="M13 2 L17 13 L9 13Z" fill="#00c404"/><path d="M13 24 L17 13 L9 13Z" fill="#9aa0a6"/><circle cx="13" cy="13" r="1.8" fill="#fff"/></svg>';
+  nal.innerHTML = '<svg viewBox="0 0 26 26" aria-hidden="true"><path d="M13 2 L17 13 L9 13Z" fill="#00FF05"/><path d="M13 24 L17 13 L9 13Z" fill="#9aa0a6"/><circle cx="13" cy="13" r="1.8" fill="#fff"/></svg>';
   kart.getContainer().appendChild(nal);
   // Vipp kart dreier selv (og flytter deg bakover i kjegle-retningen); da styrer dreiKart bare nåla og «på kartet»
   const aktivDreiing = () => retningOpp && himmelPaa && !fri;
