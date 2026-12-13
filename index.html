@@ -471,7 +471,6 @@
   body.mork { background: #202124; color: #e8eaed; }
   body.mork .maplibregl-ctrl-attrib { background: rgba(32, 33, 36, .7); color: #bdc1c6; } body.mork .maplibregl-ctrl-attrib a { color: #bdc1c6; }
   body.mork .maplibregl-popup-content { background: #303134; color: #e8eaed; } body.mork .maplibregl-popup-tip { border-top-color: #303134; border-bottom-color: #303134; }
-  #fullskjerm { cursor: pointer; }
   #sokFlate { margin: 8px 10px 0; padding: 8px; border: 1px solid #e6c56a; border-radius: 0; background: #fff6d8; flex: none; }
   #sokFlate.skjult { display: none; }
   /* søkeflaten er fjernet: treffene vises i de vanlige listene */
@@ -908,7 +907,7 @@
     .ruteBunn .ruteTekst { max-width: none; flex: none; }
     .ruteTekst ol { padding-left: 18px; }
   }
-  /* ===== MOBIL: menylinjen (skuffknappen og søkefeltet; fullskjerm bare i «helt kart»). Fanene og verktøyknappene i #topp vises ikke: menyen styrer dem. ===== */
+  /* ===== MOBIL: menylinjen (skuffknappen og søkefeltet). Fanene og verktøyknappene i #topp vises ikke: menyen styrer dem. ===== */
   #topp { flex-wrap: wrap; gap: 3px; padding: 4px 6px; }
   #topp::before { content: none !important; display: none !important; }
   #topp#topp > button { flex: none !important; width: 36px !important; min-width: 36px !important; max-width: none !important; height: 36px !important; order: 10; }
@@ -1088,8 +1087,8 @@
   body.heltKart #hoyre { width: 100% !important; }
   body.heltKart #kort { position: fixed; top: 0; left: 0; bottom: 0; z-index: 10; overflow: hidden; background: transparent !important; pointer-events: none; }
   body.heltKart #kort * { visibility: hidden; }
-  body.heltKart #kort :is(#fullskjerm, #skuffKnapp, #sokBar, #menyListe, #forslag),
-  body.heltKart #kort :is(#fullskjerm, #skuffKnapp, #sokBar, #menyListe, #forslag) * { visibility: visible; pointer-events: auto; }
+  body.heltKart #kort :is(#skuffKnapp, #sokBar, #menyListe, #forslag),
+  body.heltKart #kort :is(#skuffKnapp, #sokBar, #menyListe, #forslag) * { visibility: visible; pointer-events: auto; }
   body.heltKart #kort #sok { background: transparent !important; }
   /* menyen og forslagene: samme gjennomsiktige grå som søkefeltet */
   body.heltKart #kort :is(#menyListe, #forslag) { background: rgba(241, 243, 244, .6) !important; -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); max-height: calc(100dvh - 60px) !important; overflow-y: auto !important; }
@@ -1475,28 +1474,26 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
   body.mork #terrengRute .trChip.paa { background: #3c4449; color: #e8eaed; }
   body.mork #terrengRute :is(.trObj, .trFlere) { border-top-color: #3c4043; } body.mork #terrengRute .trObj.paa { background: #1e1e1e; }
   /* ===== menylinjen: skuffknappen helt til venstre og søkefeltet (statusikonet inni) som like høye (38 px), lyst grå flater med tynn grå
-     ramme og appens avrundede hjørner; mens du skriver: hvitt felt med blå kant. Fullskjermknappen er bare på siden i «helt kart».
+     ramme og appens avrundede hjørner; mens du skriver: hvitt felt med blå kant.
      Elementene er søsken i lista (#topp eller kortets overskrift). ===== */
   #kort#kort :is(#topp, h2:has(> #sokBar)) { column-gap: 8px !important; }
-  #kort#kort :is(#topp, h2) > :is(#sokBar, #skuffKnapp, #fullskjerm) { height: 38px !important; margin: 0 !important; align-self: center; box-sizing: border-box !important; border: 1px solid #dadce0 !important; border-radius: 9px !important; background: #f8f9fa !important; color: #5f6368 !important; box-shadow: none; }
+  #kort#kort :is(#topp, h2) > :is(#sokBar, #skuffKnapp) { height: 38px !important; margin: 0 !important; align-self: center; box-sizing: border-box !important; border: 1px solid #dadce0 !important; border-radius: 9px !important; background: #f8f9fa !important; color: #5f6368 !important; box-shadow: none; }
   #kort#kort :is(#topp, h2) > #sokBar { order: -9 !important; flex: 1 1 0 !important; min-width: 90px !important; padding: 0 3px 0 9px !important; }
   #kort#kort :is(#topp, h2) > #sokBar:focus-within { background: #fff !important; border-color: #1a73e8 !important; box-shadow: inset 0 0 0 1px #1a73e8 !important; }
-  #kort#kort :is(#topp, h2) > :is(#skuffKnapp, #fullskjerm) { flex: none !important; width: 38px !important; min-width: 38px !important; padding: 0 !important; position: static !important; display: grid !important; place-items: center; }
+  #kort#kort :is(#topp, h2) > #skuffKnapp { flex: none !important; width: 38px !important; min-width: 38px !important; padding: 0 !important; position: static !important; display: grid !important; place-items: center; }
   #kort#kort :is(#topp, h2) > #skuffKnapp { order: -10 !important; }
-  #kort#kort :is(#topp, h2) > #fullskjerm { order: -6 !important; }
   #kort#kort :is(#topp, h2) > .pilKnapp[hidden] { display: none !important; }
   #kort#kort :is(#topp, h2) > #skuffKnapp svg { width: 22px !important; height: 22px !important; clip-path: none; }
-  #kort#kort :is(#topp, h2) > #fullskjerm svg { width: 20px !important; height: 20px !important; clip-path: none; }
   #kort#kort :is(#topp, h2) > #skuffKnapp[aria-pressed="true"] { background: color-mix(in srgb, var(--faneFyll, #1a73e8) 16%, #f8f9fa) !important; border-color: color-mix(in srgb, var(--faneFyll, #1a73e8) 45%, #dadce0) !important; color: var(--faneFyll, #1a73e8) !important; }
   #kort#kort #sokBar > #statusKnapp { width: 26px !important; min-width: 26px !important; padding: 0 !important; }
   #kort#kort #sokBar #sok { font-size: 15px !important; font-weight: 400; padding-left: 6px; background: transparent !important; }
   #kort#kort #sokBar > #sokLukk { width: 30px !important; height: 30px !important; border-radius: 50% !important; background: transparent !important; color: #5f6368 !important; }
-  body.mork #kort#kort :is(#topp, h2) > :is(#sokBar, #skuffKnapp, #fullskjerm) { background: #26272a !important; border-color: #4a4c50 !important; color: #bdc1c6 !important; }
+  body.mork #kort#kort :is(#topp, h2) > :is(#sokBar, #skuffKnapp) { background: #26272a !important; border-color: #4a4c50 !important; color: #bdc1c6 !important; }
   body.mork #kort#kort :is(#topp, h2) > #sokBar:focus-within { background: #202124 !important; border-color: #8ab4f8 !important; box-shadow: inset 0 0 0 1px #8ab4f8 !important; }
   body.mork #kort#kort :is(#topp, h2) > #skuffKnapp[aria-pressed="true"] { background: color-mix(in srgb, var(--faneFyll, #8ab4f8) 25%, #303134) !important; color: var(--faneFyll, #8ab4f8) !important; }
   body.mork #kort#kort #sokBar > #sokLukk { color: #bdc1c6 !important; }
-  body.heltKart #kort#kort :is(#topp, h2) > :is(#sokBar, #skuffKnapp, #fullskjerm) { background: rgba(248, 249, 250, .95) !important; opacity: 1; }
-  body.heltKart.mork #kort#kort :is(#topp, h2) > :is(#sokBar, #skuffKnapp, #fullskjerm) { background: rgba(48, 49, 52, .94) !important; }
+  body.heltKart #kort#kort :is(#topp, h2) > :is(#sokBar, #skuffKnapp) { background: rgba(248, 249, 250, .95) !important; opacity: 1; }
+  body.heltKart.mork #kort#kort :is(#topp, h2) > :is(#sokBar, #skuffKnapp) { background: rgba(48, 49, 52, .94) !important; }
 </style>
 <style id="morkAuto">
 /* Mørk modus (nøytral mørkegrå), generert fra hovedstilarket av verktoy/lag_mork.py – ikke rediger for hånd */
@@ -1721,9 +1718,6 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     <div id="ferskRad"><span id="nettVarsel" hidden>Ingen nett – data kan være gamle</span><span class="sChip sPos" title="Posisjon – trykk for å hente på nytt"><svg class="sIk" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M12 21s-6-5.5-6-10a6 6 0 0 1 12 0c0 4.5-6 10-6 10z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="11" r="2" fill="currentColor"/></svg><b id="posFersk"></b></span><span class="sChip" title="Når stedene ble hentet"><svg class="sIk" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><b id="stedFersk"></b></span><span class="sChip sFeil" id="feilInfo" hidden title="Problem med tilkoblingen"><b></b></span><span class="sChip" id="retnInfo" hidden></span><span class="sChip" title="Søkeradius / kartramme"><svg class="sIk" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><rect x="4" y="4" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"/></svg><b id="radInfo">500 m / 100 m</b> <b id="radVarsel" class="gammel" hidden></b></span><span hidden>Ramme: <button type="button" id="rammeMindre" style="padding:0 7px">−</button> <b id="rammeInfo">100 m</b> <button type="button" id="rammeStorre" style="padding:0 7px">+</button></span><span class="sChip" id="solInfo"></span><button type="button" id="pekerKnapp" class="sChip" title="Bytt mellom peker og kjegle">Peker</button><button type="button" id="flyttKnapp" class="sChip" title="Test: dra jeg-ikonet til et annet sted" aria-pressed="false">Flytt meg</button><button type="button" id="kildeKnapp" class="sChip" title="Kilder og opphavsrett" aria-label="Kilder og opphavsrett" aria-expanded="false" aria-controls="kilder"><b>?</b></button><span id="wikiInfo"></span><span id="kmInfo"></span><div id="kilder" hidden><a class="kFlis" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener"><span>Kartdata</span><b>© OpenStreetMap</b></a><a class="kFlis" href="https://lokalhistoriewiki.no/" target="_blank" rel="noopener"><span>Historie</span><b>Lokalhistoriewiki</b></a><a class="kFlis" href="https://www.openmaptiles.org/" target="_blank" rel="noopener"><span>Kartstil</span><b>© OpenMapTiles</b></a><a class="kFlis" href="https://openfreemap.org" target="_blank" rel="noopener"><span>Bakgrunnskart</span><b>OpenFreeMap</b></a><a class="kFlis" href="https://www.mapzen.com/" target="_blank" rel="noopener"><span>Høydekurver</span><b>© Mapzen</b></a><a class="kFlis" href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener"><span>Høydedata</span><b>AWS Terrain Tiles</b></a></div></div>
     <button id="fotsporKnapp" type="button" title="Fotspor" aria-label="Fotspor">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"/><path d="M19 7a2 2 0 1 0 0 -4a2 2 0 0 0 0 4"/><path d="M11 19h5.5a3.5 3.5 0 0 0 0 -7h-8a3.5 3.5 0 0 1 0 -7h4.5"/></svg>
-    </button>
-    <button id="fullskjerm" type="button" title="Fullskjerm" aria-label="Fullskjerm">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8v-2a2 2 0 0 1 2 -2h2"/><path d="M4 16v2a2 2 0 0 0 2 2h2"/><path d="M16 4h2a2 2 0 0 1 2 2v2"/><path d="M16 20h2a2 2 0 0 0 2 -2v-2"/></svg>
     </button>
     <button id="morkKnapp" type="button" title="Mørk modus" aria-label="Mørk modus" aria-pressed="false">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454l0 .008"/></svg>
@@ -9646,26 +9640,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   }
   try { if (localStorage.getItem("rundt-meg-mork") === "1") settMork(true); } catch (e) {}
   morkKnapp.addEventListener("click", () => settMork(!document.body.classList.contains("mork")));
-  const fsKnapp = document.getElementById("fullskjerm");
-  const fsSvg = fsKnapp.querySelector("svg");
-  const FS_UT = '<path d="M4 8v-2a2 2 0 0 1 2 -2h2"/><path d="M4 16v2a2 2 0 0 0 2 2h2"/><path d="M16 4h2a2 2 0 0 1 2 2v2"/><path d="M16 20h2a2 2 0 0 0 2 -2v-2"/>', FS_INN = '<path d="M15 19v-2a2 2 0 0 1 2 -2h2"/><path d="M15 5v2a2 2 0 0 0 2 2h2"/><path d="M5 15h2a2 2 0 0 1 2 2v2"/><path d="M5 9h2a2 2 0 0 0 2 -2v-2"/>';
+  // nettleseren i fullskjerm (brukes av «Lås skjermretning»)
   function fsAktiv() { return document.fullscreenElement || document.webkitFullscreenElement; }
-  function fsIkon() {
-    const paa = !!fsAktiv();
-    fsSvg.innerHTML = paa ? FS_INN : FS_UT;
-    fsKnapp.title = paa ? "Avslutt fullskjerm" : "Fullskjerm";
-  }
-  fsKnapp.addEventListener("click", () => {
-    const el = document.documentElement;
-    if (fsAktiv()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
-    else {
-      // skjermbildet låses ikke: det snur seg med telefonen, som i en vanlig kart-app (kartets nord følger telefonen)
-      const p = (el.requestFullscreen || el.webkitRequestFullscreen).call(el);
-      if (p && p.catch) p.catch(() => {});
-    }
-  });
-  document.addEventListener("fullscreenchange", fsIkon);
-  document.addEventListener("webkitfullscreenchange", fsIkon);
   // ===== LÅS SKJERMRETNING (menyen, Verktøy): skjermen låses i retningen den har nå (stående eller liggende). Chrome på Android låser
   // bare i fullskjerm, så appen går i fullskjerm først; går du ut av fullskjerm, slipper nettleseren låsen og valget står som av.
   // iPhone og PC kan ikke låse skjermretningen. Huskes ikke mellom oppstarter (fullskjerm krever et trykk). =====
@@ -12323,10 +12299,9 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     tegn();
     document.getElementById("topp").appendChild(knapp);
   })();
-  // ===== MOBIL: menylinjen (skuffknappen, søkefeltet, og fullskjermknappen bare i «helt kart») står i #topp, eller i overskriften til første kort
-  // når listene vises som én side. Fullskjermknappen er bare på siden i «helt kart». =====
+  // ===== MOBIL: menylinjen (skuffknappen og søkefeltet) står i #topp, eller i overskriften til første kort når listene vises som én side. =====
   (function () {
-    const fs = document.getElementById("fullskjerm"), topp = document.getElementById("topp");
+    const topp = document.getElementById("topp");
     const synlig = e => e && e.offsetParent !== null && e.offsetHeight > 0;
     const finnKort = () => {
       const l = document.getElementById("liste");
@@ -12358,9 +12333,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       // uten kort: forslagene ligger i menylinja rett etter søkefeltet, med samme oppsett som menyen (full bredde, helt ned, lista skjules)
       if (fo) { if (h2k) { if (fo.parentNode !== h2k) h2k.appendChild(fo); } else if (fo.parentNode !== topp) topp.appendChild(fo); }
       document.querySelectorAll(".fsHer").forEach(e => { if (e !== k) e.classList.remove("fsHer"); });
-      const sk = window.skuffEl, sb = window.sokBarEl, fsMed = document.body.classList.contains("heltKart");
-      if (!fsMed && fs.parentNode) fs.remove();
-      const linje = [fsMed ? fs : null, sk, sb].filter(Boolean);
+      const sk = window.skuffEl, sb = window.sokBarEl;
+      const linje = [sk, sb].filter(Boolean);
       const h2 = k && k.querySelector(":scope > h2");
       if (h2) {
         // menylinjen først i kortets overskrift
@@ -12386,8 +12360,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       if (window.menyPlasserLinje) window.menyPlasserLinje();
     };
     const planlegg = () => { if (!ventet) { ventet = true; requestAnimationFrame(plasser); } };
-    // snudd telefon, og «helt kart» av/på (fullskjermknappen legges inn eller tas ut)
-    { const tilst = () => document.body.classList.contains("staaende") + "|" + document.body.classList.contains("heltKart"); let t0 = tilst(); new MutationObserver(() => { const n = tilst(); if (n !== t0) { t0 = n; planlegg(); } }).observe(document.body, { attributes: true, attributeFilter: ["class"] }); }
+    // snudd telefon
+    { const tilst = () => document.body.classList.contains("staaende"); let t0 = tilst(); new MutationObserver(() => { const n = tilst(); if (n !== t0) { t0 = n; planlegg(); } }).observe(document.body, { attributes: true, attributeFilter: ["class"] }); }
     // når lista bygges på nytt, settes søkefeltet tilbake med en gang, og fokus/markør beholdes (man kan skrive uforstyrret)
     try {
       const inp = document.getElementById("sok"), vl0 = visListe;
@@ -12399,11 +12373,11 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       };
     } catch (x) {}
     // statuslinjen og knappene vi selv flytter endrer seg hele tiden; de skal ikke utløse ny plassering (ellers går det i ring og appen blir treg)
-    const egen = n => { const e = n.nodeType === 1 ? n : n.parentElement; return !e || !!e.closest("#ferskRad, #statusKnapp, #fullskjerm, #sokBar, #menyListe, #forslag, .sekIkon"); };
+    const egen = n => { const e = n.nodeType === 1 ? n : n.parentElement; return !e || !!e.closest("#ferskRad, #statusKnapp, #sokBar, #menyListe, #forslag, .sekIkon"); };
     new MutationObserver(ms => { if (ms.some(m => !(m.type === "attributes" && egen(m.target)) && !(m.type === "childList" && egen(m.target)))) planlegg(); }).observe(document.getElementById("kort"), { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "hidden"] });
     plasser();
     // sikkerhet: også når fanen i nettleseren hentes fram igjen, vinduet endrer størrelse, og jevnlig (billig sjekk),
-    // så menyikonet og fullskjerm aldri blir stående igjen på feil sted
+    // så menylinjen aldri blir stående igjen på feil sted
     const igjen = () => { ventet = false; plasser(); };
     document.addEventListener("visibilitychange", () => { if (!document.hidden) igjen(); });
     window.addEventListener("pageshow", igjen); window.addEventListener("focus", igjen); window.addEventListener("resize", igjen);
