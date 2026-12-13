@@ -2173,7 +2173,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     // kjeglen vises bare når appen vet hvilken vei du går (kompass eller GPS-retning)
     const kj = el.querySelector(".megKjegle"); if (kj) kj.style.display = retningHarVerdi && megRetning === "kjegle" ? "block" : "none";
   }
-  // jeg-ikonet: en stor sirkel (der du er, midt i bildet) og en liten foran den (retningen du ser/går), grønne med hvit kant og skygge
+  // jeg-ikonet: en stor sirkel (der du er, midt i bildet) og en liten foran den (retningen du ser/går), grønne med like tynn hvit kant, uten skygge
   // 3D-visning: kulene står oppreist mot deg (markøren følger ikke kartets vipp). Lyset står fast på skjermen, så kulene dreies tilbake mot markørens rotasjon,
   // og den lille kula legges der den ville ligget på bakken foran deg, sett i kartets vinkel (bak den store når du ser samme vei som kartet).
   var kuleBilder = null;
@@ -2214,12 +2214,13 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const g = c.getContext("2d");
     g.fillStyle = "#00FF05"; g.strokeStyle = "#ffffff";
     if (del !== "liten") {
-      g.save(); g.shadowColor = "rgba(0,0,0,.35)"; g.shadowBlur = 4; g.shadowOffsetY = 1.5;
-      g.beginPath(); g.arc(32, 32, 14.5, 0, 2 * Math.PI); g.fillStyle = "#ffffff"; g.fill();
-      g.restore();
+      g.beginPath(); g.arc(32, 32, 13.65, 0, 2 * Math.PI); g.fillStyle = "#ffffff"; g.fill();
       g.beginPath(); g.arc(32, 32, 12, 0, 2 * Math.PI); g.fillStyle = "#00FF05"; g.fill();
     }
-    if (del !== "stor") { g.beginPath(); g.arc(32, 9.5, 6.6, 0, 2 * Math.PI); g.lineWidth = 3.3; g.stroke(); g.fill(); }
+    if (del !== "stor") {
+      g.beginPath(); g.arc(32, 9.5, 8.25, 0, 2 * Math.PI); g.fillStyle = "#ffffff"; g.fill();
+      g.beginPath(); g.arc(32, 9.5, 6.6, 0, 2 * Math.PI); g.fillStyle = "#00FF05"; g.fill();
+    }
     return c;
   }
   let valgt = null;
