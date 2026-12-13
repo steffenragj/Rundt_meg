@@ -2342,7 +2342,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     // Detaljert (OpenStreetMaps ferdige bilder): lysheten snus, men fargetonen beholdes, og fargene dempes
     if (k.getLayer("x-d-osm")) {
       const P = mk ? { "raster-brightness-min": 0.84, "raster-brightness-max": 0.1, "raster-hue-rotate": 180, "raster-saturation": -0.3, "raster-contrast": 0.05 } : { "raster-brightness-min": 0, "raster-brightness-max": 1, "raster-hue-rotate": 0, "raster-saturation": 0, "raster-contrast": 0 };
-      for (const k in P) k.setPaintProperty("x-d-osm", k, P[k]);
+      for (const e in P) k.setPaintProperty("x-d-osm", e, P[e]);
     }
   }
   function lagre() { try { localStorage.setItem("rundt-meg-modus", modus); } catch (e) {} }
@@ -9597,7 +9597,21 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       for (const id of ["valgt-bygg", "valgt-bygg-linje"]) if (k.getLayer(id)) k.setLayoutProperty(id, "visibility", paa ? "none" : "visible");
       if (typeof oppdaterSteder === "function") oppdaterSteder();
     }
-    if (k.getTerrain && k.getTerrain()) k.setTerrain(null);
+    // terreng (bare i hovedkartet): bakken følger høydedataene (samme Terrarium-fliser som høydekurvene), litt forsterket, med svak relieffskygge
+    if (k === kart && k.setTerrain) {
+      try {
+        if (paa) {
+          if (!k.getSource("terreng")) k.addSource("terreng", { type: "raster-dem", tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"], encoding: "terrarium", tileSize: 256, maxzoom: 15, attribution: "Terreng © Mapzen, AWS Terrain Tiles" });
+          if (!k.getLayer("terreng-skygge")) k.addLayer({ id: "terreng-skygge", type: "hillshade", source: "terreng", paint: { "hillshade-exaggeration": 0.35, "hillshade-shadow-color": "rgba(0,0,0,.45)", "hillshade-highlight-color": "rgba(255,255,255,.25)", "hillshade-accent-color": "rgba(0,0,0,0)" } },
+            (k.getStyle().layers.find(l => l.type === "symbol" || l.type === "fill-extrusion") || {}).id);
+          k.setLayoutProperty("terreng-skygge", "visibility", "visible");
+          k.setTerrain({ source: "terreng", exaggeration: 1.3 });
+        } else {
+          if (k.getTerrain && k.getTerrain()) k.setTerrain(null);
+          if (k.getLayer("terreng-skygge")) k.setLayoutProperty("terreng-skygge", "visibility", "none");
+        }
+      } catch (e) {}
+    } else if (k.getTerrain && k.getTerrain()) k.setTerrain(null);
     k.jumpTo({ pitch: paa ? TRE_VINKEL : 0 });
     // jeg-ikonet (markøren) legges flatt eller stående etter visningen
     if (k === kart) { setTimeout(oppdaterMeg, 0); if (window.solSkygge) window.solSkygge(); }
