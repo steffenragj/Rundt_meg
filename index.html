@@ -454,6 +454,10 @@
   #linjalFlate.paa { display: block; }
   #linjalFlate svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; }
   #linjalTekst { position: absolute; display: none; transform: translate(10px, -50%); background: #202124; color: #fff; font-size: 13px; font-weight: 700; padding: 4px 8px; white-space: nowrap; pointer-events: none; }
+  /* linjalen i mørk modus: lys strek og lyse endepunkter, lys merkelapp med mørk tekst */
+  body.mork #linjalLinje { stroke: #e8eaed; }
+  body.mork :is(#linjalA, #linjalB) { fill: #202124; stroke: #e8eaed; }
+  body.mork #linjalTekst { background: #e8eaed; color: #202124; }
   #radiusMerke { position: absolute; left: auto; right: calc(10px + env(safe-area-inset-right)); bottom: calc(var(--kartB, 0px) + 10px + env(safe-area-inset-bottom)); z-index: 3; color: #202124; font-size: 9px; font-weight: 700; text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff; pointer-events: none; text-align: left; }
   #radiusMerke { display: flex; align-items: flex-end; gap: 5px; }
   /* målestokken (A): bare tekst, grå med lys glorie – ingen flate eller kant */
