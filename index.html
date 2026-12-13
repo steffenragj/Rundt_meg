@@ -53,18 +53,8 @@
   body.mork #kilder .kFlis { background: #303134; color: #8ab4f8; }
   body.mork #kilder .kFlis span { color: #9aa0a6; }
   body.mork #kilder .kFlis:hover { background: #3c4043; }
-  #fotsporKnapp { position: relative; width: 40px; height: 40px; flex: none; border: 0; border-radius: 0; background: #f1f3f4; color: #202124; cursor: pointer; padding: 0; display: grid; place-items: center; }
-  #fotsporKnapp.paa { background: #1a73e8; color: #fff; }
-  .fotBokstav { position: absolute; left: 50%; bottom: -5px; transform: translateX(-50%); font-size: 9px; font-weight: 800; line-height: 13px; padding: 0 4px; border-radius: 0; background: #1a73e8; color: #fff; box-shadow: 0 0 0 1px #fff; }
-  .fotBokstav:empty { display: none; }
   /* huskelisten bruker verken fanene eller dekningslinjene */
   body.huskPaa #faner, body.huskPaa #wikiInfo, body.huskPaa #kmInfo { display: none !important; }
-  #kartKnapp {
-    width: 40px; height: 40px; flex: none; border: 0; border-radius: 0;
-    background: #f1f3f4; color: #202124; cursor: pointer; padding: 0;
-    display: grid; place-items: center;
-  }
-  #kartKnapp.paa { background: #1a73e8; color: #fff; }
   #sokBar { display: flex; gap: 0; flex: 1; min-width: 0; margin: 0; position: relative; height: 40px; box-sizing: border-box; padding: 3px; border: 1px solid #ccc; background: #fff; }
   #sokBar:focus-within { border-color: #1a73e8; }
   #forslag { position: absolute; top: calc(100% + 2px); left: -1px; right: -1px; z-index: 20; margin: 0; padding: 0; list-style: none; background: #fff; border: 1px solid #c4c7c5; box-shadow: 0 2px 6px rgba(0,0,0,.15); max-height: 230px; overflow-y: auto; }
@@ -89,12 +79,12 @@
   #kort h2 > #forslag li .fNavn, #kort h2 > #forslag li .fTekst small { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; overflow-wrap: anywhere; }
   body:not(.finnKort) h2:has(> #forslag > li) > :is(.sekIkon, .sekTekst, .hTekst, .hHode, .funkKort) { display: none !important; }
   body:not(.finnKort) h2:has(> #forslag > li)::after { display: none !important; }
-  body:not(.finnKort) :has(> h2 > #forslag > li) > :not(h2):not(#fullskjerm) { display: none !important; }
+  body:not(.finnKort) :has(> h2 > #forslag > li) > :not(h2) { display: none !important; }
   body:not(.finnKort) #liste:has(#forslag > li) > :not(:has(#forslag)), body:not(.finnKort) #kort:has(h2 #forslag > li) > :not(#topp):not(:has(#forslag)) { display: none !important; }
   /* hotspots åpne: lista under («På kartet», «Utenfor kartet» og resten) skjules; bare menylinjen og hotspot-kortet står */
   body.hotspotModus:not(.finnKort) h2:has(> #hotspots) > :is(.sekIkon, .sekTekst, .hTekst, .hHode) { display: none !important; }
   body.hotspotModus:not(.finnKort) h2:has(> #hotspots)::after { display: none !important; }
-  body.hotspotModus:not(.finnKort) :has(> h2 > #hotspots) > :not(h2):not(#fullskjerm) { display: none !important; }
+  body.hotspotModus:not(.finnKort) :has(> h2 > #hotspots) > :not(h2) { display: none !important; }
   body.hotspotModus:not(.finnKort) #liste:has(#hotspots) > :not(:has(#hotspots)), body.hotspotModus:not(.finnKort) #kort:has(#hotspots) > :not(#topp):not(#hotspots):not(:has(#hotspots)), body.hotspotModus #hotspots + #liste { display: none !important; }
   /* for liten plass: teksten i søkefeltet (stedsnavnet der du er) kuttes med «…», ikke rett av */
   #sok, #sok::placeholder { text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
@@ -448,8 +438,6 @@
   body.kartUnder #kort > #topp { margin: 4px 10px 0; border-radius: 12px; }
   body.kartUnder #kort > :is(.funkKort, #terrengRute) { margin-left: 10px !important; margin-right: 10px !important; }
   #kart, #kart .maplibregl-canvas-container, #kart canvas { touch-action: pan-y !important; }
-  #linjalKnapp { width: 40px; height: 40px; flex: none; border: 0; border-radius: 0; background: #f1f3f4; color: #202124; cursor: pointer; padding: 0; display: grid; place-items: center; }
-  #linjalKnapp.paa { background: #1a73e8; color: #fff; }
   #linjalFlate { position: absolute; inset: 0; z-index: 3; overflow: hidden; display: none; cursor: crosshair; touch-action: none; }
   #linjalFlate.paa { display: block; }
   #linjalFlate svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; }
@@ -477,17 +465,11 @@
   body.mork { background: #202124; color: #e8eaed; }
   body.mork .maplibregl-ctrl-attrib { background: rgba(32, 33, 36, .7); color: #bdc1c6; } body.mork .maplibregl-ctrl-attrib a { color: #bdc1c6; }
   body.mork .maplibregl-popup-content { background: #303134; color: #e8eaed; } body.mork .maplibregl-popup-tip { border-top-color: #303134; border-bottom-color: #303134; }
-  #morkKnapp { width: 40px; height: 40px; flex: none; border: 0; border-radius: 0; background: #f1f3f4; color: #202124; cursor: pointer; padding: 0; display: grid; place-items: center; }
-  #fullskjerm { width: 40px; height: 40px; flex: none; border: 0; border-radius: 0; background: #f1f3f4; color: #202124; cursor: pointer; padding: 0; display: grid; place-items: center; }
+  #fullskjerm { cursor: pointer; }
   #sokFlate { margin: 8px 10px 0; padding: 8px; border: 1px solid #e6c56a; border-radius: 0; background: #fff6d8; flex: none; }
   #sokFlate.skjult { display: none; }
   /* søkeflaten er fjernet: treffene vises i de vanlige listene */
   #sokFlate { display: none !important; }
-  #huskKnapp.paa { background: #1a73e8; color: #fff; }
-  #sprakKnapp { width: 40px; height: 40px; flex: none; border: 0; border-radius: 0; background: #f1f3f4; color: #202124; cursor: pointer; padding: 0; font: 700 13px/1 Manrope, system-ui, sans-serif; letter-spacing: .02em; }
-  #sprakKnapp:hover { background: #e8eaed; }
-  body.mork #sprakKnapp { background: #303134; color: #e8eaed; }
-  #huskKnapp { width: 40px; height: 40px; flex: none; border: 0; border-radius: 0; background: #f1f3f4; color: #202124; cursor: pointer; padding: 0; display: grid; place-items: center; }
   .husk { flex: none; cursor: pointer; color: #9aa0a6; font-size: 17px; line-height: 1; padding: 0 4px; user-select: none; }
   .husk:hover { color: #1a73e8; }
   .husk .lagreI { display: inline-block; vertical-align: 1px; }
@@ -671,7 +653,6 @@
   #topp { gap: 4px; }
   #topp > button { width: 36px !important; height: 36px !important; }
   #topp > button svg { width: 20px; height: 20px; }
-  #sprakKnapp { font-size: 14px; }
   #sok { font-size: 15px; }
   #sok::-webkit-search-cancel-button { display: none; }
   #statusKnapp { position: relative; }
@@ -688,7 +669,6 @@
   .loggBoks .lK { color: #8a8a8a; }
   /* henter flere steder: lyset blinker blått, og beskjeden står i en egen brikke i statusmenyen */
   #ferskRad .sChip.sFeil { background: #fce8e6; color: #c5221f; white-space: normal; flex: 0 1 auto; }
-  .fotBokstav { bottom: -6px; font-size: 8px; line-height: 11px; }
   /* tettere: menyen og fanene under */
   #topp { padding: 4px 10px 4px; }
   #faner { margin: 4px 10px 0; padding: 2px; }
@@ -922,8 +902,6 @@
   #topp::before { content: none !important; display: none !important; }
   #topp#topp > button { flex: none !important; width: 36px !important; min-width: 36px !important; max-width: none !important; height: 36px !important; order: 10; }
   #topp#topp > #statusKnapp { order: 19 !important; }
-  #topp#topp > #sprakKnapp { place-items: center; align-content: center; padding: 0 !important; line-height: 1; }
-  #topp#topp > :is(#morkKnapp, #kartKnapp, #heltKartKnapp, #fotsporKnapp, #linjalKnapp, #huskKnapp, #sprakKnapp) { display: none !important; }
   #topp #sokBar, #sokLukk { display: none !important; }
   #topp #faner { order: 10; flex: 1 1 auto; min-width: 0; height: 36px; margin: 0 !important; padding: 0 !important; gap: 2px; background: transparent; }
   #topp #faner .fbrudd { display: none !important; }
@@ -957,9 +935,9 @@
   details.hoved[open] > .under { margin-top: 0; }
   /* kortet som bærer menylinjen */
   .fsHer { position: relative; }
-  #liste h2.sek:has(> #fullskjerm) { gap: 10px; }
+  #liste h2.sek:has(> #sokBar) { gap: 10px; }
   /* startvisning: menylinjen er tom og skjules */
-  body:not(.statusApen) #topp:not(:has(> #fullskjerm)) { display: none; }
+  body:not(.statusApen) #topp:not(:has(> #sokBar)) { display: none; }
   /* ===== MOBIL: nedtrekksmenyen, utformet som søkeforslagene ===== */
   #menyListe { display: none; position: absolute; top: calc(100% + 2px); left: -1px; right: -1px; z-index: 21; margin: 0; padding: 0; list-style: none; background: #fff; border: 1px solid #c4c7c5; box-shadow: 0 2px 6px rgba(0,0,0,.15); max-height: min(70vh, 70dvh); overflow-y: auto; }
   body.menyApen.tomtSok #menyListe:not(:empty) { display: block; }
@@ -1050,10 +1028,10 @@
   #sokBar > #sokLukk svg { width: 18px; height: 18px; }
   body:not(.tomtSok) #sokBar > #sokLukk, body.menyApen #sokBar > #sokLukk { display: grid !important; }
   /* «På kartet»: knappene og søket på første linje; ikonet og overskriften side om side på linjen under (som «Utenfor kartet») */
-  #liste h2.sek:has(> #fullskjerm)::after { content: ""; flex: 0 0 100%; order: 0; height: 0; margin-top: -6px; }
-  #liste h2.sek:has(> #fullskjerm) > .sekIkon { flex: none; order: 1 !important; }
+  #liste h2.sek:has(> #sokBar)::after { content: ""; flex: 0 0 100%; order: 0; height: 0; margin-top: -6px; }
+  #liste h2.sek:has(> #sokBar) > .sekIkon { flex: none; order: 1 !important; }
   #liste h2.sek > .sekTekst :is(.sekTit, .sekSub) { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }
-  #liste h2.sek:has(> #fullskjerm) > .sekTekst { order: 2 !important; flex: 1 1 0 !important; min-width: 0; margin-left: 1px !important; /* 4px gap + 1px = 5px synlig avstand */ align-self: center; }
+  #liste h2.sek:has(> #sokBar) > .sekTekst { order: 2 !important; flex: 1 1 0 !important; min-width: 0; margin-left: 1px !important; /* 4px gap + 1px = 5px synlig avstand */ align-self: center; }
   /* åpen meny: lista står i kortet under menylinjen; alt annet i venstre panel skjules mens den er åpen */
   body.menyApen h2 > #menyListe { order: 1 !important; flex: 0 0 100% !important; font-size: 14px; font-weight: 400; line-height: normal; letter-spacing: normal; text-transform: none; white-space: nowrap; color: #202124; cursor: default; }
   body.mork.menyApen h2 > #menyListe { color: #e8eaed; }
@@ -1064,7 +1042,7 @@
   body.menyApen .funkKort { display: none !important; }
   body.menyApen h2:has(> #menyListe)::after { display: none !important; }
   body.menyApen h2 > #menyListe { display: block !important; position: static !important; overflow: visible !important; width: auto !important; height: auto !important; max-height: none !important; margin: 0 !important; padding: 0 !important; border: 0 !important; box-shadow: none !important; background: transparent !important; }
-  body.menyApen :has(> h2 > #menyListe) > :not(h2):not(#fullskjerm) { display: none !important; }
+  body.menyApen :has(> h2 > #menyListe) > :not(h2) { display: none !important; }
   body.menyApen #liste:has(#menyListe) > :not(:has(#menyListe)), body.menyApen #kort:has(#menyListe) > :not(#topp):not(:has(#menyListe)) { display: none !important; }
   /* søkeforslagene i menylinja (mens du skriver): samme oppsett som menyen – full bredde rett under linja, helt ned (rulles),
      resten av lista skjules */
@@ -1080,8 +1058,8 @@
   .pilKnapp:disabled { cursor: default; }
   #heltMelding { position: fixed; z-index: 30; left: 50%; top: calc(64px + env(safe-area-inset-top)); transform: translate(-50%, -6px); padding: 7px 14px; border-radius: 16px; background: rgba(32, 33, 36, .88); color: #fff; font-size: 13px; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; max-width: 80vw; text-align: center; }
   #heltMelding.vis { opacity: 1; transform: translate(-50%, 0); }
-  #liste h2:has(> #fullskjerm) { gap: 4px !important; }
-  #liste h2:has(> #fullskjerm) > .sekTekst, #liste h2:has(> #fullskjerm) > .hTekst { margin-left: 6px; }
+  #liste h2:has(> #sokBar) { gap: 4px !important; }
+  #liste h2:has(> #sokBar) > .sekTekst, #liste h2:has(> #sokBar) > .hTekst { margin-left: 6px; }
   /* uten kort (menylinjen øverst): samme rekkefølge og størrelse */
   /* skuffer (bare mobil): skuffen og håndtaket hører til siden (ruller med), helt til venstre, én kolonne ikoner; håndtaket er en grå strek midt på kanten */
   .skuff { position: absolute; z-index: 60; left: 0; top: 50%; height: 100px; margin-top: -50px; width: calc(56px + env(safe-area-inset-left)); padding: 10px 0 10px env(safe-area-inset-left); box-sizing: border-box; background: #fff; border: 1px solid #dadce0; border-left: 0; touch-action: none; display: flex; flex-direction: column; align-items: center; gap: 8px; }
@@ -1287,17 +1265,17 @@
   body:not(.dobbel) #liste > section.inne:has(+ section.ute) { border-bottom: 0; border-bottom-left-radius: 0 !important; border-bottom-right-radius: 0 !important; }
   body:not(.dobbel) #liste > section.inne + section.ute { margin-top: -4px; border-top-left-radius: 0 !important; border-top-right-radius: 0 !important; }
   @container (max-width: 400px) {
-    #liste h2:has(> #fullskjerm) { flex-wrap: wrap !important; row-gap: 6px; padding-right: 0 !important; }
-    #liste h2:has(> #fullskjerm) > :is(.sekTekst, .hTekst) { flex: 0 0 100% !important; margin-left: 0 !important; }
+    #liste h2:has(> #sokBar) { flex-wrap: wrap !important; row-gap: 6px; padding-right: 0 !important; }
+    #liste h2:has(> #sokBar) > :is(.sekTekst, .hTekst) { flex: 0 0 100% !important; margin-left: 0 !important; }
   }
   .pilKnapp[hidden], #topp#topp > .pilKnapp[hidden] { display: none !important; }
   /* overskriften i kortene står under ikonet(e), alltid (også «Utenfor kartet») */
   #liste h2.sek { flex-wrap: wrap !important; row-gap: 6px; }
   #liste h2.sek > .sekTekst { flex: 0 0 100% !important; margin-left: 0 !important; }
   /* «Utenfor kartet» (ingen knapper i overskriften): overskriften til høyre for ikonet */
-  #liste h2.sek:not(:has(> #fullskjerm)) { flex-wrap: nowrap !important; align-items: center !important; }
-  #liste h2.sek:not(:has(> #fullskjerm)) > .sekTekst { flex: 1 1 auto !important; min-width: 0; }
-  #liste h2.sek:not(:has(> #fullskjerm)):has(> .sekIkon) > .sekTekst { margin-left: -5px !important; /* 10px gap - 5px = 5px synlig avstand (bare ved ikon, ellers klippes første bokstav) */ }
+  #liste h2.sek:not(:has(> #sokBar)) { flex-wrap: nowrap !important; align-items: center !important; }
+  #liste h2.sek:not(:has(> #sokBar)) > .sekTekst { flex: 1 1 auto !important; min-width: 0; }
+  #liste h2.sek:not(:has(> #sokBar)):has(> .sekIkon) > .sekTekst { margin-left: -5px !important; /* 10px gap - 5px = 5px synlig avstand (bare ved ikon, ellers klippes første bokstav) */ }
   /* overskrifter: knappene på første linje, innholdet under */
   #liste h2.medKnapper, .fsHer > h2.medKnapper { display: flex !important; flex-wrap: wrap !important; align-items: center; column-gap: 4px; row-gap: 6px; white-space: normal !important; }
   h2.medKnapper > .hHode { flex: 0 0 100%; min-width: 0; order: 5; }
@@ -1420,7 +1398,7 @@
   #skuff2 { border-radius: 12px 0 0 12px !important; border-left-width: 1px !important; border-left-style: solid !important; border-right: 0 !important; }
   #liste > section, #sokFlate > section, .samlere > .under, input[type="search"], input[type="text"], .wsFelt, textarea, select { border-radius: 12px !important; }
   input[type="search"], input[type="text"], .wsFelt, select { border-radius: 8px !important; }
-  .ruteKnapp, .ruteBoks .miniKnapper button, #kartKnapp, #fotsporKnapp, #linjalKnapp, #morkKnapp, #sprakKnapp, #huskKnapp, #heltKartKnapp, .under > [data-id] > button, .bildeKol figure, .bildeKol img, .gvKort button, .glKnapp { border-radius: 8px !important; }
+  .ruteKnapp, .ruteBoks .miniKnapper button, .under > [data-id] > button, .bildeKol figure, .bildeKol img, .gvKort button, .glKnapp { border-radius: 8px !important; }
   #sokFlate, #faner { border-radius: 12px !important; }
   /* kartet og den blå rammen rundt det */
   #kart { border-radius: 12px; overflow: hidden; }
@@ -1487,15 +1465,13 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
   body.mork #terrengRute .trChip.paa { background: #3c4449; color: #e8eaed; }
   body.mork #terrengRute :is(.trObj, .trFlere) { border-top-color: #3c4043; } body.mork #terrengRute .trObj.paa { background: #1e1e1e; }
   /* ===== menylinjen: skuffknappen helt til venstre og søkefeltet (statusikonet inni) som like høye (38 px), lyst grå flater med tynn grå
-     ramme og appens avrundede hjørner; mens du skriver: hvitt felt med blå kant. Fullskjermknappen finnes bare i «helt kart» (for å komme ut).
+     ramme og appens avrundede hjørner; mens du skriver: hvitt felt med blå kant. Fullskjermknappen er bare på siden i «helt kart».
      Elementene er søsken i lista (#topp eller kortets overskrift). ===== */
-  body:not(.heltKart) #fullskjerm { display: none !important; }
   #kort#kort :is(#topp, h2:has(> #sokBar)) { column-gap: 8px !important; }
   #kort#kort :is(#topp, h2) > :is(#sokBar, #skuffKnapp, #fullskjerm) { height: 38px !important; margin: 0 !important; align-self: center; box-sizing: border-box !important; border: 1px solid #dadce0 !important; border-radius: 9px !important; background: #f8f9fa !important; color: #5f6368 !important; box-shadow: none; }
   #kort#kort :is(#topp, h2) > #sokBar { order: -9 !important; flex: 1 1 0 !important; min-width: 90px !important; padding: 0 3px 0 9px !important; }
   #kort#kort :is(#topp, h2) > #sokBar:focus-within { background: #fff !important; border-color: #1a73e8 !important; box-shadow: inset 0 0 0 1px #1a73e8 !important; }
-  #kort#kort :is(#topp, h2) > :is(#skuffKnapp, #fullskjerm) { flex: none !important; width: 38px !important; min-width: 38px !important; padding: 0 !important; position: static !important; place-items: center; }
-  #kort#kort :is(#topp, h2) > #skuffKnapp, body.heltKart #kort#kort :is(#topp, h2) > #fullskjerm { display: grid !important; }
+  #kort#kort :is(#topp, h2) > :is(#skuffKnapp, #fullskjerm) { flex: none !important; width: 38px !important; min-width: 38px !important; padding: 0 !important; position: static !important; display: grid !important; place-items: center; }
   #kort#kort :is(#topp, h2) > #skuffKnapp { order: -10 !important; }
   #kort#kort :is(#topp, h2) > #fullskjerm { order: -6 !important; }
   #kort#kort :is(#topp, h2) > .pilKnapp[hidden] { display: none !important; }
@@ -1524,9 +1500,6 @@ body:where(.mork) { background: #202020; }
 :where(body.mork) #kilder .kFlis { background: #182742; }
 :where(body.mork) #kilder .kFlis span { color: #b0b1b3; }
 :where(body.mork) #kilder .kFlis:hover { background: #1f2f47; }
-:where(body.mork) #fotsporKnapp { background: #1e1e1e; color: #f1f1f1; }
-:where(body.mork) .fotBokstav { box-shadow: 0 0 0 1px #121212; }
-:where(body.mork) #kartKnapp { background: #1e1e1e; color: #f1f1f1; }
 :where(body.mork) #forslag { background: #121212; border: 1px solid #656766; }
 :where(body.mork) #forslag li + li { border-top: 1px solid #2e2e2e; }
 :where(body.mork) #forslag li.aktiv, :where(body.mork) #forslag li:hover { background: #182742; }
@@ -1585,13 +1558,9 @@ body:where(.mork) { background: #202020; }
 :where(body.mork) .ruteBoks.ga .miniKnapper button { color: #97d99a !important; }
 :where(body.mork) .ruteIngen { color: #b0b1b3; }
 :where(body.mork) #hoyre { background: #121212; }
-:where(body.mork) #linjalKnapp { background: #1e1e1e; color: #f1f1f1; }
 :where(body.mork) #radiusMerke { color: #f1f1f1; text-shadow: 0 0 2px #121212, 0 0 2px #121212, 0 0 3px #121212; }
 :where(body.mork) #radiusMerke .skala { border: 1.5px solid #e0e0e1; box-shadow: 0 1px 0 #121212, 1px 0 0 #121212, -1px 0 0 #121212; }
 :where(body.mork) #sokFlate { background: #4a3f1c; }
-:where(body.mork) #sprakKnapp { background: #1e1e1e; color: #f1f1f1; }
-:where(body.mork) #sprakKnapp:hover { background: #262626; }
-:where(body.mork) #huskKnapp { background: #1e1e1e; color: #f1f1f1; }
 :where(body.mork) #liste .lagrePos:disabled { background: #85888c; }
 :where(body.mork) #turRad li { border-top: 1px solid #2e2e2e; }
 :where(body.mork) #turRad li:hover { background: #1e1e1e; }
@@ -1742,7 +1711,6 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     <div id="ferskRad"><span id="nettVarsel" hidden>Ingen nett – data kan være gamle</span><span class="sChip sPos" title="Posisjon – trykk for å hente på nytt"><svg class="sIk" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M12 21s-6-5.5-6-10a6 6 0 0 1 12 0c0 4.5-6 10-6 10z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="11" r="2" fill="currentColor"/></svg><b id="posFersk"></b></span><span class="sChip" title="Når stedene ble hentet"><svg class="sIk" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><b id="stedFersk"></b></span><span class="sChip sFeil" id="feilInfo" hidden title="Problem med tilkoblingen"><b></b></span><span class="sChip" id="retnInfo" hidden></span><span class="sChip" title="Søkeradius / kartramme"><svg class="sIk" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><rect x="4" y="4" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"/></svg><b id="radInfo">500 m / 100 m</b> <b id="radVarsel" class="gammel" hidden></b></span><span hidden>Ramme: <button type="button" id="rammeMindre" style="padding:0 7px">−</button> <b id="rammeInfo">100 m</b> <button type="button" id="rammeStorre" style="padding:0 7px">+</button></span><span class="sChip" id="solInfo"></span><button type="button" id="pekerKnapp" class="sChip" title="Bytt mellom peker og kjegle">Peker</button><button type="button" id="flyttKnapp" class="sChip" title="Test: dra jeg-ikonet til et annet sted" aria-pressed="false">Flytt meg</button><button type="button" id="kildeKnapp" class="sChip" title="Kilder og opphavsrett" aria-label="Kilder og opphavsrett" aria-expanded="false" aria-controls="kilder"><b>?</b></button><span id="wikiInfo"></span><span id="kmInfo"></span><div id="kilder" hidden><a class="kFlis" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener"><span>Kartdata</span><b>© OpenStreetMap</b></a><a class="kFlis" href="https://lokalhistoriewiki.no/" target="_blank" rel="noopener"><span>Historie</span><b>Lokalhistoriewiki</b></a><a class="kFlis" href="https://www.openmaptiles.org/" target="_blank" rel="noopener"><span>Kartstil</span><b>© OpenMapTiles</b></a><a class="kFlis" href="https://openfreemap.org" target="_blank" rel="noopener"><span>Bakgrunnskart</span><b>OpenFreeMap</b></a><a class="kFlis" href="https://www.mapzen.com/" target="_blank" rel="noopener"><span>Høydekurver</span><b>© Mapzen</b></a><a class="kFlis" href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener"><span>Høydedata</span><b>AWS Terrain Tiles</b></a></div></div>
     <button id="fotsporKnapp" type="button" title="Fotspor" aria-label="Fotspor">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"/><path d="M19 7a2 2 0 1 0 0 -4a2 2 0 0 0 0 4"/><path d="M11 19h5.5a3.5 3.5 0 0 0 0 -7h-8a3.5 3.5 0 0 1 0 -7h4.5"/></svg>
-      <span class="fotBokstav"></span>
     </button>
     <button id="fullskjerm" type="button" title="Fullskjerm" aria-label="Fullskjerm">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8v-2a2 2 0 0 1 2 -2h2"/><path d="M4 16v2a2 2 0 0 0 2 2h2"/><path d="M16 4h2a2 2 0 0 1 2 2v2"/><path d="M16 20h2a2 2 0 0 0 2 -2v-2"/></svg>
@@ -1778,6 +1746,11 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
 <script src="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.js"></script>
 <script src="https://unpkg.com/maplibre-contour@0.2.0/dist/index.min.js"></script>
 <script>
+  // verktøyene menyen styrer (mørk modus, karttype, helt kart, fotspor, linjal, lagret, språk, uten nett): knappene er ikke på siden,
+  // de tas ut her og brukes bare som brytere – menyen trykker på dem og leser tilstanden (tittel, På/Av, ikon) fra dem
+  const VK = {};
+  for (const id of ["fotsporKnapp", "morkKnapp", "kartKnapp", "heltKartKnapp", "linjalKnapp", "huskKnapp", "sprakKnapp"]) { const b = document.getElementById(id); if (b) { VK[id] = b; b.remove(); } }
+  window.VK = VK;
 {
   // ---- Språk: NO (norsk tekst og norsk Wikipedia) eller EN (engelsk tekst og engelsk Wikipedia). Knappen i verktøylinjen bytter og laster appen på nytt. ----
   var SPRAK = localStorage.getItem("rundt-meg-sprak") === "en" ? "en" : "no";
@@ -1858,7 +1831,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   }
   i18nStart();
   {
-    const k = document.getElementById("sprakKnapp");
+    const k = VK.sprakKnapp;
     // knappen viser språket du bytter til
     k.textContent = EN ? "NO" : "EN"; k.title = EN ? "Bytt til norsk" : "Switch to English";
     k.addEventListener("click", () => { try { localStorage.setItem("rundt-meg-sprak", EN ? "no" : "en"); } catch (e) {} location.reload(); });
@@ -2944,13 +2917,13 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     transport: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M16 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M4 17h-2v-11a1 1 0 0 1 1 -1h14a5 7 0 0 1 5 7v5h-2m-4 0h-8"/><path d="M16 5l1.5 7l4.5 0"/><path d="M2 10l15 0"/><path d="M7 5l0 5"/><path d="M12 5l0 5"/></svg>'
   };
   function visModusKnapper() {
-    const b = document.getElementById("kartKnapp");
+    const b = VK.kartKnapp;
     b.innerHTML = MODUS_IKON[modus];
     b.title = "Karttype: " + MODUS_NAVN[modus] + " (trykk for å bytte)";
     b.setAttribute("aria-label", b.title);
   }
   visModusKnapper();
-  document.getElementById("kartKnapp").addEventListener("click", () => {
+  VK.kartKnapp.addEventListener("click", () => {
     modus = MODUS_REKKE[(MODUS_REKKE.indexOf(modus) + 1) % MODUS_REKKE.length];
     inn = lesInn();
     visModusKnapper();
@@ -3964,12 +3937,12 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     h2.innerHTML = (sekIkonFor(klasse) ? '<span class="sekIkon">' + sekIkonFor(klasse) + "</span>" : "") + '<span class="sekTekst"><span class="sekTit">' + esc(tittel) + "</span>" + (under ? '<span class="sekSub">' + esc(under) + "</span>" : "") + "</span>";
   }
   // erSok: vis søketreffene i fanene (vanlig listeoppsett), uten å erstatte den vanlige lista
-  // seksjonen som bærer menylinjen (fullskjerm, søkefelt, meny, forslag, funksjonskort) tas ikke ut av siden når lista bygges på nytt:
+  // seksjonen som bærer menylinjen (søkefelt, meny, forslag, funksjonskort) tas ikke ut av siden når lista bygges på nytt:
   // da mistet søkefeltet fokus, en åpen meny ble lukket, og siden hoppet til toppen (målt: fra 267 til 0 px med hotspots åpne).
   // Den tømmes for sitt eget innhold og får innholdet til den første nye seksjonen.
   function holdSeksjon() {
-    const fs = document.getElementById("fullskjerm"), sek = fs && fs.closest("#liste > section"), h2 = sek && sek.querySelector(":scope > h2");
-    if (!h2 || !h2.contains(fs)) return null;
+    const sb = document.getElementById("sokBar"), sek = sb && sb.closest("#liste > section"), h2 = sek && sek.querySelector(":scope > h2");
+    if (!h2 || !h2.contains(sb)) return null;
     for (const c of [...liste.children]) if (c !== sek) c.remove();
     for (const c of [...sek.children]) if (c !== h2) c.remove();
     for (const c of [...h2.childNodes]) if (c.nodeType !== 1 || c.matches(".sekIkon, .sekTekst, .hTekst, .hHode")) c.remove();
@@ -4392,7 +4365,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   }
   // Huskeliste er en egen knapp i verktøylinjen; den bruker samme visning som en fane
   let forFane = "steder";
-  document.getElementById("huskKnapp").addEventListener("click", () => { if (fane !== "huske") slaaAvAndre("huske"); byttFane(fane === "huske" ? forFane : "huske"); });
+  VK.huskKnapp.addEventListener("click", () => { if (fane !== "huske") slaaAvAndre("huske"); byttFane(fane === "huske" ? forFane : "huske"); });
   document.getElementById("faner").addEventListener("click", e => {
     const b = e.target.closest("button[data-fane]");
     // trykk på fanen som allerede er valgt, velger den bort: ingen fane (rent kart, kortene uten innhold)
@@ -4408,7 +4381,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     sortValgt.clear(); adrSort = "avstand";
     document.body.classList.toggle("ingenFane", fane === "ingen");
     setTimeout(oppdaterSteder, 0);
-    const hk = document.getElementById("huskKnapp"); hk.classList.toggle("paa", fane === "huske"); document.body.classList.toggle("huskPaa", fane === "huske"); hk.setAttribute("aria-pressed", String(fane === "huske"));
+    const hk = VK.huskKnapp; hk.classList.toggle("paa", fane === "huske"); document.body.classList.toggle("huskPaa", fane === "huske"); hk.setAttribute("aria-pressed", String(fane === "huske"));
     if (fane !== "huske") { huskFjernMarkor(); huskKartTom(); if (turVist) turTegn(null); if (huskApen) { huskApen = null; infoBoks.remove(); fjernUtsnitt(); ruteApen = false; gaModus = false; tilStart = false; } }
     // huskelisten: fritt kart. Tilbake til fast visning når du går ut av den.
     if (fane === "huske") settFri(true);
@@ -5388,7 +5361,6 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   }
   const FOT_LENGDER = [0, 50, 100];
   const FOT_NAVN = ["Av", "50 m", "100 m"];
-  const FOT_BOKSTAV = ["", "50", "100"];
   let fotValg = 0;
   try { const v = +localStorage.getItem("rundt-meg-fotspor-valg"); if (v > 0) fotValg = Math.min(v, 2); } catch (e) {}
   let spor = [];
@@ -5480,11 +5452,10 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     settHtml(el, '<svg class="sIk" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" style="transform:rotate(' + Math.round(g) + 'deg)"><path d="M12 3l5 16-5-3-5 3z" fill="currentColor"/></svg><b>' + t(g) + "</b>");
   }
   function visFotKnapp() {
-    const b = document.getElementById("fotsporKnapp");
+    const b = VK.fotsporKnapp;
     b.title = "Fotspor: " + FOT_NAVN[fotValg];
     b.setAttribute("aria-label", b.title);
     b.classList.toggle("paa", fotValg > 0);
-    b.querySelector(".fotBokstav").textContent = FOT_BOKSTAV[fotValg];
   }
   function velg(id) {
     ruteApen = false;
@@ -9159,7 +9130,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   // forhåndsvisning av retningspekeren på PC: legg til #peker bak adressen og last inn på nytt. Ikonet snurrer sakte rundt.
   if (location.hash === "#peker") { retningHarVerdi = true; setInterval(() => { retning = (retning + 1.5) % 360; oppdaterMeg(); }, 40); }
   window.addEventListener("pointerdown", beOmKompass, { once: true });
-  const linjalKnapp = document.getElementById("linjalKnapp"), linjalFlate = document.getElementById("linjalFlate");
+  const linjalKnapp = VK.linjalKnapp, linjalFlate = document.getElementById("linjalFlate");
   const lLinje = document.getElementById("linjalLinje"), lA = document.getElementById("linjalA"), lB = document.getElementById("linjalB"), lTekst = document.getElementById("linjalTekst");
   let linjalA = null, linjalB = null, linjalDrar = false;
   function linjalPunkt(e) {
@@ -9539,7 +9510,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   } else startVakt();
   if (!navigator.geolocation) startUtenGps();
   visFotKnapp();
-  document.getElementById("fotsporKnapp").addEventListener("click", () => {
+  VK.fotsporKnapp.addEventListener("click", () => {
     fotValg = (fotValg + 1) % FOT_LENGDER.length;
     try { localStorage.setItem("rundt-meg-fotspor-valg", String(fotValg)); } catch (e) {}
     visFotKnapp();
@@ -9616,7 +9587,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     window.solSkygge = oppdater;
   }
   try { localStorage.removeItem("rundt-meg-3d"); } catch (e) {}
-  const morkKnapp = document.getElementById("morkKnapp");
+  const morkKnapp = VK.morkKnapp;
   function settMork(paa) {
     document.body.classList.toggle("mork", paa);
     try { brukUtseende(); } catch (e) {}
@@ -10574,7 +10545,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     liste.before(panel);
     const plasser = () => {
       if (panel.hidden) return;
-      const fs = document.getElementById("fullskjerm"), h2 = fs && fs.closest("#liste h2, #sokFlate h2");
+      const sb = document.getElementById("sokBar"), h2 = sb && sb.closest("#liste h2, #sokFlate h2");
       if (h2) { const tittel = h2.querySelector(":scope > :is(.sekIkon, .sekTekst, .hHode, .hTekst)"); if (panel.parentElement !== h2 || (tittel && panel.nextElementSibling !== tittel)) h2.insertBefore(panel, tittel || null); }
       else if (panel.nextElementSibling !== liste) liste.before(panel);
     };
@@ -11319,10 +11290,10 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     let lister = { kommune: null, fylke: null }, flate = null, anslag = null, feil = "", jobb = null, minKom = null;
     try { const l = JSON.parse(localStorage.getItem(LAGER + "-lister") || "null"); if (l) lister = l; } catch (e) {}
 
-    // ---- knappen menyen bruker (skjult; menyraden «Uten nett» trykker på den). Under navnet: hva som er lastet ned.
-    const knapp = document.createElement("button"); knapp.type = "button"; knapp.id = "utenNettKnapp"; knapp.hidden = true; knapp.style.display = "none";
+    // ---- bryteren menyen bruker (ikke på siden; menyraden «Uten nett» trykker på den). Under navnet: hva som er lastet ned.
+    const knapp = document.createElement("button"); knapp.type = "button"; knapp.id = "utenNettKnapp";
     knapp.innerHTML = IKON.replace(/width="18" height="18"/, 'width="20" height="20"');
-    document.getElementById("topp").appendChild(knapp);
+    VK.utenNettKnapp = knapp;
     const mb = b => { const m = b / 1048576; return m >= 1000 ? String(+(m / 1024).toFixed(1)).replace(".", EN ? "." : ",") + " GB" : (m < 10 ? String(+m.toFixed(1)).replace(".", EN ? "." : ",") : Math.round(m)) + " MB"; };
     function knappTittel() {
       const o = lager.omrader, b = o.reduce((s, x) => s + (x.bytes || 0), 0);
@@ -11835,8 +11806,9 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   // ===== HELT KART: kartet dekker hele skjermen (ett sammenhengende kart), kortet skjules; menylinjen og alle ikonene ligger gjennomsiktig oppå.
   // Slås av og på med samme valg i menyen. Huskes ikke mellom lasting. =====
   (function () {
-    const b = document.getElementById("heltKartKnapp"); if (!b) return;
+    const b = VK.heltKartKnapp; if (!b) return;
     b.addEventListener("click", () => {
+      if (document.body.classList.contains("panel")) return;   // ikke inne i høyre meny
       const paa = !document.body.classList.contains("heltKart");
       document.body.classList.toggle("heltKart", paa);
       b.setAttribute("aria-pressed", String(paa)); b.classList.toggle("paa", paa);
@@ -11890,7 +11862,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     // trippelknapp (én rad, tre deler): jeg-ikonet, fotspor og retning
     function trippelRad() {
       const del = (id, navn) => {
-        const b = document.getElementById(id); if (!b) return "";
+        const b = VK[id] || document.getElementById(id); if (!b) return "";
         let under = "";
         if (id === "pekerKnapp") under = b.textContent.trim();
         else { const tt = b.getAttribute("title") || "", k = tt.indexOf(":"), tr = b.getAttribute("aria-pressed"); under = k > 0 ? tt.slice(k + 1).split(" (")[0].trim() : tr === "true" ? "På" : tr === "false" ? "Av" : ""; }
@@ -11976,7 +11948,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       // fanene står ikke i menyen: fanen vises i søkefeltet («Steder: Årstad») og byttes med sveip i lista
       // verktøyene uten overskrift: Uten nett først, så dobbeltradene
       for (const [id, navn] of VERKTOY_MENY) {
-        const b = document.getElementById(id); if (!b) continue;
+        const b = VK[id] || document.getElementById(id); if (!b) continue;
         let inni = "";
         if (id === "pekerKnapp") inni = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 3l7 18l-7 -4l-7 4z"/></svg>';
         else if (id === "sprakKnapp") inni = '<b style="font-size:10px">' + esc(b.textContent.trim()) + "</b>";
@@ -12058,7 +12030,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         }
       }
       // språk ligger under status
-      const sp = document.getElementById("sprakKnapp");
+      const sp = VK.sprakKnapp;
       if (sp) { const i = statusKilde.push(sp) - 1; h += rad(firkant(STATUS_F[0], "#fff", '<b style="font-size:10px">' + esc(sp.textContent.trim()) + "</b>"), "Språk", sp.textContent.trim() === "EN" ? "Norsk" : "English", 'data-statusdel="' + i + '" class="mUnder"', null, null); }
       // Logg og Systemlogg står nederst
       h += loggRad();
@@ -12175,7 +12147,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       const li = e.target.closest("[data-verktoy]"); if (!li) return;
       // menyen blir stående åpen etter et valg; den tegnes på nytt så «På/Av» stemmer
       const y = liste.scrollTop;
-      document.getElementById(li.dataset.verktoy)?.click();
+      (VK[li.dataset.verktoy] || document.getElementById(li.dataset.verktoy))?.click();
       const oppdater = () => { if (document.body.classList.contains("menyApen")) { tegnMeny(); liste.scrollTop = y; } };
       oppdater(); setTimeout(oppdater, 300);
     });
@@ -12303,13 +12275,14 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     tegn();
     document.getElementById("topp").appendChild(knapp);
   })();
-  // ===== MOBIL: fullskjerm flyttes inn i kortet under menyen (øverst til høyre). Finnes ikke noe kort, står den i menylinjen. =====
+  // ===== MOBIL: menylinjen (skuffknappen, søkefeltet, og fullskjermknappen bare i «helt kart») står i #topp, eller i overskriften til første kort
+  // når listene vises som én side. Fullskjermknappen er bare på siden i «helt kart». =====
   (function () {
     const fs = document.getElementById("fullskjerm"), topp = document.getElementById("topp");
     const synlig = e => e && e.offsetParent !== null && e.offsetHeight > 0;
     const finnKort = () => {
       const l = document.getElementById("liste");
-      if (l) for (const e of l.children) if (e !== fs && synlig(e) && e.offsetHeight > 30) return e;
+      if (l) for (const e of l.children) if (synlig(e) && e.offsetHeight > 30) return e;
       return null;
     };
     let ventet = false;
@@ -12323,7 +12296,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       if (mApen) B.remove("menyApen");
       if (skjuler) B.add("finnKort");
       // søkefeltet står fast øverst i lista (som i Google Maps), ikke i det første kortet – lista ruller under det (stående og liggende)
-      const forsteKort = finnKort(), k = document.body.classList.contains("enSide") ? forsteKort : null;
+      // (et kort uten overskrift kan ikke bære menylinjen; da står den i #topp)
+      const forsteKort = finnKort(), k = document.body.classList.contains("enSide") && forsteKort && forsteKort.querySelector(":scope > h2") ? forsteKort : null;
       // det første kortet under søkefeltet henger sammen med det (liggende: ett kort med søkefeltet øverst)
       let under = null;
       for (const e of document.getElementById("kort").children) { if (e.id === "liste") { under = forsteKort; break; } if (e.id === "topp" || e.id === "faner" || e.classList.contains("skjult") || e.hidden) continue; if (e.offsetHeight > 20 && getComputedStyle(e).display !== "none") { under = e; break; } }
@@ -12336,19 +12310,19 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       // uten kort: forslagene ligger i menylinja rett etter søkefeltet, med samme oppsett som menyen (full bredde, helt ned, lista skjules)
       if (fo) { if (h2k) { if (fo.parentNode !== h2k) h2k.appendChild(fo); } else if (fo.parentNode !== topp) topp.appendChild(fo); }
       document.querySelectorAll(".fsHer").forEach(e => { if (e !== k) e.classList.remove("fsHer"); });
-      if (k) { (k.classList.contains("fsHer") || k.classList.add("fsHer")); (fs.classList.contains("iKort") || fs.classList.add("iKort")); if (fs.parentNode !== k && !(k.querySelector("h2") && k.querySelector("h2").contains(fs))) k.appendChild(fs); }
-      else { (fs.classList.contains("iKort") && fs.classList.remove("iKort")); if (fs.parentNode !== topp) topp.appendChild(fs); }
-      // menylinjen først i kortets overskrift: fullskjerm (bare synlig i «helt kart»), skuffknappen, søkefeltet
-      const h2 = k && k.querySelector("h2");
+      const sk = window.skuffEl, sb = window.sokBarEl, fsMed = document.body.classList.contains("heltKart");
+      if (!fsMed && fs.parentNode) fs.remove();
+      const linje = [fsMed ? fs : null, sk, sb].filter(Boolean);
+      const h2 = k && k.querySelector(":scope > h2");
       if (h2) {
-        const sk = window.skuffEl, sb = window.sokBarEl;
-        const onsket = [fs, sk, sb].filter(Boolean);
-        if (onsket.some((el, i) => h2.children[i] !== el)) h2.prepend(...onsket);
-        onsket.forEach(el => { if (!el.classList.contains("iKort")) el.classList.add("iKort"); });
+        // menylinjen først i kortets overskrift
+        if (!k.classList.contains("fsHer")) k.classList.add("fsHer");
+        if (linje.some((el, i) => h2.children[i] !== el)) h2.prepend(...linje);
+        linje.forEach(el => { if (!el.classList.contains("iKort")) el.classList.add("iKort"); });
         // overskrifter uten egen struktur: resten av innholdet samles i én blokk under knappene. Søkeforslagene (#forslag) står fast rett
         // i overskriften (lagt der over); ble de samlet inn her, flyttet de to stedene dem fram og tilbake i det uendelige (Lagret hakket)
         if (!h2.classList.contains("sek") && !h2.querySelector(":scope > .hTekst")) {
-          const rest = [...h2.childNodes].filter(n => !onsket.includes(n) && n !== fs && !(n.nodeType === 1 && (n.classList.contains("hHode") || n.id === "menyListe" || n.id === "forslag" || n.classList.contains("funkKort"))));
+          const rest = [...h2.childNodes].filter(n => !linje.includes(n) && !(n.nodeType === 1 && (n.classList.contains("hHode") || n.id === "menyListe" || n.id === "forslag" || n.classList.contains("funkKort"))));
           if (rest.length && rest.some(n => n.nodeType !== 3 || n.textContent.trim())) {
             let blokk = h2.querySelector(":scope > .hHode");
             if (!blokk) { blokk = document.createElement("span"); blokk.className = "hHode"; h2.appendChild(blokk); }
@@ -12357,16 +12331,15 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
           if (!h2.classList.contains("medKnapper")) h2.classList.add("medKnapper");
         }
       } else {
-        // uten kort: menylinjen øverst, i samme rekkefølge
-        const sk = window.skuffEl; if (sk && sk.parentNode !== topp) { sk.classList.remove("iKort"); fs.after(sk); }
-        const sb = window.sokBarEl; if (sb && sb.parentNode !== topp) { sb.classList.remove("iKort"); (sk || fs).after(sb); }
-
+        // uten kort: menylinjen i #topp (rekkefølgen settes i CSS)
+        for (const el of linje) if (el.parentNode !== topp) { el.classList.remove("iKort"); topp.prepend(el); }
       }
       // åpen meny følger menyikonet dit det flyttes (f.eks. når lista bygges på nytt etter fanebytte)
       if (window.menyPlasserLinje) window.menyPlasserLinje();
     };
     const planlegg = () => { if (!ventet) { ventet = true; requestAnimationFrame(plasser); } };
-    { let staa = document.body.classList.contains("staaende"); new MutationObserver(() => { const n = document.body.classList.contains("staaende"); if (n !== staa) { staa = n; planlegg(); } }).observe(document.body, { attributes: true, attributeFilter: ["class"] }); }
+    // snudd telefon, og «helt kart» av/på (fullskjermknappen legges inn eller tas ut)
+    { const tilst = () => document.body.classList.contains("staaende") + "|" + document.body.classList.contains("heltKart"); let t0 = tilst(); new MutationObserver(() => { const n = tilst(); if (n !== t0) { t0 = n; planlegg(); } }).observe(document.body, { attributes: true, attributeFilter: ["class"] }); }
     // når lista bygges på nytt, settes søkefeltet tilbake med en gang, og fokus/markør beholdes (man kan skrive uforstyrret)
     try {
       const inp = document.getElementById("sok"), vl0 = visListe;
@@ -12406,12 +12379,6 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
           e.preventDefault(); e.stopImmediatePropagation();
           try { window.parent.lukkHoyreMeny(); } catch (err) {}
         }
-      }, true);
-      // fullskjerm gjelder hele appen; «Helt kart» finnes ikke inne i høyre meny
-      document.addEventListener("click", e => {
-        const t = e.target.closest && e.target.closest("#fullskjerm, #heltKartKnapp"); if (!t) return;
-        e.preventDefault(); e.stopImmediatePropagation();
-        if (t.id === "fullskjerm") { const f = P.getElementById("fullskjerm"); if (f) f.click(); }
       }, true);
       return;
     }
@@ -12509,7 +12476,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         if (ingen) { if (!d.body.classList.contains("ingenFane")) d.querySelector("#faner button.paa")?.click(); }
         else if (faneI(d) !== f || d.body.classList.contains("ingenFane")) { const b = d.querySelector('#faner button[data-fane="' + f + '"]'); if (b) b.click(); } }
       const mork = document.body.classList.contains("mork");
-      if (d.body.classList.contains("mork") !== mork) { const m = d.getElementById("morkKnapp"); if (m) m.click(); }
+      if (d.body.classList.contains("mork") !== mork) { const m = d.defaultView && d.defaultView.VK && d.defaultView.VK.morkKnapp; if (m) m.click(); }
       const dob = apen && faneI(document) === faneI(d) && !document.body.classList.contains("huskPaa") && !d.body.classList.contains("huskPaa");
       document.body.classList.toggle("dobbel", dob); d.body.classList.toggle("dobbel", dob);
     }
@@ -12525,7 +12492,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         mo.observe(doc.body, { attributes: true, attributeFilter: ["class"] });
       }
       // mørk modus valgt inne i høyre meny gjelder hele appen
-      new MutationObserver(() => { const m = d.body.classList.contains("mork"); if (m !== document.body.classList.contains("mork")) { const k = document.getElementById("morkKnapp"); if (k) k.click(); } }).observe(d.body, { attributes: true, attributeFilter: ["class"] });
+      new MutationObserver(() => { const m = d.body.classList.contains("mork"); if (m !== document.body.classList.contains("mork")) { const k = VK.morkKnapp; if (k) k.click(); } }).observe(d.body, { attributes: true, attributeFilter: ["class"] });
       const enRute = (fra, til) => fra.addEventListener("click", e => {
         const k = e.target.closest && e.target.closest(".ruteKnapp"); if (!k || k.classList.contains("apen")) return;
         const annen = til.querySelector(".ruteKnapp.apen"); if (annen) setTimeout(() => annen.click(), 0);
