@@ -772,8 +772,8 @@
   #ferskRad #flyttKnapp { cursor: pointer; }
   #ferskRad #flyttKnapp.paa { background: #1a73e8; color: #fff; }
   /* jeg-ikonet: flate, fulle sirkler. Bare når «Vipp kart» er på: jo mer telefonen holdes opp, jo mer kommer den lille sirkelen nærmere (glir inn over den store, blir større og får skygge). --megT 0–1 settes av vippIkon */
-  /* 65 % av den opprinnelige størrelsen (stor sirkel ca. 13 px) */
-  .megIkon { position: absolute; inset: -8px; background: center / 48px 48px no-repeat; transform: scale(.65); }
+  /* 50 % av den opprinnelige størrelsen (stor sirkel ca. 10 px) */
+  .megIkon { position: absolute; inset: -8px; background: center / 48px 48px no-repeat; transform: scale(.5); }
   .megLiten { position: absolute; inset: 0; background: center / 48px 48px no-repeat; transform-origin: 50% 7.125px; transform: translateY(calc(9px * var(--megT, 0))) scale(calc(1 + .515 * var(--megT, 0))); filter: drop-shadow(0 calc(1.5px * var(--megT, 0)) calc(3px * var(--megT, 0)) rgba(0,0,0,.3)); }
   /* kameravisning: på venstre side i stedet for lista, i en tykk svart ramme med merket «Kamera»; kartet til høyre er urørt */
   body.kameraModus #kort > :is(#sokFlate, #status, #faner, #liste) { display: none !important; }
@@ -2155,10 +2155,10 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       el.style.cssText = "width:32px;height:32px;z-index:5;pointer-events:none";
       // selve ikonet ligger i et eget lag, så det kan vippe med telefonen (se vippIkon)
       el.insertAdjacentHTML("beforeend", '<div class="megIkon"><i class="megLiten"></i></div>');
-      // retningskjegle foran ikonet (bare i hovedkartet), roterer med ikonet; 65 % som jeg-ikonet (58 px lang, 60° bred)
+      // retningskjegle foran ikonet (bare i hovedkartet), roterer med ikonet; 50 % som jeg-ikonet (45 px lang, 60° bred)
       if (k === kart) {
         el.style.overflow = "visible";
-        el.insertAdjacentHTML("beforeend", '<svg class="megKjegle" width="180" height="180" viewBox="0 0 180 180" aria-hidden="true" style="position:absolute;left:-74px;top:-74px;overflow:visible;display:none;z-index:-1;transform:scale(.65)"><defs><radialGradient id="megKjegleG" cx="90" cy="90" r="90" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#7C4DFF" stop-opacity=".55"/><stop offset="1" stop-color="#7C4DFF" stop-opacity="0"/></radialGradient></defs><path d="M90 90 L45 12.06 A90 90 0 0 1 135 12.06 Z" fill="url(#megKjegleG)"/></svg>');
+        el.insertAdjacentHTML("beforeend", '<svg class="megKjegle" width="180" height="180" viewBox="0 0 180 180" aria-hidden="true" style="position:absolute;left:-74px;top:-74px;overflow:visible;display:none;z-index:-1;transform:scale(.5)"><defs><radialGradient id="megKjegleG" cx="90" cy="90" r="90" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#7C4DFF" stop-opacity=".55"/><stop offset="1" stop-color="#7C4DFF" stop-opacity="0"/></radialGradient></defs><path d="M90 90 L45 12.06 A90 90 0 0 1 135 12.06 Z" fill="url(#megKjegleG)"/></svg>');
       }
       m = new maplibregl.Marker({ element: el, anchor: "center", rotationAlignment: "map", pitchAlignment: "map" }).setLngLat([pos.lon, pos.lat]).addTo(k);
       megMarkorer.set(k, m);
@@ -2739,7 +2739,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     kart.addSource("fotspor", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
     kart.addLayer({
       id: "fotspor", type: "symbol", source: "fotspor",
-      layout: { "icon-image": ["case", ["<", ["get", "side"], 0], "spor-sko-v", "spor-sko-h"], "icon-offset": ["case", ["<", ["get", "side"], 0], ["literal", [-4, 0]], ["literal", [4, 0]]], "icon-size": 0.42, "icon-rotate": ["get", "retning"], "icon-rotation-alignment": "map", "icon-allow-overlap": true, "icon-ignore-placement": true },
+      layout: { "icon-image": ["case", ["<", ["get", "side"], 0], "spor-sko-v", "spor-sko-h"], "icon-offset": ["case", ["<", ["get", "side"], 0], ["literal", [-4, 0]], ["literal", [4, 0]]], "icon-size": 0.33, "icon-rotate": ["get", "retning"], "icon-rotation-alignment": "map", "icon-allow-overlap": true, "icon-ignore-placement": true },
       paint: { "icon-opacity": ["interpolate", ["linear"], ["get", "alder"], 0, 0.9, 1, 0.12] }
     });
     tegnSpor();
@@ -4394,7 +4394,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       k.addLayer({ id: "utsnitt-punkt", type: "circle", source: "utsnitt", filter: ["==", ["geometry-type"], "Point"], paint: { "circle-radius": 7, "circle-color": farge, "circle-stroke-color": "#fff", "circle-stroke-width": 2 } });
     } else k.getSource("utsnitt").setData(data);
     if (!k.getSource("utsnitt-meg")) {
-      if (!k.hasImage("jeg")) { const l = jegLerret(0, 4); k.addImage("jeg", l.getContext("2d").getImageData(0, 0, l.width, l.height), { pixelRatio: 12.3 }); }   // samme 65 % som jeg-ikonet i hovedkartet
+      if (!k.hasImage("jeg")) { const l = jegLerret(0, 4); k.addImage("jeg", l.getContext("2d").getImageData(0, 0, l.width, l.height), { pixelRatio: 16 }); }   // samme 50 % som jeg-ikonet i hovedkartet
       k.addSource("utsnitt-meg", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
       k.addLayer({ id: "utsnitt-meg", type: "symbol", source: "utsnitt-meg", layout: { "icon-image": "jeg", "icon-rotate": ["coalesce", ["get", "retning"], 0], "icon-rotation-alignment": "map", "icon-allow-overlap": true, "icon-ignore-placement": true } });
     }
@@ -4989,7 +4989,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       miniKart.addLayer({ id: "rute-nr", type: "symbol", source: "rute", filter: ["has", "nr"], layout: { "icon-image": ["match", ["get", "rolle"], "mal", "kv-malnr", "start", "kv-startnr", ["case", ["==", ["get", "farge"], "#2e7d32"], "kv-nr-gronn", "kv-nr"]], "icon-allow-overlap": true, "icon-ignore-placement": true } });
       if (!miniKart.hasImage("jeg")) {
         const lerret = jegLerret(0, 4);
-        miniKart.addImage("jeg", lerret.getContext("2d").getImageData(0, 0, lerret.width, lerret.height), { pixelRatio: 12.3 });
+        miniKart.addImage("jeg", lerret.getContext("2d").getImageData(0, 0, lerret.width, lerret.height), { pixelRatio: 16 });
       }
       miniKart.addSource("mini-meg", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
       if (!miniKart.hasImage("kv-hus")) {
