@@ -436,16 +436,16 @@
   body.mork :is(#zoomPanel button, #radiusMerke, #kompassNal) { color: #e8eaed !important; }
   /* kompasskorset rundt jeg-ikonet (forslag H): lyse, avrundede armer, bokstavene ytterst i armene, N i samme grønne som jeg-ikonet */
   #himmel .hKors { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
-  #himmel .hKorsSvg { position: absolute; left: -70px; top: -70px; width: 140px; height: 140px; overflow: visible; transform: scale(var(--hS, 1)); filter: drop-shadow(0 1px 2px rgba(0,0,0,.12)); }
-  #himmel .hArmer { opacity: .85; }
-  #himmel .hArm { fill: #fff; stroke: rgba(32,33,36,.25); stroke-width: 1; }
-  #himmel .hArmFyll { fill: #fff; }
-  #himmel .hKors > span { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; display: grid; place-items: center; border-radius: 50%; color: #3c4043; font: 700 12px/1 Manrope, Arial, sans-serif; pointer-events: auto; cursor: pointer; transform: rotate(var(--hB, 0deg)); }
+  #himmel .hKorsSvg { position: absolute; left: -70px; top: -70px; width: 140px; height: 140px; overflow: visible; transform: scale(var(--hS, 1)); }
+  #himmel .hStreker line { stroke: rgba(60, 64, 67, .5); stroke-width: 1.6; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+  body.mork #himmel .hStreker line { stroke: rgba(232, 234, 237, .5); }
+  #himmel .hKors > span { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; display: grid; place-items: center; border-radius: 50%; color: #3c4043; font: 700 12px/1 Manrope, Arial, sans-serif; text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 4px #fff; pointer-events: auto; cursor: pointer; transform: rotate(var(--hB, 0deg)); }
   #himmel .hKors > .hN { left: 0; top: calc(-1 * var(--hL, 47px)); color: #00c404; font-weight: 800; } #himmel .hKors > .hS { left: 0; top: var(--hL, 47px); }
   #himmel .hKors > .hO { left: var(--hL, 47px); top: 0; } #himmel .hKors > .hV { left: calc(-1 * var(--hL, 47px)); top: 0; }
   #himmel .hKors > span.kurs { background: #1a73e8; color: #fff; }
-  body.mork #himmel .hArm, body.mork #himmel .hArmFyll { fill: #282828; } body.mork #himmel .hArm { stroke: rgba(255,255,255,.2); }
   body.mork #himmel .hKors > span:not(.hN):not(.kurs) { color: #e8eaed; }
+  body.mork #himmel .hKors > span:not(.kurs) { text-shadow: 0 0 2px #121212, 0 0 2px #121212, 0 0 4px #121212; }
+  #himmel .hKors > span.kurs { text-shadow: none; }
   /* menylinjen og funksjonskort som står rett i kortet (hotspots, terrengrute) får luft og runde hjørner, som kortene i lista */
   body.kartUnder #kort > #topp { margin: 4px 10px 0; border-radius: 12px; }
   body.kartUnder #kort > :is(.funkKort, #terrengRute) { margin-left: 10px !important; margin-right: 10px !important; }
@@ -9147,8 +9147,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   // gått over den siste strekningen like lang som radius-rammen (fra GPS-sporet): stiplet linje bak jeg-ikonet, fra kanten du kom fra og
   // fram til ikonet, med en pil rett bak ikonet som peker dit du gikk, og himmelretning og grader («NØ 45°») ved enden av linja. Vises ikke når appen ikke vet retningen (står stille, for kort spor). =====
   const himmel = document.createElement("div"); himmel.id = "himmel"; himmel.hidden = true;
-  // kompasset er et kors rundt jeg-ikonet med lyse, avrundede armer og bokstavene ytterst i armene (N i samme grønne som jeg-ikonet), dreid etter kartets nord
-  himmel.innerHTML = '<div class="hKors"><svg class="hKorsSvg" viewBox="-70 -70 140 140" aria-hidden="true"><g class="hArmer"><rect class="hArm" x="-15" y="-62" width="30" height="124" rx="15"/><rect class="hArm" x="-62" y="-15" width="124" height="30" rx="15"/><rect class="hArmFyll" x="-14.5" y="-61.5" width="29" height="123" rx="14.5"/><rect class="hArmFyll" x="-61.5" y="-14.5" width="123" height="29" rx="14.5"/></g></svg>'
+  // kompasset: fire korte, tynne streker rundt jeg-ikonet og bokstavene utenfor dem (N i samme grønne som jeg-ikonet), dreid etter kartets nord
+  himmel.innerHTML = '<div class="hKors"><svg class="hKorsSvg" viewBox="-70 -70 140 140" aria-hidden="true"><g class="hStreker"><line y1="-34" y2="-20"/><line y1="34" y2="20"/><line x1="34" x2="20"/><line x1="-34" x2="-20"/></g></svg>'
     + '<span class="hN">N</span><span class="hS">S</span><span class="hO">' + (EN ? "E" : "Ø") + '</span><span class="hV">' + (EN ? "W" : "V") + '</span></div>' +
     '<svg class="hSvg" aria-hidden="true"><line class="hLinje"/><polygon class="hPil" points="0,-7 6,6 0,3 -6,6"/></svg><b class="hTekst"></b>';
   kart.getContainer().appendChild(himmel);
