@@ -510,6 +510,17 @@
   #leser { position: relative; background: #fff; box-sizing: border-box; padding: 0 14px 40px; min-height: 100vh; min-height: 100dvh; }
   body.leserApen #kort > :not(#leser) { display: none !important; }
   #leser[hidden] { display: none; }
+  /* menyens faner som brikker (flyter etter hverandre) */
+  #menyListe > li.fChips { display: flex !important; flex-wrap: wrap; gap: 6px; height: auto !important; min-height: 0 !important; padding: 4px 2px 10px !important; border: 0 !important; background: none !important; cursor: default; white-space: normal !important; }
+  .fChip { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 6px 0 5px; margin: 0; border: 1px solid #e0e3e7; border-radius: 8px; background: #fff; color: #3c4043; font: 600 13px/1 inherit; font-family: inherit; cursor: pointer; }
+  .fChip:hover { background: #f8f9fa; }
+  .fChip.paa { border-color: var(--ff); background: color-mix(in srgb, var(--ff) 10%, #fff); }
+  .fChip > .mIk { width: 20px !important; height: 20px !important; min-width: 20px; border-radius: 5px; }
+  .fChip > .mIk svg { width: 14px; height: 14px; }
+  .fChip .fcTall { min-width: 18px; padding: 2px 5px; border-radius: 6px; background: var(--ff); color: var(--ft, #fff); font-size: 11px; font-weight: 800; text-align: center; box-sizing: border-box; }
+  .fChip .mHjul { position: static !important; margin: 0 !important; }
+  body.mork .fChip { background: #202124; border-color: #3c4043; color: #e8eaed; }
+  body.mork .fChip.paa { background: color-mix(in srgb, var(--ff) 22%, #202124); border-color: var(--ff); }
   /* søk pågår: plassholderrader som glimter */
   body:not(.soker) #sokVent, body.soker #kort > #liste { display: none !important; }
   #sokVent { margin: 8px 10px 0; }
@@ -12041,13 +12052,17 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         liste.innerHTML = h; return;
       }
       h += '<li class="mSek" role="presentation">Faner</li>';
+      // fanene som brikker som flyter etter hverandre (ikon, navn, antall i fanens farge); valgt fane har ramme og lys flate i fanefargen.
+      // Alle faner vises, også de med 0; fanen som fortsatt hentes, får et snurrende hjul i stedet for tallet
+      h += '<li class="fChips" role="presentation">';
       for (const b of document.querySelectorAll("#faner button[data-fane]")) {
         const f = b.dataset.fane, t = b.querySelector(".tall");
-        // alle faner vises, også de med 0; fanen som fortsatt hentes, får et snurrende hjul i fanens farge i stedet for tallet
-        const hentes = window.fanerLaster && window.fanerLaster.has(f);
-        const r = rad(firkant(FF[f][0], FF[f][1], svgIk(FANE_IK[f])), (FN[f] || f), b.classList.contains("paa") ? "Valgt" : "", 'data-fane="' + f + '"', hentes ? null : (t ? t.textContent : null), FF[f]);
-        h += hentes ? r.replace(/<\/li>$/, '<span class="mHjul" style="--hf:' + FF[f][0] + '" aria-label="Hentes"></span></li>') : r;
+        const hentes = window.fanerLaster && window.fanerLaster.has(f), paa = b.classList.contains("paa");
+        h += '<button type="button" class="fChip' + (paa ? " paa" : "") + '" role="menuitem" data-fane="' + f + '" style="--ff:' + FF[f][0] + ";--ft:" + FF[f][1] + '"' + (paa ? ' aria-current="true"' : "") + ">" +
+          firkant(FF[f][0], FF[f][1], svgIk(FANE_IK[f])) + '<span class="fcNavn">' + esc(FN[f] || f) + "</span>" +
+          (hentes ? '<span class="mHjul" style="--hf:' + FF[f][0] + '" aria-label="Hentes"></span>' : '<span class="fcTall">' + esc(t ? t.textContent : "0") + "</span>") + "</button>";
       }
+      h += "</li>";
       h += '<li class="mSek" role="presentation">Verktøy</li>'; // Lagret først, så dobbeltradene
       for (const [id, navn] of VERKTOY_MENY) {
         const b = document.getElementById(id); if (!b) continue;
@@ -12246,7 +12261,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       if (e.target.closest("[data-vipp]")) { window.vippKartBytt(); const yh = liste.scrollTop; tegnMeny(); liste.scrollTop = yh; return; }
       if (e.target.closest("[data-laas]")) { if (window.retningLaasBytt) window.retningLaasBytt(); return; }   // menyen tegnes på nytt når låsen er satt
       if (e.target.closest("[data-himmel]")) { window.himmelBytt(); const yh = liste.scrollTop; tegnMeny(); liste.scrollTop = yh; return; }
-      const li = e.target.closest("li[data-fane], [data-verktoy]"); if (!li) return;
+      const li = e.target.closest("li[data-fane], .fChip[data-fane], [data-verktoy]"); if (!li) return;
       // menyen blir stående åpen etter et valg; den tegnes på nytt så «Valgt», «På/Av» og antall stemmer
       const y = liste.scrollTop;
       if (li.dataset.fane) document.querySelector('#faner button[data-fane="' + li.dataset.fane + '"]')?.click();
