@@ -804,7 +804,7 @@
   #kameraVis .nrStraa line { stroke: #5aa469; stroke-width: 1.2; stroke-linecap: round; }
   #kameraVis .nrMerke { fill: none; stroke: #8ab4f8; stroke-width: 1; stroke-dasharray: 3 5; opacity: .7; }
   #kameraVis .nrFlate { stroke: rgba(0, 0, 0, .18); stroke-width: .6; stroke-linejoin: round; } #kameraVis .nrFlate.valgt { stroke: #1a73e8; stroke-width: 1.6; }
-  #kameraVis .kvLapp.nr { transition: transform .2s linear, opacity .3s; }
+  #kameraVis .kvLapp.nr { transition: transform .2s linear, opacity .3s; transform-origin: 50% 100%; }   /* skaleres fra underkanten, så plassen som regnes ut, stemmer */
   #kameraVis .nrHim { position: absolute; transform: translate(-50%, -50%); min-width: 20px; height: 20px; padding: 0 4px; box-sizing: border-box; display: grid; place-items: center; border-radius: 5px; background: #1a73e8; color: #fff; font: 600 12px/1 system-ui, sans-serif; pointer-events: none; }
   #kameraVis .nrGatt { fill: none; stroke: #1a73e8; stroke-width: 2.5; stroke-dasharray: 6 5; stroke-linecap: round; }
   #kameraVis .nrGattT { position: absolute; left: 50%; bottom: 72px; transform: translateX(-50%); color: #1a73e8; font-size: 11px; font-weight: 600; white-space: nowrap; pointer-events: none; }
@@ -8456,9 +8456,11 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     // fjernest først; husnummer på fasaden; valgt sterkere, med infokort. Trykk velger bygget.
     const kulturF = fane === "lokalhistorie" || fane === "historie";
     let kortNaer = "";
+    // plassen lappene tar (midt x, underkant y, bredde, høyde): byggenes lapper og lappene på stang deler den, så ingen legger seg oppå en annen
+    const opptatt = [];
     const nrIBygg = new Set();
     if (fane !== "bilder" && fane !== "huske") {
-      const byKand = [];
+      const byKand = [], byLapper = [];
       for (const st of (typeof stederNaa !== "undefined" ? stederNaa : []).concat(typeof listeData !== "undefined" ? listeData : [])) {
         if (!st || (fane === "adresser" ? st.type !== "adresse" : !iFane(st, fane) || NR_FRITT.test(kategoriAv(st.type)))) continue;
         const m = avstand(minPos, st); if (m > 150) continue;
@@ -8488,11 +8490,21 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         // andre faner enn Adresser: stedets ikon, navn og avstand på veggen (flere steder i samme bygg: «+n»)
         if (fane !== "adresser" && iy > NEAR) {
           const q = P(ix, iy, Math.min(topp * 0.7, 7));
-          if (q[0] > -60 && q[0] < W + 60) kortNaer += '<div class="nrByLapp' + (erV ? " valgt" : "") + '" data-id="' + esc(b.st.id) + '" style="left:' + Math.round(q[0]) + "px;top:" + Math.round(q[1]) + 'px">' + ikonHtml(kategoriAv(b.st.type), 20)
-            + "<span><b>" + esc(visningsnavn(b.st)) + (b.flere.length ? " +" + b.flere.length : "") + "</b> " + kvAvst(b.m) + "</span></div>";
+          if (q[0] > -60 && q[0] < W + 60) byLapper.push({ q, m: b.m, erV, id: b.st.id, ikon: ikonHtml(kategoriAv(b.st.type), 20), navn: visningsnavn(b.st) + (b.flere.length ? " +" + b.flere.length : "") });
         }
         if (nr && iy > NEAR) { const q = P(ix, iy, Math.min(topp * 0.55, 4)); g += '<text x="' + q[0].toFixed(1) + '" y="' + q[1].toFixed(1) + '" font-size="' + Math.max(10, Math.min(22, 0.9 * f / iy)).toFixed(0) + '">' + esc(nr) + "</text>"; }
         svg += '<g class="' + kl + '" data-id="' + esc(b.st.id) + '">' + g + "</g>";
+      }
+      // byggenes lapper, nærmeste først: står midt på veggen; er plassen tatt, flyttes lappen opp (høyst tre trinn), ellers vises den ikke (den valgte alltid)
+      byLapper.sort((x, y) => (y.erV - x.erV) || x.m - y.m);
+      for (const l of byLapper) {
+        const lw = 34 + 7 * l.navn.length, lh = 40;
+        let lvl = -1;
+        for (let n = 0; n < 4 && lvl < 0; n++) { const yb = l.q[1] + lh / 2 - n * (lh + 4); if (!opptatt.some(o => Math.abs(o.x - l.q[0]) < (o.w + lw) / 2 && Math.abs(o.y - yb) < (o.h + lh) / 2)) lvl = n; }
+        if (lvl < 0 && !l.erV) continue;
+        const y = l.q[1] - Math.max(0, lvl) * (lh + 4); opptatt.push({ x: l.q[0], y: y + lh / 2, w: lw, h: lh });
+        kortNaer += '<div class="nrByLapp' + (l.erV ? " valgt" : "") + '" data-id="' + esc(l.id) + '" style="left:' + Math.round(l.q[0]) + "px;top:" + Math.round(y) + 'px">' + l.ikon
+          + "<span><b>" + esc(l.navn) + "</b> " + kvAvst(l.m) + "</span></div>";
       }
       // infokort for valgt adresse
       const va = fane === "adresser" && valgt ? byKand.find(b => b.st.id === valgt) : null;
@@ -8523,7 +8535,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const utvalg = new Set(alle.slice(0, 12).map(t => t.e.id));
     for (const id of naerUtvalg) if (rang.has(id) && rang.get(id) < 16) utvalg.add(id); // treghet: blir med til den er godt ute av topp 12
     naerUtvalg = utvalg;
-    const vis = alle.filter(t => utvalg.has(t.e.id)), plassert = [], ny = new Map(), flater = [];
+    const vis = alle.filter(t => utvalg.has(t.e.id)), plassert = opptatt.slice(), ny = new Map(), flater = [];
     // nærmest først ved plassering (de nære får ønsket plass), men tegnes fjernest først
     const tegn = [];
     // størrelsen følger rekkefølgen etter avstand: nærmeste lapp størst (1,25), hver neste 7 % mindre, minst 0,65
