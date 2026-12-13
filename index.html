@@ -9545,19 +9545,35 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     tegnSpor();
   });
   window.addEventListener("pagehide", () => lagreSpor(true));
-  // høyden på et bygg (fra kartflisenes bygg som dekker midten av bygget); brukes av Nært 3D
+  // høyden på et bygg (fra kartflisenes bygg som dekker midten av bygget); brukes av Nært 3D.
+  // Kartflisenes bygg hentes én gang (med omriss og høyde) og brukes på nytt i 30 s: å hente dem for hvert bygg gjorde
+  // Adresser i Nært 3D svært tregt (hundrevis av adresser × alle byggene i flisene)
+  let hoydeIdx = null, hoydeIdxT = 0;
+  function hoydeIndeks() {
+    if (hoydeIdx && performance.now() - hoydeIdxT < 30000) return hoydeIdx;
+    const ut = [];
+    try {
+      for (const f of kart.querySourceFeatures("openmaptiles", { sourceLayer: "building" })) {
+        const g = f.geometry; if (!g) continue;
+        const h = +f.properties.render_height || 0, bb = +f.properties.render_min_height || 0;
+        for (const pl of g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : []) {
+          const r = pl[0]; if (!r || r.length < 3) continue;
+          let w = Infinity, e = -Infinity, so = Infinity, n = -Infinity;
+          for (const [x, y] of r) { if (x < w) w = x; if (x > e) e = x; if (y < so) so = y; if (y > n) n = y; }
+          ut.push({ w, e, s: so, n, r, h, b: bb });
+        }
+      }
+    } catch (e) {}
+    // tomt (flisene er ikke lastet ennå): prøves igjen neste gang
+    if (ut.length) { hoydeIdx = ut; hoydeIdxT = performance.now(); }
+    return ut;
+  }
   function byggHoyde(ring) {
     const std = { h: 8, b: 0 };
     if (!ring || !ring.length) return std;
     let x = 0, y = 0; for (const [a, b] of ring) { x += a; y += b; } x /= ring.length; y /= ring.length;
     let best = null;
-    try {
-      for (const f of kart.querySourceFeatures("openmaptiles", { sourceLayer: "building" })) {
-        const g = f.geometry; if (!g) continue;
-        const polys = g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : [];
-        for (const pl of polys) if (pl[0] && inniRing(x, y, pl[0])) { const h = +f.properties.render_height || 0; if (!best || h > best.h) best = { h: Math.max(3, h), b: +f.properties.render_min_height || 0 }; }
-      }
-    } catch (e) {}
+    for (const o of hoydeIndeks()) if (x >= o.w && x <= o.e && y >= o.s && y <= o.n && inniRing(x, y, o.r) && (!best || o.h > best.h)) best = { h: Math.max(3, o.h), b: o.b };
     return best ? { h: best.h + 0.3, b: best.b } : std;
   }
   // ===== SOLSKYGGER: byggene kaster skygge bort fra sola, med retning etter solas stilling her og nå (ingen skygge når sola er nede):
