@@ -394,6 +394,9 @@
   :is(body.kartUnder, body.panel).mork:not(.listeLiten) #kort > #topp { border-color: #3a3a3a; }
   :is(body.kartUnder, body.panel):not(.listeLiten) #liste:has(> .underTopp) { padding-top: 0 !important; }
   :is(body.kartUnder, body.panel):not(.listeLiten) #kort :is(.underTopp, .underTopp > .inne:first-child, .underTopp > h2:first-child) { margin-top: 0 !important; border-top-left-radius: 0 !important; border-top-right-radius: 0 !important; border-top: 0 !important; }
+  /* funksjonskort (terrengrute, hotspots) som henger under menylinjen, får menylinjens kant (1 px grå), ikke sin egen tykke fargekant som sto utenfor menyrammen */
+  :is(body.kartUnder, body.panel):not(.listeLiten) #kort > :is(#terrengRute, #hotspots).underTopp { border-width: 1px; border-color: #dadce0; }
+  :is(body.kartUnder, body.panel).mork:not(.listeLiten) #kort > :is(#terrengRute, #hotspots).underTopp { border-color: #3a3a3a; }
   body.mork:not(.staaende) #kort > #topp { background: #121212 !important; }
   /* liggende, liten meny: bare søkefeltet øverst til venstre (som et kort), kartet over hele skjermen */
   body.listeLiten:not(.staaende) #kort { position: fixed; z-index: 6; top: 0; left: 0; width: min(50%, 440px) !important; min-height: 0; height: auto; background: transparent !important; box-shadow: none; }
