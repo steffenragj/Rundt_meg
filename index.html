@@ -510,17 +510,6 @@
   #leser { position: relative; background: #fff; box-sizing: border-box; padding: 0 14px 40px; min-height: 100vh; min-height: 100dvh; }
   body.leserApen #kort > :not(#leser) { display: none !important; }
   #leser[hidden] { display: none; }
-  /* menyens faner som brikker (flyter etter hverandre) */
-  #menyListe > li.fChips { display: flex !important; flex-wrap: wrap; gap: 6px; height: auto !important; min-height: 0 !important; padding: 4px 2px 10px !important; border: 0 !important; background: none !important; cursor: default; white-space: normal !important; }
-  .fChip { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 6px 0 5px; margin: 0; border: 1px solid #e0e3e7; border-radius: 8px; background: #fff; color: #3c4043; font: 600 13px/1 inherit; font-family: inherit; cursor: pointer; }
-  .fChip:hover { background: #f8f9fa; }
-  .fChip.paa { border-color: var(--ff); background: color-mix(in srgb, var(--ff) 10%, #fff); }
-  .fChip > .mIk { width: 20px !important; height: 20px !important; min-width: 20px; border-radius: 5px; }
-  .fChip > .mIk svg { width: 14px; height: 14px; }
-  .fChip .fcTall { min-width: 18px; padding: 2px 5px; border-radius: 6px; background: var(--ff); color: var(--ft, #fff); font-size: 11px; font-weight: 800; text-align: center; box-sizing: border-box; }
-  .fChip .mHjul { position: static !important; margin: 0 !important; }
-  body.mork .fChip { background: #202124; border-color: #3c4043; color: #e8eaed; }
-  body.mork .fChip.paa { background: color-mix(in srgb, var(--ff) 22%, #202124); border-color: var(--ff); }
   /* søk pågår: plassholderrader som glimter */
   body:not(.soker) #sokVent, body.soker #kort > #liste { display: none !important; }
   #sokVent { margin: 8px 10px 0; }
@@ -580,7 +569,7 @@
   .visSeg button { border: 0; background: #fff; color: #1a73e8; font-family: inherit; font-size: 13px; font-weight: 500; padding: 4px 12px; cursor: pointer; }
   .visSeg button.paa { background: #1a73e8; color: #fff; }
   #liste h2.sek { display: flex; align-items: center; gap: 10px; margin: 2px 0 10px; letter-spacing: 0; }
-  #liste h2.sek .sekIkon { width: 30px; height: 30px; flex: none; display: block; line-height: 0; }
+  #liste h2.sek .sekIkon { width: 30px; height: 30px; flex: none; display: block; line-height: 0; cursor: pointer; }
   #liste h2.sek .sekIkon svg { width: 30px; height: 30px; display: block; }
   #liste h2.sek .sekTekst { display: flex; flex-direction: column; line-height: 1.2; }
   #liste h2.sek .sekTit { font-size: 15px; font-weight: 700; color: #202124; }
@@ -967,8 +956,6 @@
   #menyListe .mIk { width: 20px; height: 20px; flex: none; display: grid; place-items: center; }
   #menyListe .mIk svg { width: 14px; height: 14px; }
   #menyListe .mTall { flex: none; font-size: 11px; font-weight: 800; padding: 0 5px; line-height: 16px; }
-  #menyListe .mHjul { flex: none; width: 12px; height: 12px; border: 2px solid var(--hf); border-top-color: transparent; border-radius: 50%; animation: mSnurr .8s linear infinite; }
-  @keyframes mSnurr { to { transform: rotate(360deg); } }
   #topp#topp #faner { display: none !important; }
   /* menyen åpen: søkefelt + X på samme linje som menyikonet i kortet */
   #kort { position: relative; }
@@ -3976,7 +3963,9 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     // «utenfor kartet»: ramme og ikon i fanens farge; luften inni er gjennomsiktig, så kortets blå bakgrunn synes
     const f = faneNaa(), farge = FANE_STREK[f] || "#1a73e8";
     // som PC-versjonen: «på kartet» = tom ramme, «utenfor kartet» = ramme med fylt firkant inni
-    return '<svg viewBox="0 0 30 30" aria-hidden="true"><rect x="1.5" y="1.5" width="27" height="27" rx="5" fill="none" stroke="' + farge + '" stroke-width="3"/>' + (klasse === "ute" ? '<rect x="10.5" y="10.5" width="9" height="9" rx="2" fill="none" stroke="' + farge + '" stroke-width="3"/>' : "") + "</svg>";
+    // «på kartet»: den valgte fanens ikon inni rammen
+    const ik = klasse === "inne" && window.faneIkonSti && window.faneIkonSti[f];
+    return '<svg viewBox="0 0 30 30" aria-hidden="true"><rect x="1.5" y="1.5" width="27" height="27" rx="5" fill="none" stroke="' + farge + '" stroke-width="3"/>' + (ik ? '<g transform="translate(7 7) scale(.6667)" fill="none" stroke="' + farge + '" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' + ik + "</g>" : "") + (klasse === "ute" ? '<rect x="10.5" y="10.5" width="9" height="9" rx="2" fill="none" stroke="' + farge + '" stroke-width="3"/>' : "") + "</svg>";
   }
   function sekTittel(h2, tittel, under, klasse) {
     h2.className = "sek";
@@ -4421,6 +4410,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const fraHuske = fane === "huske";
     if (ny === "huske") forFane = fane;
     fane = ny;
+    setTimeout(settSokNavn, 0);   // «Fane: sted» i søkefeltet
     // ny fane: sorteringen og rekkefølgen i lista er tilbake til standard
     sortValgt.clear(); adrSort = "avstand";
     document.body.classList.toggle("ingenFane", fane === "ingen");
@@ -6025,7 +6015,9 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     hentOmrNavn();
     let navn = omrNavn;
     if (!navn && minPos && listeData && listeData.length) { const a = posNavn(); if (a && !/^ved |ukjent/.test(a)) navn = a.replace(/\s+\d+\s*[A-Za-z]?$/, ""); }
-    const t = navn || (EN ? "search" : "søk");
+    // fanen først: «Steder: Årstad» (fanene byttes med sveip, så feltet viser hvilken du er i)
+    const fb = document.querySelector("#faner button.paa"), fn = fb && (fb.title || fb.getAttribute("aria-label") || "").replace(/\s*\(.*$/, "").trim();
+    const t = (fn ? fn + ": " : "") + (navn || (EN ? "search" : "søk"));
     if (i.placeholder !== t) i.placeholder = t;
   }
   function oppdaterFersk() {
@@ -6938,13 +6930,12 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     Promise.race([Promise.all([oppstartBerik || null, kartFerdig]), new Promise(ok => setTimeout(ok, 4000))])
       .then(() => document.body.classList.add("klar"));
   }
-  // fanene som fortsatt hentes: menyen viser et snurrende hjul i stedet for tallet. Bytt fane-knappen er tonet ut til alle
-  // fanene har fått innhold første gang; som sikring blir den aktiv uansett etter 45 s, i tilfelle en kilde henger.
+  // fanene som fortsatt hentes: fanebytte (sveip) virker først når alle fanene har fått innhold første gang;
+  // som sikring blir det aktivt uansett etter 45 s, i tilfelle en kilde henger.
   const fanerLaster = new Set(["steder", "adresser", "stier", "transport", "lokalhistorie", "historie", "bilder"]);
   function laster(f, paa) {
     if (paa) fanerLaster.add(f); else fanerLaster.delete(f);
     if (!fanerLaster.size) document.body.classList.add("fanerKlar");
-    if (window.tegnMenyNy) window.tegnMenyNy();
   }
   window.fanerLaster = fanerLaster;
   setTimeout(() => document.body.classList.add("fanerKlar"), 45000);
@@ -11959,9 +11950,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       lokalhistorie: '<path d="M3 21l18 0"/><path d="M3 10l18 0"/><path d="M5 6l7 -3l7 3"/><path d="M4 10l0 11"/><path d="M20 10l0 11"/><path d="M8 14l0 3"/><path d="M12 14l0 3"/><path d="M16 14l0 3"/>',
       historie: '<path d="M12 8l0 4l2 2"/><path d="M3.05 11a9 9 0 1 1 .5 4m-.5 5v-5h5"/>',
       bilder: '<path d="M5 7h1a2 2 0 0 0 2 -2a1 1 0 0 1 1 -1h6a1 1 0 0 1 1 1a2 2 0 0 0 2 2h1a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-9a2 2 0 0 1 2 -2"/><path d="M9 13a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/>' };
-    const FF = { steder: ["#f4511e", "#fff"], adresser: ["#fbbc04", "#fff"], stier: ["#2e7d32", "#fff"], transport: ["#00897b", "#fff"], lokalhistorie: ["#8d5a2b", "#fff"], historie: ["#7b1fa2", "#fff"], bilder: ["#d81b60", "#fff"] };
+    window.faneIkonSti = FANE_IK;   // fanens ikon i «På kartet»-rammen
     const firkant = (bg, fg, inni) => '<span class="mIk" style="background:' + bg + ";color:" + fg + '">' + inni + "</span>";
-    const svgIk = d => '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' + d + "</svg>";
     const rad = (ik, navn, under, data, tall, farge) => '<li role="menuitem" ' + data + ">" + ik + '<span class="fTekst"><span class="fNavn">' + esc(navn) + "</span>" + (under ? "<small>" + esc(under) + "</small>" : "") + "</span>" + (tall != null ? '<span class="mTall" style="background:' + farge[0] + ";color:" + farge[1] + '">' + esc(tall) + "</span>" : "") + "</li>";
     const VERKTOY_MENY = [["utenNettKnapp", EN ? "Offline" : "Uten nett"]];
     // trippelknapp (én rad, tre deler): jeg-ikonet, fotspor og retning
@@ -12005,7 +11995,6 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     let gaterOmr = null, gaterHentes = false;   // veiene i området (Adresser), hentet når lista vises; glemmes etter ett minutt
     const aktivFane = () => { const b = document.querySelector("#faner button.paa"); return (b && b.dataset.fane) || "steder"; };
     // menyen tegnes på nytt når en fane er ferdig hentet (bare mens fanelista vises)
-    window.tegnMenyNy = () => { if (document.body.classList.contains("menyApen") && !statusModus && liste.querySelector("[data-fane]")) tegnMeny(); };
     // menyen tegnes på nytt når noe endrer seg (f.eks. når en fane er ferdig hentet); rulleposisjonen beholdes, så menyen aldri hopper
     // til toppen mens du ruller (apneMeny setter den selv til toppen)
     function tegnMeny() {
@@ -12051,18 +12040,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         for (const [hov, kat] of (window.katGrupperFor && window.katGrupperFor(f)) || []) h += '<li class="mSek" role="presentation">' + esc(hov) + "</li>" + kat.map(k => '<li role="menuitem" data-kat="' + esc(k) + '">' + window.katIkon(k, 20) + '<span class="fTekst"><span class="fNavn">' + esc(k) + "</span></span></li>").join("");
         liste.innerHTML = h; return;
       }
-      h += '<li class="mSek" role="presentation">Faner</li>';
-      // fanene som brikker som flyter etter hverandre (ikon, navn, antall i fanens farge); valgt fane har ramme og lys flate i fanefargen.
-      // Alle faner vises, også de med 0; fanen som fortsatt hentes, får et snurrende hjul i stedet for tallet
-      h += '<li class="fChips" role="presentation">';
-      for (const b of document.querySelectorAll("#faner button[data-fane]")) {
-        const f = b.dataset.fane, t = b.querySelector(".tall");
-        const hentes = window.fanerLaster && window.fanerLaster.has(f), paa = b.classList.contains("paa");
-        h += '<button type="button" class="fChip' + (paa ? " paa" : "") + '" role="menuitem" data-fane="' + f + '" style="--ff:' + FF[f][0] + ";--ft:" + FF[f][1] + '"' + (paa ? ' aria-current="true"' : "") + ">" +
-          firkant(FF[f][0], FF[f][1], svgIk(FANE_IK[f])) + '<span class="fcNavn">' + esc(FN[f] || f) + "</span>" +
-          (hentes ? '<span class="mHjul" style="--hf:' + FF[f][0] + '" aria-label="Hentes"></span>' : '<span class="fcTall">' + esc(t ? t.textContent : "0") + "</span>") + "</button>";
-      }
-      h += "</li>";
+      // fanene står ikke i menyen: fanen vises i søkefeltet («Steder: Årstad») og byttes med sveip i lista
       h += '<li class="mSek" role="presentation">Verktøy</li>'; // Lagret først, så dobbeltradene
       for (const [id, navn] of VERKTOY_MENY) {
         const b = document.getElementById(id); if (!b) continue;
@@ -12261,11 +12239,10 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       if (e.target.closest("[data-vipp]")) { window.vippKartBytt(); const yh = liste.scrollTop; tegnMeny(); liste.scrollTop = yh; return; }
       if (e.target.closest("[data-laas]")) { if (window.retningLaasBytt) window.retningLaasBytt(); return; }   // menyen tegnes på nytt når låsen er satt
       if (e.target.closest("[data-himmel]")) { window.himmelBytt(); const yh = liste.scrollTop; tegnMeny(); liste.scrollTop = yh; return; }
-      const li = e.target.closest("li[data-fane], .fChip[data-fane], [data-verktoy]"); if (!li) return;
-      // menyen blir stående åpen etter et valg; den tegnes på nytt så «Valgt», «På/Av» og antall stemmer
+      const li = e.target.closest("[data-verktoy]"); if (!li) return;
+      // menyen blir stående åpen etter et valg; den tegnes på nytt så «På/Av» stemmer
       const y = liste.scrollTop;
-      if (li.dataset.fane) document.querySelector('#faner button[data-fane="' + li.dataset.fane + '"]')?.click();
-      else document.getElementById(li.dataset.verktoy)?.click();
+      document.getElementById(li.dataset.verktoy)?.click();
       const oppdater = () => { if (document.body.classList.contains("menyApen")) { tegnMeny(); liste.scrollTop = y; } };
       oppdater(); setTimeout(oppdater, 300);
     });
@@ -12283,6 +12260,11 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     // tomme faner hoppes over
     const tom = b => { const t = b.querySelector(".tall"); return !!t && t.textContent.trim() === "0"; };
     const nesteFane = retning => { const l = faner(), i = l.findIndex(b => b.classList.contains("paa")); for (let k = 1; k < l.length; k++) { const n = l[(i + retning * k + l.length * k) % l.length]; if (!tom(n)) { n.click(); return; } } };
+    // trykk på fane-ikonet i «På kartet»-rammen: neste fane med innhold (som et sveip mot venstre)
+    document.addEventListener("click", e => {
+      const ik = e.target.closest && e.target.closest("#liste h2.sek .sekIkon"); if (!ik) return;
+      e.preventDefault(); e.stopPropagation(); nesteFane(1);
+    }, true);
     // et sveip som starter i noe som selv ruller sidelengs (bildestriper o.l.), i menylinja eller i en åpen meny, er ikke et fanebytte
     const sidelengsRull = t => { for (let e = t; e && e.id !== "kort"; e = e.parentElement) { if (e.scrollWidth > e.clientWidth + 2) { const o = getComputedStyle(e).overflowX; if (o === "auto" || o === "scroll") return true; } } return false; };
     let st = null;
