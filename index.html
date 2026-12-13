@@ -7893,6 +7893,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   window.visGate = g => window.katSok(g, s => s.type === "adresse" && gateNavn(s) === g);
   window.katSok = async (kat, pred, kultur) => {
     if (fane === "huske") byttFane(forFane || "steder");
+    // valgt fra menyen: ingen søkeforslag (de skjuler lista) og ikke tastatur
+    skjulForslag(); if (document.activeElement === sokInput) sokInput.blur();
     const flate = document.getElementById("sokFlate");
     if (!minPos) { sokStatus.textContent = "Finn posisjonen din først."; flate.classList.remove("skjult"); return; }
     sokInput.value = kat;
@@ -12290,11 +12292,11 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     });
     liste.addEventListener("click", e => {
       const fkl = e.target.closest("li[data-fkat]");
-      if (fkl) { e.stopPropagation(); const f = aktivFane(); lukkMeny(); inp.blur(); if (window.visFilterKat) window.visFilterKat(f, fkl.dataset.fkat); return; }
+      if (fkl) { e.stopPropagation(); const f = aktivFane(); menyValgTid = 0; lukkMeny(); inp.blur(); if (window.visFilterKat) window.visFilterKat(f, fkl.dataset.fkat); return; }
       const gt = e.target.closest("li[data-gate]");
-      if (gt) { e.stopPropagation(); lukkMeny(); inp.blur(); if (window.visGate) window.visGate(gt.dataset.gate); return; }
+      if (gt) { e.stopPropagation(); menyValgTid = 0; lukkMeny(); inp.blur(); if (window.visGate) window.visGate(gt.dataset.gate); return; }
       const k = e.target.closest("li[data-kat]"); if (!k) return;
-      e.stopPropagation(); lukkMeny(); inp.blur(); window.katSok(k.dataset.kat);
+      e.stopPropagation(); menyValgTid = 0; lukkMeny(); inp.blur(); window.katSok(k.dataset.kat);
     });
     liste.addEventListener("click", utenTastatur);
     liste.addEventListener("touchmove", utenTastatur, { passive: true });
