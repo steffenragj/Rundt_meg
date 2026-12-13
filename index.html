@@ -10523,7 +10523,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const hoder = new Set(barn.filter(x => !x.matches(NED_FULL) && x.classList.contains("valgt") && x.nextElementSibling && x.nextElementSibling.matches(NED_FULL)));
     const hel = x => x.matches(NED_FULL) || hoder.has(x);
     const items = barn.filter(x => !hel(x));
-    if (cols <= 1 || items.length <= 1) { nullstill(); return; }
+    if (cols <= 1 || items.length <= 1) { nullstill(); if (cols > 1) hoder.forEach(x => { x.style.gridColumn = "1 / -1"; }); return; }
     const rader = Math.ceil(items.length / cols);
     const pos = new Map();
     items.forEach((x, i) => pos.set(x, { r: i % rader, c: Math.floor(i / rader) }));
@@ -10536,7 +10536,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const foran = r => bokser.filter(x => x.r < r).length;
     items.forEach(x => { const { r, c } = pos.get(x); x.style.gridRow = String(r + foran(r) + 1); x.style.gridColumn = String(c + 1); });
     const sett = new Map();
-    for (const x of bokser) { const j = sett.get(x.r) || 0; sett.set(x.r, j + 1); x.b.style.gridRow = String(x.r + foran(x.r) + 2 + j); /* r = -1 (først i lista): rad 1, 2 … – ikke 0, som er ugyldig og sendte kortet øverst og raden bakerst */ if (hoder.has(x.b)) x.b.style.gridColumn = "1 / -1"; }
+    for (const x of bokser) { const j = sett.get(x.r) || 0; sett.set(x.r, j + 1); x.b.style.gridRow = String(x.r + foran(x.r) + 2 + j); if (hoder.has(x.b)) x.b.style.gridColumn = "1 / -1"; /* r = -1 (først i lista): rad 1, 2 … – ikke 0, som er ugyldig og sendte kortet øverst og raden bakerst */ if (hoder.has(x.b)) x.b.style.gridColumn = "1 / -1"; }
   }
   const nedRO = new ResizeObserver(es => es.forEach(e => ordneNedover(e.target)));
   const nedSett = new WeakSet();
