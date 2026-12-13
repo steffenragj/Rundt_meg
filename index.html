@@ -387,6 +387,10 @@
   /* liggende med kartet under lista: lista ruller i sin egen boks (ikke hele siden), og det som ruller forbi toppen klippes bort
      over søkefeltet, så søkefeltet står helt i ro og ingenting stikker fram over det. Liggende gjelder det samme for liste 2 (høyre meny). */
   :is(body.kartUnder, body.panel:not(.staaende)):not(.listeLiten) #kort { position: fixed; top: 0; left: 0; bottom: 0; height: 100vh; height: 100dvh; min-height: 0; overflow-y: auto; overscroll-behavior: contain; clip-path: inset(4px 0 0 0); scrollbar-width: none; }
+  /* lista ruller under menylinjen: klipp også bort det som ville synes utenfor menylinjens runde hjørner (10 px inn, radius 12) */
+  @supports (clip-path: shape(from 0 0, hline to 0)) {
+    :is(body.kartUnder, body.panel:not(.staaende)):not(.listeLiten) #kort { clip-path: shape(from 0 16px, hline to 10px, arc to 22px 4px of 12px cw, hline to calc(100% - 22px), arc to calc(100% - 10px) 16px of 12px cw, hline to 100%, vline to 100%, hline to 0, close); }
+  }
   :is(body.kartUnder, body.panel:not(.staaende)):not(.listeLiten) #kort::-webkit-scrollbar { display: none; }
   /* søkefeltet og kortet under henger sammen: søkefeltet er toppen av kortet */
   body.panel:not(.staaende) #kort > #topp { margin: 4px 10px 0; border-radius: 12px; }
