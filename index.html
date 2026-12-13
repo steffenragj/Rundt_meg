@@ -313,14 +313,14 @@
   .hp-flate > svg > path:first-child { fill: color-mix(in srgb, var(--faneFarge, #1a73e8) 15%, transparent); }
   .hp-m { position: absolute; transform: translate(-50%, -100%); margin-top: -10px; color: var(--faneFarge, #1a73e8); font-size: 13px; font-weight: 800; line-height: 1; white-space: nowrap; }
   .hp-stav { position: absolute; height: 9px; margin-top: -9px; width: 0; border-left: 1px solid var(--faneFarge, #1a73e8); }
-  .hp-stav.forste { border-color: #00FF05; }
+  .hp-stav.forste { border-color: #7C4DFF; }
   .ruteBoks.ga { box-shadow: 0 1px 3px rgba(0,0,0,.12), 0 0 0 1.5px #2e7d32; }
   .ruteBoks.ga .hp-strek { stroke: #2e7d32; }
   .ruteBoks.ga .hp-flate > svg > path:first-child { fill: rgba(46,125,50,.15); }
   .ruteBoks.ga .hp-m:not(.forste):not(.mal) { color: #2e7d32; }
   .ruteBoks.ga .hp-stav:not(.forste):not(.mal) { border-color: #2e7d32; }
   .hp-stav.mal { border-color: #d93025; }
-  .hp-m.forste { color: #00FF05; }
+  .hp-m.forste { color: #7C4DFF; }
   .hp-m.mal { color: #d93025; }
   .ruteBunn { display: flex; align-items: stretch; gap: 10px; padding: 8px 12px 10px; }
   .ruteBunn .ruteTekst { flex: 0 1 auto; min-width: 0; max-width: 65%; padding: 0; }
@@ -341,7 +341,7 @@
   .ruteTekst ol { margin: 0; padding-left: 20px; }
   .ruteTekst li { margin: 2px 0; }
   .ruteTekst li::marker { color: #1a73e8; font-weight: 800; }
-  .ruteTekst li.forste::marker { color: #00FF05; }
+  .ruteTekst li.forste::marker { color: #7C4DFF; }
   .ruteTekst li.fremme::marker { color: #d93025; }
   .ruteIngen { color: #5f6368; }
   #hoyre { position: fixed; top: 0; right: 0; width: 50%; height: 100vh; height: 100dvh; padding-right: env(safe-area-inset-right); box-sizing: border-box; min-width: 0; display: flex; align-items: center; justify-content: center; background: #f7f5f0; container-type: size; }
@@ -432,13 +432,13 @@
   #zoomPanel button { color: #202124 !important; text-shadow: none !important; }
   body.mork :is(#zoomPanel button, .skuff, .ruteBoks .miniKnapper button:not(.paa)) { background: rgba(40,40,40,.85) !important; box-shadow: 0 0 0 1px rgba(255,255,255,.2), 0 1px 2px rgba(0,0,0,.3) !important; }
   body.mork #zoomPanel button { color: #e8eaed !important; }
-  /* kompasskorset rundt jeg-ikonet (forslag H): lyse, avrundede armer, bokstavene ytterst i armene, N i samme grønne som jeg-ikonet */
+  /* kompasskorset rundt jeg-ikonet (forslag H): lyse, avrundede armer, bokstavene ytterst i armene, N i samme lilla som jeg-ikonet */
   #himmel .hKors { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
   #himmel .hKorsSvg { position: absolute; left: -70px; top: -70px; width: 140px; height: 140px; overflow: visible; transform: scale(var(--hS, 1)); }
   #himmel .hStreker line { stroke: rgba(60, 64, 67, .5); stroke-width: 1.6; stroke-linecap: round; vector-effect: non-scaling-stroke; }
   body.mork #himmel .hStreker line { stroke: rgba(232, 234, 237, .5); }
   #himmel .hKors > span { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; display: grid; place-items: center; border-radius: 50%; color: #3c4043; font: 700 12px/1 Manrope, Arial, sans-serif; text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 4px #fff; pointer-events: auto; cursor: pointer; transform: rotate(var(--hB, 0deg)); }
-  #himmel .hKors > .hN { left: 0; top: calc(-1 * var(--hL, 47px)); color: #00FF05; font-weight: 800; } #himmel .hKors > .hS { left: 0; top: var(--hL, 47px); }
+  #himmel .hKors > .hN { left: 0; top: calc(-1 * var(--hL, 47px)); color: #7C4DFF; font-weight: 800; } #himmel .hKors > .hS { left: 0; top: var(--hL, 47px); }
   #himmel .hKors > .hO { left: var(--hL, 47px); top: 0; } #himmel .hKors > .hV { left: calc(-1 * var(--hL, 47px)); top: 0; }
   #himmel .hKors > span.kurs { background: #1a73e8; color: #fff; }
   body.mork #himmel .hKors > span:not(.hN):not(.kurs) { color: #e8eaed; }
@@ -1436,7 +1436,7 @@
 /* ===== Kompass: N, S, Ø, V midt på kartkantene i blå kort med hvit skrift (samme blå som rammen), snittretningen som stiplet linje og pil ===== */
 #himmel { position: absolute; inset: 0; left: var(--kartV, 0px); bottom: var(--kartB, 0px); z-index: 2; pointer-events: none; }
 #himmel[hidden] { display: none; }
-/* «Retning opp»: bokstavene byttes med kompassnåla (nederst til høyre i kartet); nåla dreies så den grønne spissen peker mot nord */
+/* «Retning opp»: bokstavene byttes med kompassnåla (nederst til høyre i kartet); nåla dreies så den lilla sirkelen peker mot nord */
 #kompassNal { position: absolute; right: 10px; bottom: calc(var(--kartB, 0px) + 10px); z-index: 4; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer; overflow: hidden; }
 #kompassNal[hidden] { display: none; }
 /* rutestripa («Vis på kartet»): hvit, én linje, nederst på kartet; målestokken og kompassnåla flyttes opp over den */
@@ -2159,7 +2159,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       // retningskjegle foran ikonet (bare i hovedkartet), roterer med ikonet
       if (k === kart) {
         el.style.overflow = "visible";
-        el.insertAdjacentHTML("beforeend", '<svg class="megKjegle" width="180" height="180" viewBox="0 0 180 180" aria-hidden="true" style="position:absolute;left:-74px;top:-74px;overflow:visible;display:none;z-index:-1"><defs><radialGradient id="megKjegleG" cx="90" cy="90" r="90" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#00FF05" stop-opacity=".55"/><stop offset="1" stop-color="#00FF05" stop-opacity="0"/></radialGradient></defs><path d="M90 90 L45 12.06 A90 90 0 0 1 135 12.06 Z" fill="url(#megKjegleG)"/></svg>');
+        el.insertAdjacentHTML("beforeend", '<svg class="megKjegle" width="180" height="180" viewBox="0 0 180 180" aria-hidden="true" style="position:absolute;left:-74px;top:-74px;overflow:visible;display:none;z-index:-1"><defs><radialGradient id="megKjegleG" cx="90" cy="90" r="90" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#7C4DFF" stop-opacity=".55"/><stop offset="1" stop-color="#7C4DFF" stop-opacity="0"/></radialGradient></defs><path d="M90 90 L45 12.06 A90 90 0 0 1 135 12.06 Z" fill="url(#megKjegleG)"/></svg>');
       }
       m = new maplibregl.Marker({ element: el, anchor: "center", rotationAlignment: "map", pitchAlignment: "map" }).setLngLat([pos.lon, pos.lat]).addTo(k);
       megMarkorer.set(k, m);
@@ -2173,7 +2173,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     // kjeglen vises bare når appen vet hvilken vei du går (kompass eller GPS-retning)
     const kj = el.querySelector(".megKjegle"); if (kj) kj.style.display = retningHarVerdi && megRetning === "kjegle" ? "block" : "none";
   }
-  // jeg-ikonet: en stor sirkel (der du er, midt i bildet) og en liten foran den (retningen du ser/går), grønne med like tynn hvit kant, uten skygge
+  // jeg-ikonet: en stor sirkel (der du er, midt i bildet) og en liten foran den (retningen du ser/går), lilla med like tynn hvit kant, uten skygge
   // 3D-visning: kulene står oppreist mot deg (markøren følger ikke kartets vipp). Lyset står fast på skjermen, så kulene dreies tilbake mot markørens rotasjon,
   // og den lille kula legges der den ville ligget på bakken foran deg, sett i kartets vinkel (bak den store når du ser samme vei som kartet).
   var kuleBilder = null;
@@ -2189,7 +2189,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       const dif = Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]), amb = 0.38 - 0.22 * ny;
       const sp = 0.55 * Math.pow(Math.max(0, nx * H[0] + ny * H[1] + nz * H[2]), 25), fr = 0.25 * Math.pow(1 - nz, 3);
       const lys = amb + 0.62 * dif, ekstra = sp + fr;
-      dt[i] = Math.min(255, 255 * ekstra); dt[i + 1] = Math.min(255, 255 * (lys + ekstra)); dt[i + 2] = Math.min(255, 255 * (0.02 * lys + ekstra)); dt[i + 3] = 255 * kant;
+      dt[i] = Math.min(255, 124 * lys + 255 * ekstra); dt[i + 1] = Math.min(255, 77 * lys + 255 * ekstra); dt[i + 2] = Math.min(255, 255 * (lys + ekstra)); dt[i + 3] = 255 * kant;
     }
     g.putImageData(bilde, 0, 0); return c.toDataURL();
   }
@@ -2212,14 +2212,14 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const c = document.createElement("canvas");
     c.width = 64; c.height = 64;
     const g = c.getContext("2d");
-    g.fillStyle = "#00FF05"; g.strokeStyle = "#ffffff";
+    g.fillStyle = "#7C4DFF"; g.strokeStyle = "#ffffff";
     if (del !== "liten") {
       g.beginPath(); g.arc(32, 32, 13.65, 0, 2 * Math.PI); g.fillStyle = "#ffffff"; g.fill();
-      g.beginPath(); g.arc(32, 32, 12, 0, 2 * Math.PI); g.fillStyle = "#00FF05"; g.fill();
+      g.beginPath(); g.arc(32, 32, 12, 0, 2 * Math.PI); g.fillStyle = "#7C4DFF"; g.fill();
     }
     if (del !== "stor") {
       g.beginPath(); g.arc(32, 9.5, 8.25, 0, 2 * Math.PI); g.fillStyle = "#ffffff"; g.fill();
-      g.beginPath(); g.arc(32, 9.5, 6.6, 0, 2 * Math.PI); g.fillStyle = "#00FF05"; g.fill();
+      g.beginPath(); g.arc(32, 9.5, 6.6, 0, 2 * Math.PI); g.fillStyle = "#7C4DFF"; g.fill();
     }
     return c;
   }
@@ -2697,7 +2697,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       if (kart.hasImage(navn)) continue;
       const fl = document.createElement("canvas"); fl.width = 32; fl.height = 48;
       const fg = fl.getContext("2d");
-      fg.fillStyle = "#00FF05"; fg.strokeStyle = "#ffffff";
+      fg.fillStyle = "#7C4DFF"; fg.strokeStyle = "#ffffff";
       for (const [y, r, lw] of [[15, 12, 4], [34, 5.5, 3.2]]) { fg.beginPath(); fg.arc(16, y, r, 0, 2 * Math.PI); fg.lineWidth = lw; fg.stroke(); fg.fill(); }
       kart.addImage(navn, fg.getImageData(0, 0, 32, 48), { pixelRatio: 2 });
     }
@@ -2729,7 +2729,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     kart.on("click", "bilder-ikon", e => ruteVelger || apneBilde(+e.features[0].properties.i));
     // guidemodus: stedene i guiden, farget etter type som på Wikivoyage
     kart.addSource("guide", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-    kart.addLayer({ id: "guide-punkt", type: "circle", source: "guide", paint: { "circle-radius": ["case", ["==", ["get", "valgt"], true], 10, 7], "circle-color": ["get", "farge"], "circle-stroke-color": ["case", ["==", ["get", "valgt"], true], "#00FF05", "#fff"], "circle-stroke-width": ["case", ["==", ["get", "valgt"], true], 3, 2] } });
+    kart.addLayer({ id: "guide-punkt", type: "circle", source: "guide", paint: { "circle-radius": ["case", ["==", ["get", "valgt"], true], 10, 7], "circle-color": ["get", "farge"], "circle-stroke-color": ["case", ["==", ["get", "valgt"], true], "#7C4DFF", "#fff"], "circle-stroke-width": ["case", ["==", ["get", "valgt"], true], 3, 2] } });
     kart.on("click", "guide-punkt", e => ruteVelger || guideVisSted(+e.features[0].properties.i));
     kart.on("mouseenter", "guide-punkt", () => { kart.getCanvas().style.cursor = "pointer"; });
     kart.on("mouseleave", "guide-punkt", () => { kart.getCanvas().style.cursor = ""; });
@@ -4952,7 +4952,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         g.fillStyle = farge; g.fillRect(4, 4, str * 2, str * 2);
         miniKart.addImage(id, g.getImageData(0, 0, c.width, c.height), { pixelRatio: 2 });
       };
-      kv("kv-start", "#00FF05", 11); kv("kv-mal", "#d93025", 11); kv("kv-nr", "#1a73e8", 15); kv("kv-nr-gronn", "#2e7d32", 15); kv("kv-malnr", "#d93025", 15); kv("kv-startnr", "#00FF05", 15);
+      kv("kv-start", "#7C4DFF", 11); kv("kv-mal", "#d93025", 11); kv("kv-nr", "#1a73e8", 15); kv("kv-nr-gronn", "#2e7d32", 15); kv("kv-malnr", "#d93025", 15); kv("kv-startnr", "#7C4DFF", 15);
       miniKart.addLayer({ id: "rute-punkt", type: "symbol", source: "rute", filter: ["all", ["==", ["geometry-type"], "Point"], ["!", ["has", "nr"]]], layout: { "icon-image": ["match", ["get", "rolle"], "start", "kv-start", "kv-mal"], "icon-allow-overlap": true, "icon-ignore-placement": true } });
       miniKart.addLayer({ id: "rute-nr", type: "symbol", source: "rute", filter: ["has", "nr"], layout: { "icon-image": ["match", ["get", "rolle"], "mal", "kv-malnr", "start", "kv-startnr", ["case", ["==", ["get", "farge"], "#2e7d32"], "kv-nr-gronn", "kv-nr"]], "icon-allow-overlap": true, "icon-ignore-placement": true } });
       if (!miniKart.hasImage("jeg")) {
@@ -4965,7 +4965,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         const g = c.getContext("2d");
         const hus = (a) => { g.beginPath(); g.moveTo(22, 2 + a); g.lineTo(42 - a, 29.5 - 0.375 * a); g.lineTo(42 - a, 42 - a); g.lineTo(2 + a, 42 - a); g.lineTo(2 + a, 29.5 - 0.375 * a); g.closePath(); };
         hus(0); g.fillStyle = "#fff"; g.fill();
-        hus(4); g.fillStyle = "#00FF05"; g.fill();
+        hus(4); g.fillStyle = "#7C4DFF"; g.fill();
         miniKart.addImage("kv-hus", g.getImageData(0, 0, 44, 44), { pixelRatio: 2 });
       }
       // samme jeg-ikon som i hovedkartet, også rotert etter retningen
@@ -4978,7 +4978,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   function tegnMiniRute() {
     if (!miniKart || !ruteData || !miniKart.getSource("rute")) return;
     miniKart.resize();
-    // ruten starter der jeg er: startruten (grønn firkant med 1) vises ikke når jeg-ikonet står der
+    // ruten starter der jeg er: startruten (lilla firkant med 1) vises ikke når jeg-ikonet står der
     const st = minPos;
     const vedMeg = f => f.properties.rolle === "start" && st && avstand({ lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0] }, st) < 25;
     const feats = ruteData.geo.features.filter(f => !vedMeg(f));
@@ -9189,7 +9189,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   // gått over den siste strekningen like lang som radius-rammen (fra GPS-sporet): stiplet linje bak jeg-ikonet, fra kanten du kom fra og
   // fram til ikonet, med en pil rett bak ikonet som peker dit du gikk, og himmelretning og grader («NØ 45°») ved enden av linja. Vises ikke når appen ikke vet retningen (står stille, for kort spor). =====
   const himmel = document.createElement("div"); himmel.id = "himmel"; himmel.hidden = true;
-  // kompasset: fire korte, tynne streker rundt jeg-ikonet og bokstavene utenfor dem (N i samme grønne som jeg-ikonet), dreid etter kartets nord
+  // kompasset: fire korte, tynne streker rundt jeg-ikonet og bokstavene utenfor dem (N i samme lilla som jeg-ikonet), dreid etter kartets nord
   himmel.innerHTML = '<div class="hKors"><svg class="hKorsSvg" viewBox="-70 -70 140 140" aria-hidden="true"><g class="hStreker"><line y1="-42" y2="-30"/><line y1="42" y2="30"/><line x1="42" x2="30"/><line x1="-42" x2="-30"/></g></svg>'
     + '<span class="hN">N</span><span class="hS">S</span><span class="hO">' + (EN ? "E" : "Ø") + '</span><span class="hV">' + (EN ? "W" : "V") + '</span></div>' +
     '<svg class="hSvg" aria-hidden="true"><line class="hLinje"/><polygon class="hPil" points="0,-7 6,6 0,3 -6,6"/></svg><b class="hTekst"></b>';
@@ -9280,7 +9280,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   let retningOpp = false;
   try { retningOpp = himmelPaa && localStorage.getItem("rundt-meg-retningopp") === "1"; } catch (e) {}
   const nal = document.createElement("button"); nal.type = "button"; nal.id = "kompassNal"; nal.hidden = true; nal.title = "Nord opp"; nal.setAttribute("aria-label", "Nord opp");
-  nal.innerHTML = '<svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="18.7" r="7.2" fill="#fff"/><circle cx="13" cy="18.7" r="6" fill="#00FF05"/><text x="13" y="8" text-anchor="middle" font-size="11" font-weight="600" fill="currentColor">N</text></svg>';
+  nal.innerHTML = '<svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="18.7" r="7.2" fill="#fff"/><circle cx="13" cy="18.7" r="6" fill="#7C4DFF"/><text x="13" y="8" text-anchor="middle" font-size="11" font-weight="600" fill="currentColor">N</text></svg>';
   kart.getContainer().appendChild(nal);
   // Vipp kart dreier selv (og flytter deg bakover i kjegle-retningen); da styrer dreiKart bare nåla og «på kartet»
   const aktivDreiing = () => retningOpp && himmelPaa && !fri;
