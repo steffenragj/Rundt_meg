@@ -324,6 +324,8 @@
   .ruteTekst { padding: 8px 12px 10px; font-size: 13px; }
   .ruteBoks > .langsRuten { padding: 0 12px 10px; }
   .ruteBoks > .langsRuten:empty { display: none; }
+  /* valgt rad med åpen rute: raden og rutekortet under er ett kort, som med infokortet (raden er toppen) */
+  :is(#liste, #sokFlate) [data-id].valgt + .ruteBoks { margin-top: -3px !important; clip-path: inset(0 -4px -4px -4px); }
   .langsRuten .langsTittel { margin: 0 0 2px; padding-top: 8px; border-top: 1px solid #e8eaed; font-size: 12px; color: #80868b; }
   .langsRuten .langsValgt button { box-shadow: inset 0 0 0 1.5px #2e7d32; }
   .langsRuten .langsInfo { grid-column: 1 / -1; margin: 2px 0 6px; }
@@ -1407,8 +1409,8 @@
   #sokFlate, #faner { border-radius: 12px !important; }
   /* kartet og den blå rammen rundt det */
   #kart { border-radius: 12px; overflow: hidden; }
-  #liste [data-id].valgt:has(+ .infoBoks) > button, #sokFlate [data-id].valgt:has(+ .infoBoks) > button { border-radius: 8px 8px 0 0 !important; }
-  #liste [data-id].valgt + .infoBoks, #sokFlate [data-id].valgt + .infoBoks { border-radius: 0 0 8px 8px !important; }
+  #liste [data-id].valgt:has(+ :is(.infoBoks, .ruteBoks)) > button, #sokFlate [data-id].valgt:has(+ :is(.infoBoks, .ruteBoks)) > button { border-radius: 8px 8px 0 0 !important; }
+  #liste [data-id].valgt + :is(.infoBoks, .ruteBoks), #sokFlate [data-id].valgt + :is(.infoBoks, .ruteBoks) { border-radius: 0 0 8px 8px !important; }
   .antall, .tall, .mTall { border-radius: 5px !important; }
   .maplibregl-ctrl-group, .maplibregl-ctrl-group button { border-radius: 8px !important; }
   /* ===== (gjenopprettet: lå i det genererte mørk-modus-blokket og ble slettet da det ble laget på nytt) ===== */
@@ -4950,7 +4952,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       miniKart.addLayer({ id: "rute-nr", type: "symbol", source: "rute", filter: ["has", "nr"], layout: { "icon-image": ["match", ["get", "rolle"], "mal", "kv-malnr", "start", "kv-startnr", ["case", ["==", ["get", "farge"], "#2e7d32"], "kv-nr-gronn", "kv-nr"]], "icon-allow-overlap": true, "icon-ignore-placement": true } });
       if (!miniKart.hasImage("jeg")) {
         const lerret = jegLerret(0, 4);
-        miniKart.addImage("jeg", lerret.getContext("2d").getImageData(0, 0, lerret.width, lerret.height), { pixelRatio: 16 });
+        miniKart.addImage("jeg", lerret.getContext("2d").getImageData(0, 0, lerret.width, lerret.height), { pixelRatio: 8 });   // full størrelse i rutebeskrivelsen (hovedkartet har 50 %)
       }
       miniKart.addSource("mini-meg", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
       if (!miniKart.hasImage("kv-hus")) {
