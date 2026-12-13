@@ -2120,9 +2120,11 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     }
     const el = m.getElement();
     if (!el.dataset.b) { el.dataset.b = "1"; el.querySelector(".megIkon").style.backgroundImage = jegSvg("stor"); el.querySelector(".megLiten").style.backgroundImage = jegSvg("liten"); }
-    if (!el.dataset.drar) m.setLngLat([pos.lon, pos.lat]); m.setRotation(retning || 0);
-    // kjeglen vises bare når appen vet hvilken vei du går (kompass eller GPS-retning)
-    const kj = el.querySelector(".megKjegle"); if (kj) kj.style.display = retningHarVerdi && megRetning === "kjegle" ? "block" : "none";
+    // fri retning i Nært 3D (dra sidelengs i bildet): ikonet i hovedkartet peker samme vei som visningen
+    const fri = k === kart && window.naerFriRetning ? window.naerFriRetning() : null;
+    if (!el.dataset.drar) m.setLngLat([pos.lon, pos.lat]); m.setRotation(fri ?? (retning || 0));
+    // kjeglen vises bare når appen vet hvilken vei du går (kompass eller GPS-retning), eller ser (fri retning)
+    const kj = el.querySelector(".megKjegle"); if (kj) kj.style.display = (retningHarVerdi || fri != null) && megRetning === "kjegle" ? "block" : "none";
   }
   // jeg-ikonet: en stor sirkel (der du er, midt i bildet) og en liten foran den (retningen du ser/går), lilla med like tynn hvit kant, uten skygge
   // del: "stor" = bare den store sirkelen, "liten" = bare den lille (jeg-markøren legger dem i hvert sitt lag); ellers hele ikonet
@@ -8202,7 +8204,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   // knappene oppe til høyre: kamerabildet bak tegningen, og ruten på bakken til stedet visningen er låst mot (huskes)
   let nrKamera = false, nrRute = true, nrLaas = null, nrSistValgt = null, nrRuteC = null;
   // fri retning: dra sidelengs i 3D-bildet for å se en annen vei enn telefonen peker (× i merkelappen går tilbake til kompasset)
-  let nrFri = null, nrGradPerPx = 0.15;
+  let nrFri = null, nrGradPerPx = 0.15, nrFriVist = false;
+  window.naerFriRetning = () => kameraPaa && KV_NAER && nrFri != null && !nrMaal() ? ((nrFri % 360) + 360) % 360 : null;
   try { nrKamera = localStorage.getItem("rundt-meg-naer-kamera") === "1"; nrRute = localStorage.getItem("rundt-meg-naer-rute") !== "0"; } catch (e) {}
   // stedet Nært 3D er låst mot (valgt sted eller adresse): posisjon og navn
   function nrMaal() {
@@ -8753,6 +8756,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       if (KV_NAER && nrFri != null && !maal) kvDreid = nrFri;
       else if (mot != null) { const d = ((mot - (kvDreid ?? mot)) % 360 + 540) % 360 - 180; kvDreid = (kvDreid ?? mot) + d * (maal ? 0.18 : 0.1); rest = Math.abs(d); }
       if (KV_NAER) nrLaasVis(maal);
+      // jeg-ikonet på kartet følger den frie retningen (og går tilbake til kompasset når den slippes)
+      { const fri = KV_NAER && nrFri != null && !maal; if (fri || nrFriVist) { nrFriVist = fri; try { oppdaterMeg(); } catch (e) {} } }
       if (maal && rest > 0.5) setTimeout(kameraTegn, 0);
       const h = ((kvDreid ?? 0) % 360 + 360) % 360;
       const ret = g => RETN_KORT[Math.round(((g % 360) + 360) % 360 / 45) % 8];
@@ -12182,7 +12187,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     let st = null;
     const start = (x, y, t, id) => {
       st = null;
-      if (!document.body.classList.contains("fanerKlar") || !t || !t.closest || !t.closest("#kort") || t.closest("#topp, #faner, .funkKort, h2 > #sokBar, #menyListe, #forslag, input, textarea") || sidelengsRull(t)) return;
+      if (!document.body.classList.contains("fanerKlar") || !t || !t.closest || !t.closest("#kort") || t.closest("#topp, #faner, .funkKort, #kameraVis, h2 > #sokBar, #menyListe, #forslag, input, textarea") || sidelengsRull(t)) return;
       st = { x, y, id };
     };
     const slutt = (x, y, id) => {
