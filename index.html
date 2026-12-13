@@ -9588,6 +9588,9 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         (k.getStyle().layers.find(l => l.type === "symbol") || {}).id);
     }
     k.setLayoutProperty("bygg-3d", "visibility", paa ? "visible" : "none");
+    // navn som følger veier, elver og høydekurver ligger flatt på bakken, men kartet tegner dem over byggene; i 3D skjules de, så ingenting ser ut til å gå gjennom bygg
+    for (const [id, gr] of [["veinavn", "navn"], ["x-elvnavn", "turX"], ["x-vannnavn-linje", "turX"], ["hoyde-tall", "hoyde"]])
+      if (k.getLayer(id)) k.setLayoutProperty(id, "visibility", paa ? "none" : vis(gr));
     // valgt bygg i 3D: hele bygget i adressefargen (i full høyde); den flate markeringen brukes bare i 2D
     if (k === kart && k.getSource("valgt-bygg")) {
       if (!k.getLayer("valgt-bygg-3d")) k.addLayer({ id: "valgt-bygg-3d", type: "fill-extrusion", source: "valgt-bygg", layout: { visibility: "none" },
