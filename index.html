@@ -12290,11 +12290,20 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       if (knapp.dataset.farge !== f) { knapp.innerHTML = html; knapp.dataset.farge = f; }
       if (knapp.getAttribute("aria-pressed") !== String(paa)) knapp.setAttribute("aria-pressed", String(paa));
       SKUFFER.forEach((el, i) => vis(el, trinn === i + 1));
-      slor.hidden = !paa;
+      slor.hidden = !paa; hull();
       // skuffen lukker seg selv etter 10 sekunder uten berøring (hver berøring av knappen eller skuffen starter klokka på nytt)
       if (!paa) { clearTimeout(lukkTid); lukkTid = 0; }
       else if (!lukkTid) rorSkuff();
     };
+    // sløret har et hull der skuffknappen står, så knappen ikke tones ut (den ligger i lista, under sløret)
+    const hull = () => {
+      if (!paa) { if (slor.style.clipPath) slor.style.clipPath = ""; return; }
+      const r = knapp.getBoundingClientRect(), W = innerWidth, H = innerHeight;
+      const cp = r.width ? `path(evenodd, "M0 0H${W}V${H}H0Z M${r.left} ${r.top}h${r.width}v${r.height}h${-r.width}Z")` : "";
+      if (slor.style.clipPath !== cp) slor.style.clipPath = cp;
+    };
+    addEventListener("resize", () => { if (paa) hull(); });
+    addEventListener("scroll", () => { if (paa) hull(); }, true);
     function rorSkuff() {
       clearTimeout(lukkTid);
       lukkTid = setTimeout(() => { lukkTid = 0; trinn = 0; tegn(); }, 10000);
