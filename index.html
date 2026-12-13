@@ -2166,7 +2166,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       if (k === kart && typeof flyttPaa !== "undefined" && flyttPaa) setTimeout(flyttOppsett, 0);
     }
     const el = m.getElement();
-    if (!el.dataset.b) { el.dataset.b = "1"; el.querySelector(".megIkon").style.backgroundImage = "url(" + jegLerret("stor").toDataURL() + ")"; el.querySelector(".megLiten").style.backgroundImage = "url(" + jegLerret("liten").toDataURL() + ")"; }
+    if (!el.dataset.b) { el.dataset.b = "1"; el.querySelector(".megIkon").style.backgroundImage = jegSvg("stor"); el.querySelector(".megLiten").style.backgroundImage = jegSvg("liten"); }
     if (!el.dataset.drar) m.setLngLat([pos.lon, pos.lat]); m.setRotation(retning || 0);
     // 3D-visning: samme ikon, men stående mot deg i stedet for flatt på bakken
     if (k === kart) { const st = treD ? "viewport" : "map"; if (m.getPitchAlignment() !== st) m.setPitchAlignment(st); el.classList.toggle("kuleModus", treD); megKulerTegn(); }
@@ -2208,10 +2208,19 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     kS.style.zIndex = 2; kL.style.zIndex = Math.cos(phi) > 0 ? 1 : 3;
   }
   // del: "stor" = bare den store sirkelen, "liten" = bare den lille (jeg-markøren legger dem i hvert sitt lag); ellers hele ikonet
-  function jegLerret(del) {
+  // samme ikon som SVG (skarpt på alle skjermer); brukes av HTML-markøren og i lister. Kartlagene trenger punktgrafikk og bruker jegLerret.
+  function jegSvg(del) {
+    let x = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">';
+    if (del !== "liten") x += '<circle cx="32" cy="32" r="13.65" fill="#fff"/><circle cx="32" cy="32" r="12" fill="#7C4DFF"/>';
+    if (del !== "stor") x += '<circle cx="32" cy="9.5" r="8.25" fill="#fff"/><circle cx="32" cy="9.5" r="6.6" fill="#7C4DFF"/>';
+    return 'url("data:image/svg+xml,' + encodeURIComponent(x + "</svg>") + '")';
+  }
+  // skala: tegnes i skala × 64 px, så kartlag kan bruke høyere pixelRatio og bli skarpe
+  function jegLerret(del, skala) {
+    skala = skala || 1;
     const c = document.createElement("canvas");
-    c.width = 64; c.height = 64;
-    const g = c.getContext("2d");
+    c.width = c.height = 64 * skala;
+    const g = c.getContext("2d"); g.scale(skala, skala);
     g.fillStyle = "#7C4DFF"; g.strokeStyle = "#ffffff";
     if (del !== "liten") {
       g.beginPath(); g.arc(32, 32, 13.65, 0, 2 * Math.PI); g.fillStyle = "#ffffff"; g.fill();
@@ -4313,7 +4322,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   const TUR_IKON = '<svg viewBox="0 0 24 24" width="26" height="26"><path d="M4 19c3-1 3-6 7-7s4-6 9-8" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M4 19c3-1 3-6 7-7s4-6 9-8" fill="none" stroke="#e8710a" stroke-width="3" stroke-linecap="round"/></svg>';
   let jegUrl = null;
   function radIkon(x, artNavn) {
-    if (x.art === "pos") { if (!jegUrl) jegUrl = jegLerret().toDataURL(); return '<img width="28" height="28" alt="" src="' + jegUrl + '">'; }
+    if (x.art === "pos") { if (!jegUrl) jegUrl = jegSvg().slice(5, -2); return '<img width="28" height="28" alt="" src="' + jegUrl + '">'; }
     const el = utsnittIkon(x);
     if (el) { el.className = ""; el.style.cursor = ""; return el.outerHTML; }
     if (x.art === "adresse" || (x.sted && x.sted.type === "adresse")) return '<svg viewBox="0 0 24 24" width="24" height="24"><path d="M4 11 12 4l8 7v9H4z" fill="#fbbc04" stroke="#b06000" stroke-width="1.5" stroke-linejoin="round"/></svg>';
@@ -4361,7 +4370,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       k.addLayer({ id: "utsnitt-punkt", type: "circle", source: "utsnitt", filter: ["==", ["geometry-type"], "Point"], paint: { "circle-radius": 7, "circle-color": farge, "circle-stroke-color": "#fff", "circle-stroke-width": 2 } });
     } else k.getSource("utsnitt").setData(data);
     if (!k.getSource("utsnitt-meg")) {
-      if (!k.hasImage("jeg")) { const l = jegLerret(); k.addImage("jeg", l.getContext("2d").getImageData(0, 0, l.width, l.height), { pixelRatio: 2 }); }
+      if (!k.hasImage("jeg")) { const l = jegLerret(0, 4); k.addImage("jeg", l.getContext("2d").getImageData(0, 0, l.width, l.height), { pixelRatio: 8 }); }
       k.addSource("utsnitt-meg", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
       k.addLayer({ id: "utsnitt-meg", type: "symbol", source: "utsnitt-meg", layout: { "icon-image": "jeg", "icon-rotate": ["coalesce", ["get", "retning"], 0], "icon-rotation-alignment": "map", "icon-allow-overlap": true, "icon-ignore-placement": true } });
     }
@@ -4956,8 +4965,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       miniKart.addLayer({ id: "rute-punkt", type: "symbol", source: "rute", filter: ["all", ["==", ["geometry-type"], "Point"], ["!", ["has", "nr"]]], layout: { "icon-image": ["match", ["get", "rolle"], "start", "kv-start", "kv-mal"], "icon-allow-overlap": true, "icon-ignore-placement": true } });
       miniKart.addLayer({ id: "rute-nr", type: "symbol", source: "rute", filter: ["has", "nr"], layout: { "icon-image": ["match", ["get", "rolle"], "mal", "kv-malnr", "start", "kv-startnr", ["case", ["==", ["get", "farge"], "#2e7d32"], "kv-nr-gronn", "kv-nr"]], "icon-allow-overlap": true, "icon-ignore-placement": true } });
       if (!miniKart.hasImage("jeg")) {
-        const lerret = jegLerret();
-        miniKart.addImage("jeg", lerret.getContext("2d").getImageData(0, 0, lerret.width, lerret.height), { pixelRatio: 2 });
+        const lerret = jegLerret(0, 4);
+        miniKart.addImage("jeg", lerret.getContext("2d").getImageData(0, 0, lerret.width, lerret.height), { pixelRatio: 8 });
       }
       miniKart.addSource("mini-meg", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
       if (!miniKart.hasImage("kv-hus")) {
