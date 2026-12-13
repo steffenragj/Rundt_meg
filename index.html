@@ -2438,8 +2438,11 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     c.width = 64; c.height = 64;
     const g = c.getContext("2d");
     g.fillStyle = valgtIkon ? "#fff" : farge;
-    // avrundede hjørner, som resten av appen
-    g.beginPath(); if (g.roundRect) g.roundRect(7, 7, 50, 50, 10); else g.rect(7, 7, 50, 50); g.fill();
+    // avrundede hjørner, som resten av appen; et valgt ikon er rundt (og hvitt med fargen som kant og tegn)
+    g.beginPath();
+    if (valgtIkon) g.arc(32, 32, 27, 0, 2 * Math.PI);
+    else if (g.roundRect) g.roundRect(7, 7, 50, 50, 10); else g.rect(7, 7, 50, 50);
+    g.fill();
     g.lineWidth = valgtIkon ? 4 : 2.5;
     g.strokeStyle = valgtIkon ? farge : "rgba(255,255,255,.85)";
     g.stroke();
