@@ -459,7 +459,8 @@
   /* målestokken (A): bare tekst, grå med lys glorie – ingen flate eller kant */
   #radiusMerke { background: none !important; box-shadow: none !important; padding: 0 !important; color: #5f6368 !important; font-size: 11px !important; font-weight: 600 !important; text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff !important; }
   /* kompassnåla (som målestokken): bare nåla, med lys glorie – ingen sirkel eller kant */
-  #kompassNal { background: none !important; box-shadow: none !important; border: 0 !important; }
+  #kompassNal { background: none !important; box-shadow: none !important; border: 0 !important; color: #5f6368 !important; }
+  body.mork #kompassNal { color: #bdc1c6 !important; }
   #kompassNal svg { filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff); }
   body.mork #kompassNal svg { filter: drop-shadow(0 0 1.5px #121212) drop-shadow(0 0 1.5px #121212); }
   body.mork #radiusMerke { color: #bdc1c6 !important; text-shadow: 0 0 2px #121212, 0 0 2px #121212, 0 0 3px #121212 !important; }
@@ -768,6 +769,12 @@
   #ferskRad #flyttKnapp.paa { background: #1a73e8; color: #fff; }
   /* jeg-ikonet: flate, fulle sirkler. Bare når «Vipp kart» er på: jo mer telefonen holdes opp, jo mer kommer den lille sirkelen nærmere (glir inn over den store, blir større og får skygge). --megT 0–1 settes av vippIkon */
   .megIkon { position: absolute; inset: -8px; background: center / 48px 48px no-repeat; }
+  /* 3D-visning: jeg-ikonet er to kuler som ligger på kartet, med skygge på bakken (plasseres av megKulerTegn) */
+  .megKuler { position: absolute; left: 50%; top: 50%; width: 0; height: 0; display: none; }
+  .kuleModus .megKuler { display: block; }
+  .kuleModus .megIkon { display: none; }
+  .megKuler i { position: absolute; left: 0; top: 0; border-radius: 50%; background: center / 100% 100% no-repeat; }
+  .megKuler i.kSk { background: radial-gradient(closest-side, rgba(0,0,0,.3), rgba(0,0,0,.12) 60%, rgba(0,0,0,0)); }
   .megLiten { position: absolute; inset: 0; background: center / 48px 48px no-repeat; transform-origin: 50% 7.125px; transform: translateY(calc(9px * var(--megT, 0))) scale(calc(1 + .515 * var(--megT, 0))); filter: drop-shadow(0 calc(1.5px * var(--megT, 0)) calc(3px * var(--megT, 0)) rgba(0,0,0,.3)); }
   /* kameravisning: på venstre side i stedet for lista, i en tykk svart ramme med merket «Kamera»; kartet til høyre er urørt */
   body.kameraModus #kort > :is(#sokFlate, #status, #faner, #liste) { display: none !important; }
@@ -2148,6 +2155,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       el.style.cssText = "width:32px;height:32px;z-index:5;pointer-events:none";
       // selve ikonet ligger i et eget lag, så det kan vippe med telefonen (se vippIkon)
       el.insertAdjacentHTML("beforeend", '<div class="megIkon"><i class="megLiten"></i></div>');
+      if (k === kart) { el.insertAdjacentHTML("beforeend", '<div class="megKuler" aria-hidden="true"><i class="kSk"></i><i class="kSk"></i><i></i><i></i></div>'); k.on("rotate", megKulerTegn); k.on("pitch", megKulerTegn); }
       // retningskjegle foran ikonet (bare i hovedkartet), roterer med ikonet
       if (k === kart) {
         el.style.overflow = "visible";
@@ -2161,11 +2169,44 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (!el.dataset.b) { el.dataset.b = "1"; el.querySelector(".megIkon").style.backgroundImage = "url(" + jegLerret("stor").toDataURL() + ")"; el.querySelector(".megLiten").style.backgroundImage = "url(" + jegLerret("liten").toDataURL() + ")"; }
     if (!el.dataset.drar) m.setLngLat([pos.lon, pos.lat]); m.setRotation(retning || 0);
     // 3D-visning: samme ikon, men stående mot deg i stedet for flatt på bakken
-    if (k === kart) { const st = treD ? "viewport" : "map"; if (m.getPitchAlignment() !== st) m.setPitchAlignment(st); }
+    if (k === kart) { const st = treD ? "viewport" : "map"; if (m.getPitchAlignment() !== st) m.setPitchAlignment(st); el.classList.toggle("kuleModus", treD); megKulerTegn(); }
     // kjeglen vises bare når appen vet hvilken vei du går (kompass eller GPS-retning)
     const kj = el.querySelector(".megKjegle"); if (kj) kj.style.display = retningHarVerdi && megRetning === "kjegle" ? "block" : "none";
   }
   // jeg-ikonet: en stor sirkel (der du er, midt i bildet) og en liten foran den (retningen du ser/går), grønne med hvit kant og skygge
+  // 3D-visning: kulene står oppreist mot deg (markøren følger ikke kartets vipp). Lyset står fast på skjermen, så kulene dreies tilbake mot markørens rotasjon,
+  // og den lille kula legges der den ville ligget på bakken foran deg, sett i kartets vinkel (bak den store når du ser samme vei som kartet).
+  var kuleBilder = null;
+  function kuleLerret(px) {
+    const c = document.createElement("canvas"); c.width = c.height = px;
+    const g = c.getContext("2d"), bilde = g.createImageData(px, px), dt = bilde.data, rr = px / 2;
+    const L = [-0.45, -0.6, 0.65], ll = Math.hypot(L[0], L[1], L[2]); L[0] /= ll; L[1] /= ll; L[2] /= ll;
+    const H = [L[0], L[1], L[2] + 1], hl = Math.hypot(H[0], H[1], H[2]); H[0] /= hl; H[1] /= hl; H[2] /= hl;
+    for (let y = 0; y < px; y++) for (let x = 0; x < px; x++) {
+      const nx = (x + 0.5 - rr) / rr, ny = (y + 0.5 - rr) / rr, q = nx * nx + ny * ny, i = (y * px + x) * 4;
+      const kant = Math.max(0, Math.min(1, (1 - Math.sqrt(q)) * rr + 0.5)); if (!kant) continue;
+      const nz = Math.sqrt(Math.max(0, 1 - q));
+      const dif = Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]), amb = 0.38 - 0.22 * ny;
+      const sp = 0.55 * Math.pow(Math.max(0, nx * H[0] + ny * H[1] + nz * H[2]), 25), fr = 0.25 * Math.pow(1 - nz, 3);
+      const lys = amb + 0.62 * dif, ekstra = sp + fr;
+      dt[i] = Math.min(255, 255 * ekstra); dt[i + 1] = Math.min(255, 255 * (lys + ekstra)); dt[i + 2] = Math.min(255, 255 * (0.02 * lys + ekstra)); dt[i + 3] = 255 * kant;
+    }
+    g.putImageData(bilde, 0, 0); return c.toDataURL();
+  }
+  function megKulerTegn() {
+    const m = typeof kart !== "undefined" && kart && megMarkorer.get(kart); if (!m || !treD) return;
+    const w = m.getElement().querySelector(".megKuler"); if (!w) return;
+    if (!kuleBilder) { kuleBilder = [kuleLerret(66), kuleLerret(36)]; w.children[2].style.backgroundImage = "url(" + kuleBilder[0] + ")"; w.children[3].style.backgroundImage = "url(" + kuleBilder[1] + ")"; }
+    else if (!w.children[2].style.backgroundImage) { w.children[2].style.backgroundImage = "url(" + kuleBilder[0] + ")"; w.children[3].style.backgroundImage = "url(" + kuleBilder[1] + ")"; }
+    const p = kart.getPitch() * Math.PI / 180, phi = ((retning || 0) - kart.getBearing()) * Math.PI / 180, sp = Math.sin(p), cp = Math.cos(p);
+    const R = 11, r = 6, d = 28, gx = d * Math.sin(phi), gy = -d * Math.cos(phi) * cp;
+    w.style.transform = "rotate(" + (-phi) + "rad)";
+    const sett = (e, x, y, b, h) => { e.style.width = b + "px"; e.style.height = h + "px"; e.style.transform = "translate(" + (x - b / 2) + "px," + (y - h / 2) + "px)"; };
+    const [skS, skL, kS, kL] = w.children;
+    sett(skS, R * 0.3, R * 0.2 * cp, R * 2.6, R * 2.6 * cp); sett(skL, gx + r * 0.3, gy + r * 0.2 * cp, r * 2.6, r * 2.6 * cp);
+    sett(kS, 0, -R * sp, 2 * R, 2 * R); sett(kL, gx, gy - r * sp, 2 * r, 2 * r);
+    kS.style.zIndex = 2; kL.style.zIndex = Math.cos(phi) > 0 ? 1 : 3;
+  }
   // del: "stor" = bare den store sirkelen, "liten" = bare den lille (jeg-markøren legger dem i hvert sitt lag); ellers hele ikonet
   function jegLerret(del) {
     const c = document.createElement("canvas");
@@ -9238,7 +9279,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   let retningOpp = false;
   try { retningOpp = himmelPaa && localStorage.getItem("rundt-meg-retningopp") === "1"; } catch (e) {}
   const nal = document.createElement("button"); nal.type = "button"; nal.id = "kompassNal"; nal.hidden = true; nal.title = "Nord opp"; nal.setAttribute("aria-label", "Nord opp");
-  nal.innerHTML = '<svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="17.6" r="7.2" fill="#fff"/><circle cx="13" cy="17.6" r="6" fill="#00FF05"/><text x="13" y="7" text-anchor="middle" font-family="system-ui,sans-serif" font-size="8.5" font-weight="800" fill="#9aa0a6">N</text></svg>';
+  nal.innerHTML = '<svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="17.6" r="7.2" fill="#fff"/><circle cx="13" cy="17.6" r="6" fill="#00FF05"/><text x="13" y="7" text-anchor="middle" font-family="system-ui,sans-serif" font-size="8.5" font-weight="800" fill="currentColor">N</text></svg>';
   kart.getContainer().appendChild(nal);
   // Vipp kart dreier selv (og flytter deg bakover i kjegle-retningen); da styrer dreiKart bare nåla og «på kartet»
   const aktivDreiing = () => retningOpp && himmelPaa && !fri;
