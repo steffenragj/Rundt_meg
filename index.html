@@ -2901,6 +2901,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       sp(k, "hoyde-linje", "line-width", ["match", ["get", "level"], 1, 1.3 * m.hoydeBredde, 0.6 * m.hoydeBredde]);
     }
     morkeKartlag(f.bakgrunn, k);
+    if (k === kart && window.solSkygge) window.solSkygge();   // skyggefargen følger bakgrunnen, og skyggene skjules i «Detaljert»
   }
   function brukUtseende() {
     // stilen er lastet når kartet først har lastet; isStyleLoaded() er false mens fliser lastes, og da ble kartbyttet ikke brukt
@@ -9614,8 +9615,16 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     return { hoyde: hoyde / r, retning: (az / r + 180 + 360) % 360 };   // grader over horisonten; kompassretning til sola
   }
   {
-    const SKYGGE_LYS = "rgba(60,64,67,.16)", SKYGGE_MORK = "rgba(0,0,0,.35)";
-    const farge = () => document.body.classList.contains("mork") ? SKYGGE_MORK : SKYGGE_LYS;
+    // dekkende farge: bakgrunnen gjort litt mørkere, så skygger som overlapper hverandre ikke blir mørkere der de møtes.
+    // Skyggene ligger rett over bakken (under vann, grøntområder, veier og bygg), så de vises bare på bar bakke.
+    const farge = () => {
+      const b = String(kart.getLayer("bakgrunn") ? kart.getPaintProperty("bakgrunn", "background-color") : "#f2f2f2"), m = document.body.classList.contains("mork") ? .35 : .13;
+      let r = 242, g = 242, bl = 242, x;
+      if ((x = b.match(/^#([0-9a-f]{6})$/i))) { r = parseInt(x[1].slice(0, 2), 16); g = parseInt(x[1].slice(2, 4), 16); bl = parseInt(x[1].slice(4), 16); }
+      else if ((x = b.match(/^#([0-9a-f]{3})$/i))) { [r, g, bl] = [...x[1]].map(c => parseInt(c + c, 16)); }
+      else if ((x = b.match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)/))) { r = +x[1]; g = +x[2]; bl = +x[3]; }
+      return "rgb(" + [r, g, bl].map(v => Math.round(v * (1 - m))).join(",") + ")";
+    };
     const tom = { type: "FeatureCollection", features: [] };
     let sist3D = "", sist2D = "";
     const sol = () => { const c = kart.getCenter(); return Object.assign(solStilling(Date.now(), c.lat, c.lng), { lat: c.lat }); };
@@ -9623,41 +9632,39 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const bort = s => ({ o: -Math.sin(s.retning * Math.PI / 180), n: -Math.cos(s.retning * Math.PI / 180) });
     function leggTil() {
       if (!kart.getLayer("bygg") || kart.getLayer("bygg-skygge")) return;
-      kart.addLayer({ id: "bygg-skygge", type: "fill", source: "openmaptiles", "source-layer": "building", minzoom: 14, layout: { visibility: "none" }, paint: { "fill-color": farge(), "fill-translate-anchor": "map" } }, "bygg");
+      const under = kart.getLayer("x-terreng") ? "x-terreng" : "vann";   // rett over bakgrunnen
+      kart.addLayer({ id: "bygg-skygge", type: "fill", source: "openmaptiles", "source-layer": "building", minzoom: 14, layout: { visibility: "none" }, paint: { "fill-color": farge(), "fill-translate-anchor": "map", "fill-antialias": false } }, under);
       if (!kart.getSource("skygge-3d")) kart.addSource("skygge-3d", { type: "geojson", data: tom });
-      kart.addLayer({ id: "bygg-skygge-3d", type: "fill", source: "skygge-3d", layout: { visibility: "none" }, paint: { "fill-color": farge() } }, kart.getLayer("bygg-3d") ? "bygg-3d" : (kart.getStyle().layers.find(l => l.type === "symbol") || {}).id);   // under 3D-byggene
+      kart.addLayer({ id: "bygg-skygge-3d", type: "fill", source: "skygge-3d", layout: { visibility: "none" }, paint: { "fill-color": farge(), "fill-antialias": false } }, under);
       sist3D = sist2D = ""; oppdater();
     }
-    // 3D: skyggen er det konvekse skallet av bygget og bygget flyttet langs skyggen (høyde / tan(solhøyde), høyst 2,5 × høyden og 50 m,
-    // ellers dekker vintersola i Norge hele kartet med skygge)
-    function skall(p) {
-      p.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-      const kryss = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), ned = [], opp = [];
-      for (const q of p) { while (ned.length > 1 && kryss(ned[ned.length - 2], ned[ned.length - 1], q) <= 0) ned.pop(); ned.push(q); }
-      for (let i = p.length - 1; i >= 0; i--) { const q = p[i]; while (opp.length > 1 && kryss(opp[opp.length - 2], opp[opp.length - 1], q) <= 0) opp.pop(); opp.push(q); }
-      const h = ned.slice(0, -1).concat(opp.slice(0, -1)); h.push(h[0]); return h;
-    }
+    // 3D: skyggen er bygget, bygget flyttet langs skyggen (høyde / tan(solhøyde), høyst 2 × høyden og 40 m, ellers dekker vintersola
+    // i Norge hele kartet), og en firkant for hver kant mellom dem – den eksakte formen, også for L- og U-formede bygg
     function lag3D(s) {
       const v = bort(s), tan = Math.tan(s.hoyde * Math.PI / 180), mLon = 111320 * Math.cos(s.lat * Math.PI / 180), ut = [], sett = new Set();
+      let deler = 0;
       for (const f of kart.querySourceFeatures("openmaptiles", { sourceLayer: "building" })) {
         const g = f.geometry; if (!g) continue;
-        const h = +f.properties.render_height || 6, l = Math.min(h / tan, h * 2.5, 50);
+        const h = +f.properties.render_height || 6, l = Math.min(h / tan, h * 2, 40);
         const dx = v.o * l / mLon, dy = v.n * l / 110540;
         for (const pl of g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : []) {
           const ring = pl[0]; if (!ring || ring.length < 3) continue;
           const nk = ring[0][0].toFixed(6) + "," + ring[0][1].toFixed(6); if (sett.has(nk)) continue; sett.add(nk);
-          const pkt = []; for (const [x, y] of ring) { pkt.push([x, y]); pkt.push([x + dx, y + dy]); }
-          ut.push({ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [skall(pkt)] } });
-          if (ut.length >= 3000) return ut;
+          const flyttet = ring.map(([x, y]) => [x + dx, y + dy]), biter = [[flyttet]];
+          for (let i = 0; i + 1 < ring.length; i++) biter.push([[ring[i], ring[i + 1], flyttet[i + 1], flyttet[i], ring[i]]]);
+          ut.push({ type: "Feature", properties: {}, geometry: { type: "MultiPolygon", coordinates: biter } });
+          if ((deler += biter.length) >= 40000) return ut;
         }
       }
       return ut;
     }
     function oppdater() {
       if (!kart.getLayer("bygg-skygge")) return;
-      const s = sol(), oppe = s.hoyde > 0.5, bygg = kart.getLayoutProperty("bygg", "visibility") !== "none";
+      // ikke i «Detaljert»: der er byggene et ferdig kartbilde, og vektorbyggene er usynlige
+      const s = sol(), oppe = s.hoyde > 0.5, bygg = kart.getLayoutProperty("bygg", "visibility") !== "none" && modus !== "detaljert";
       const vis2 = oppe && bygg && !treD, vis3 = oppe && bygg && treD;
-      if (kart.getPaintProperty("bygg-skygge", "fill-color") !== farge()) { kart.setPaintProperty("bygg-skygge", "fill-color", farge()); kart.setPaintProperty("bygg-skygge-3d", "fill-color", farge()); }
+      const fa = farge();
+      if (kart.getPaintProperty("bygg-skygge", "fill-color") !== fa) { kart.setPaintProperty("bygg-skygge", "fill-color", fa); kart.setPaintProperty("bygg-skygge-3d", "fill-color", fa); }
       if (kart.getLayoutProperty("bygg-skygge", "visibility") !== (vis2 ? "visible" : "none")) kart.setLayoutProperty("bygg-skygge", "visibility", vis2 ? "visible" : "none");
       if (kart.getLayoutProperty("bygg-skygge-3d", "visibility") !== (vis3 ? "visible" : "none")) kart.setLayoutProperty("bygg-skygge-3d", "visibility", vis3 ? "visible" : "none");
       if (vis2) {
