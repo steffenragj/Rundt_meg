@@ -840,11 +840,14 @@
   #kameraVis .nrBy :is(.f-stier, .f-transport, .f-historie).valgt polygon { stroke-width: 2; }
   #kameraVis .nrRute { fill: none; stroke: #1a73e8; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; opacity: .9; }
   #kameraVis .nrRuteP { fill: none; stroke: #fff; stroke-width: 2; stroke-dasharray: 2 9; stroke-linecap: round; }
-  #kameraVis .nrKnapper { position: absolute; z-index: 4; top: 10px; right: 10px; display: flex; flex-direction: column; gap: 8px; }
+  /* knappene langs høyre side, nederst (der står det aldri lapper), i samme stil som menylinjens knapper: bytt fane, kamera, rute */
+  #kameraVis .nrKnapper { position: absolute; z-index: 4; bottom: 6px; right: 6px; display: flex; flex-direction: column; gap: 4px; }
   #kameraVis:not(.naer3d) .nrKnapper { display: none; }
-  #kameraVis .nrKnapp { width: 36px; height: 36px; border: 0; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .95); color: #3c4043; box-shadow: 0 1px 4px rgba(0, 0, 0, .2); cursor: pointer; }
-  #kameraVis .nrKnapp.paa { background: #1a73e8; color: #fff; }
-  #kameraVis .nrLaas { position: absolute; z-index: 4; top: 10px; left: 10px; max-width: calc(100% - 70px); display: flex; align-items: center; gap: 7px; padding: 5px 6px 5px 12px; border-radius: 18px; background: #202124; color: #fff; font-size: 12.5px; white-space: nowrap; }
+  /* bare ikonene (ingen flate eller ramme), men samme trykkflate (38 × 38 px); slått på = fanefargen */
+  #kameraVis .nrKnapp { width: 38px; height: 38px; box-sizing: border-box; padding: 0; border: 0; display: grid; place-items: center; background: none; color: #5f6368; cursor: pointer; }
+  #kameraVis .nrKnapp svg { width: 22px; height: 22px; filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff); }
+  #kameraVis .nrKnapp.paa { color: var(--faneFyll, #1a73e8); }
+  #kameraVis .nrLaas { position: absolute; z-index: 4; top: 10px; left: 10px; max-width: calc(100% - 20px); display: flex; align-items: center; gap: 7px; padding: 5px 6px 5px 12px; border-radius: 18px; background: #202124; color: #fff; font-size: 12.5px; white-space: nowrap; }
   #kameraVis .nrLaas[hidden] { display: none; }
   #kameraVis .nrLaas b { overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
   #kameraVis .nrLaas span { opacity: .65; }
@@ -858,7 +861,9 @@
   body.mork #kameraVis { border: 1px solid #333 !important; }
   body.mork #kameraVis.naer3d .kvLapp.nr :is(b, small), body.mork #kameraVis .nrByLapp span { text-shadow: 0 0 3px #1b1c1e, 0 0 3px #1b1c1e; }
   body.mork #kameraVis .nrByLapp b { color: #f1f1f1; } body.mork #kameraVis .nrHz { stroke: #3c4043; } body.mork #kameraVis.naer3d .nrMerke { stroke: #333; }
-  body.mork #kameraVis .nrKnapp:not(.paa) { background: #2a2a2a; color: #e8eaed; }
+  body.mork #kameraVis .nrKnapp { color: #bdc1c6; }
+  body.mork #kameraVis .nrKnapp svg { filter: drop-shadow(0 0 1.5px #1b1c1e) drop-shadow(0 0 1.5px #1b1c1e); }
+  body.mork #kameraVis .nrKnapp.paa { color: var(--faneFyll, #8ab4f8); }
   #kameraVis .kv3d, #kameraVis .kv3dSvg { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
   #kameraVis .trBy { fill: none; stroke: #1a73e8; stroke-width: 1.6; stroke-linejoin: round; }
   #kameraVis .trNett { stroke: rgba(26, 115, 232, .35); stroke-width: 1; }
@@ -8215,7 +8220,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   }
   try { kameraPaa = localStorage.getItem("rundt-meg-kamera") === "1" || localStorage.getItem("rundt-meg-vipp") === "k"; } catch (e) {}
   const kv = document.createElement("div"); kv.id = "kameraVis"; kv.hidden = true;
-  kv.innerHTML = '<button type="button" class="kvFilterKnapp"></button><label class="kvFolsom" hidden>Følsomhet <input type="range" min="0" max="100" step="1"></label><div class="kvFilterListe" hidden></div><video playsinline muted autoplay></video><canvas class="kvBilde"></canvas><div class="kv3d"></div><div class="kvGater"></div><div class="kvBygg"></div><div class="kvLapper"></div><div class="kvKomp"></div><div class="kvMelding" hidden></div><div class="nrLaas" hidden></div><div class="nrKnapper"><button type="button" class="nrKnapp" data-nr="kamera" aria-label="Kamera" title="Kamera"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button><button type="button" class="nrKnapp" data-nr="rute" aria-label="Rute" title="Rute"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M12 19h4.5a3.5 3.5 0 0 0 0-7h-8a3.5 3.5 0 0 1 0-7H12"/></svg></button></div>';
+  kv.innerHTML = '<button type="button" class="kvFilterKnapp"></button><label class="kvFolsom" hidden>Følsomhet <input type="range" min="0" max="100" step="1"></label><div class="kvFilterListe" hidden></div><video playsinline muted autoplay></video><canvas class="kvBilde"></canvas><div class="kv3d"></div><div class="kvGater"></div><div class="kvBygg"></div><div class="kvLapper"></div><div class="kvKomp"></div><div class="kvMelding" hidden></div><div class="nrLaas" hidden></div><div class="nrKnapper"><button type="button" class="nrKnapp" data-nr="fane" aria-label="Bytt fane" title="Bytt fane"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h13l-3-3M20 15H7l3 3"/></svg></button><button type="button" class="nrKnapp" data-nr="kamera" aria-label="Kamera" title="Kamera"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button><button type="button" class="nrKnapp" data-nr="rute" aria-label="Rute" title="Rute"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M12 19h4.5a3.5 3.5 0 0 0 0-7h-8a3.5 3.5 0 0 1 0-7H12"/></svg></button></div>';
   document.getElementById("liste").before(kv);
   const kvLerret = kv.querySelector(".kvBilde");
   // 3D-filtrene (velges i lista bak knappen oppe til venstre i rammen, huskes). Bildet tegnes med WebGL (skjermkortet):
@@ -8696,7 +8701,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     } catch (e) {}
   }
   function nrKnapperVis() {
-    for (const b of kv.querySelectorAll(".nrKnapp")) b.classList.toggle("paa", b.dataset.nr === "kamera" ? nrKamera : nrRute);
+    for (const b of kv.querySelectorAll(".nrKnapp")) if (b.dataset.nr !== "fane") b.classList.toggle("paa", b.dataset.nr === "kamera" ? nrKamera : nrRute);
   }
   function stoppKamera() {
     try { nrKartRute(null); } catch (e) {}
@@ -8730,6 +8735,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   kv.addEventListener("click", e => {
     const k = e.target.closest(".nrKnapp");
     if (k) {
+      if (k.dataset.nr === "fane") { if (window.nesteFane) window.nesteFane(1); return; }
       if (k.dataset.nr === "kamera") { nrKamera = !nrKamera; try { localStorage.setItem("rundt-meg-naer-kamera", nrKamera ? "1" : "0"); } catch (err) {} if (nrKamera) nrKameraStart(); else nrKameraStopp(); }
       else { nrRute = !nrRute; nrRuteC = null; try { localStorage.setItem("rundt-meg-naer-rute", nrRute ? "1" : "0"); } catch (err) {} }
       nrKnapperVis(); kameraTegn(); return;
@@ -8739,6 +8745,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   // dra sidelengs i 3D-bildet: fri retning (låsen slippes). Et trykk uten å dra velger fortsatt det du trykker på.
   { let start = null, dratt = false;
     kv.addEventListener("pointerdown", e => {
+      dratt = false;   // et nytt trykk: et drag som sluttet uten klikk, skal ikke spise neste trykk (f.eks. på en knapp)
       if (!KV_NAER || e.button > 0 || e.target.closest(".nrKnapp, .nrLaas")) return;
       start = { x: e.clientX, y: e.clientY, g: kvDreid ?? 0, id: e.pointerId }; dratt = false;
     });
@@ -12181,7 +12188,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     document.getElementById("faner").addEventListener("click", () => setTimeout(tegn, 0));
     // tomme faner hoppes over
     const tom = b => { const t = b.querySelector(".tall"); return !!t && t.textContent.trim() === "0"; };
-    const nesteFane = retning => { const l = faner(), i = l.findIndex(b => b.classList.contains("paa")); for (let k = 1; k < l.length; k++) { const n = l[(i + retning * k + l.length * k) % l.length]; if (!tom(n)) { n.click(); glidFane(retning); return; } } };
+    const nesteFane = window.nesteFane = retning => { const l = faner(), i = l.findIndex(b => b.classList.contains("paa")); for (let k = 1; k < l.length; k++) { const n = l[(i + retning * k + l.length * k) % l.length]; if (!tom(n)) { n.click(); glidFane(retning); return; } } };
     // fanebytte: den nye lista glir inn fra siden du sveiper mot (neste fane fra høyre, forrige fra venstre)
     const glidFane = retning => {
       const l = document.getElementById("liste"); if (!l || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
