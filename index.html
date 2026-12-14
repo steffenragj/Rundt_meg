@@ -10888,17 +10888,18 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   // ---- Lese nedover: rutenett (husnumre, stier, kategorier) fylles kolonne for kolonne, ikke rad for rad.
   // Kortene som åpnes under et valg (info, rute, avganger) legges inn som hel rad rett under raden til det valgte.
   const NED_GRID = ".under, .samlere", NED_FULL = ".infoBoks, .ruteBoks, .avgangBoks, .samlere > .under";
-  function ordneNedover(g) {
-    const cs = getComputedStyle(g);
+  // ytelse: signaturen sjekkes før noe måles, og bredden kommer fra ResizeObserver når den finnes, så det ikke tvinges fram
+  // en ny utregning av siden for hvert rutenett når ingenting er endret.
+  function ordneNedover(g, maltBredde) {
     const barn = [...g.children];
     const nullstill = () => barn.forEach(x => { x.style.gridRow = ""; if (!x.matches(NED_FULL)) x.style.gridColumn = ""; });
-    if (cs.display !== "grid") return;
     // ingen ny utregning når ingenting som betyr noe er endret (samme elementer, samme valgte, bredden endret under 20 px):
     // hindrer at plasseringen og rullefeltet går i ring (bredde ↔ kolonner ↔ høyde ↔ rullefelt), som kan låse appen med lange lister
-    const bredde = g.clientWidth;
     // plassen til det valgte og til kortet er med i signaturen: ellers ble bytte fra ett valgt element til et annet ikke oppdaget
     const sig = barn.length + "|" + barn.map((x, i) => (x.classList.contains("valgt") ? i + "v" : "") + (x.matches(NED_FULL) ? i + "f" : "")).join("");
-    if (g._ordSig === sig && Math.abs((g._ordB || 0) - bredde) < 20) return;
+    if (g._ordSig === sig && (maltBredde == null || Math.abs((g._ordB || 0) - maltBredde) < 20)) return;
+    if (getComputedStyle(g).display !== "grid") return;
+    const bredde = maltBredde != null ? maltBredde : g.clientWidth;
     g._ordSig = sig; g._ordB = bredde;
     // gamle plasseringer fjernes FØR antall kolonner måles: ellers teller de med som ekstra (implisitte) kolonner,
     // og en tredje kolonne blir hengende igjen når kortet blir smalere (flisene havner utenfor kortet)
@@ -10923,7 +10924,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const sett = new Map();
     for (const x of bokser) { const j = sett.get(x.r) || 0; sett.set(x.r, j + 1); x.b.style.gridRow = String(x.r + foran(x.r) + 2 + j); if (hoder.has(x.b)) x.b.style.gridColumn = "1 / -1"; /* r = -1 (først i lista): rad 1, 2 … – ikke 0, som er ugyldig og sendte kortet øverst og raden bakerst */ if (hoder.has(x.b)) x.b.style.gridColumn = "1 / -1"; }
   }
-  const nedRO = new ResizeObserver(es => es.forEach(e => ordneNedover(e.target)));
+  const nedRO = new ResizeObserver(es => es.forEach(e => { if (e.contentRect.width) ordneNedover(e.target, e.contentRect.width); }));
   const nedSett = new WeakSet();
   function nedFinn(rot) {
     if (rot.nodeType !== 1 || rot.closest("#kart")) return;
