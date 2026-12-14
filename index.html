@@ -3677,7 +3677,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (modus === "avstand") return [BAAND.map((_, i) => [i, baandNavn(i), IK_BAAND]), s => baandAv(s.meter), hint];
     return [[0, 1, 2, 3].map(i => [i, retnNavn(i, modus), retnIkon(i, modus)]), s => retnIndeks(s, modus), hint];
   }
-  const byggListePaaNytt = () => fane === "bilder" ? byggBilder() : visListe(listeData);
+  // i et søk tegnes søketreffene på nytt (ikke den vanlige lista), ellers går sortering rett ut av søket
+  const byggListePaaNytt = () => fane === "bilder" ? byggBilder() : sokAktiv ? visSokFane() : visListe(listeData);
   function sortLenke(h2, klasse) {
     const sub = h2.querySelector(".sekSub");
     if (!sub) return;
@@ -3839,7 +3840,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         k.addEventListener("click", e => {
           e.preventDefault(); e.stopPropagation();
           adrSort = adrSort === "alfa" ? "avstand" : "alfa";
-          visListe(listeData);
+          byggListePaaNytt();
         });
         sm.appendChild(k);
       }
