@@ -1,0 +1,1790 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<!-- hindrer at nettleseren (f.eks. Chrome «mørke nettsteder») gjør siden mørk selv; appens månebryter styrer mørk modus -->
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rundt meg</title>
+<!-- installerbar app (PWA): navn, fullskjerm og ikon; iPhone leser de egne apple-taggene -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="ikon/favicon-32.png">
+<link rel="apple-touch-icon" href="ikon/apple-touch-icon.png">
+<meta name="theme-color" content="#ffffff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Rundt meg">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
+<style>
+  html, body { margin: 0; font: 15px/1.4 Manrope, system-ui, sans-serif; }
+  /* venstre panel vises først når menyen er ferdig bygd, så den gamle grunnoppbygningen aldri blinker fram under lasting */
+  /* hele appen vises samlet først når lista, kartet og Wikipedia/kulturminner er klare (se appKlar) */
+  body:not(.klar) :is(#kort, #hoyre) { visibility: hidden; }
+  body.utenPos #kart { visibility: hidden; }
+  button, input, select, textarea { font-family: inherit; }
+  html { scrollbar-width: none; -ms-overflow-style: none; overscroll-behavior-y: none; }
+  /* liste 2 i stående når begge listene er oppe: rulling over den ruller hele siden */
+  html.stablet { overscroll-behavior-y: auto; }
+  html::-webkit-scrollbar { display: none; width: 0; height: 0; }
+  html, body { overflow-x: hidden; overflow-x: clip; max-width: 100%; }
+  body { touch-action: pan-y; }
+  #kort { overflow-x: hidden; overflow-x: clip; }
+  .ruteBoks, .avgangBoks { max-width: 100%; box-sizing: border-box; overflow: hidden; }
+  .miniKart, .miniKart canvas { max-width: 100%; }
+  body { background: #fff; }
+  #kort { width: 50%; min-width: 0; min-height: 100vh; min-height: 100dvh; background: #fff; display: flex; flex-direction: column; padding-left: env(safe-area-inset-left); box-sizing: border-box; }
+  #kort > * { flex: none; }
+  #kort, #kort * { scrollbar-width: none; -ms-overflow-style: none; }
+  #kort::-webkit-scrollbar, #kort *::-webkit-scrollbar { display: none; width: 0; height: 0; }
+  #topp { position: relative; z-index: 5; background: #fff; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 10px 8px; }
+  #ferskRad { order: 99; flex: 0 0 100%; display: none; flex-wrap: wrap; gap: 4px 14px; font-size: 11px; color: #5f6368; margin: 2px 0 0; }
+  body.statusApen #ferskRad { display: flex; }
+  #ferskRad b { font-weight: 700; color: #202124; }
+  #pekerKnapp { border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; }
+  #pekerKnapp:hover b { text-decoration: underline; }
+  #ferskRad b.gammel, .fersk.gammel { background: #fef7e0; color: #b06000; box-shadow: 0 0 0 2px #fef7e0; }
+  #nettVarsel { background: #d93025; color: #fff; font-weight: 700; padding: 1px 6px; }
+  .fersk { display: block; margin: -2px 0 6px; font-size: 11px; font-weight: 600; color: #5f6368; }
+  .fersk.gammel { display: inline-block; font-weight: 700; }
+  /* kildene vises bare når ?-knappen i statuslinjen trykkes */
+  #kilder { flex: 0 0 100%; display: flex; flex-wrap: wrap; gap: 4px; }
+  #kilder[hidden] { display: none; }
+  #kilder .kFlis { display: flex; flex-direction: column; gap: 1px; padding: 4px 8px; background: #e8f0fe; color: #1a73e8; text-decoration: none; font-size: 12px; line-height: 15px; }
+  #kilder .kFlis span { font-size: 10px; line-height: 12px; color: #5f6368; }
+  #kilder .kFlis b { font-weight: 600; color: inherit; }
+  #kilder .kFlis:hover { background: #d2e3fc; }
+  #kildeKnapp { min-width: 22px; justify-content: center; }
+  #kildeKnapp.paa { background: #1a73e8 !important; color: #fff !important; }
+  body.kilderApen #ferskRad > :not(#kilder):not(#kildeKnapp) { opacity: .3; }
+  body.mork #kilder .kFlis { background: #303134; color: #8ab4f8; }
+  body.mork #kilder .kFlis span { color: #9aa0a6; }
+  body.mork #kilder .kFlis:hover { background: #3c4043; }
+  /* huskelisten bruker verken fanene eller dekningslinjene */
+  body.huskPaa #faner, body.huskPaa #wikiInfo, body.huskPaa #kmInfo { display: none !important; }
+  #sokBar { display: flex; gap: 0; flex: 1; min-width: 0; margin: 0; position: relative; height: 40px; box-sizing: border-box; padding: 3px; border: 1px solid #ccc; background: #fff; }
+  #sokBar:focus-within { border-color: #1a73e8; }
+  #forslag { position: absolute; top: calc(100% + 2px); left: -1px; right: -1px; z-index: 20; margin: 0; padding: 0; list-style: none; background: #fff; border: 1px solid #c4c7c5; box-shadow: 0 2px 6px rgba(0,0,0,.15); max-height: 230px; overflow-y: auto; }
+  #forslag li { height: 46px; box-sizing: border-box; white-space: nowrap; overflow: hidden; } /* 5 rader synlige, resten rulles */
+  #forslag li .fTekst { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+  #forslag li .fNavn { overflow: hidden; text-overflow: ellipsis; }
+  #forslag li .fTekst small { margin-left: 0; overflow: hidden; text-overflow: ellipsis; }
+  #forslag:empty { display: none; }
+  #forslag li { display: flex; align-items: center; gap: 10px; padding: 5px 10px; font-size: 14px; cursor: pointer; }
+  #forslag li + li { border-top: 1px solid #f1f3f4; }
+  #forslag li.aktiv, #forslag li:hover { background: #e8f0fe; }
+  #forslag li > img, #forslag li > svg, #forslag li > canvas { flex: none; width: 20px; height: 20px; }
+  #forslag li small { margin-left: auto; color: #80868b; font-size: 12px; white-space: nowrap; }
+  /* status-pæren i menylinjen (rød/grønn/blinkende blå mens noe lastes); trykk åpner statusdelen i menyen */
+  #sokBar > #statusKnapp { display: grid !important; place-items: center; order: -1 !important; flex: none; width: 24px !important; height: 28px !important; min-width: 24px !important; padding: 0 0 0 4px; border: 0; background: transparent !important; cursor: pointer; align-self: center; }
+  /* søkeforslagene = samme oppsett som menyen: i kortet under knappelinjen, full bredde, resten skjules mens de vises */
+  #kort h2 > #forslag { position: static !important; order: 1 !important; flex: 0 0 100% !important; width: auto !important; height: auto !important; max-height: none !important; overflow: visible !important; margin: 0 !important; padding: 0 !important; border: 0 !important; box-shadow: none !important; background: transparent !important; font-size: 14px; font-weight: 400; line-height: normal; letter-spacing: normal; text-transform: none; color: #202124; cursor: default; }
+  body.mork #kort h2 > #forslag { color: #e8eaed; }
+  /* lista skal aldri bli bredere enn kortet: lange navn brytes over flere linjer */
+  #kort h2 > :is(#forslag, #menyListe) { min-width: 0 !important; max-width: 100% !important; box-sizing: border-box; }
+  #kort h2 > #forslag li { height: auto !important; min-height: 46px; white-space: normal !important; }
+  #kort h2 > #forslag li .fNavn, #kort h2 > #forslag li .fTekst small { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; overflow-wrap: anywhere; }
+  body:not(.finnKort) h2:has(> #forslag > li) > :is(.sekIkon, .sekTekst, .hTekst, .hHode, .funkKort) { display: none !important; }
+  body:not(.finnKort) h2:has(> #forslag > li)::after { display: none !important; }
+  body:not(.finnKort) :has(> h2 > #forslag > li) > :not(h2) { display: none !important; }
+  body:not(.finnKort) #liste:has(#forslag > li) > :not(:has(#forslag)), body:not(.finnKort) #kort:has(h2 #forslag > li) > :not(#topp):not(:has(#forslag)) { display: none !important; }
+  /* hotspots åpne: lista under («På kartet», «Utenfor kartet» og resten) skjules; bare menylinjen og hotspot-kortet står */
+  body.hotspotModus:not(.finnKort) h2:has(> #hotspots) > :is(.sekIkon, .sekTekst, .hTekst, .hHode) { display: none !important; }
+  body.hotspotModus:not(.finnKort) h2:has(> #hotspots)::after { display: none !important; }
+  body.hotspotModus:not(.finnKort) :has(> h2 > #hotspots) > :not(h2) { display: none !important; }
+  body.hotspotModus:not(.finnKort) #liste:has(#hotspots) > :not(:has(#hotspots)), body.hotspotModus:not(.finnKort) #kort:has(#hotspots) > :not(#topp):not(#hotspots):not(:has(#hotspots)), body.hotspotModus #hotspots + #liste { display: none !important; }
+  /* for liten plass: teksten i søkefeltet (stedsnavnet der du er) kuttes med «…», ikke rett av */
+  #sok, #sok::placeholder { text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
+  #forslag li b { font-weight: 700; }
+  #sok { flex: 1; font: inherit; font-size: 14px; padding: 0 8px; border: 0; outline: none; border-radius: 0; min-width: 0; background: transparent; }
+  [data-id] { position: relative; }
+  [data-id].harRute > button { padding-right: 38px; }
+  [data-id].harGa > button { padding-right: 76px; }
+  [data-id].harGa > .ruteKnapp:not(.gaKnapp) { right: 40px; }
+  .gaKnapp { width: auto !important; padding: 0 6px; font: 700 13px Manrope, Arial, sans-serif; }
+  .gaKnapp { color: #2e7d32; }
+  .gaKnapp:hover { background: #e6f4ea; }
+  .gaKnapp.apen { background: #2e7d32; color: #fff; }
+  .ruteKnapp { position: absolute; top: 50%; right: 6px; transform: translateY(-50%); z-index: 2; width: 26px; height: 26px; border-radius: 0; color: #1a73e8; display: grid; place-items: center; cursor: pointer; }
+  .ruteKnapp:hover { background: #e8f0fe; }
+  [data-id].harPx > button { padding-right: 76px; }
+  .pxKnapp { right: 40px; }   /* «Armer på kartet» står til venstre for pilen */
+  .ruteKnapp.apen { background: #1a73e8; color: #fff; }
+  .ruteBoks { position: relative; grid-column: 1 / -1; margin: 2px 0 6px; background: #fff; border-radius: 0; box-shadow: 0 1px 3px rgba(0,0,0,.12), 0 0 0 1.5px #1a73e8; overflow: hidden; }
+  .miniKart { height: 380px; position: relative; }
+  .infoBoks { grid-column: 1 / -1; margin: 2px 0 6px; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.12), 0 0 0 1.5px #1a73e8; padding: 8px 12px; font-size: 13px; max-width: 100%; box-sizing: border-box; overflow: hidden; }
+  .infoBoks.huskKort .wikiBoks img { display: none; }
+  .infoBoks .huskKart { float: right; width: 38%; height: 150px; object-fit: cover; margin: 0 0 8px 12px; background: #f1f3f4; }
+  /* smalt kort: kartutsnittet legger seg øverst i full bredde, så teksten får hele bredden */
+  .infoBoks.huskKort { container-type: inline-size; }
+  @container (max-width: 479px) { .infoBoks .huskKart { float: none; width: 100%; height: 120px; margin: 0 0 8px; } }
+  /* nytt infokort (nyttKort): tilpasser seg mengden informasjon */
+  .infoBoks .nk { margin: -8px -12px 0; padding: 0 12px; }
+  .nkBilder { display: grid; gap: 2px; height: 170px; margin: 0 -12px 10px; }
+  .nkBilder.n1 { grid-template-columns: 1fr; }
+  .nkBilder.n2 { grid-template-columns: 1fr 1fr; }
+  .nkBilder.n3 { grid-template-columns: 2fr 1fr; grid-template-rows: 1fr 1fr; }
+  .nkBilder.n3 img:first-child { grid-row: 1 / 3; }
+  .nkBilder img { width: 100%; height: 100%; object-fit: cover; display: block; background: #f1f3f4; min-height: 0; }
+  .infoBoks .nkNavn { margin: 10px 0 0; font-size: 17px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+  .infoBoks .nkBilder + .nkNavn { margin-top: 0; }
+  .infoBoks .nkMeta { margin: 2px 0 0; color: #5f6368; font-size: 13px; }
+  .infoBoks .nkMinimal .nkMeta { margin: 8px 0 0; color: #3c4043; font-size: 14px; }
+  .infoBoks .nkMeta .aapen { color: #188038; font-weight: 600; }
+  .infoBoks .nkMeta .stengt { color: #c5221f; font-weight: 600; }
+  .nkPlass { background: linear-gradient(90deg, #eef0f3 25%, #f7f8fa 50%, #eef0f3 75%); background-size: 200% 100%; animation: nkGlans 1.2s linear infinite; min-height: 0; }
+  .nkBilder.n3 .nkPlass:first-child, .nkBilder.n3 img:first-child { grid-row: 1 / 3; }
+  .nkTekstV { height: 12px; border-radius: 6px; margin-top: 8px; }
+  .nkTekstV.kort { width: 65%; }
+  @keyframes nkGlans { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+  .infoBoks .nkBesk { margin: 8px 0 0; font-size: 13.5px; color: #3c4043; line-height: 1.4; }
+  .nkLinje > span.nkSome:last-child { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+  .nkSome a { font-weight: 600; display: inline-flex; align-items: center; margin-right: 0; min-height: 28px; }
+  .nkSome img { width: 22px; height: 22px; display: block; opacity: .8; }
+  .nkSome a:hover img { opacity: 1; }
+  body.mork .nkSome img { filter: invert(1); }
+  body.mork .nkPlass { background: linear-gradient(90deg, #2a2b2d 25%, #333437 50%, #2a2b2d 75%); background-size: 200% 100%; }
+  body.mork .infoBoks .nkBesk { color: #e8eaed; }
+  .nkBilder img { cursor: zoom-in; }
+  .nkVis { position: fixed; z-index: 9000; background: #111; border-radius: 10px; overflow: hidden; box-shadow: 0 14px 44px rgba(0,0,0,.45), 0 0 0 1px rgba(0,0,0,.15); touch-action: pan-y; transition: left .22s ease, top .22s ease, width .22s ease, height .22s ease, opacity .2s; }
+  @media (prefers-reduced-motion: reduce) { .nkVis { transition: none; } }
+  .nkVis img { width: 100%; height: 100%; object-fit: contain; display: block; user-select: none; -webkit-user-drag: none; }
+  .nkVis button { position: absolute; border: 0; background: rgba(0,0,0,.5); color: #fff; font: inherit; cursor: pointer; display: grid; place-items: center; }
+  .nkVis button:hover { background: rgba(0,0,0,.7); }
+  .nkVisLukk { top: 8px; right: 8px; width: 32px; height: 32px; border-radius: 50%; font-size: 15px; }
+  .nkVisPil { top: 50%; transform: translateY(-50%); width: 30px; height: 46px; border-radius: 6px; font-size: 24px; line-height: 1; }
+  .nkVisPil.venstre { left: 8px; }
+  .nkVisPil.hoyre { right: 8px; }
+  .nkVisPil[hidden] { display: none; }
+  .nkVisTall { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); color: #fff; font-size: 12px; background: rgba(0,0,0,.55); padding: 1px 9px; border-radius: 20px; }
+  .nkVisTall:empty { display: none; }
+  .nkStikk { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0 0; }
+  .nkStikk span { background: #f1f3f4; border-radius: 20px; padding: 2px 10px; font-size: 12px; color: #3c4043; }
+  .nkStikk .nei { color: #9aa0a6; text-decoration: line-through; }
+  .nkStikk .mer { background: none; color: var(--faneFarge, #1a73e8); font-weight: 600; }
+  .nkSek { border-top: 1px solid #e8eaed; margin-top: 10px; padding-top: 8px; }
+  .infoBoks .nkSek h4 { margin: 0 0 4px; font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: #80868b; }
+  .nkRad { font-size: 14px; color: #3c4043; padding: 1px 0; }
+  .nkRad > span:first-child { display: inline-block; min-width: 64px; margin-right: 8px; }
+  .nkRad.gammel { color: #e8710a; }
+  .nkLinje { margin-top: 8px; min-width: 0; }
+  .nkSek > .nkLinje:first-child { margin-top: 0; }
+  .nkLinje .k { display: block; font-size: 12px; line-height: 1.3; color: #80868b; }
+  .nkLinje > span:last-child { display: block; font-size: 14px; line-height: 1.35; min-width: 0; overflow-wrap: normal; word-break: normal; }
+  .nkLinje a { overflow-wrap: normal; }
+  .infoBoks .nkSek dl { border: 0 !important; margin: 0 !important; padding: 0 !important; }
+  .nkMer { border-top: 1px solid #e8eaed; margin-top: 10px; padding-top: 8px; }
+  .nkMer > summary { cursor: pointer; color: var(--faneFarge, #1a73e8); font-weight: 600; font-size: 13px; list-style: none; }
+  .nkMer > summary::-webkit-details-marker { display: none; }
+  .nkMer > summary::after { content: " ▾"; }
+  .nkMer[open] > summary::after { content: " ▴"; }
+  .nkMer > dl { margin-top: 6px !important; }
+  body.mork .nkStikk span { background: #2a2b2d; color: #e8eaed; }
+  body.mork .nkStikk .nei { color: #80868b; }
+  body.mork .nkStikk .mer { background: none; color: var(--faneFarge, #8ab4f8); }
+  body.mork .nkSek, body.mork .nkMer { border-top-color: #333; }
+  body.mork .nkRad, body.mork .infoBoks .nkMinimal .nkMeta { color: #e8eaed; }
+  body.mork .infoBoks .nkMeta { color: #9aa0a6; }
+  body.mork .nkBilder img { background: #2a2b2d; }
+  .infoBoks dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; margin: 0; }
+  .infoBoks dl, .stiFakta { align-items: baseline; }
+  .infoBoks dl:not(:last-child) { margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid #e8eaed; }
+  .infoBoks dt, .stiFakta dt { color: #80868b !important; }
+  .infoBoks dd { margin: 0; overflow-wrap: anywhere; }
+  .infoBoks dd a { color: #1a73e8; text-decoration: none; }
+  .infoBoks dd.aapen { color: #188038; font-weight: 600; }
+  .infoBoks dd.stengt { color: #c5221f; font-weight: 600; }
+  .infoBoks .kilde { margin: 8px 0 0; font-size: 11px; color: #80868b; }
+  .infoBoks .diskret { color: #80868b; font-size: 12px; }
+  .infoBoks .gammel { color: #e8710a; }
+  .wikiW { flex: none; color: #5f6368; margin-left: 4px; align-self: flex-start; margin-top: 1px; line-height: 0; }
+  .yrBoks { margin: 0 0 10px; padding-bottom: 8px; border-bottom: 1px solid #e8eaed; }
+  .yrBoks h4 { margin: 0 0 4px; font-size: 13px; }
+  .yrGate { padding: 0 8px; }
+  .yrGate a { color: #1a73e8; text-decoration: none; font-size: 13px; }
+  .yrGate .yrBoks { margin: 2px 0 6px; padding: 6px 0 8px; }
+  .yrMin { font-size: 13px; }
+  .yrMin .yrTopp { font-weight: 600; margin-bottom: 2px; }
+  .yrMin .yrTopp a { font-weight: 400; color: #5f6368; text-decoration: none; margin-left: 2px; font-size: 12px; }
+  .yrMin .yrNaa { color: #202124; font-weight: 400; }
+  .yrLinjer { border-collapse: collapse; }
+  .yrLinjer td { padding: 1px 10px 1px 0; white-space: nowrap; vertical-align: middle; text-align: right; }
+  .yrLinjer td:nth-child(2) { padding-right: 4px; }
+  .yrLinjer td svg { width: 20px; height: 20px; display: block; }
+  .yrLinjer .yrKl { text-align: left; color: #5f6368; font-variant-numeric: tabular-nums; width: 2.2em; }
+  .yrLinjer .yrSvak { color: #5f6368; }
+  .yrLinjer .yrNull { color: #bdc1c6; }
+  body.mork .yrMin .yrNaa { color: #e8eaed; }
+  body.mork .yrLinjer .yrNull { color: #5f6368; }
+  /* ikonraden i gruppeoverskriften trengs bare når gruppen er lukket */
+  .sortKnapp { display: inline-flex; align-items: center; gap: 4px; border: 1px solid transparent; background: #fff; color: #3c4043; font: inherit; font-size: 12px; font-weight: 500; padding: 2px 8px; cursor: pointer; white-space: nowrap; }
+  .sortKnapp > span { color: var(--faneFarge, #1a73e8); font-weight: 700; }
+  body.mork .sortKnapp { background: transparent; border-color: transparent; color: #e8eaed; }
+  .hoved > summary > .sortKnapp { flex: none; margin-left: 4px; padding: 1px 7px; }
+  .gateSeks { display: flex; flex-wrap: wrap; gap: 4px 6px; margin: 2px 0 8px 24px; }
+  .gateSeks button { border: 1px solid #dadce0; border-radius: 12px; background: #fff; color: #3c4043; font: inherit; font-size: 12px; padding: 1px 9px; cursor: pointer; }
+  .gateSeks button.paa { background: var(--faneFarge, #1a73e8); border-color: var(--faneFarge, #1a73e8); color: #fff; }
+  body.mork .gateSeks button:not(.paa) { background: #26272a; border-color: #4a4c50; color: #e8eaed; }
+  /* veiruten: høydeprofilen alltid i full bredde under stegene (mange nummer over profilen) */
+  .ruteBoks.vei .ruteBunn { flex-direction: column; gap: 6px; }
+  .ruteBoks.vei .ruteBunn .hoydeProfil { order: 1; flex: none; min-width: 0; min-height: 120px; margin-top: 4px; }
+  .ruteBoks.vei .ruteBunn .ruteTekst { max-width: none; flex: none; }
+  .gateRuteKnapp { color: var(--faneFarge, #1a73e8); } .gateRuteKnapp.paa { background: var(--faneFarge, #1a73e8); color: #fff; border-radius: 8px; }
+  details.hoved:not([open]) > summary > .husSortKnapp { display: none; }
+  .kmK { flex: none; margin-left: 4px; align-self: flex-start; margin-top: 1px; line-height: 0; }
+  .kmTekst { margin: 0; line-height: 1.45; white-space: pre-line; }
+  /* maks 3 linjer tekst per artikkel (kulturminne og Wikipedia-innledning) */
+  .kmTekst, .wikiKort { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+  .wikiKort { margin: 0 0 4px; line-height: 1.45; }
+  .kmTekst.apen { display: block; -webkit-line-clamp: unset; line-clamp: none; overflow: visible; }
+  .wikiBoks { display: flow-root; margin: 0 0 10px; padding-bottom: 8px; border-bottom: 1px solid #e8eaed; }
+  .wikiBoks h4 { margin: 0 0 4px; font-size: 13px; }
+  .wikiBoks img { float: right; max-width: 38%; max-height: 140px; object-fit: cover; margin: 0 0 6px 10px; }
+  .wikiBoks p { margin: 0 0 6px; line-height: 1.45; }
+  .wikiBoks h5 { margin: 10px 0 4px; font-size: 13px; }
+  /* diskret tekstlenke med pil rett under teksten */
+  /* artikkelkort i stedskortet: samme stil som leseren */
+  .wikiBoks.artKort, .wikiBoks.nevnt { padding: 4px 0 14px; margin: 0 0 14px; }
+  /* siste boks i kortet: ingen strek og luft under */
+  .infoBoks > .wikiBoks:last-child { border-bottom: 0; margin-bottom: 0; padding-bottom: 4px; }
+  .artKilde { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; color: #5f6368; margin: 0 0 8px; }
+  .artKilde .kMerke { width: 20px; height: 20px; }
+  /* forside (B): én rad – lite kvadratbilde, kilde, tittel, to linjer innledning og pil; hele raden åpner artikkelen */
+  .artRadB { display: flex; gap: 10px; align-items: flex-start; padding: 6px 0; color: inherit; text-decoration: none; }
+  a.artRadB:hover { background: #f8f9fa; }
+  .wikiBoks img.artBilde { display: block; float: none; flex: none; width: 64px; height: 64px; max-width: none; max-height: none; object-fit: cover; margin: 0; }
+  .artTekst { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .artRadB .artKilde { margin: 0; font-size: 12px; }
+  .artRadB .artKilde .kMerke { width: 16px; height: 16px; font-size: 10px; }
+  .artRadB .artTittel { font-size: 16px; font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
+  .artRadB .artIngress { font-size: 13px; line-height: 1.45; color: #3c4043; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+  .artRadB .artIngress.tom { color: #80868b; }
+  .artPil { flex: none; align-self: center; color: #1a73e8; display: flex; }
+  .artRadB .artTittel { color: #202124; }
+  body.mork .artRadB .artTittel { color: #e8eaed; }
+  /* smalt kort (telefon, halv skjerm): bildet skjules og innledningen får fire linjer i full bredde */
+  .wikiBoks.artKort { container-type: inline-size; }
+  @container (max-width: 359px) {
+    .artRadB img.artBilde { display: none; }
+    .artRadB .artIngress { -webkit-line-clamp: 4; line-clamp: 4; }
+  }
+  body.mork a.artRadB:hover { background: #303134; }
+  body.mork .artRadB .artIngress { color: #bdc1c6; }
+  .wikiBoks h4.artTittel { margin: 0 0 6px; font-size: 20px; font-weight: 800; line-height: 1.25; }
+  .wikiBoks p.artIngress { margin: 0 0 8px; font-size: 15px; line-height: 1.6; color: #3c4043; }
+  .nevntListe { list-style: none; margin: 0 0 4px; padding: 0; }
+  .nevntListe li { padding: 12px 0; border-bottom: 1px solid #eceff1; }
+  .nevntListe li:last-child { border-bottom: 0; }
+  .nevntListe li .artKilde { margin: 0 0 4px; }
+  .nevntListe li p { margin: 4px 0 0; font-size: 14px; line-height: 1.6; color: #3c4043; }
+  .nevntListe li p b { color: #202124; background: #fef7e0; font-weight: 700; }
+  .nevntMer { border: 0; background: none; padding: 0; color: #1a73e8; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; margin: 0 0 8px; }
+  .nevntMer:hover { text-decoration: underline; }
+  body.mork .artKilde { color: #9aa0a6; }
+  body.mork .nevntListe li { border-color: #3c4043; }
+  body.mork .nevntListe li p { color: #bdc1c6; }
+  body.mork .nevntListe li p b { color: #e8eaed; background: #3c4043; }
+  .wikiKred { display: block; color: #80868b; font-size: 11px; }
+  .infoBoks a { color: #1a73e8; text-decoration: none; }
+  .avgangBoks { grid-column: 1 / -1; margin: 2px 0 6px; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.12), 0 0 0 1.5px #1a73e8; padding: 8px 12px 10px; font-size: 13px; }
+  .avgangBoks h3 { margin: 0 0 6px; font-size: 13px; font-weight: 700; display: flex; align-items: baseline; gap: 8px; }
+  .avgangBoks h3 small { margin-left: auto; font-weight: 400; color: #80868b; font-size: 11px; }
+  .avgangBoks ul { list-style: none; margin: 0; padding: 0; }
+  .avgangBoks li { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
+  .avgangBoks li + li { border-top: 1px solid #f1f3f4; }
+  .avgangBoks .linje { flex: none; min-width: 30px; padding: 1px 5px; box-sizing: border-box; background: #1a73e8; color: #fff; font-weight: 800; font-size: 12px; text-align: center; }
+  .avgangBoks .mot { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .avgangBoks .tid { flex: none; font-weight: 700; text-align: right; }
+  .avgangBoks .tid.sanntid { color: #0b8043; }
+  .avgangBoks .varsel { display: inline-block; width: 14px; height: 14px; line-height: 14px; text-align: center; background: #f9ab00; color: #202124; font-size: 11px; font-weight: 800; vertical-align: 1px; margin-left: 4px; }
+  .avgangBoks .avvik { border-left: 3px solid #f9ab00; background: #fef7e0; padding: 5px 8px; margin: 0 0 6px; font-size: 12px; }
+  .avgangBoks .avvik b { display: block; font-weight: 700; }
+  .avgangBoks .avvik span { display: block; color: #3c4043; margin-top: 2px; }
+  .avgangBoks .tid.sanntid::before { content: ""; display: inline-block; width: 6px; height: 6px; background: #0b8043; margin-right: 5px; vertical-align: 1px; }
+  .avgangBoks .tom { color: #5f6368; }
+  .avgangBoks .gangtid { margin: 0 0 6px; color: #5f6368; font-size: 12px; }
+  .avgangBoks .gaa { flex: none; color: #5f6368; font-size: 12px; }
+  .avgangBoks li.rekkerIkke { opacity: .45; }
+  .avgangBoks .feilsok { margin: 6px 0 0; font-size: 10px; line-height: 1.3; color: #9aa0a6; }
+  .hoydeProfil { flex: 1 1 130px; min-width: 130px; display: flex; flex-direction: column; font-size: 12px; color: #80868b; }
+  .hoydeProfil:empty { display: none; }
+  .hoydeProfil .hp-topp { flex: none; display: flex; flex-wrap: wrap; gap: 2px 12px; margin-bottom: 4px; position: relative; z-index: 1; color: #3c4043; }
+  .hoydeProfil .hp-topp span { white-space: nowrap; }
+  .hoydeProfil .hp-topp b { font-weight: 700; color: #202124; }
+  .hoydeProfil .hp-topp span:last-child { margin-left: auto; color: #80868b; }
+  .hoydeProfil .hp-flate { position: relative; flex: 1; min-height: 56px; margin: 26px 10px 0; }
+  .hoydeProfil .hp-forkl { flex: none; display: flex; flex-wrap: wrap; gap: 2px 10px; margin: 6px 10px 0; font-size: 11px; color: #5f6368; }
+  .hoydeProfil .hp-forkl span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+  .ruteBoks.ga .hp-forkl path { stroke: #2e7d32; }
+  .hoydeProfil .hp-flate > svg { position: absolute; inset: 0; width: 100%; height: 100%; border-bottom: 1px solid #dadce0; }
+  .hoydeProfil .hp-strek, .hp-forkl path { stroke: var(--faneFarge, #1a73e8); }
+  .hp-flate > svg > path:first-child { fill: color-mix(in srgb, var(--faneFarge, #1a73e8) 15%, transparent); }
+  /* tallene og merkestrekene har samme farge som på kartet (punktene blå, grønne langs sti; start lilla, mål rød); linja følger ruta (fanens farge) */
+  .hp-m { position: absolute; z-index: 1; background: #fff; padding: 0 1px; border-radius: 3px; transform: translate(-50%, -100%); margin-top: -10px; color: #1a73e8; font-size: 13px; font-weight: 800; line-height: 1; white-space: nowrap; }
+  .hp-stav { position: absolute; height: 9px; margin-top: -9px; width: 0; border-left: 1px solid #1a73e8; }
+  .hp-stav.forste { border-color: #7C4DFF; }
+  .ruteBoks.ga { box-shadow: 0 1px 3px rgba(0,0,0,.12), 0 0 0 1.5px #2e7d32; }
+  .ruteBoks.ga .hp-strek { stroke: #2e7d32; }
+  .ruteBoks.ga .hp-flate > svg > path:first-child { fill: rgba(46,125,50,.15); }
+  .ruteBoks.ga .hp-m:not(.forste):not(.mal) { color: #2e7d32; }
+  .ruteBoks.ga .hp-stav:not(.forste):not(.mal) { border-color: #2e7d32; }
+  .hp-stav.mal { border-color: #d93025; }
+  .hp-m.forste { color: #7C4DFF; }
+  .hp-m.mal { color: #d93025; }
+  .ruteBunn { display: flex; align-items: stretch; gap: 10px; padding: 8px 12px 10px; }
+  .ruteBunn .ruteTekst { flex: 0 1 auto; min-width: 0; max-width: 65%; padding: 0; }
+  .miniKnapper { flex: none; display: flex; flex-direction: column; gap: 1px; background: #dadce0; border: 1px solid #dadce0; }
+  .ruteBoks .miniKnapper button { box-sizing: border-box; width: 27px; height: 27px; margin: 0; border: 0; border-radius: 0; padding: 7px; color: #202124; display: block; min-width: 0; text-align: center; cursor: pointer; }
+  .ruteBoks .miniKnapper button svg { display: block; width: 13px; height: 13px; }
+  .ruteBoks > .miniKnapper { position: absolute; top: 10px; right: 10px; z-index: 3; box-shadow: none; gap: 3px; background: transparent; border: 0; }
+  .ruteBoks .miniKnapper button { width: 28px !important; height: 28px !important; padding: 0 !important; display: grid !important; place-items: center; color: #1a73e8 !important; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+  .ruteBoks .miniKnapper button svg { width: 13px !important; height: 13px !important; }
+  .ruteBoks.ga .miniKnapper button { color: #2e7d32 !important; }
+  .ruteTekst { padding: 8px 12px 10px; font-size: 13px; }
+  .ruteBoks > .langsRuten { padding: 0 12px 10px; }
+  .ruteBoks > .langsRuten:empty { display: none; }
+  /* valgt rad med åpen rute: raden og rutekortet under er ett kort, som med infokortet (raden er toppen) */
+  /* skillelinja mellom raden og kartet tegnes alltid av rutekortet selv (i fanens farge); rutekortet dekker radens nederste kant, så den blir lik overalt */
+  :is(#liste, #sokFlate) [data-id].valgt + .ruteBoks { margin-top: -3px !important; clip-path: inset(0 -4px -4px -4px); border-top: 1px solid var(--faneFarge, #1a73e8); position: relative; z-index: 1; }
+  .langsRuten .langsTittel { margin: 0 0 2px; padding-top: 8px; border-top: 1px solid #e8eaed; font-size: 12px; color: #80868b; }
+  .langsRuten .langsValgt button { box-shadow: inset 0 0 0 1.5px #2e7d32; }
+  .langsRuten .langsInfo { grid-column: 1 / -1; margin: 2px 0 6px; }
+  .ruteTekst p { margin: 0 0 6px; }
+  .ruteTekst ol { margin: 0; padding-left: 20px; }
+  .ruteTekst li { margin: 2px 0; }
+  .ruteTekst li::marker { color: #1a73e8; font-weight: 800; }
+  .ruteTekst li.forste::marker { color: #7C4DFF; }
+  .ruteTekst li.fremme::marker { color: #d93025; }
+  /* tallene i teksten har samme farge som på kartet: start lilla, punktene blå (grønne når du går langs en sti), mål rød */
+  .ruteBoks.ga .ruteTekst li:not(.forste):not(.fremme)::marker { color: #2e7d32; }
+  .ruteIngen { color: #5f6368; }
+  #hoyre { position: fixed; top: 0; right: 0; width: 50%; height: 100vh; height: 100dvh; padding-right: env(safe-area-inset-right); box-sizing: border-box; min-width: 0; display: flex; align-items: center; justify-content: center; background: #f7f5f0; container-type: size; }
+  #kart { position: absolute; inset: 0; }
+  /* kart under lista (kartUnder): kartet fyller hele skjermen, og kortene til venstre står hvite oppå det. Rammen («på kartet») står
+     fortsatt på høyre side: kartets venstre del er dekket av lista (--kartV = listas bredde, også kartets padding). Mellomrommene slipper
+     trykk gjennom til kartet. */
+  body.kartUnder #hoyre { left: 0 !important; width: 100% !important; }
+  body.kartUnder #kort { position: relative; z-index: 6; background: transparent !important; pointer-events: none; }
+  body.kartUnder #kort > :not(#liste), body.kartUnder #liste > * { pointer-events: auto; }
+  body.kartUnder #liste { pointer-events: none; }
+  /* stående (body.staaende): fast deling. Kartet fyller skjermen, og lista står fast fra --kartH (50 %) og ned og ruller i sin egen boks,
+     så den aldri dekker kartet. Kartets nederste del (--kartB, også kartets padding) ligger under lista, så kamera og ramme sentreres i
+     den synlige delen. */
+  body.staaende #hoyre { left: 0 !important; width: 100% !important; }
+  /* stående, som Google Maps: kortene står rett på kartet (ingen hvit flate rundt), fra --kartH og ned. Rulleboksen går helt til
+     toppen av skjermen, så kortene glir oppover over kartet når du ruller – med skarp kant, ingen uttoning. Toppkortet (søk/meny)
+     blir liggende fast øverst. Mellomrommene mellom kortene slipper trykk gjennom til kartet. */
+  /* stående: lista er et ark nederst med tre faste høyder (lav = bare søkefeltet, halv, høy). Dra eller sveip i søkefeltets rad for å
+     bytte; lista ruller bare inni arket, så kartet over står i ro. Ingen håndtak. */
+  body.staaende #kort { position: fixed; z-index: 6; top: auto; left: 0; right: 0; bottom: 0; height: var(--arkH, 50vh); width: 100% !important; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+    padding-top: 0; scroll-padding-top: 64px; background: #fff !important; border-radius: 18px 18px 0 0; box-shadow: 0 -2px 14px rgba(0,0,0,.16); pointer-events: auto; scrollbar-width: none; }
+  body.staaende.mork #kort { background: #121212 !important; }
+  body.staaende #kort.arkGlir { transition: height .26s cubic-bezier(.2, .8, .2, 1); }
+  body.staaende.arkLav #kort { overflow: hidden; }
+  body.staaende :is(#topp, #kort h2:has(#sok)) { touch-action: none; }
+  :root { --sab: env(safe-area-inset-bottom, 0px); }
+  body.arkDras, body.arkDras * { user-select: none !important; -webkit-user-select: none !important; }
+  body.staaende #kort::-webkit-scrollbar { display: none; }
+  body.staaende #kort > :not(#liste), body.staaende #liste > * { pointer-events: auto; }
+  body.staaende #liste { pointer-events: none; }
+  /* stående: arket er én meny (som liggende): «På kartet» og «Utenfor kartet» står rett i arket uten egen ramme, med en tynn strek mellom */
+  body.staaende #liste > section { border: 0 !important; border-radius: 0 !important; box-shadow: none !important; margin-left: 0 !important; margin-right: 0 !important; }
+  body.staaende #liste > section + section { border-top: 1px solid #dadce0 !important; }
+  body.staaende.mork #liste > section + section { border-top-color: #3a3a3a !important; }
+  /* lite håndtak over kortene, som i Google Maps */
+  body.staaende #kort > #topp { position: sticky; top: 0; z-index: 3; margin: 0; padding: 10px 10px 8px; border-radius: 18px 18px 0 0; background: #fff; }
+  body.staaende.mork #kort > #topp { background: #121212; }
+  /* menyen står under søkefeltet øverst i arket og ruller i seg selv, så søkefeltet alltid synes helt */
+  body.staaende.menyApen #topp > #menyListe { max-height: var(--menyMaks, calc(var(--arkH, 50vh) - 76px)) !important; overflow-y: auto !important; overscroll-behavior: contain; }
+  /* liggende: søkefeltet står også fast øverst i lista mens den ruller, og menyen ruller i seg selv */
+  body:not(.staaende) #kort > #topp { position: sticky; top: 4px; z-index: 7; background: #fff !important; }
+  /* liggende med kartet under lista: lista ruller i sin egen boks (ikke hele siden), og det som ruller forbi toppen klippes bort
+     over søkefeltet, så søkefeltet står helt i ro og ingenting stikker fram over det. Liggende gjelder det samme for liste 2 (høyre meny). */
+  :is(body.kartUnder, body.panel:not(.staaende)):not(.listeLiten) #kort { position: fixed; top: 0; left: 0; bottom: 0; height: 100vh; height: 100dvh; min-height: 0; overflow-y: auto; overscroll-behavior: contain; clip-path: inset(4px 0 0 0); scrollbar-width: none; }
+  /* lista ruller under menylinjen: klipp også bort det som ville synes utenfor menylinjens runde hjørner (10 px inn, radius 12) */
+  @supports (clip-path: shape(from 0 0, hline to 0)) {
+    :is(body.kartUnder, body.panel:not(.staaende)):not(.listeLiten) #kort { clip-path: shape(from 0 16px, hline to 10px, arc to 22px 4px of 12px cw, hline to calc(100% - 22px), arc to calc(100% - 10px) 16px of 12px cw, hline to 100%, vline to 100%, hline to 0, close); }
+  }
+  :is(body.kartUnder, body.panel:not(.staaende)):not(.listeLiten) #kort::-webkit-scrollbar { display: none; }
+  /* søkefeltet og kortet under henger sammen: søkefeltet er toppen av kortet */
+  body.panel:not(.staaende) #kort > #topp { margin: 4px 10px 0; border-radius: 12px; }
+  :is(body.kartUnder, body.panel):not(.listeLiten) #kort > #topp { margin-bottom: 0; border: 1px solid #dadce0; border-bottom: 0; border-radius: 12px 12px 0 0; box-shadow: none; }
+  :is(body.kartUnder, body.panel).mork:not(.listeLiten) #kort > #topp { border-color: #3a3a3a; }
+  :is(body.kartUnder, body.panel):not(.listeLiten) #liste:has(> .underTopp) { padding-top: 0 !important; }
+  :is(body.kartUnder, body.panel):not(.listeLiten) #kort :is(.underTopp, .underTopp > .inne:first-child, .underTopp > h2:first-child) { margin-top: 0 !important; border-top-left-radius: 0 !important; border-top-right-radius: 0 !important; border-top: 0 !important; }
+  /* funksjonskort (terrengrute, hotspots) som henger under menylinjen, får menylinjens kant (1 px grå), ikke sin egen tykke fargekant som sto utenfor menyrammen */
+  :is(body.kartUnder, body.panel):not(.listeLiten) #kort > :is(#terrengRute, #hotspots).underTopp { border-width: 1px; border-color: #dadce0; }
+  :is(body.kartUnder, body.panel).mork:not(.listeLiten) #kort > :is(#terrengRute, #hotspots).underTopp { border-color: #3a3a3a; }
+  body.mork:not(.staaende) #kort > #topp { background: #121212 !important; }
+  /* liggende, liten meny: bare søkefeltet øverst til venstre (som et kort), kartet over hele skjermen */
+  body.listeLiten:not(.staaende) #kort { position: fixed; z-index: 6; top: 0; left: 0; width: min(50%, 440px) !important; min-height: 0; height: auto; background: transparent !important; box-shadow: none; }
+  body.listeLiten:not(.staaende) #kort > :not(#topp) { display: none !important; }
+  body.listeLiten:not(.staaende) #kort > #topp { margin: 8px; border-radius: 14px; box-shadow: 0 1px 6px rgba(0,0,0,.2); }
+  body.listeLiten:not(.staaende) #hoyre { left: 0 !important; width: 100% !important; }
+  body:not(.staaende).menyApen #topp > #menyListe { max-height: var(--menyMaks, calc(100dvh - 90px)) !important; overflow-y: auto !important; overscroll-behavior: contain; }
+  body.staaende #kort > :is(.funkKort, #terrengRute) { margin-left: 10px !important; margin-right: 10px !important; }
+  /* luft øverst i lista som ikke ruller med: en fast stripe på skjermen (ikke inne i det som ruller) i listas farge, over listas øverste
+     12 px, så innholdet forsvinner under den og aldri går rett i kanten */
+  /* når lista er rullet, blir stripen lengre og toner mykt ut mot bunnen, så innholdet forsvinner gradvis (ingen hard strek som skjærer teksten) */
+  /* skuffene og høyre meny dekker bare kartdelen */
+  body.staaende .skuff { position: fixed !important; top: calc(var(--kartH, 50vh) / 2) !important; }
+  /* stående: liste nr. 2 ligger i nedre halvdel og skyver liste 1 opp i øvre halvdel, så kartet forsvinner */
+  body.staaende #hoyreMeny { top: auto; bottom: 0; width: 100%; height: var(--kartH, 50vh); transform: translateY(100%); border-radius: 12px 12px 0 0; box-shadow: 0 -2px 12px rgba(0,0,0,.25); }
+  body.staaende #kort.glir { transition: transform .22s ease-out; }
+  /* når begge listene er oppe: én side. Liste 1 i full lengde (ingen egen rulleboks), liste 2 rett under den (--dobTopp) og like høy
+     som innholdet sitt (--dobH), og hele siden ruller samlet */
+  body.staaende.enSide #kort { position: relative; top: auto; bottom: auto; height: auto; min-height: 0; overflow: visible; transform: none !important; border-radius: 0; box-shadow: none;
+    padding-top: 12px; background: #fff !important; pointer-events: auto; }
+  body.staaende.mork.enSide #kort { background: #121212 !important; }
+  body.staaende.enSide #kort::before { display: none; }
+  body.staaende.enSide #hoyreMeny { position: absolute; top: var(--dobTopp, 50vh); bottom: auto; height: var(--dobH, 50vh); transform: none !important; border-radius: 0; box-shadow: none; }
+  body.staaende.hoyreApen #skuff1 { display: none !important; }
+  /* kartknappene (zoom, skuffene, håndtakene, knappene over minikartet), målestokken og kompassnåla har samme stil som kompasskorset:
+     lys, litt gjennomsiktig flate med tynn kant og svak skygge (mørk flate i mørk modus). En knapp som er slått på, er helfylt. */
+  #zoomPanel button { position: relative; overflow: hidden; border-radius: 8px; }
+  :is(#zoomPanel button, .skuff, .ruteBoks .miniKnapper button:not(.paa)) { background: rgba(255,255,255,.85) !important; border-color: transparent !important; box-shadow: 0 0 0 1px rgba(32,33,36,.25), 0 1px 2px rgba(0,0,0,.12) !important; }
+  #zoomPanel button { color: #202124 !important; text-shadow: none !important; }
+  body.mork :is(#zoomPanel button, .skuff, .ruteBoks .miniKnapper button:not(.paa)) { background: rgba(40,40,40,.85) !important; box-shadow: 0 0 0 1px rgba(255,255,255,.2), 0 1px 2px rgba(0,0,0,.3) !important; }
+  body.mork #zoomPanel button { color: #e8eaed !important; }
+  /* kompasskorset rundt jeg-ikonet (forslag H): lyse, avrundede armer, bokstavene ytterst i armene, N i samme lilla som jeg-ikonet */
+  #himmel .hKors { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
+  #himmel .hKorsSvg { position: absolute; left: -70px; top: -70px; width: 140px; height: 140px; overflow: visible; transform: scale(var(--hS, 1)); }
+  #himmel .hStreker line { stroke: rgba(60, 64, 67, .5); stroke-width: 1.6; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+  body.mork #himmel .hStreker line { stroke: rgba(232, 234, 237, .5); }
+  #himmel .hKors > span { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; display: grid; place-items: center; border-radius: 50%; color: #3c4043; font: 700 12px/1 Manrope, Arial, sans-serif; text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 4px #fff; pointer-events: auto; cursor: pointer; transform: rotate(var(--hB, 0deg)); }
+  #himmel .hKors > .hN { left: 0; top: calc(-1 * var(--hL, 47px)); color: #7C4DFF; font-weight: 800; } #himmel .hKors > .hS { left: 0; top: var(--hL, 47px); }
+  #himmel .hKors > .hO { left: var(--hL, 47px); top: 0; } #himmel .hKors > .hV { left: calc(-1 * var(--hL, 47px)); top: 0; }
+  #himmel .hKors > span.kurs { background: #1a73e8; color: #fff; }
+  body.mork #himmel .hKors > span:not(.hN):not(.kurs) { color: #e8eaed; }
+  body.mork #himmel .hKors > span:not(.kurs) { text-shadow: 0 0 2px #121212, 0 0 2px #121212, 0 0 4px #121212; }
+  #himmel .hKors > span.kurs { text-shadow: none; }
+  /* menylinjen og funksjonskort som står rett i kortet (hotspots, terrengrute) får luft og runde hjørner, som kortene i lista */
+  body.kartUnder #kort > #topp { margin: 4px 10px 0; border-radius: 12px; }
+  body.kartUnder #kort > :is(.funkKort, #terrengRute) { margin-left: 10px !important; margin-right: 10px !important; }
+  #kart, #kart .maplibregl-canvas-container, #kart canvas { touch-action: pan-y !important; }
+  #linjalFlate { position: absolute; inset: 0; z-index: 3; overflow: hidden; display: none; cursor: crosshair; touch-action: none; }
+  #linjalFlate.paa { display: block; }
+  #linjalFlate svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; }
+  #linjalTekst { position: absolute; display: none; transform: translate(10px, -50%); background: #202124; color: #fff; font-size: 13px; font-weight: 700; padding: 4px 8px; white-space: nowrap; pointer-events: none; }
+  /* linjalen i mørk modus: lys strek og lyse endepunkter, lys merkelapp med mørk tekst */
+  body.mork #linjalLinje { stroke: #e8eaed; }
+  body.mork :is(#linjalA, #linjalB) { fill: #202124; stroke: #e8eaed; }
+  body.mork #linjalTekst { background: #e8eaed; color: #202124; }
+  #radiusMerke { position: absolute; left: auto; right: calc(10px + env(safe-area-inset-right)); bottom: calc(var(--kartB, 0px) + 10px + env(safe-area-inset-bottom)); z-index: 3; color: #202124; font-size: 9px; font-weight: 700; text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff; pointer-events: none; text-align: left; }
+  #radiusMerke { display: flex; align-items: flex-end; gap: 5px; }
+  /* målestokken (A): bare tekst, grå med lys glorie – ingen flate eller kant */
+  #radiusMerke { background: none !important; box-shadow: none !important; padding: 0 !important; color: #5f6368 !important; font-size: 11px !important; font-weight: 600 !important; text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff !important; }
+  /* kompassnåla (som målestokken): bare nåla, med lys glorie – ingen sirkel eller kant */
+  #kompassNal { background: none !important; box-shadow: none !important; border: 0 !important; color: #5f6368 !important; }
+  body.mork #kompassNal { color: #bdc1c6 !important; }
+  #kompassNal svg { filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff); }
+  body.mork #kompassNal svg { filter: drop-shadow(0 0 1.5px #121212) drop-shadow(0 0 1.5px #121212); }
+  body.mork #radiusMerke { color: #bdc1c6 !important; text-shadow: 0 0 2px #121212, 0 0 2px #121212, 0 0 3px #121212 !important; }
+  /* nede til høyre: målestokken ytterst, kompassnåla rett til venstre for den, på samme høyde (midt på teksten) */
+  #kompassNal { width: 26px !important; height: 26px !important; right: calc(10px + env(safe-area-inset-right) + var(--maalB, 84px) + 4px) !important; bottom: calc(var(--kartB, 0px) + 10px + env(safe-area-inset-bottom) - 6px) !important; }
+  body.ruteStripe #kompassNal { bottom: calc(var(--kartB, 0px) + 46px + env(safe-area-inset-bottom)) !important; }
+  #radiusMerke .skala { position: relative; display: block; height: 16px; margin-top: 0; margin-right: auto; border: 1.5px solid #202124; border-top: 0; box-shadow: 0 1px 0 #fff, 1px 0 0 #fff, -1px 0 0 #fff; }
+  /* mørk modus: nøytral mørkegrå. De fleste fargene kommer fra \3c style id="morkAuto"> (generert); her står det som må håndlages */
+  html:has(body.mork) { background: #202124; color-scheme: dark; }
+  body.mork { background: #202124; color: #e8eaed; }
+  body.mork .maplibregl-ctrl-attrib { background: rgba(32, 33, 36, .7); color: #bdc1c6; } body.mork .maplibregl-ctrl-attrib a { color: #bdc1c6; }
+  body.mork .maplibregl-popup-content { background: #303134; color: #e8eaed; } body.mork .maplibregl-popup-tip { border-top-color: #303134; border-bottom-color: #303134; }
+  #sokFlate { margin: 8px 10px 0; padding: 8px; border: 1px solid #e6c56a; border-radius: 0; background: #fff6d8; flex: none; }
+  #sokFlate.skjult { display: none; }
+  /* søkeflaten er fjernet: treffene vises i de vanlige listene */
+  #sokFlate { display: none !important; }
+  .husk { flex: none; cursor: pointer; color: #9aa0a6; font-size: 17px; line-height: 1; padding: 0 4px; user-select: none; }
+  .husk:hover { color: #1a73e8; }
+  .husk .lagreI { display: inline-block; vertical-align: 1px; }
+  .husk.paa { color: #1a73e8; }
+  .infoBoks dd .husk { padding: 0 2px; font-size: 15px; vertical-align: -1px; }
+  :is(#huskRad, #posRad) { margin: 0; padding: 0; list-style: none; }
+  #liste .lagrePos { margin: 0 0 6px; border: 0; background: #0b8043; color: #fff; font: inherit; font-size: 13px; font-weight: 600; padding: 5px 12px; cursor: pointer; }
+  #liste .lagrePos:disabled { background: #9aa0a6; cursor: default; }
+  :is(#huskRad, #posRad) > li { position: relative; }
+  :is(#huskRad, #posRad) > li.harRute { padding-right: 44px; }
+  #turRad ol { margin: 0; padding: 0; list-style: none; }
+  #turRad li { display: flex; align-items: center; gap: 10px; padding: 8px; border-top: 1px solid #f1f3f4; cursor: pointer; font-size: 13px; }
+  #turRad li:hover { background: #f1f3f4; }
+  #turRad li.valgt { box-shadow: inset 0 0 0 1.5px #e8710a; }
+  #turRad .turValg { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+  #turRad .turValg button { border: 1px solid #dadce0; background: #fff; color: #202124; font: inherit; font-size: 13px; padding: 4px 10px; cursor: pointer; }
+  #turRad .turValg button.paa { background: #1a73e8; border-color: #1a73e8; color: #fff; }
+  #turRad .turValg .turOpptak.paa { background: #d93025; border-color: #d93025; }
+  #turRad .tom { margin: 4px 0; color: #5f6368; font-size: 13px; }
+  :is(#huskRad, #posRad) > li { display: flex; align-items: center; gap: 10px; padding: 8px; border-top: 1px solid #f1f3f4; cursor: pointer; font-size: 13px; }
+  :is(#huskRad, #posRad) > li:first-child { border-top: 0; }
+  :is(#huskRad, #posRad) > li:hover { background: #f1f3f4; }
+  :is(#huskRad, #posRad) > li.valgt { box-shadow: inset 0 0 0 1.5px #1a73e8; }
+  :is(#huskRad, #posRad) .huskArt, #turRad .huskArt { flex: none; width: 40px; font-size: 12px; font-weight: 700; display: grid; place-items: center; line-height: 0; }
+  .huskArt > * { position: static !important; }
+  :is(#huskRad, #posRad) .huskNavn, #turRad .huskNavn { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  :is(#huskRad, #posRad) .huskNavn span, #turRad .huskNavn span { color: #5f6368; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  :is(#huskRad, #posRad) .hvor { flex: none; color: #5f6368; }
+  :is(#huskRad, #posRad) .huskLes { flex: none; color: #1a73e8; text-decoration: none; font-size: 12px; }
+  :is(#huskRad, #posRad) .huskFjern, #turRad .huskFjern { flex: none; color: #80868b; padding: 0 4px; }
+  :is(#huskRad, #posRad) .huskFjern:hover, #turRad .huskFjern:hover { color: #d93025; }
+  /* leseren ligger i venstre halvdel som en del av siden: den ruller med siden, akkurat som lista (også når du ruller over kartet) */
+  #leser { position: relative; background: #fff; box-sizing: border-box; padding: 0 14px 40px; min-height: 100vh; min-height: 100dvh; }
+  body.leserApen #kort > :not(#leser) { display: none !important; }
+  #leser[hidden] { display: none; }
+  /* fanebytte: lista glir inn fra siden */
+  #liste.glirH { animation: listeInnH .24s cubic-bezier(.2, .7, .3, 1); }
+  #liste.glirV { animation: listeInnV .24s cubic-bezier(.2, .7, .3, 1); }
+  @keyframes listeInnH { from { transform: translateX(45%); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes listeInnV { from { transform: translateX(-45%); opacity: 0; } to { transform: none; opacity: 1; } }
+  /* søk pågår: plassholderrader som glimter */
+  body:not(.soker) #sokVent, body.soker #kort > #liste { display: none !important; }
+  #sokVent { margin: 8px 10px 0; }
+  /* søk pågår: tre hoppende prikker i fanefargen, med «Søker etter …» under */
+  .sokPrikker { display: flex; gap: 8px; justify-content: center; padding: 26px 0 0; }
+  .sokPrikker i { width: 11px; height: 11px; border-radius: 50%; background: var(--faneFarge, #1a73e8); animation: sokHopp 1s ease-in-out infinite; }
+  .sokPrikker i:nth-child(2) { animation-delay: .15s; } .sokPrikker i:nth-child(3) { animation-delay: .3s; }
+  @keyframes sokHopp { 0%, 80%, 100% { transform: translateY(0); opacity: .35; } 40% { transform: translateY(-10px); opacity: 1; } }
+  .sokVentTekst { margin: 12px 0 22px; text-align: center; font-size: 13px; color: #5f6368; }
+  body.mork .sokVentTekst { color: #9aa0a6; }
+  @media (prefers-reduced-motion: reduce) { .sokPrikker i { animation-duration: 2s; } }
+  body.staaende #leser:not(.full) { min-height: 0; }
+  /* zoomknappene vises bare i Lagret */
+  #zoomPanel { display: none !important; }
+  #posKlikk { cursor: pointer; border-radius: 4px; padding: 0 3px; margin: 0 -3px; }
+  #posKlikk:hover { background: rgba(26,115,232,.1); }
+  body.huskPaa #zoomPanel { display: flex !important; }
+  .solIkon { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin: 0 4px 0 2px; vertical-align: -1px; box-sizing: border-box; }
+  .solIkon.opp { background: #fbbc04; border: 1px solid #e0a800; }
+  .solIkon.ned { background: #202124; border: 1px solid #202124; }
+  body.mork .solIkon.ned { border-color: #e8eaed; }
+  /* ingen synlig rullefelt i venstre panel og leseren (rulling virker som før) */
+  html, body, #kort, #leser { scrollbar-width: none; -ms-overflow-style: none; }
+  html::-webkit-scrollbar, body::-webkit-scrollbar, #kort::-webkit-scrollbar, #leser::-webkit-scrollbar { display: none; }
+  /* leserens knapper: bare tilbake og fullskjerm i fanefargen, ingen tittel; linja ruller bort med teksten */
+  .leserTopp { position: relative; z-index: 1; display: flex; align-items: center; gap: 4px; height: 44px; margin: 0 -14px; padding: 0 4px; background: transparent; border-bottom: 0; }
+  .leserTopp .leserTittel { visibility: hidden; }
+  .leserTopp button { width: 36px; height: 36px; flex: none; border: 0; background: transparent; color: var(--faneFarge, #1a73e8); display: grid; place-items: center; padding: 0; cursor: pointer; }
+  .leserTittel { flex: 1; min-width: 0; font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #leser.full { position: fixed; inset: 0; z-index: 60; width: 100%; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  /* artikkel i fullskjerm: kortet (som leseren ligger i) må ikke klippe den eller legge den under kartet */
+  body.leserFull #kort { z-index: 70 !important; clip-path: none !important; transform: none !important; contain: none !important; }
+  .leserTopp [hidden] { display: none !important; }
+  #leser.full .leserFull { color: #fff; background: var(--faneFarge, #1a73e8); border-radius: 8px; }
+  .leserWiki { font-size: 13px; font-weight: 600; color: #1a73e8; text-decoration: none; white-space: nowrap; }
+  .leserWiki:hover { text-decoration: underline; }
+  .leserKilde { flex: 1 1 0; min-width: 22px !important; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; min-width: 0; overflow: hidden; }
+  .leserKilde > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .leserWiki { flex: none; }
+  .kMerke { width: 22px; height: 22px; flex: none; display: inline-flex; align-items: center; justify-content: center; color: #fff; }
+  .kMerke.w { background: #fff; color: #202124; box-shadow: inset 0 0 0 1px #c8ccd1; font: 700 13px/1 Georgia, serif; }
+  .kMerke.l { background: #7b1fa2; }
+  .kMerke.k { background: #8d5a2b; }
+  /* Leseren ligner Wikipedia, men speilvendt: faktaboks og bilder til venstre, teksten flyter til høyre */
+  #leser { container-type: inline-size; }
+  .leserInnhold { display: block; max-width: 680px; margin: 0 auto; font: 16px/1.6 -apple-system, "Segoe UI", Roboto, Lato, "Helvetica Neue", Manrope, Arial, sans-serif; color: #202122; }
+  .leseArt { display: flex; gap: 10px; padding: 6px 0; color: inherit; text-decoration: none; border-top: 1px solid #f1f3f4; }
+  .leseArt:first-of-type { border-top: 0; }
+  .leseArt:hover b { color: #1a73e8; }
+  .leseArt img { flex: none; width: 48px; height: 48px; object-fit: cover; background: #f1f3f4; }
+  #liste .inne { background: #fff; border: 1px solid #dadce0; border-radius: 0; padding: 8px; }
+  #liste .ute { background: #e7f0fe; border: 1px solid #8ab4f8; border-radius: 0; padding: 8px; }
+  #sokFlate h2, #liste h2 { margin: 0 0 6px; font-size: 13px; letter-spacing: .02em; }
+  #liste h2.huskH { display: flex; align-items: center; gap: 8px; }
+  #liste h2.huskH .huskHT { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .visSeg { display: inline-flex; flex: none; border: 1px solid #1a73e8; border-radius: 4px; overflow: hidden; }
+  .visSeg button { border: 0; background: #fff; color: #1a73e8; font-family: inherit; font-size: 13px; font-weight: 500; padding: 4px 12px; cursor: pointer; }
+  .visSeg button.paa { background: #1a73e8; color: #fff; }
+  #liste h2.sek { display: flex; align-items: center; gap: 10px; margin: 2px 0 10px; letter-spacing: 0; }
+  #liste h2.sek .sekIkon { width: 30px; height: 30px; flex: none; display: block; line-height: 0; cursor: pointer; }
+  #liste h2.sek .sekIkon svg { width: 30px; height: 30px; display: block; }
+  #liste h2.sek .sekTekst { display: flex; flex-direction: column; line-height: 1.2; }
+  #liste h2.sek .sekTit { font-size: 15px; font-weight: 700; color: #202124; }
+  #liste h2.sek .sekSub { font-size: 12px; font-weight: 500; color: #3c4a63; }
+  .samlere { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(156px, 100%), 1fr)); gap: 4px; }
+  /* innhold i rutenettet (også det åpne stedskortet) kan aldri gjøre lista bredere enn panelet */
+  .under > *, .samlere > * { min-width: 0; }
+  .infoBoks { min-width: 0; max-width: 100%; box-sizing: border-box; overflow-wrap: anywhere; }
+  .under { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(180px, 100%), 1fr)); gap: 3px; margin: 6px 0 2px; padding: 4px; background: rgba(255,255,255,.55); border-radius: 0; }
+  .under[hidden] { display: none; }
+  .samlere > .under { grid-column: 1 / -1; margin: 2px 0 6px; }
+  .samlere button, .under button {
+    display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; text-align: left;
+    border: 0; background: transparent; font: inherit; color: #202124; padding: 5px 8px 5px 5px;
+    border-radius: 0; cursor: pointer;
+  }
+  .samlere button:hover, .under button:hover { background: rgba(255,255,255,.7); }
+  .samlere > button.dempet { opacity: 0.45; }
+  .samlere > button.paa { opacity: 1; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.12), 0 0 0 1.5px #1a73e8; }
+  #liste [data-id].valgt button, #sokFlate [data-id].valgt button { background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.12), 0 0 0 1.5px #1a73e8; }
+  .merke { flex: none; width: 28px; height: 28px; }
+  .merke img { width: 28px; height: 28px; display: block; }
+  .under .merke, .under .merke img { width: 24px; height: 24px; }
+  .samlere b, .under b { flex: 1; min-width: 0; font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .antall { flex: none; font-size: 11px; font-weight: 700; line-height: 16px; min-width: 16px; padding: 0 6px; border-radius: 0; background: rgba(0,0,0,.07); color: #5f6368; text-align: center; }
+  .samlere > button.paa .antall { background: #e8f0fe; color: #1a73e8; }
+  .navnMerk { flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; }
+  .samlere .navnMerk > b, .under .navnMerk > b { flex: 0 1 auto; }
+  .navnMerk > .wikiW, .navnMerk > .kmK { margin: 0; align-self: center; }
+  .meter { flex: none; font-size: 11.5px; color: #5f6368; font-variant-numeric: tabular-nums; }
+  #status { margin: 0; padding: 6px 12px 0; color: #525252; font-size: 12px; }
+  #status:empty { display: none; }
+  /* oppstart: prikkene midt på skjermen til appen vises samlet */
+  body:not(.klar)::after { content: ""; position: fixed; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: #1a73e8; box-shadow: -16px 0 0 #1a73e8, 16px 0 0 #1a73e8; animation: oppstartPrikk 1.2s infinite; }
+  @keyframes oppstartPrikk { 0%, 100% { opacity: .3; } 50% { opacity: 1; } }
+  /* statusteksten (f.eks. feilmeldinger) står i et kort som «På kartet», ikke løst under menyen */
+  #kort > #status { margin: 4px 10px 0; padding: 10px 8px !important; border: 1px solid #dadce0; background: #fff; color: #3c4043; font-size: 13px; }
+  body.mork #kort > #status { background: transparent; border-color: #3c4043; color: #bdc1c6; }
+  #liste { margin: 0; padding: 8px 10px calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; }
+  #faner { display: flex; gap: 2px; margin: 8px 10px 0; padding: 3px; background: #eef0f2; border-radius: 0; }
+  #faner button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; font: inherit; font-size: 13px; font-weight: 600; color: #5f6368; border: 0; background: transparent; border-radius: 0; padding: 5px 10px; cursor: pointer; }
+  #faner button:hover:not(.paa) { color: #202124; }
+  #faner button.paa { background: #fff; color: #1a73e8; box-shadow: 0 1px 3px rgba(0,0,0,.14); }
+  #faner .tall { font-size: 11px; font-weight: 700; line-height: 16px; min-width: 16px; padding: 0 6px; border-radius: 0; background: #dadce0; color: #3c4043; }
+  #faner button.paa .tall { background: #e8f0fe; color: #1a73e8; }
+  .hoved { border-top: 1px solid rgba(0,0,0,.08); }
+  .hoved:first-of-type { border-top: 0; }
+  .hoved > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 6px; padding: 7px 2px; font-size: 13px; font-weight: 650; }
+  .hoved > summary::-webkit-details-marker { display: none; }
+  .hoved > summary small { color: #5f6368; font-weight: 500; }
+  /* gruppene står lukket som én linje med gruppens ikon tegnet i fanefargen; åpen gruppe beholder ikonet, og innholdet rykkes inn under navnet */
+  .hoved > summary > .hIkon { flex: none; width: 18px; height: 18px; color: var(--faneFarge, #1a73e8); display: block; }
+  .hoved > summary > .hBokstav { display: grid; place-items: center; font-size: 15px; font-weight: 800; line-height: 1; }
+  .adrGruppe > summary { flex-wrap: nowrap !important; }
+  .adrGruppe > summary > span:first-of-type { flex: none; }
+  .adrGruppe > summary > small, .radGruppe > summary > small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hoved[open] > div { margin-left: 24px; }
+  /* sorteringen: lenke i undertittelen og en liten meny under den */
+  /* ikonet står på grunnlinjen til «innen 650 m»: bokstavene som vanlig tekst, tegningene på høyde med store bokstaver */
+  .sortLenke { border: 0; background: none; padding: 0 2px; font: inherit; color: var(--faneFarge, #1a73e8); cursor: pointer; display: inline; }
+  .sortLenke svg { width: 11px; height: 11px; vertical-align: -1px; }
+  .sortLenke .sortTx { display: inline; width: auto; height: auto; padding: 0; font-size: 12.5px; }
+  /* «m» og «a» fyller samme rute som strektegningene (små bokstaver trenger større skrift for å se like store ut) */
+  .sortTx { display: inline-flex; align-items: center; justify-content: center; width: 11px; height: 11px; font-size: 12px; font-weight: 700; line-height: 1; padding-bottom: 2px; box-sizing: border-box; letter-spacing: -.3px; }
+  .sortMeny .sortTx { width: 15px; height: 15px; flex: none; color: var(--faneFarge, #1a73e8); font-size: 15.5px; }
+  .sortMeny { position: fixed; z-index: 60; display: flex; flex-direction: column; padding: 4px; background: #fff; border: 1px solid #dadce0; border-radius: 10px; box-shadow: 0 4px 14px rgba(0,0,0,.14); }
+  .sortMeny button { border: 0; background: none; font: inherit; font-size: 14px; text-align: left; padding: 6px 12px 6px 9px; border-radius: 6px; color: #202124; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+  .sortMeny button svg { width: 15px; height: 15px; flex: none; color: var(--faneFarge, #1a73e8); }
+  .sortMeny button:hover { background: #f1f3f4; }
+  .sortMeny button.paa { color: var(--faneFarge, #1a73e8); font-weight: 600; }
+  body.mork .sortMeny { background: #1e1e1e; border-color: #3c3c3c; }
+  body.mork .sortMeny button { color: #f1f1f1; }
+  body.mork .sortMeny button:hover { background: #2a2a2a; }
+  body.mork .sortMeny button.paa { color: var(--faneFarge, #1a73e8); }
+  /* bildene i en åpen gruppe bruker hele bredden */
+  .hoved[open] > div:is(.bildeMosaikk, .bildeKol) { margin: 4px 0 8px; }
+  .hoved > div { padding-bottom: 6px; }
+  .maplibregl-ctrl-attrib { font-size: 11px; }
+  #wikiInfo, #kmInfo { display: none !important; }
+  /* verktøylinje: 36 px knapper (som zoomknappene), 20 px ikoner, 4 px mellomrom */
+  #topp { gap: 4px; }
+  #topp > button { width: 36px !important; height: 36px !important; }
+  #topp > button svg { width: 20px; height: 20px; }
+  #sok { font-size: 15px; }
+  #sok::-webkit-search-cancel-button { display: none; }
+  #statusKnapp { position: relative; }
+  #statusKnapp { background: transparent !important; border: 0; padding: 0; cursor: pointer; display: grid; place-items: center; }
+  /* status: svart antenne; ingen farge for «virker / virker ikke». Buene lyser etter GPS-nøyaktigheten (settGpsNivaa): under 10 m alle, 10–30 m de indre, ellers bare prikken */
+  #statusKnapp .antIk { display: block; color: #000; }
+  body.mork #statusKnapp .antIk { color: #e8eaed; }
+  #statusKnapp .antIk .bu { opacity: .2; }
+  #statusKnapp .antIk[data-gps="ok"] .indre, #statusKnapp .antIk[data-gps="god"] .bu { opacity: 1; }
+  /* loggen i status: som et kommandovindu (CMD) */
+  #menyListe li.mLogg { display: block !important; height: auto !important; min-height: 0 !important; max-height: none !important; padding: 0 !important; overflow: visible !important; border: 0 !important; cursor: default; }
+  .loggBoks { margin: 6px 8px 8px; background: #0c0c0c; color: #cccccc; font: 11.5px/1.45 Consolas, "Cascadia Mono", "Courier New", monospace; padding: 8px 10px; border-radius: 8px; max-height: 240px; overflow: auto; white-space: pre-wrap; word-break: break-word; -webkit-user-select: text; user-select: text; }
+  .loggBoks .lF { color: #f14c4c; }
+  .loggBoks .lK { color: #8a8a8a; }
+  /* henter flere steder: lyset blinker blått, og beskjeden står i en egen brikke i statusmenyen */
+  #ferskRad .sChip.sFeil { background: #fce8e6; color: #c5221f; white-space: normal; flex: 0 1 auto; }
+  /* tettere: menyen og fanene under */
+  #topp { padding: 4px 10px 4px; }
+  #faner { margin: 4px 10px 0; padding: 2px; }
+  #faner button { padding: 3px 10px; }
+  #status { padding: 4px 12px 0; }
+  #liste { padding-top: 6px; }
+  /* mindre avstand mellom kortene (På kartet / Utenfor kartet) */
+  #liste { gap: 4px; }
+  /* meny → faner → øverste kort: 4 px, samme som mellom ikonene i menyen */
+  #topp { padding-bottom: 0; }
+  #faner { margin-top: 4px; }
+  #status { padding-top: 4px; }
+  #liste { padding-top: 4px; }
+  #sokFlate { margin-top: 4px; }
+  /* smal skjerm: radene i lista holder seg på én linje; ikonene til høyre krymper og kuttes heller enn å bryte linjen */
+  #kort { container-type: inline-size; container-name: kort; }
+  .hoved > summary > span:first-of-type, .hoved > summary small { white-space: nowrap; }
+  .hoved > summary > span:first-of-type { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  #faner { overflow: hidden; }
+  #faner button { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; }
+  @container kort (max-width: 560px) {
+    .hoved > summary { font-size: 13px; }
+  }
+  @container kort (max-width: 440px) {
+    .hoved > summary small { display: none; }
+  }
+  @container kort (max-width: 560px) {
+    #topp > button:not(#statusKnapp) { flex: 1 1 0; width: auto !important; min-width: 0; max-width: 48px; }
+    /* tvungen linjeskift: alle knappene på første rad, søk og status på andre */
+    #topp::before { content: ""; order: 49; flex: 0 0 100%; height: 0; }
+    #sokBar { flex: 1 1 0; order: 50; margin-left: 0; }
+    #statusKnapp { order: 48; }
+  }
+  /* all tekst i lister og overskrifter holder seg på én linje: krymper og kuttes med … når det blir trangt, så strukturen holdes */
+  :is(#huskRad, #posRad) > li, #turRad li { align-items: center; min-width: 0; }
+  :is(#huskRad, #posRad, #turRad) li .huskNavn > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  #liste h2, #liste h2.sek .sekTit, #liste h2.sek .sekSub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  #liste h2.sek .sekTekst { min-width: 0; overflow: hidden; }
+  /* Faner: alltid én rad med navn og tall. Når det blir trangt kuttes navnet med «…»; fanen blir aldri smalere enn tallboksen.
+     Valgt fane viser alltid hele navnet. Kuttede faner får fanens farge i tallboksen. */
+  #faner { flex-wrap: nowrap; overflow: hidden; }
+  #faner button { flex: 1 1 0; min-width: 0; gap: 0; padding: 5px 3px; overflow: visible; }
+  #faner button.bareTall .fnavn { display: none; }
+  #faner button.bareTall .tall { margin-left: 0; }
+  #faner button .fnavn { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #faner button .tall { flex: none; margin-left: 6px; }
+  #faner button .fnavn:empty + .tall { margin-left: 0; }
+  /* valgt fane: hele navnet så langt det er plass; først når alle andre er krympet til tallboksen, kuttes også den */
+  #faner button.paa { flex: 0 0 auto; padding: 5px 8px; }
+  #faner button { position: relative; }
+  /* stablet (for trangt til alle side om side): fanene legger seg delvis oppå hverandre; valgt fane øverst og hel */
+  /* to rader (3 + 3) når hele navnene ikke får plass på én rad */
+  #faner.torader { flex-wrap: wrap; row-gap: 1px; }
+  #faner .fbrudd { display: none; }
+  #faner.torader .fbrudd { display: block; flex: 0 0 100%; height: 0; }
+  #faner.torader button { flex: 1 1 0; }
+  #faner.torader button.paa { flex: 0 0 auto; }
+  #faner.stablet button:not(.paa) { flex: 0 0 auto; background: #eef0f2; box-shadow: -1px 0 0 #c4c7cc, 1px 0 0 #c4c7cc; }
+  #faner { gap: 1px; }
+  /* desktop: fanene ser alltid like ut, uten kutting med «…»; hele navn og tall vises */
+  #faner button { min-width: max-content; }
+  #faner button .fnavn { flex: none; overflow: visible; text-overflow: clip; }
+  #faner.farget button:not(.paa) .tall { background: var(--fk); color: var(--ft); }
+  @container kort (max-width: 460px) {
+    :is(#huskRad, #posRad) > li, #turRad li { font-size: 12px; gap: 6px; padding-left: 6px; padding-right: 6px; }
+    #liste h2 { font-size: 12.5px; }
+  }
+  /* statusmeny: kompakte brikker som brytes til flere linjer; posisjonen krymper med … */
+  body.statusApen #ferskRad { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 0; font-size: 12px; }
+  #ferskRad .sChip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 7px; background: #f1f3f4; color: #202124; white-space: nowrap; flex: none; min-width: 0; border: 0; border-radius: 0; font: inherit; font-size: 12px; line-height: 16px; box-sizing: border-box; }
+  #ferskRad .sChip[hidden] { display: none; }
+  #ferskRad .sChip b { font-weight: 600; color: inherit; }
+  #ferskRad .sChip .sIk { flex: none; color: #5f6368; }
+  #ferskRad .sPos { flex: 0 1 auto; max-width: 58%; }
+  #ferskRad .sPos b { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  #ferskRad .sPos:hover { background: #e8f0fe; }
+  #ferskRad .sChip#posKlikk { padding: 3px 7px; margin: 0; border-radius: 0; }
+  #ferskRad #solInfo .solIkon { margin: 0 1px 0 0; }
+  #ferskRad #solInfo b + .solIkon { margin-left: 6px; }
+  #ferskRad #pekerKnapp { cursor: pointer; color: #5f6368; }
+  #ferskRad #flyttKnapp { cursor: pointer; }
+  #ferskRad #flyttKnapp.paa { background: #1a73e8; color: #fff; }
+  /* jeg-ikonet: flate, fulle sirkler. Bare når «Vipp kart» er på: jo mer telefonen holdes opp, jo mer kommer den lille sirkelen nærmere (glir inn over den store, blir større og får skygge). --megT 0–1 settes av vippIkon */
+  /* 50 % av den opprinnelige størrelsen (stor sirkel ca. 10 px) */
+  .megIkon { position: absolute; inset: -8px; background: center / 48px 48px no-repeat; transform: scale(.5); }
+  .megLiten { position: absolute; inset: 0; background: center / 48px 48px no-repeat; transform-origin: 50% 7.125px; transform: translateY(calc(9px * var(--megT, 0))) scale(calc(1 + .515 * var(--megT, 0))); filter: drop-shadow(0 calc(1.5px * var(--megT, 0)) calc(3px * var(--megT, 0)) rgba(0,0,0,.3)); }
+  /* kameravisning: på venstre side i stedet for lista, i en tykk svart ramme med merket «Kamera»; kartet til høyre er urørt */
+  body.kameraModus #kort > :is(#sokFlate, #status, #faner, #liste) { display: none !important; }
+  /* isolation: lappene (z-index etter avstand) holder seg inne i 3D-bildet og legger seg aldri over menylinjen når lista er rullet */
+  #kameraVis { isolation: isolate; position: relative; flex: 1 1 auto; min-height: 320px; margin: 8px 10px calc(10px + env(safe-area-inset-bottom)); overflow: hidden; background: #fff; border: 1px solid #e3e5e8; border-radius: 14px; }
+  #kameraVis[hidden] { display: none; }
+  #kameraVis video { position: absolute; left: 0; top: 0; width: 2px; height: 2px; opacity: 0; pointer-events: none; }
+  #kameraVis.utenGl video { inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 1; filter: grayscale(1) contrast(.85) brightness(1.1); }
+  #kameraVis.utenGl .kvBilde { display: none; }
+  #kameraVis .kvBilde { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  #kameraVis .kvLapper { position: absolute; inset: 0; pointer-events: none; }
+  #kameraVis .kvFilterListe { position: absolute; z-index: 3; top: 38px; left: 8px; width: 190px; max-height: 60%; overflow-y: auto; padding: 4px; border-radius: 12px; background: rgba(32, 33, 36, .88); display: flex; flex-direction: column; }
+  #kameraVis .kvFilterListe[hidden] { display: none; }
+  #kameraVis .kvFilterListe button { border: 0; background: none; color: #fff; text-align: left; font: inherit; font-size: 13px; padding: 7px 10px; border-radius: 8px; cursor: pointer; }
+  #kameraVis .kvFilterListe button.paa { background: rgba(255, 255, 255, .18); font-weight: 600; }
+  #kameraVis .kvFilterKnapp { position: absolute; z-index: 2; top: 8px; left: 8px; border: 0; border-radius: 13px; padding: 4px 11px; font: inherit; font-size: 12px; font-weight: 600; background: rgba(32, 33, 36, .7); color: #fff; cursor: pointer; }
+  /* bygg med adresse: halvgjennomsiktig felt i adressefargen; valgt adresse sterkere */
+  #kameraVis .kvBygg { position: absolute; inset: 0; }
+  #kameraVis .kvByggSvg { position: absolute; inset: 0; overflow: visible; pointer-events: none; }
+  #kameraVis .kvBy { pointer-events: auto; cursor: pointer; }
+  #kameraVis .kvByF { fill: rgba(251, 188, 4, .2); stroke: #fbbc04; stroke-width: 2; stroke-linejoin: round; }
+  #kameraVis .kvByK { fill: none; stroke: rgba(242, 153, 0, .7); stroke-width: 1.2; }
+  #kameraVis .kvBy text { fill: #202124; font-weight: 700; text-anchor: middle; dominant-baseline: middle; paint-order: stroke; stroke: rgba(255, 255, 255, .85); stroke-width: 3px; }
+  #kameraVis .kvBy circle { fill: #fff; stroke: #f29900; stroke-width: 2; }
+  #kameraVis .kvBy.valgt .kvByF { fill: rgba(251, 188, 4, .45); stroke: #f29900; stroke-width: 3; }
+  /* valgt adresse: infokort nederst (over kompasstripa), og pil i kanten når den er utenfor bildet */
+  #kameraVis .kvInfo { position: absolute; left: 10px; right: 10px; bottom: 44px; padding: 7px 11px; border-radius: 10px; background: rgba(255, 255, 255, .95); box-shadow: 0 1px 4px rgba(0, 0, 0, .3); font-size: 13px; color: #202124; cursor: pointer; }
+  #kameraVis .kvInfo small { display: block; color: #5f6368; font-size: 12px; margin-top: 1px; }
+  #kameraVis .kvPil { position: absolute; top: 45%; padding: 5px 9px; border-radius: 10px; background: #fbbc04; color: #202124; font-size: 12px; box-shadow: 0 1px 4px rgba(0, 0, 0, .3); }
+  #kameraVis .kvPil.v { left: 6px; } #kameraVis .kvPil.h { right: 6px; text-align: right; }
+  #kameraVis .kvPil b { display: block; } #kameraVis .kvPil small { display: block; font-size: 11px; }
+  /* lapper: stengte steder tonet ned; bilder som et lite «vindu» */
+  #kameraVis .kvLapp.vindu .kvBildeIk { width: 54px; height: 40px; border-radius: 6px; }
+  #kameraVis .kvBy.kultur .kvByF { fill: rgba(141, 90, 43, .22); stroke: #8d5a2b; } #kameraVis .kvBy.kultur .kvByK { stroke: rgba(141, 90, 43, .7); } #kameraVis .kvBy.kultur circle { display: none; }
+  #kameraVis .kvBy.kultur.valgt .kvByF { fill: rgba(141, 90, 43, .42); }
+  #kameraVis .kvWiki small { max-height: 6.5em; overflow: hidden; }
+  /* stier på bakken, avstandsringer, «før og nå»-bilde */
+  #kameraVis .kvSti { fill: none; stroke: #2e7d32; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; opacity: .85; } #kameraVis .kvSti.valgt { stroke: #1b5e20; stroke-width: 8; opacity: 1; }
+  #kameraVis .kvRing { stroke: rgba(255, 255, 255, .55); stroke-width: 1; stroke-dasharray: 4 5; }
+  #kameraVis .kvRingT { fill: #fff; font-size: 10px; text-anchor: end; paint-order: stroke; stroke: rgba(0, 0, 0, .45); stroke-width: 2px; }
+  #kameraVis .kvForNa { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .45; pointer-events: auto; cursor: pointer; } #kameraVis .kvForNa.sterk { opacity: .85; }
+  /* Nært 3D: hvit flate, tynne grå linjer; filterknapp, følsomhet og kamerabilde skjules */
+  #kameraVis.naer3d { background: #fff; }
+  #kameraVis.naer3d :is(.kvFilterKnapp, .kvFilterListe, .kvFolsom, .kvBilde, video) { display: none !important; }
+  #kameraVis .nrVei.asfalt { fill: #a9adb3; } #kameraVis .nrVei.heller { fill: #d9d4cc; } #kameraVis .nrVei.grus { fill: #dcc9a6; }
+  #kameraVis .nrVeiKant { fill: none; stroke: #f8f9fa; stroke-width: 1.5; }
+  #kameraVis .nrFlis polyline { fill: none; stroke: rgba(95, 99, 104, .22); stroke-width: 1; } #kameraVis .nrFlis.tett polyline { stroke: rgba(120, 100, 80, .35); }
+  #kameraVis .nrKorn ellipse { fill: rgba(120, 95, 60, .45); } #kameraVis .nrKorn.asfalt ellipse { fill: rgba(60, 64, 67, .35); }
+  #kameraVis .nrStraa line { stroke: #5aa469; stroke-width: 1.2; stroke-linecap: round; }
+  #kameraVis .nrMerke { fill: none; stroke: #8ab4f8; stroke-width: 1; stroke-dasharray: 3 5; opacity: .7; }
+  #kameraVis .nrFlate { stroke: rgba(0, 0, 0, .18); stroke-width: .6; stroke-linejoin: round; } #kameraVis .nrFlate.valgt { stroke: #1a73e8; stroke-width: 1.6; }
+  #kameraVis .kvLapp.nr { transition: transform .2s linear, opacity .3s; transform-origin: 50% 100%; }   /* skaleres fra underkanten, så plassen som regnes ut, stemmer */
+  #kameraVis .nrHim { position: absolute; transform: translate(-50%, -50%); min-width: 20px; height: 20px; padding: 0 4px; box-sizing: border-box; display: grid; place-items: center; border-radius: 5px; background: #1a73e8; color: #fff; font: 600 12px/1 system-ui, sans-serif; pointer-events: none; }
+  #kameraVis .nrGatt { fill: none; stroke: #1a73e8; stroke-width: 2.5; stroke-dasharray: 6 5; stroke-linecap: round; }
+  #kameraVis .nrGattT { position: absolute; left: 50%; bottom: 72px; transform: translateX(-50%); color: #1a73e8; font-size: 11px; font-weight: 600; white-space: nowrap; pointer-events: none; }
+  body.mork #kameraVis .nrVei.asfalt { fill: #4a4d52; } body.mork #kameraVis .nrVei.heller { fill: #514b44; } body.mork #kameraVis .nrVei.grus { fill: #5c4f3b; } body.mork #kameraVis .nrVeiKant { stroke: #8a8d91; } body.mork #kameraVis .nrFlis polyline { stroke: rgba(255, 255, 255, .12); } body.mork #kameraVis .nrKorn ellipse { fill: rgba(255, 255, 255, .16); } body.mork #kameraVis .nrStraa line { stroke: #4c8a5a; } body.mork #kameraVis .nrFlate { stroke: rgba(255, 255, 255, .14); }
+  #kameraVis .nrBy { pointer-events: auto; cursor: pointer; } #kameraVis .nrBy polygon { fill: #fef7e0; stroke: #f29900; stroke-width: 1.3; stroke-linejoin: round; } #kameraVis .nrBy polygon.tak { fill: #fff8e1; }
+  #kameraVis .nrBy.valgt polygon { fill: #fde293; stroke: #e37400; stroke-width: 2; }
+  #kameraVis .nrBy.kultur polygon { fill: #f3ebe3; stroke: #8d5a2b; } #kameraVis .nrBy.kultur.valgt polygon { fill: #e0cbb6; stroke: #6d4321; }
+  #kameraVis .nrBy text { fill: #202124; font-weight: 700; text-anchor: middle; dominant-baseline: middle; paint-order: stroke; stroke: #fff; stroke-width: 3px; }
+  body.mork #kameraVis .nrBy polygon { fill: #4a3c12; stroke: #f9ab00; } body.mork #kameraVis .nrBy polygon.tak { fill: #574614; } body.mork #kameraVis .nrBy.valgt polygon { fill: #7a5c00; stroke: #fdd663; } body.mork #kameraVis .nrBy.kultur polygon { fill: #3e3024; stroke: #c58b56; } body.mork #kameraVis .nrBy.kultur.valgt polygon { fill: #5c4330; stroke: #e0a878; } body.mork #kameraVis .nrBy text { fill: #e8eaed; stroke: #202124; } body.mork #kameraVis .nrGattT { color: #8ab4f8; }
+  #kameraVis .nrStang { stroke: #5f6368; stroke-width: 1.4; }
+  body.mork #kameraVis.naer3d { background: #1b1c1e; } body.mork #kameraVis .nrStang { stroke: #9aa0a6; } body.mork #kameraVis .nrMerke { stroke: #8ab4f8; }
+  /* 3D-filtrene: trådmodell (lysende blå rammer og rutenett) og 3D-kart (veier og bygg i standard-kartets farger) */
+  /* Nært 3D, minimal: tynn kant, horisont og to ringer; bygg som i Adresser i fanens farge; alt annet ikon på stang med navn under */
+  #kameraVis.naer3d .kvKomp { display: none; }
+  #kameraVis.naer3d { touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+  #kameraVis .nrHz { stroke: #dadce0; stroke-width: 1; }
+  #kameraVis.naer3d .nrMerke { stroke: #e3e5e8; stroke-dasharray: none; opacity: 1; }
+  #kameraVis .nrFot { fill: #000; fill-opacity: .08; }
+  #kameraVis.naer3d .nrStang { stroke: #bdc1c6; stroke-width: 1; }
+  /* Nært 3D: én lapp for alt – hvit, tynn kant, én linje per sted (ikon, navn; avstanden på første linje). Steder i samme bygg står i samme lapp. */
+  #kameraVis.naer3d .kvLapp.nr { flex-direction: column; align-items: stretch; gap: 0; padding: 2px 0; background: #fff; border: 1px solid #dadce0; border-radius: 9px; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  #kameraVis.naer3d .kvLapp.nr.valgt { border-color: #1a73e8; box-shadow: 0 0 0 1px #1a73e8, 0 1px 3px rgba(0,0,0,.12); }
+  #kameraVis .nrRad { display: flex; align-items: center; gap: 7px; padding: 3px 10px 3px 4px; white-space: nowrap; }
+  #kameraVis .nrRad + .nrRad { border-top: 1px solid #eeeeee; }
+  #kameraVis .nrRad b { flex: 1; font-size: 12px; font-weight: 600; }
+  #kameraVis .nrRad small { margin-left: 8px; font-size: 11px; color: #5f6368; }
+  #kameraVis .nrRad b { color: #202124; } #kameraVis .nrRad.valgt b { color: #1a73e8; }
+  #kameraVis .nrRad.nrFler { padding-left: 33px; font-size: 11px; color: #1a73e8; }
+  #kameraVis .nrN { position: absolute; transform: translate(-50%, -140%); font: 700 11px Manrope, Arial, sans-serif; color: #9aa0a6; pointer-events: none; }
+  #kameraVis .nrBy.f-steder polygon { fill: #fff3ee; stroke: #f4511e; } #kameraVis .nrBy.f-steder.valgt polygon { fill: #ffd9cc; stroke: #c63d12; }
+  #kameraVis .nrBy.f-stier polygon { fill: #edf6ee; stroke: #2e7d32; } #kameraVis .nrBy.f-transport polygon { fill: #e6f4f2; stroke: #00897b; }
+  #kameraVis .nrBy.f-historie polygon { fill: #f5ecf8; stroke: #7b1fa2; }
+  #kameraVis .nrBy :is(.f-stier, .f-transport, .f-historie).valgt polygon { stroke-width: 2; }
+  #kameraVis .nrRute { fill: none; stroke: #1a73e8; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; opacity: .9; }
+  #kameraVis .nrRuteP { fill: none; stroke: #fff; stroke-width: 2; stroke-dasharray: 2 9; stroke-linecap: round; }
+  #kameraVis .nrLaas { position: absolute; z-index: 4; top: 10px; left: 10px; max-width: calc(100% - 20px); display: flex; align-items: center; gap: 7px; padding: 5px 6px 5px 12px; border-radius: 18px; background: #202124; color: #fff; font-size: 12.5px; white-space: nowrap; }
+  #kameraVis .nrLaas[hidden] { display: none; }
+  #kameraVis .nrLaas b { overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+  #kameraVis .nrLaas span { opacity: .65; }
+  #kameraVis .nrLaasX { flex: none; width: 22px; height: 22px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .18); color: #fff; font: 400 15px/1 Manrope, Arial, sans-serif; cursor: pointer; }
+  /* kamerabildet bak tegningen (Kamera-knappen) */
+  #kameraVis.naer3d.medKamera { background: #000; }
+  #kameraVis.naer3d.medKamera video { display: block !important; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 1; }
+  #kameraVis.naer3d.medKamera .nrBy polygon { fill-opacity: .55; }
+  #kameraVis.naer3d.medKamera :is(.nrHz, .nrMerke) { stroke: rgba(255, 255, 255, .55); }
+  #kameraVis.naer3d.medKamera .nrN { color: #fff; }
+  body.mork #kameraVis { border: 1px solid #333 !important; }
+  body.mork #kameraVis.naer3d .kvLapp.nr { background: #202124; border-color: #3c4043; } body.mork #kameraVis .nrRad + .nrRad { border-top-color: #303134; } body.mork #kameraVis .nrRad small { color: #9aa0a6; } body.mork #kameraVis .nrRad b { color: #e8eaed; } body.mork #kameraVis .nrRad.valgt b, body.mork #kameraVis .nrFler { color: #8ab4f8; }
+  body.mork #kameraVis .nrHz { stroke: #3c4043; } body.mork #kameraVis.naer3d .nrMerke { stroke: #333; }
+  #kameraVis .kv3d, #kameraVis .kv3dSvg { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
+  #kameraVis .trBy { fill: none; stroke: #1a73e8; stroke-width: 1.6; stroke-linejoin: round; }
+  #kameraVis .trNett { stroke: rgba(26, 115, 232, .35); stroke-width: 1; }
+  #kameraVis .kvFolsom { position: absolute; z-index: 2; top: 8px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 13px; background: rgba(32, 33, 36, .7); color: #fff; font-size: 12px; font-weight: 600; }
+  #kameraVis .kvFolsom[hidden] { display: none; } #kameraVis .kvFolsom input { width: 90px; accent-color: #8ab4f8; }
+  #kameraVis .k3Vei { fill: none; stroke: #fff; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+  #kameraVis .k3Vegg { fill: #e3e5e8; stroke: #c4c7cb; stroke-width: 1.2; stroke-linejoin: round; }
+  #kameraVis .k3Tak { fill: #f1f3f4; stroke: #c4c7cb; stroke-width: 1; stroke-linejoin: round; }
+  body.mork #kameraVis .k3Vegg { fill: #e3e5e8; stroke: #c4c7cb; } body.mork #kameraVis .k3Tak { fill: #f1f3f4; stroke: #c4c7cb; } body.mork #kameraVis .k3Vei { stroke: #fff; }
+  /* gatenavn på bakken */
+  #kameraVis .kvGater { position: absolute; inset: 0; pointer-events: none; }
+  #kameraVis .kvGate { position: absolute; left: 0; top: 0; font-size: 12px; font-weight: 600; color: #fff; white-space: nowrap; text-shadow: 0 0 3px rgba(0, 0, 0, .8), 0 0 6px rgba(0, 0, 0, .5); letter-spacing: .02em; }
+  #kameraVis .kvLapp { pointer-events: auto; cursor: pointer; }
+  /* valgt sted: samme som valgt ikon på kartet – blå kant, større og øverst */
+  #kameraVis .kvLapp.valgt { z-index: 2; box-shadow: 0 0 0 2.5px #1a73e8, 0 2px 8px rgba(0, 0, 0, .35); }
+  #kameraVis .kvLapp.valgt b { color: #1a73e8; }
+  #kameraVis .kvLapp { position: absolute; left: 0; top: 0; transition: transform .25s linear; display: flex; align-items: center; gap: 6px; padding: 4px 9px 4px 4px; border-radius: 10px; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .3); white-space: nowrap; font-size: 13px; color: #202124; transform-origin: 50% 100%; }
+  #kameraVis .kvLapp b { display: block; font-weight: 600; line-height: 1.15; } #kameraVis .kvLapp small { display: block; font-size: 11px; color: #5f6368; line-height: 1.1; }
+  #kameraVis .kvIk { display: grid; }
+  #kameraVis .kvBildeIk { width: 26px; height: 26px; object-fit: cover; border-radius: 6px; display: block; }
+  #kameraVis .kvKomp { position: absolute; bottom: 10px; left: 10px; right: 10px; height: 26px; border-radius: 13px; background: rgba(32, 33, 36, .6); color: #fff; font-size: 12px; display: flex; justify-content: space-around; align-items: center; }
+  #kameraVis .kvMelding { position: absolute; left: 16px; right: 16px; top: 45%; text-align: center; color: #5f6368; font-size: 14px; }
+  body.mork #kameraVis { border-color: #bdc1c6; }
+  .megMarkor.flyttbar { pointer-events: auto !important; cursor: grab; }
+  .megMarkor.flyttbar:active { cursor: grabbing; }
+  .megMarkor.flyttbar::before { content: ""; position: absolute; inset: -6px; border: 2px dashed #1a73e8; border-radius: 50%; }
+  #ferskRad #pekerKnapp .vIk { flex: none; color: #1a73e8; }
+  #ferskRad #pekerKnapp.paa { color: #202124; }
+  #ferskRad #pekerKnapp:hover b { text-decoration: none; }
+  body.mork #ferskRad .sChip { background: #303134; color: #e8eaed; }
+  body.mork #ferskRad #pekerKnapp.paa { color: #e8eaed; }
+  /* veibeskrivelse på smal skjerm: høydeprofilen som en lav stripe under stegene, stegene i full bredde */
+  @container kort (max-width: 560px) {
+    .ruteBunn { flex-direction: column; gap: 6px; }
+    .ruteBunn .hoydeProfil { order: 1; flex: none; min-width: 0; min-height: 120px; margin-top: 4px; }
+    .ruteBunn .ruteTekst { max-width: none; flex: none; }
+    .ruteTekst ol { padding-left: 18px; }
+  }
+  /* ===== MOBIL: menylinjen (skuffknappen og søkefeltet). Fanene og verktøyknappene i #topp vises ikke: menyen styrer dem. ===== */
+  #topp { flex-wrap: wrap; gap: 3px; padding: 4px 6px; }
+  #topp::before { content: none !important; display: none !important; }
+  #topp#topp > button { flex: none !important; width: 36px !important; min-width: 36px !important; max-width: none !important; height: 36px !important; order: 10; }
+  #topp#topp > #statusKnapp { order: 19 !important; }
+  #topp #sokBar, #sokLukk { display: none !important; }
+  #topp #faner { order: 10; flex: 1 1 auto; min-width: 0; height: 36px; margin: 0 !important; padding: 0 !important; gap: 2px; background: transparent; }
+  #topp #faner .fbrudd { display: none !important; }
+  #topp #faner button { flex: 1 1 0 !important; min-width: 0 !important; height: 36px; padding: 0 !important; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; background: #eef0f2; box-shadow: none; color: var(--fc); }
+  #topp #faner button::before { content: ""; width: 18px; height: 18px; flex: none; background: var(--fc); -webkit-mask: var(--ik) center / contain no-repeat; mask: var(--ik) center / contain no-repeat; }
+  #topp #faner button .fnavn { display: none !important; }
+  #topp #faner button .tall { margin: 0 !important; min-width: 0; padding: 0 4px; font-size: 10px; font-weight: 800; line-height: 12px; background: var(--fc) !important; color: var(--ft) !important; }
+  #topp #faner button.paa { background: #fff; box-shadow: inset 0 -3px 0 var(--fc); }
+  #topp #faner button[data-fane="steder"] { --fc: #f4511e; --ft: #fff; --ik: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222.2%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M9%2011a3%203%200%201%200%206%200a3%203%200%200%200%20-6%200%22/%3E%3Cpath%20d%3D%22M17.657%2016.657l-4.243%204.243a2%202%200%200%201%20-2.827%200l-4.244%20-4.243a8%208%200%201%201%2011.314%200z%22/%3E%3C/svg%3E"); }
+  #topp #faner button[data-fane="adresser"] { --fc: #fbbc04; --ft: #fff; --ik: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222.2%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M5%2012l-2%200l9%20-9l9%209l-2%200%22/%3E%3Cpath%20d%3D%22M5%2012v7a2%202%200%200%200%202%202h10a2%202%200%200%200%202%20-2v-7%22/%3E%3Cpath%20d%3D%22M9%2021v-6a2%202%200%200%201%202%20-2h2a2%202%200%200%201%202%202v6%22/%3E%3C/svg%3E"); }
+  #topp #faner button[data-fane="stier"] { --fc: #2e7d32; --ft: #fff; --ik: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222.2%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%2019a2%202%200%201%200%204%200a2%202%200%200%200%20-4%200%22/%3E%3Cpath%20d%3D%22M19%207a2%202%200%201%200%200%20-4a2%202%200%200%200%200%204z%22/%3E%3Cpath%20d%3D%22M11%2019h5.5a3.5%203.5%200%200%200%200%20-7h-8a3.5%203.5%200%200%201%200%20-7h4.5%22/%3E%3C/svg%3E"); }
+  #topp #faner button[data-fane="transport"] { --fc: #00897b; --ft: #fff; --ik: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222.2%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%2017a2%202%200%201%200%204%200a2%202%200%201%200%20-4%200%22/%3E%3Cpath%20d%3D%22M16%2017a2%202%200%201%200%204%200a2%202%200%201%200%20-4%200%22/%3E%3Cpath%20d%3D%22M4%2017h-2v-11a1%201%200%200%201%201%20-1h14a5%207%200%200%201%205%207v5h-2m-4%200h-8%22/%3E%3Cpath%20d%3D%22M16%205l1.5%207l4.5%200%22/%3E%3Cpath%20d%3D%22M2%2010l15%200%22/%3E%3Cpath%20d%3D%22M7%205l0%205%22/%3E%3Cpath%20d%3D%22M12%205l0%205%22/%3E%3C/svg%3E"); }
+  #topp #faner button[data-fane="lokalhistorie"] { --fc: #8d5a2b; --ft: #fff; --ik: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222.2%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%2021l18%200%22/%3E%3Cpath%20d%3D%22M3%2010l18%200%22/%3E%3Cpath%20d%3D%22M5%206l7%20-3l7%203%22/%3E%3Cpath%20d%3D%22M4%2010l0%2011%22/%3E%3Cpath%20d%3D%22M20%2010l0%2011%22/%3E%3Cpath%20d%3D%22M8%2014l0%203%22/%3E%3Cpath%20d%3D%22M12%2014l0%203%22/%3E%3Cpath%20d%3D%22M16%2014l0%203%22/%3E%3C/svg%3E"); }
+  #topp #faner button[data-fane="historie"] { --fc: #7b1fa2; --ft: #fff; --ik: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222.2%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%208l0%204l2%202%22/%3E%3Cpath%20d%3D%22M3.05%2011a9%209%200%201%201%20.5%204m-.5%205v-5h5%22/%3E%3C/svg%3E"); }
+  #topp #faner button[data-fane="bilder"] { --fc: #d81b60; --ft: #fff; --ik: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222.2%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M5%207h1a2%202%200%200%200%202%20-2a1%201%200%200%201%201%20-1h6a1%201%200%200%201%201%201a2%202%200%200%200%202%202h1a2%202%200%200%201%202%202v9a2%202%200%200%201%20-2%202h-14a2%202%200%200%201%20-2%20-2v-9a2%202%200%200%201%202%20-2%22/%3E%3Cpath%20d%3D%22M9%2013a3%203%200%201%200%206%200a3%203%200%200%200%20-6%200%22/%3E%3C/svg%3E"); }
+  /* ===== MOBIL: valgt rad + detaljkort = ett blått kort (felles ramme, tynn strek imellom) ===== */
+  .under > [data-id].valgt:has(+ .infoBoks), .samlere > [data-id].valgt:has(+ .infoBoks) { grid-column: 1 / -1; }
+  #liste [data-id].valgt:has(+ .infoBoks) button { box-shadow: -1.5px 0 0 #1a73e8, 1.5px 0 0 #1a73e8, 0 -1.5px 0 #1a73e8, -1.5px -1.5px 0 #1a73e8, 1.5px -1.5px 0 #1a73e8; }
+  #liste [data-id].valgt + .infoBoks { margin-top: -3px; box-shadow: -1.5px 0 0 #1a73e8, 1.5px 0 0 #1a73e8, 0 1.5px 0 #1a73e8, -1.5px 1.5px 0 #1a73e8, 1.5px 1.5px 0 #1a73e8; border-top: 1px solid #e8eaed; }
+  .samlere > [data-id].valgt + .infoBoks { margin-top: -4px; }
+  :is(#huskRad, #posRad) > li.valgt:has(+ .infoBoks) { box-shadow: inset 1.5px 0 0 #1a73e8, inset -1.5px 0 0 #1a73e8, inset 0 1.5px 0 #1a73e8; }
+  :is(#huskRad, #posRad) > li.valgt + .infoBoks { margin-top: 0; box-shadow: inset 1.5px 0 0 #1a73e8, inset -1.5px 0 0 #1a73e8, inset 0 -1.5px 0 #1a73e8; border-top: 1px solid #e8eaed; }
+  /* ===== MOBIL: detaljkort med navnet over verdien (Navn / Gjenvinningscontainer) – også sti-faktaene i «Gå» ===== */
+  .infoBoks dl, .stiFakta { grid-template-columns: minmax(0, 1fr) !important; gap: 0 !important; }
+  .infoBoks dt, .stiFakta dt { margin-top: 8px; font-size: 12px; line-height: 1.3; }
+  .infoBoks dt:first-child, .stiFakta dt:first-child { margin-top: 0; }
+  .infoBoks dd, .stiFakta dd { overflow-wrap: break-word; font-size: 14px; line-height: 1.35; }
+  /* ===== MOBIL: kategoriikonene under navnet (Mat og drikke (5) / ikoner) ===== */
+  .hoved > summary { flex-wrap: wrap; row-gap: 6px; }
+  /* åpen kategori: ikonraden (skjult) tar ingen plass, og lista starter rett under navnet */
+  details.hoved[open] > .under { margin-top: 0; }
+  /* kortet som bærer menylinjen */
+  .fsHer { position: relative; }
+  #liste h2.sek:has(> #sokBar) { gap: 10px; }
+  /* startvisning: menylinjen er tom og skjules */
+  body:not(.statusApen) #topp:not(:has(> #sokBar)) { display: none; }
+  /* ===== MOBIL: nedtrekksmenyen, utformet som søkeforslagene ===== */
+  #menyListe { display: none; position: absolute; top: calc(100% + 2px); left: -1px; right: -1px; z-index: 21; margin: 0; padding: 0; list-style: none; background: #fff; border: 1px solid #c4c7c5; box-shadow: 0 2px 6px rgba(0,0,0,.15); max-height: min(70vh, 70dvh); overflow-y: auto; }
+  body.menyApen.tomtSok #menyListe:not(:empty) { display: block; }
+  body.menyApen.tomtSok #forslag { display: none !important; }
+  #menyListe li { height: 46px; box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 5px 10px; font-size: 14px; cursor: pointer; white-space: nowrap; overflow: hidden; }
+  #menyListe li + li { border-top: 1px solid #f1f3f4; }
+  #menyListe li:hover { background: #e8f0fe; }
+  #menyListe li .fTekst { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+  #menyListe li .fNavn { overflow: hidden; text-overflow: ellipsis; }
+  #menyListe li small { color: #80868b; font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
+  #menyListe li.mSek { height: auto; padding: 8px 10px 3px; font-size: 11px; font-weight: 800; color: #5f6368; letter-spacing: .03em; text-transform: uppercase; cursor: default; background: none !important; }
+  #menyListe li.mSek + li { border-top: 0; }
+  #menyListe .mIk { width: 20px; height: 20px; flex: none; display: grid; place-items: center; }
+  #menyListe .mIk svg { width: 14px; height: 14px; }
+  #menyListe .mTall { flex: none; font-size: 11px; font-weight: 800; padding: 0 5px; line-height: 16px; }
+  #topp#topp #faner { display: none !important; }
+  /* menyen åpen: søkefelt + X på samme linje som menyikonet i kortet */
+  #kort { position: relative; }
+  /* menyikonet under søkefeltet skjules, så kanten ikke skinner gjennom ved skjermskalering */
+  #menyListe li.mUnder { padding-left: 26px; }
+  #menyListe li.mUnder2 { padding-left: 42px; }
+  /* soloppgang/solnedgang vises ikke */
+  #solInfo { display: none !important; }
+  /* trippelknapp: én rad delt i tre like deler */
+  #menyListe li.mTrippel { padding: 0 4px; gap: 0; cursor: default; }
+  #menyListe li.mTrippel:hover { background: none; }
+  #menyListe .mDel { flex: 1 1 0; min-width: 0; height: 100%; display: flex; align-items: center; gap: 8px; padding: 0 6px; cursor: pointer; }
+  #menyListe .mDel + .mDel { border-left: 1px solid #f1f3f4; }
+  #menyListe .mDel:hover { background: #e8f0fe; }
+  #menyListe .mDel.ute { opacity: .45; cursor: default; } #menyListe .mDel.ute:hover { background: none; }
+  #menyListe .mDel .fTekst { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+  #menyListe .mDel .fNavn, #menyListe .mDel small { overflow: hidden; text-overflow: ellipsis; }
+  #menyListe .mDel .fNavn { font-size: 14px; }
+  #menyListe .mDel small { font-size: 12px; }
+  #menyListe .mDel { gap: 10px; padding: 0 6px 0 6px; }
+  #liste p.tom { font-size: 13px; color: #5f6368; margin: 4px 0; }
+  /* «Utenfor kartet»: samme ramme som «På kartet» (hvit, 1 px grå, 12 px hjørner) */
+  #liste .ute { background: #fff !important; border: 1px solid #dadce0 !important; border-radius: 12px !important; box-shadow: none !important; }
+  /* ===== MOBIL: valgt rad / åpent kort har samme ramme som «Utenfor kartet»-kortet: fanens farge, 2 px, glattet kant ===== */
+  #liste [data-id].valgt button, #sokFlate [data-id].valgt button, .infoBoks { box-shadow: 0 0 0 2px var(--faneFarge, #1a73e8), 0 0 0 2.5px color-mix(in srgb, var(--faneFarge, #1a73e8) 45%, transparent); }
+  #liste [data-id].valgt:has(+ .infoBoks) button { box-shadow: -2px 0px 0 var(--faneFarge, #1a73e8), 2px 0px 0 var(--faneFarge, #1a73e8), 0px -2px 0 var(--faneFarge, #1a73e8), -2px -2px 0 var(--faneFarge, #1a73e8), 2px -2px 0 var(--faneFarge, #1a73e8), -2.5px 0px 0 color-mix(in srgb, var(--faneFarge, #1a73e8) 45%, transparent), 2.5px 0px 0 color-mix(in srgb, var(--faneFarge, #1a73e8) 45%, transparent), 0px -2.5px 0 color-mix(in srgb, var(--faneFarge, #1a73e8) 45%, transparent), -2.5px -2.5px 0 color-mix(in srgb, var(--faneFarge, #1a73e8) 45%, transparent), 2.5px -2.5px 0 color-mix(in srgb, var(--faneFarge, #1a73e8) 45%, transparent); }
+  #liste [data-id].valgt + .infoBoks { box-shadow: -2px 0px 0 var(--faneFarge, #1a73e8), 2px 0px 0 var(--faneFarge, #1a73e8), 0px 2px 0 var(--faneFarge, #1a73e8), -2px 2px 0 var(--faneFarge, #1a73e8), 2px 2px 0 var(--faneFarge, #1a73e8), -2.5px 0px 0 color-mix(in srgb, var(--faneFarge, #1a73e8) 45%, transparent), 2.5px 0px 0 color-mix(in srgb, var(--faneFarge, #1a73e8) 45%, transparent), 0px 2.5px 0 color-mix(in srgb, var(--faneFarge, #1a73e8) 45%, transparent), -2.5px 2.5px 0 color-mix(in srgb, var(--faneFarge, #1a73e8) 45%, transparent), 2.5px 2.5px 0 color-mix(in srgb, var(--faneFarge, #1a73e8) 45%, transparent); }
+  :is(#huskRad, #posRad) > li.valgt { box-shadow: inset 0 0 0 2px var(--faneFarge, #1a73e8), inset 0 0 0 2.5px color-mix(in srgb, var(--faneFarge, #1a73e8) 45%, transparent); }
+  /* blå detaljer i lista og i åpne kort følger også fanens farge (veibeskrivelse-pil, lenker, pil i artikkelkort, avganger, rutekort; ikke tallene i rutebeskrivelsen, som følger kartet) */
+  .ruteKnapp, .artPil, .infoBoks a, .infoBoks dd a, .ruteBoks .miniKnapper button { color: var(--faneFarge, #1a73e8) !important; }
+  .ruteKnapp.apen, .ruteBoks .miniKnapper button.paa { background: var(--faneFarge, #1a73e8) !important; color: #fff !important; }
+  .leseArt:hover b { color: var(--faneFarge, #1a73e8); }
+  .ruteBoks, .avgangBoks { box-shadow: 0 0 0 2px var(--faneFarge, #1a73e8), 0 0 0 2.5px color-mix(in srgb, var(--faneFarge, #1a73e8) 45%, transparent) !important; }
+  /* valgt kategori-flis og andre valgmarkeringer i lista: fanens farge, samme ramme som kortene */
+  .samlere > button.paa { box-shadow: 0 0 0 2px var(--faneFarge, #1a73e8), 0 0 0 2.5px color-mix(in srgb, var(--faneFarge, #1a73e8) 45%, transparent) !important; }
+  /* tallboksen har samme grå stil overalt, også på valgt kategori */
+  .samlere > button.paa .antall { background: rgba(0,0,0,.07) !important; color: #5f6368 !important; }
+  .husk.paa { color: var(--faneFarge, #1a73e8) !important; }
+  /* ===== MOBIL: rammene blir tynnere jo dypere inn: kort 2 px → valgt kategori 1,5 px → valgt sted og åpent kort 1 px ===== */
+  .samlere > button.paa { box-shadow: 0 0 0 1.5px var(--faneFarge, #1a73e8), 0 0 0 2px color-mix(in srgb, var(--faneFarge, #1a73e8) 45%, transparent) !important; }
+  :is(#huskRad, #posRad) > li.valgt { box-shadow: inset 0 0 0 1.5px var(--faneFarge, #1a73e8), inset 0 0 0 2px color-mix(in srgb, var(--faneFarge, #1a73e8) 45%, transparent) !important; }
+  #liste [data-id].valgt button, #sokFlate [data-id].valgt button, .infoBoks, .ruteBoks, .avgangBoks { box-shadow: 0 0 0 1px var(--faneFarge, #1a73e8), 0 0 0 1.5px color-mix(in srgb, var(--faneFarge, #1a73e8) 45%, transparent) !important; }
+  #liste [data-id].valgt:has(+ .infoBoks) button { box-shadow: -1px 0px 0 var(--faneFarge, #1a73e8), 1px 0px 0 var(--faneFarge, #1a73e8), 0px -1px 0 var(--faneFarge, #1a73e8), -1px -1px 0 var(--faneFarge, #1a73e8), 1px -1px 0 var(--faneFarge, #1a73e8), -1.5px 0px 0 color-mix(in srgb, var(--faneFarge, #1a73e8) 45%, transparent), 1.5px 0px 0 color-mix(in srgb, var(--faneFarge, #1a73e8) 45%, transparent), 0px -1.5px 0 color-mix(in srgb, var(--faneFarge, #1a73e8) 45%, transparent), -1.5px -1.5px 0 color-mix(in srgb, var(--faneFarge, #1a73e8) 45%, transparent), 1.5px -1.5px 0 color-mix(in srgb, var(--faneFarge, #1a73e8) 45%, transparent) !important; }
+  #liste [data-id].valgt + .infoBoks { box-shadow: -1px 0px 0 var(--faneFarge, #1a73e8), 1px 0px 0 var(--faneFarge, #1a73e8), 0px 1px 0 var(--faneFarge, #1a73e8), -1px 1px 0 var(--faneFarge, #1a73e8), 1px 1px 0 var(--faneFarge, #1a73e8), -1.5px 0px 0 color-mix(in srgb, var(--faneFarge, #1a73e8) 45%, transparent), 1.5px 0px 0 color-mix(in srgb, var(--faneFarge, #1a73e8) 45%, transparent), 0px 1.5px 0 color-mix(in srgb, var(--faneFarge, #1a73e8) 45%, transparent), -1.5px 1.5px 0 color-mix(in srgb, var(--faneFarge, #1a73e8) 45%, transparent), 1.5px 1.5px 0 color-mix(in srgb, var(--faneFarge, #1a73e8) 45%, transparent) !important; }
+  /* ===== MOBIL: er en kategori (eller gate) åpen, tones de andre kategoriene ut ===== */
+  #liste details.hoved { }
+  /* bare grupper som faktisk vises teller: en åpen gate inne i et lukket bånd skal ikke tone ut resten */
+  #liste:has(details.hoved[open]:not(details:not([open]) details)) details.hoved:not([open]) { opacity: .4; }
+  /* gatene inne i en åpen adressegruppe tones ikke ut */
+  #liste details.hoved[open] details.hoved:not([open]) { opacity: 1 !important; }   /* (vant ikke før: :has-regelen over har høyere prioritet) */
+  /* er en gate åpen, tones de andre gatene i samme gruppe ut */
+  #liste details.hoved[open] details.hoved:not([open]):has(~ details.hoved[open]), #liste details.hoved[open] details.hoved[open] ~ details.hoved:not([open]) { opacity: .4 !important; }
+  /* ===== MOBIL (B): åpen meny dekker kortet som et ark – ingen svevende boks, ingen egen ramme ===== */
+  body.menyApen :is(#menyListe, #forslag) { top: var(--arkT, 100%) !important; left: var(--arkL, -1px) !important; right: auto !important; width: var(--arkB, auto) !important; height: var(--arkH, auto); max-height: var(--arkH, 70vh) !important; border: 1px solid #dadce0 !important; border-top: 0 !important; box-shadow: none !important; background: #fff; padding: 0 8px; box-sizing: border-box; }
+  body.menyApen #forslag:empty { display: none !important; }
+  body.mork.menyApen :is(#menyListe, #forslag) { background: #202124; }
+  /* ingen svart fokusramme når en kategori trykkes med mus/finger (tastatur-fokus vises fortsatt) */
+  details.hoved > summary:focus:not(:focus-visible) { outline: none; }
+  /* ===== MOBIL: åpen meny dekker hele venstre panel ===== */
+  /* menyen åpen: kantene på kortene bak menyen skrus av (ingen striper ved siden av menyen) */
+  body.menyApen :is(#menyListe, #forslag) { border: 0 !important; padding: 0 8px !important; }
+  /* ===== MOBIL: søkefeltet fast på meny-linjen; menyen er bare lista ===== */
+  /* gjelder også før kortet har fått fsHer: når lista bygges på nytt, ligger søkefeltet i det nye kortet ett bilde før fsHer settes,
+     og da ble det brutt ut av linjen (blinket) */
+  #topp #sokBar.iKort, .fsHer h2 > #sokBar, #liste h2 > #sokBar { display: flex !important; box-sizing: border-box; font-size: 14px; font-weight: 400; }
+  #kort .fsHer h2:has(> #sokBar), #kort #liste h2:has(> #sokBar) { overflow: visible !important; }
+  #kort .fsHer:has(h2 > #sokBar), #kort #liste > section:has(h2 > #sokBar) { overflow: visible; }
+  #topp#topp > #sokBar { display: flex !important; }
+  :is(.fsHer, #liste) h2 > #sokBar #sok { font-size: 14px; font-weight: 400; }
+  /* krysset er en grå knapp inne i feltet, ytterst til høyre, og fyller feltets høyde (som de andre knappene) */
+  #sokBar > #sokLukk { display: none !important; flex: none; width: 28px !important; height: 28px !important; padding: 0; border: 0; background: #f1f3f4 !important; color: #3c4043 !important; align-self: center; place-items: center; cursor: pointer; }
+  #sokBar > #sokLukk svg { width: 18px; height: 18px; }
+  body:not(.tomtSok) #sokBar > #sokLukk, body.menyApen #sokBar > #sokLukk { display: grid !important; }
+  /* «På kartet»: knappene og søket på første linje; ikonet og overskriften side om side på linjen under (som «Utenfor kartet») */
+  #liste h2.sek:has(> #sokBar)::after { content: ""; flex: 0 0 100%; order: 0; height: 0; margin-top: -6px; }
+  #liste h2.sek:has(> #sokBar) > .sekIkon { flex: none; order: 1 !important; }
+  #liste h2.sek > .sekTekst :is(.sekTit, .sekSub) { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }
+  #liste h2.sek:has(> #sokBar) > .sekTekst { order: 2 !important; flex: 1 1 0 !important; min-width: 0; margin-left: 1px !important; /* 4px gap + 1px = 5px synlig avstand */ align-self: center; }
+  /* åpen meny: lista står i kortet under menylinjen; alt annet i venstre panel skjules mens den er åpen */
+  body.menyApen h2 > #menyListe { order: 1 !important; flex: 0 0 100% !important; font-size: 14px; font-weight: 400; line-height: normal; letter-spacing: normal; text-transform: none; white-space: nowrap; color: #202124; cursor: default; }
+  body.mork.menyApen h2 > #menyListe { color: #e8eaed; }
+  /* uten kort (f.eks. i guidemodus): lista står under menylinjen i #topp, ikke over den */
+  body.menyApen #topp > #menyListe { order: 50 !important; flex: 0 0 100% !important; }
+  body.menyApen h2:has(> #menyListe) > :is(.sekIkon, .sekTekst, .hTekst, .hHode, .funkKort) { display: none !important; }
+  /* funksjonskort (terrengrute, hotspots) skjules også når menyen ligger utenfor overskriften */
+  body.menyApen .funkKort { display: none !important; }
+  body.menyApen h2:has(> #menyListe)::after { display: none !important; }
+  body.menyApen h2 > #menyListe { display: block !important; position: static !important; overflow: visible !important; width: auto !important; height: auto !important; max-height: none !important; margin: 0 !important; padding: 0 !important; border: 0 !important; box-shadow: none !important; background: transparent !important; }
+  body.menyApen :has(> h2 > #menyListe) > :not(h2) { display: none !important; }
+  body.menyApen #liste:has(#menyListe) > :not(:has(#menyListe)), body.menyApen #kort:has(#menyListe) > :not(#topp):not(:has(#menyListe)) { display: none !important; }
+  /* søkeforslagene i menylinja (mens du skriver): samme oppsett som menyen – full bredde rett under linja, helt ned (rulles),
+     resten av lista skjules */
+  #topp > #forslag { display: none !important; }
+  body.forslagApen:not(.tomtSok) #topp > #forslag:not(:empty) { order: 50 !important; flex: 0 0 100% !important; display: block !important; position: static !important; top: auto !important; left: auto !important; right: auto !important; width: 100% !important; height: auto !important; max-height: var(--menyMaks, calc(100dvh - 90px)) !important; overflow-y: auto !important; overscroll-behavior: contain; border: 0 !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; }
+  #topp > #forslag li { height: auto !important; min-height: 46px; white-space: normal !important; }
+  body.forslagApen:not(.tomtSok) #topp:has(> #forslag > li) > #menyListe { display: none !important; }
+  body.forslagApen:not(.tomtSok):not(.finnKort) #kort:has(> #topp > #forslag > li) > :not(#topp) { display: none !important; }
+  body.menyApen #topp > #menyListe { display: block !important; position: static !important; flex: 0 0 100%; width: 100% !important; max-height: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
+  /* ===== MOBIL: knappene i menylinjen (skuffknappen) ===== */
+  .pilKnapp { width: 30px; height: 30px; flex: none; padding: 0; border: 0; background: none; cursor: pointer; line-height: 0; display: block; }
+  .pilKnapp svg { width: 30px; height: 30px; display: block; }
+  .pilKnapp:disabled { cursor: default; }
+  #heltMelding { position: fixed; z-index: 30; left: 50%; top: calc(64px + env(safe-area-inset-top)); transform: translate(-50%, -6px); padding: 7px 14px; border-radius: 16px; background: rgba(32, 33, 36, .88); color: #fff; font-size: 13px; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; max-width: 80vw; text-align: center; }
+  #heltMelding.vis { opacity: 1; transform: translate(-50%, 0); }
+  #liste h2:has(> #sokBar) { gap: 4px !important; }
+  #liste h2:has(> #sokBar) > .sekTekst, #liste h2:has(> #sokBar) > .hTekst { margin-left: 6px; }
+  /* uten kort (menylinjen øverst): samme rekkefølge og størrelse */
+  /* skuffer (bare mobil): skuffen og håndtaket hører til siden (ruller med), helt til venstre, én kolonne ikoner; håndtaket er en grå strek midt på kanten */
+  .skuff { position: absolute; z-index: 60; left: 0; top: 50%; height: 100px; margin-top: -50px; width: calc(56px + env(safe-area-inset-left)); padding: 10px 0 10px env(safe-area-inset-left); box-sizing: border-box; background: #fff; border: 1px solid #dadce0; border-left: 0; touch-action: none; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .skuffIk { width: 36px; height: 36px; flex: none; background: #e8eaed; display: grid; place-items: center; color: #5f6368; }
+  body.mork .skuffIk { background: #3c4043; color: #bdc1c6; }
+  .skuff[hidden], .skuffSlor[hidden], body:not(.klar) :is(.skuff, .skuffSlor) { display: none; }
+  /* skuffen glir ut av kanten sin når den åpnes (og inn igjen når den lukkes); «inne» er lukket stilling */
+  .skuff { transition: transform .22s ease-out, clip-path .22s ease-out; }
+  #skuff1.inne { transform: translateX(-56px); clip-path: inset(-20px -20px -20px 56px); }
+  #skuff2.inne { transform: translateX(56px); clip-path: inset(-20px 56px -20px -20px); }
+  .skuffSlor { position: fixed; inset: 0; z-index: 59; background: rgba(255, 255, 255, .65); pointer-events: none; }
+  body.mork .skuffSlor { background: rgba(32, 33, 36, .65); }
+  
+  /* helt kart: kartet over hele skjermen; av kortet vises bare menylinjen (gjennomsiktig) og menyen/forslagene */
+  body.heltKart { overflow: hidden; }
+  body.heltKart #hoyre { width: 100% !important; }
+  body.heltKart #kort { position: fixed; top: 0; left: 0; bottom: 0; z-index: 10; overflow: hidden; background: transparent !important; pointer-events: none; }
+  body.heltKart #kort * { visibility: hidden; }
+  body.heltKart #kort :is(#skuffKnapp, #sokBar, #menyListe, #forslag),
+  body.heltKart #kort :is(#skuffKnapp, #sokBar, #menyListe, #forslag) * { visibility: visible; pointer-events: auto; }
+  body.heltKart #kort #sok { background: transparent !important; }
+  /* menyen og forslagene: samme gjennomsiktige grå som søkefeltet */
+  body.heltKart #kort :is(#menyListe, #forslag) { background: rgba(241, 243, 244, .6) !important; -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); max-height: calc(100dvh - 60px) !important; overflow-y: auto !important; }
+  body.mork.heltKart #kort :is(#menyListe, #forslag) { background: rgba(48, 49, 52, .6) !important; }
+  /* boblen med kortet for valgt sted (plassert ved ikonet fra skriptet); kortet ellers er skjult */
+  body.heltKart #kort { container-type: normal; overflow: visible; }
+  /* Helt kart + Nært 3D: 3D-visningen dekker hele skjermen (kartet skjules bak), med den gjennomsiktige menylinja over */
+  body.heltKart.kameraModus #kameraVis, body.heltKart.kameraModus #kameraVis * { visibility: visible; }
+  body.heltKart.kameraModus #kameraVis { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; height: 100dvh; margin: 0; z-index: 0; border-width: 0; border-radius: 0; pointer-events: auto; }
+  body.heltKart.kameraModus #kort > #topp { position: relative; z-index: 2; }
+  body.heltKart #kort .infoBoks.boble { position: fixed; z-index: 30; width: min(250px, calc(100vw - 32px)); height: auto; max-height: min(150px, 42vh); margin: 0 !important; overflow: hidden; box-sizing: border-box; padding: 7px 10px; font-size: 12px; line-height: 1.3; background: #fff; border-radius: 10px; box-shadow: 0 2px 14px rgba(0,0,0,.3) !important; visibility: visible; pointer-events: auto; }
+  body.heltKart #kort .infoBoks.boble * { visibility: visible; pointer-events: auto; }
+  /* tettere innhold i boblen: etikett og verdi på samme linje */
+  body.heltKart #kort .infoBoks.boble dl { display: grid; grid-template-columns: minmax(0, 38%) minmax(0, 1fr) !important; gap: 2px 8px !important; margin: 0; }
+  body.heltKart #kort .infoBoks.boble :is(dt, dd) { margin: 0; padding: 0; font-size: 12px; line-height: 1.3; text-align: left; letter-spacing: normal; word-spacing: normal; overflow-wrap: break-word; hyphens: auto; }
+  body.heltKart #kort .infoBoks.boble :is(p, h3) { margin: 6px 0 0; font-size: 12px; }
+  /* boblen kan rulles: dra med finger eller mus (trykk, hold og dra); den myke overgangen vises så lenge det er mer nedenfor */
+  body.heltKart #kort .infoBoks.boble { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; touch-action: pan-y; cursor: grab; -webkit-user-select: none; user-select: none; }
+  body.heltKart #kort .infoBoks.boble::-webkit-scrollbar { display: none; }
+  body.heltKart #kort .infoBoks.boble.dras { cursor: grabbing; }
+  body.heltKart #kort .infoBoks.boble.flyttes { cursor: grabbing; box-shadow: 0 8px 28px rgba(0,0,0,.38) !important; transform: scale(1.03); transition: transform .12s, box-shadow .12s; }
+  /* skuff 2 står helt ute i skjermens høyre kant og kommer ut innover mot kartet */
+  #skuff2 { position: fixed; left: auto; right: env(safe-area-inset-right); padding: 10px 0; width: 56px; }
+  /* terrengrute: kort øverst i lista til venstre, med egen fast farge (skifergrå) uansett fane; rødt = opp, blått = ned */
+  #terrengRute { --tr: #90a4ae; margin: 0 0 8px; padding: 10px 12px; background: #fff; border: 2px solid var(--tr); border-radius: 12px; font-size: 13px; }
+  #terrengRute[hidden] { display: none; }
+  /* hotspots: kort øverst i lista til venstre, i fanens farge; de tetteste stedene med fanens innhold innen den største rammen */
+  #hotspots { margin: 0 0 8px; padding: 10px 12px; background: #fff; border: 2px solid var(--faneFarge, #1a73e8); border-radius: 12px; font-size: 13px; }
+  #hotspots[hidden] { display: none; }
+  #hotspots .hsHode { display: flex; align-items: center; gap: 8px; }
+  #hotspots .hsHode b { font-size: 14px; }
+  #hotspots .hsIk { color: var(--faneFarge, #1a73e8); display: grid; }
+  #hotspots .hsUnder { margin-left: auto; color: #5f6368; font-size: 12px; white-space: nowrap; }
+  /* type (sted/område) og rekkevidde (1×, 2×, 3×): små ikonknapper; den valgte er fylt i fanens farge */
+  #hotspots .hsGang { display: flex; align-items: center; gap: 4px; margin-top: 8px; }
+  #hotspots .hsSkille { width: 1px; height: 22px; background: #dadce0; margin: 0 6px; }
+  body.mork #hotspots .hsSkille { background: #3c4043; }
+  #hotspots .hsGang button { display: inline-grid; place-items: center; min-width: 32px; height: 28px; padding: 0 6px; border: 1px solid var(--faneFarge, #1a73e8); border-radius: 8px; background: none; color: var(--faneFarge, #1a73e8); font: 600 12px Manrope, Arial, sans-serif; cursor: pointer; }
+  #hotspots .hsGang button.paa { background: var(--faneFarge, #1a73e8); color: #fff; }
+  #hotspots .hsGang button.hsLiten { min-width: 26px; height: 24px; padding: 0 4px; }
+  #hotspots .hsGang button.hsLiten svg { width: 13px; height: 13px; }
+  #hotspots .hsHint { color: #5f6368; margin: 6px 0 2px; }
+  #hotspots .hsListe { margin-top: 8px; }
+  #hotspots .hsRad { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; column-gap: 10px; row-gap: 1px; align-items: center; width: 100%; padding: 8px 4px; border: 0; border-top: 1px solid #eceff1; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+  #hotspots .hsRad.paa { background: color-mix(in srgb, var(--faneFarge, #1a73e8) 10%, transparent); }
+  #hotspots .hsNr, .hsMerke { flex: none; width: 20px; height: 20px; border-radius: 5px; background: var(--faneFarge, #1a73e8); color: #fff; font: 700 12px Manrope, Arial, sans-serif; display: grid; place-items: center; }
+  .hsMerke { box-shadow: 0 1px 3px rgba(0, 0, 0, .3); cursor: pointer; }
+  #hotspots .hsRad .hsNr { grid-row: 1 / 3; }
+  #hotspots .hsTekst { font-weight: 600; min-width: 0; }
+  #hotspots .hsDetalj { grid-column: 2 / 4; min-width: 0; font-size: 12px; color: #5f6368; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* Stier: én kolonne; den valgte målingen (lengde eller kalorier) på linja under navnet */
+  #hotspots .hsSteder .under.hsStier { grid-template-columns: minmax(0, 1fr); }
+  #hotspots .hsStier .navnMerk { flex-wrap: wrap; row-gap: 1px; }
+  #hotspots .hsStier .navnMerk > b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; max-width: 100%; }
+  #hotspots .hsInfo { flex-basis: 100%; font-size: 12px; font-weight: 600; color: #202124; }
+  /* Stier: valg av måling med ord (Antall, Lengde, Kalorier) */
+  #hotspots .hsGang button.hsOrd { min-width: 0; height: 24px; padding: 0 9px; font-size: 12px; }
+  body.mork #hotspots .hsInfo { color: #f1f1f1; }
+  #hotspots .hsAvst { flex: none; color: #5f6368; font-size: 12px; white-space: nowrap; }
+  /* stedene i den valgte hotspoten: vanlige rader som i lista (valgt rad og infokort henger sammen som ett kort) */
+  #hotspots .hsSteder { margin: 2px 0 6px; }
+  body.mork #hotspots { background: #121212; color: #c4c5c7; }
+  body.mork #hotspots :is(.hsUnder, .hsHint, .hsAvst, .hsDetalj) { color: #b0b1b3; }
+  body.mork #hotspots .hsRad { border-top-color: #3c4043; }
+  /* inne i overskriften: egen linje mellom menylinjen (knappene) og ikonet/tittelen, med vanlig tekst */
+  #kort h2 > .funkKort { flex: 0 0 100%; order: 0; margin: 2px 0 0; border-width: 1px; box-sizing: border-box; white-space: normal; font-size: 13px; font-weight: 400; letter-spacing: normal; line-height: 1.4; color: #202124; }
+  /* «Uten nett» (Verktøy i menyen): last ned et område for bruk uten nett. Rolig kort i appens blå; ingen forklaringstekst. */
+  #utenNett { --un: #1a73e8; margin: 0 0 8px; padding: 12px 14px 12px; background: #fff; border: 1px solid #e3e5e8; border-radius: 14px; font-size: 14px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  #utenNett .unHode { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  #utenNett .unHode b { flex: 1; font-size: 15px; font-weight: 700; }
+  #utenNett .unIk { color: var(--un); display: grid; }
+  #utenNett .unLukk, #utenNett .unX, #utenNett .unMer { border: 0; background: none; color: #9aa0a6; cursor: pointer; padding: 2px 4px; font: 400 20px/1 Manrope, Arial, sans-serif; }
+  #utenNett .unMer { font-size: 16px; font-weight: 800; letter-spacing: 1px; }
+  #utenNett .unSeg { display: flex; background: #f1f3f4; border-radius: 10px; padding: 3px; }
+  #utenNett .unSeg button { flex: 1; border: 0; background: none; padding: 6px 4px; border-radius: 8px; font: 600 13px Manrope, Arial, sans-serif; color: #5f6368; cursor: pointer; }
+  #utenNett .unSeg button.paa { background: #fff; color: #202124; box-shadow: 0 1px 3px rgba(0,0,0,.14); }
+  #utenNett .unStor { display: flex; align-items: baseline; justify-content: space-between; margin: 12px 0 2px; }
+  #utenNett .unStor b { font-size: 30px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; }
+  #utenNett .unStor b small { font-size: 15px; font-weight: 600; color: #5f6368; margin-left: 3px; letter-spacing: 0; }
+  #utenNett .unStor span, #utenNett .unLinje > span { color: #80868b; font-size: 13px; }
+  #utenNett .unRadius { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 22px; margin: 6px 0 12px; background: none; cursor: pointer; }
+  #utenNett .unRadius::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--un) var(--p, 17%), var(--spor, #e3e5e8) var(--p, 17%)); }
+  #utenNett .unRadius::-moz-range-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--un) var(--p, 17%), var(--spor, #e3e5e8) var(--p, 17%)); }
+  #utenNett .unRadius::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; margin-top: -8px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+  #utenNett .unRadius::-moz-range-thumb { width: 20px; height: 20px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+  #utenNett .unLast { display: block; width: 100%; padding: 10px 18px; border: 0; border-radius: 22px; background: var(--un); color: #fff; font: 700 14px Manrope, Arial, sans-serif; cursor: pointer; }
+  #utenNett .unLast:disabled { opacity: .45; cursor: default; }
+  #utenNett .unVelg { width: 100%; box-sizing: border-box; margin: 12px 0 8px; padding: 9px 10px; border: 1px solid #dadce0; border-radius: 10px; background: #fff; font: 600 14px Manrope, Arial, sans-serif; color: #202124; }
+  #utenNett .unBrikker { display: flex; gap: 6px; margin-bottom: 12px; }
+  #utenNett .unBrikker button { padding: 5px 12px; border: 1px solid #dadce0; border-radius: 14px; background: #fff; font: 600 12.5px Manrope, Arial, sans-serif; color: #5f6368; cursor: pointer; }
+  #utenNett .unBrikker button.paa { border-color: var(--un); color: var(--un); background: #e8f0fe; }
+  #utenNett .unLinje { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  #utenNett .unLinje .unLast { width: auto; padding: 9px 22px; }
+  #utenNett .unFeil { color: #c5221f; font-size: 12.5px; margin-top: 8px; }
+  #utenNett .unOmrader { margin: 12px -14px 0; padding: 4px 14px 0; border-top: 1px solid #eceef1; }
+  #utenNett .unOmr { display: flex; align-items: center; gap: 12px; padding: 7px 0; }
+  #utenNett .unPrikk { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #34a853; }
+  #utenNett .unPrikk.blaa { background: var(--un); } #utenNett .unPrikk.gul { background: #fbbc04; } #utenNett .unPrikk.graa { background: #bdc1c6; }
+  #utenNett .unOmrTekst { flex: 1; min-width: 0; }
+  #utenNett .unOmrTekst b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #utenNett .unOmrTekst small { display: block; color: #80868b; font-size: 12.5px; }
+  #utenNett .unFrem { display: block; height: 3px; margin-top: 5px; border-radius: 2px; background: #e8eaed; overflow: hidden; }
+  #utenNett .unFrem i { display: block; height: 100%; background: var(--un); transition: width .3s; }
+  #utenNett .unValg { display: flex; gap: 18px; padding: 0 0 6px 20px; }
+  #utenNett .unValg button { border: 0; background: none; padding: 2px 0; font: 600 13px Manrope, Arial, sans-serif; color: var(--un); cursor: pointer; }
+  #utenNett .unValg button.unRod { color: #c5221f; }
+  #utenNett .unFot { display: flex; gap: 18px; margin-top: 10px; }
+  #utenNett .unBr { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: #5f6368; cursor: pointer; }
+  #utenNett .unBr input { appearance: none; -webkit-appearance: none; flex: none; width: 26px; height: 16px; margin: 0; border-radius: 8px; background: #bdc1c6; position: relative; cursor: pointer; transition: background .15s; }
+  #utenNett .unBr input::after { content: ""; position: absolute; left: 2px; top: 2px; width: 12px; height: 12px; border-radius: 50%; background: #fff; transition: left .15s; }
+  #utenNett .unBr input:checked { background: var(--un); }
+  #utenNett .unBr input:checked::after { left: 12px; }
+  #nettVarsel { cursor: pointer; }
+  /* tekstmarkering er slått av i appen (som i en vanlig app); i tekstfelt kan du fortsatt markere og lime inn */
+  body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  :is(input, textarea, [contenteditable]) { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+  body.mork #utenNett { background: #1e1e1e; color: #f1f1f1; border-color: #333; --spor: #444; }
+  body.mork #utenNett :is(.unStor span, .unLinje > span, .unBr, .unStor b small, .unOmrTekst small) { color: #9aa0a6; }
+  body.mork #utenNett .unSeg { background: #2a2a2a; }
+  body.mork #utenNett .unSeg button { color: #c4c5c7; }
+  body.mork #utenNett .unSeg button.paa { background: #3c3c3c; color: #fff; }
+  body.mork #utenNett :is(.unVelg, .unBrikker button) { background: #121212; color: #f1f1f1; border-color: #3c3c3c; }
+  body.mork #utenNett .unBrikker button.paa { background: #1a2b45; color: #8ab4f8; border-color: #8ab4f8; }
+  body.mork #utenNett .unOmrader { border-color: #333; }
+  body.mork #utenNett :is(.unFrem, .unBr input) { background: #444; }
+  body.mork #utenNett .unBr input:checked { background: var(--un); }
+  #terrengRute .trHode { display: flex; align-items: center; gap: 8px; }
+  #terrengRute .trHode b { flex: 1; font-size: 14px; }
+  #terrengRute .trIk { color: var(--tr); display: grid; }
+  #terrengRute .trHint { color: #5f6368; margin: 6px 0 2px; }
+  #terrengRute .trFeil { color: #e53935; margin: 6px 0 2px; }
+  /* tallene på én linje (brytes pent hvis det er for smalt); varsel på egen linje */
+  #terrengRute .trTall { margin-top: 8px; font-size: 13px; color: #5f6368; } #terrengRute .trTall b { font-size: 18px; font-weight: 700; color: #202124; margin-right: 4px; }
+  /* nytt utseende: kort rød merkelapp; graf som fargede flater (grønn/gul/rød etter hellingen) med stiplede 10°/20°-streker og fargeforklaring */
+  #terrengRute .trMerke { display: inline-block; margin-top: 6px; padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 600; background: #fcebeb; color: #a32d2d; }
+  body.mork #terrengRute .trMerke { background: #501313; color: #f7c1c1; }
+  #terrengRute .trNod { margin-top: 6px; font-size: 12px; color: #a32d2d; } body.mork #terrengRute .trNod { color: #f09595; }
+  #terrengRute .trStrek { stroke: #9aa0a6; stroke-width: 1; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
+  #terrengRute .trStrekT { position: absolute; right: 0; transform: translateY(-115%); font-size: 10px; line-height: 1; color: #5f6368; }
+  #terrengRute .trFarger { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 4px; font-size: 11px; color: #5f6368; }
+  #terrengRute .trFarger i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+  body.mork #terrengRute :is(.trStrekT, .trFarger) { color: #b0b1b3; }
+  /* mens terrengruta er åpen, skjules lista under (som for hotspots) */
+  body.terrengModus:not(.finnKort) #liste > :not(#terrengRute):not(:has(#terrengRute)) { display: none !important; }
+  /* tynne faner over grafen */
+  #terrengRute .trFaner { display: flex; gap: 14px; margin-top: 8px; border-bottom: 1px solid #e0e0e0; }
+  #terrengRute .trFane { border: 0; background: none; padding: 3px 0 4px; margin-bottom: -1px; font: inherit; font-size: 12px; color: #80868b; cursor: pointer; border-bottom: 2px solid transparent; }
+  #terrengRute .trFane.paa { color: #202124; font-weight: 600; border-bottom-color: #202124; }
+  body.mork #terrengRute .trFane.paa { color: #e8eaed; border-bottom-color: #e8eaed; }
+  /* grafen */
+  #terrengRute .trGraf { position: relative; }
+  #terrengRute .trProfil { display: block; width: 100%; height: 96px; margin-top: 6px; }
+  /* 20°-linja i Helling-grafen */
+  #terrengRute .trForkl { font-size: 12px; color: #5f6368; margin-top: 3px; }
+  /* Unngå: én linje med «Endre»; valgene vises under */
+  #terrengRute .trUnngaTekst { padding-top: 4px; color: #3c4043; }
+  #terrengRute .trEndre { border: 0; background: none; padding: 0 0 0 4px; font: inherit; color: #1a73e8; cursor: pointer; }
+  body.mork #terrengRute .trEndre { color: #8ab4f8; }
+  #terrengRute .trUnnga { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 0 52px; }
+  #terrengRute .trU { border: 1px solid #cfd8dc; background: #fff; color: #455a64; border-radius: 8px; padding: 3px 9px; font: inherit; font-size: 13px; cursor: pointer; }
+  #terrengRute .trU.paa { background: #455a64; border-color: #455a64; color: #fff; }
+  body.mork #terrengRute .trU:not(.paa) { background: transparent; color: #c4c5c7; border-color: #3a3a3a; } body.mork #terrengRute .trU.paa { background: #78909c; border-color: #78909c; color: #202124; }
+  #terrengRute .trRad { display: flex; align-items: flex-start; gap: 8px; margin-top: 8px; }
+  #terrengRute .trRad > .trT { padding-top: 5px; }
+  #terrengRute .trT { min-width: 44px; flex: none; font-size: 12px; font-weight: 600; color: #5f6368; }
+  /* samlet rad (ett valg): brytes aldri; egne knapper (flere valg): luft mellom, en hel knapp faller ned når det er for smalt */
+  #terrengRute .trSeg { display: inline-flex; flex: 0 1 auto; min-width: 0; border: 1px solid #dadce0; border-radius: 8px; overflow: hidden; }
+  /* blir det svært smalt, brytes teksten inne i knappen i stedet for at knappen havner utenfor kortet */
+  #terrengRute .trSeg .trChip { min-width: 0; line-height: 1.25; }
+  #terrengRute .trChip { border: 0; border-left: 1px solid #dadce0; border-radius: 0 !important; padding: 4px 10px; background: transparent; color: #3c4043; font: inherit; cursor: pointer; }
+  #terrengRute .trChip:first-child { border-left: 0; }
+  #terrengRute .trChip.paa { background: #e3e8eb; color: #263238; font-weight: 600; }
+  #terrengRute .trNaer { margin-top: 4px; }
+  #terrengRute .trObj { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 4px; border: 0; border-top: 1px solid #eceff1; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+  #terrengRute .trObj.paa { background: #eef1f3; }
+  #terrengRute .trObjN { flex: 1; min-width: 0; display: flex; flex-direction: column; } #terrengRute .trObjN span { overflow-wrap: break-word; } #terrengRute .trObjN small { font-size: 11px; color: #80868b; }
+  #terrengRute .trObjM { flex: none; color: #5f6368; font-size: 12px; white-space: nowrap; }
+  #terrengRute .trFlere { width: 100%; padding: 7px; border: 0; border-top: 1px solid #eceff1; background: none; color: #1a73e8; font: inherit; cursor: pointer; }
+  /* smalt kort: knappene på første linje, tittelen på egen linje under */
+  #liste > section { container-type: inline-size; }
+  /* «På kartet» og «Utenfor kartet» er ett kort: ingen luft mellom dem, rette hjørner der de møtes og en tynn skillelinje.
+     (-4 px opphever mellomrommet i lista). Ikke i Dobbel liste, der hver side viser bare én av dem */
+  body:not(.dobbel) #liste > section.inne:has(+ section.ute) { border-bottom: 0; border-bottom-left-radius: 0 !important; border-bottom-right-radius: 0 !important; }
+  body:not(.dobbel) #liste > section.inne + section.ute { margin-top: -4px; border-top-left-radius: 0 !important; border-top-right-radius: 0 !important; }
+  @container (max-width: 400px) {
+    #liste h2:has(> #sokBar) { flex-wrap: wrap !important; row-gap: 6px; padding-right: 0 !important; }
+    #liste h2:has(> #sokBar) > :is(.sekTekst, .hTekst) { flex: 0 0 100% !important; margin-left: 0 !important; }
+  }
+  .pilKnapp[hidden], #topp#topp > .pilKnapp[hidden] { display: none !important; }
+  /* overskriften i kortene står under ikonet(e), alltid (også «Utenfor kartet») */
+  #liste h2.sek { flex-wrap: wrap !important; row-gap: 6px; }
+  #liste h2.sek > .sekTekst { flex: 0 0 100% !important; margin-left: 0 !important; }
+  /* «Utenfor kartet» (ingen knapper i overskriften): overskriften til høyre for ikonet */
+  #liste h2.sek:not(:has(> #sokBar)) { flex-wrap: nowrap !important; align-items: center !important; }
+  #liste h2.sek:not(:has(> #sokBar)) > .sekTekst { flex: 1 1 auto !important; min-width: 0; }
+  #liste h2.sek:not(:has(> #sokBar)):has(> .sekIkon) > .sekTekst { margin-left: -5px !important; /* 10px gap - 5px = 5px synlig avstand (bare ved ikon, ellers klippes første bokstav) */ }
+  /* overskrifter: knappene på første linje, innholdet under */
+  #liste h2.medKnapper, .fsHer > h2.medKnapper { display: flex !important; flex-wrap: wrap !important; align-items: center; column-gap: 4px; row-gap: 6px; white-space: normal !important; }
+  h2.medKnapper > .hHode { flex: 0 0 100%; min-width: 0; order: 5; }
+  /* vær lukket som standard: én liten linje «Vær (Yr) ▸» som åpnes ved trykk */
+  details.yrValg > summary { list-style: none; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--faneFarge, #1a73e8); padding: 4px 0; }
+  details.yrValg > summary::-webkit-details-marker { display: none; }
+  details.yrValg > summary::after { content: " ▸"; }
+  details.yrValg[open] > summary::after { content: " ▾"; }
+  /* ===== MOBIL: merkene W, E, K helt til høyre (etter avstanden); E står etter W ===== */
+  .merkeKol { flex: none; display: flex; gap: 2px; margin-left: 6px; }
+  .merkeKol > * { width: 16px; height: 16px; flex: none; margin: 0 !important; display: grid; place-items: center; }
+  .merkeKol svg { max-width: 16px; max-height: 16px; }
+  /* merkene står i samme kolonne: fast bredde, tomme plasser tas bort, merkene legger seg helt til høyre (ett merke står alltid på samme sted) */
+  .merkeKol { width: 52px; justify-content: flex-end; }
+  .merkeKol > .tomMerke { display: none !important; }
+  /* lister/rutenett uten noen merker: kolonnen tar ingen plass */
+  :is(.under, .samlere, #liste section):not(:has(.merkeKol > :not(.tomMerke))) .merkeKol { display: none; }
+  /* robust: lister der radene har merker (E/W/K) bruker én kolonne, så rader aldri blir for brede for flaten;
+     og ingen rad kan uansett tyte ut over kolonnen sin */
+  .under:has(.merkeKol > :not(.tomMerke)) { grid-template-columns: minmax(0, 1fr) !important; }
+  .under > *, .under > * > button { min-width: 0; max-width: 100%; }
+  .under > * > button { overflow: hidden; }
+  /* Bilder: mosaikk (tre spalter, hele bilder) eller én kolonne med tekst; fullskjerm = bildene over hele skjermen */
+  /* fullskjerm-ikonet ligger gjennomsiktig oppå bildene: hvitt med skygge, ingen bakgrunn */
+  .bildeKol figure { position: relative; }
+  .bildeFullKnapp { position: absolute; top: 6px; right: 6px; z-index: 2; width: 28px; height: 28px; display: grid; place-items: center; color: #fff; cursor: pointer; filter: drop-shadow(0 0 2px rgba(0,0,0,.8)); }
+  .bildeFullKnapp svg { width: 22px; height: 22px; }
+  .bildeMosaikk { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 640px), 1fr)); gap: 4px; }
+  .bildeMosaikk .bBlokk { display: grid; gap: 4px; aspect-ratio: 2.2; grid-template-columns: 2fr 1fr 1fr; grid-template-rows: 1fr 1fr; }
+  .bildeMosaikk .bBlokk > :first-child { grid-row: span 2; }
+  .bildeMosaikk .b4 > :last-child { grid-column: span 2; }
+  .bildeMosaikk .b4.speil { grid-template-columns: 1fr 1fr 2fr; }
+  .bildeMosaikk .b4.speil > :first-child { grid-column: 3; grid-row: 1 / span 2; }
+  .bildeMosaikk .b3 { grid-template-columns: 2fr 1fr; }
+  .bildeMosaikk .b2 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr; }
+  .bildeMosaikk .b1 { grid-template-columns: 1fr; grid-template-rows: 1fr; }
+  .bildeMosaikk :is(.b1, .b2) > :first-child { grid-row: auto; }
+  .bildeMosaikk button { display: block; width: 100%; height: 100%; min-height: 0; margin: 0; padding: 0; border: 0; background: #f1f3f4; cursor: zoom-in; overflow: hidden; }
+  .bildeMosaikk img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  body.mork .bildeMosaikk button { background: #303134; }
+  .bildeKol figure { margin: 0 0 14px; }
+  .bildeKol img { display: block; width: 100%; height: auto; background: #f1f3f4; cursor: zoom-out; }
+  .bildeKol figcaption { display: flex; flex-direction: column; gap: 2px; padding: 5px 0 0; font-size: 12px; color: #5f6368; overflow-wrap: anywhere; }
+  .bildeKol figcaption b { font-size: 14px; color: #202124; }
+  .bildeKol figcaption a { color: #d81b60; }
+  body.mork .bildeKol figcaption b { color: #e8eaed; }
+  body.bildeFull #kort { width: 100% !important; }
+  body.bildeFull #hoyre { display: none !important; }
+  body.bildeFull .bildeKol { max-width: 1000px; margin: 0 auto; }
+  /* guidemodus (Wikivoyage): bare menylinjen og guiden i venstre kort; fullskjerm = guiden over hele skjermen */
+  body.guideModus #kort > :not(#topp):not(#guide) { display: none !important; }
+  body.guideModus #sokLukk, body.guideModus #sokBar > #sokLukk, body.terrengModus #sokBar > #sokLukk, body.hotspotModus #sokBar > #sokLukk, body.kameraModus #sokBar > #sokLukk { display: grid !important; }
+  #guide { position: relative; margin: 4px 6px 10px; padding: 8px; border: 1px solid #dadce0; background: #fff; }
+  #guide[hidden] { display: none; }
+  #guide .gHode { display: flex; align-items: center; gap: 8px; }
+  #guide .gTit { flex: 1; min-width: 0; margin: 0; font-size: 18px; font-weight: 700; }
+  #guide .gHode { padding-right: 30px; }
+  #guide .gFull { position: absolute; top: 0; right: 0; width: 28px; height: 28px; padding: 0; border: 0; background: #f1f3f4; color: #3c4043; display: grid; place-items: center; cursor: pointer; } /* samme farger som krysset i søkefeltet */
+  body.mork #guide .gFull { background: #3c4043; color: #e8eaed; }
+  body.guideFull #guide .gFull { background: #1a73e8; color: #fff; }
+  #guide > .gUnder { margin: 2px 0 10px; font-size: 12px; color: #5f6368; }
+  .gInnhold { font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+  .gInnhold h2 { font-size: 17px; margin: 18px 0 6px; } .gInnhold h3 { font-size: 15px; margin: 14px 0 4px; }
+  .gInnhold img { max-width: 100%; height: auto; }
+  .gInnhold table { max-width: 100%; display: block; overflow-x: auto; }
+  .gInnhold figure, .gInnhold .thumb { margin: 8px 0; }
+  .gInnhold a { color: #1a73e8; }
+  .gInnhold .gTreff { background: #fff3a0; }
+  .gInnhold .gSted, .gInnhold .gSted a { cursor: pointer; }
+  .gKilde { font-size: 12px; color: #5f6368; margin: 12px 0 0; }
+  body.mork #guide { background: #202124; border-color: #3c4043; } body.mork .gInnhold a { color: #8ab4f8; } body.mork .gInnhold .gTreff { background: #5c4b00; }
+  body.guideFull #kort { width: 100% !important; }
+  body.guideFull #hoyre { display: none !important; }
+  /* valgkortet: tre nærmeste guider, midt på skjermen */
+  #guideValg { position: fixed; inset: 0; z-index: 62; display: grid; place-items: center; background: rgba(255, 255, 255, .65); }
+  #guideValg[hidden] { display: none; }
+  body.mork #guideValg { background: rgba(32, 33, 36, .65); }
+  .gvKort { width: min(320px, 90vw); background: #fff; border: 1px solid #dadce0; box-shadow: 0 2px 10px rgba(0,0,0,.2); padding: 10px; }
+  body.mork .gvKort { background: #202124; border-color: #3c4043; color: #e8eaed; }
+  .gvTit { margin: 0 0 8px; font-weight: 700; font-size: 15px; }
+  .gvTom { margin: 0; font-size: 13px; color: #5f6368; }
+  .gvKort button { display: flex; width: 100%; align-items: baseline; justify-content: space-between; gap: 8px; padding: 10px 8px; border: 0; border-top: 1px solid #eceff1; background: none; font: inherit; font-size: 14px; color: inherit; cursor: pointer; text-align: left; }
+  .gvKort button:hover { background: #f1f3f4; }
+  .gvKort button small { color: #5f6368; flex: none; }
+  /* «Åpne guiden» i lenkekortet er en blå knapp som de andre (.glKnapp), ikke en listerad: ellers ble teksten hvit på lys grunn */
+  .gvKort button.glKnapp { display: inline-block; width: auto; padding: 7px 12px; border: 0; background: #1a73e8; color: #fff; font-weight: 600; text-align: center; }
+  .gvKort button.glKnapp:hover { background: #1765cc; }
+  .skuffGuide { border: 0; padding: 0; cursor: pointer; background: #e8eaed; color: #202124; }
+  #guideLenke { position: fixed; inset: 0; z-index: 62; display: grid; place-items: center; background: rgba(255, 255, 255, .65); }
+  #guideLenke[hidden] { display: none; }
+  body.mork #guideLenke { background: rgba(32, 33, 36, .65); }
+  .glKort { max-height: 80vh; overflow-y: auto; width: min(380px, 90vw); scrollbar-width: none; overscroll-behavior: contain; }
+  .glKort::-webkit-scrollbar { display: none; }
+  .glTekst { margin: 0 0 10px; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
+  .glUrl { color: #5f6368; font-size: 12px; }
+  /* bildet til venstre, teksten til høyre for det (og under, hvis den er lengre enn bildet) */
+  .glRad { display: flow-root; }
+  .glBilde { float: left; max-width: 42%; max-height: 170px; margin: 3px 12px 6px 0; object-fit: cover; }
+  .glKnapp { display: inline-block; padding: 7px 12px; border: 0; background: #1a73e8; color: #fff !important; font: inherit; font-size: 14px; font-weight: 600; text-decoration: none; cursor: pointer; }
+  .glKilde { margin: 10px 0 0; font-size: 12px; color: #5f6368; }
+  .glKilde a { color: #1a73e8; }
+  #wikiSok { position: fixed; inset: 0; z-index: 62; display: grid; place-items: start center; padding-top: 12vh; background: rgba(255, 255, 255, .65); }
+  #wikiSok[hidden] { display: none; }
+  body.mork #wikiSok { background: rgba(32, 33, 36, .65); }
+  .wsKort { width: min(380px, 90vw); max-height: 76vh; overflow-y: auto; }
+  .wsFelt { width: 100%; box-sizing: border-box; height: 34px; padding: 0 10px; margin: 0 0 6px; border: 1px solid #c4c7c5; font: inherit; font-size: 15px; background: #fff; color: inherit; }
+  body.mork .wsFelt { background: #303134; border-color: #5f6368; }
+  .wsTreff button { align-items: center; justify-content: flex-start; }
+  .wsTreff img, .wsTreff .wsTom { width: 36px; height: 36px; flex: none; object-fit: cover; background: #f1f3f4; }
+  .wsTekst { display: flex; flex-direction: column; min-width: 0; }
+  .wsTekst small { color: #5f6368; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* ===== avrundet design: store flater 12px, knapper, felt og fliser 8px, små ikoner 5px ===== */
+  #liste .inne, #sokFlate .inne, #kort > #status, .infoBoks, .avgangBoks, .ruteBoks, #guide, .gvKort, .funkKort, #menyListe, #forslag, #wikiSok > div, #guideLenke > div, #guideValg > div { border-radius: 12px !important; }
+  #topp button, #kort h2 > button, #kort button.iKort, #sokBar, #sok, #sokLukk, .pilKnapp, #liste [data-id] > button, #sokFlate [data-id] > button, .samlere > button, .sortKnapp, .trChip, .gFull, .skuffIk, #ferskRad .sChip, .bildeMosaikk button, .kFlis, #faner button { border-radius: 8px !important; }
+  /* knappene i menylinjen er fargede SVG-firkanter: de klippes med runde hjørner */
+  #kort h2 > button > svg, #topp > button > svg, .pilKnapp > svg { clip-path: inset(0 round 7px); }
+  .mIk, img.kurv, #liste .merke img { border-radius: 5px !important; }
+  /* skuffene er festet til kanten: rette hjørner mot kanten, runde hjørner ut mot flaten */
+  .skuff { border-radius: 0 12px 12px 0 !important; border-left: 0 !important; }
+  #skuff2 { border-radius: 12px 0 0 12px !important; border-left-width: 1px !important; border-left-style: solid !important; border-right: 0 !important; }
+  #liste > section, #sokFlate > section, .samlere > .under, input[type="search"], input[type="text"], .wsFelt, textarea, select { border-radius: 12px !important; }
+  input[type="search"], input[type="text"], .wsFelt, select { border-radius: 8px !important; }
+  .ruteKnapp, .ruteBoks .miniKnapper button, .under > [data-id] > button, .bildeKol figure, .bildeKol img, .gvKort button, .glKnapp { border-radius: 8px !important; }
+  #sokFlate, #faner { border-radius: 12px !important; }
+  /* kartet og den blå rammen rundt det */
+  #kart { border-radius: 12px; overflow: hidden; }
+  #liste [data-id].valgt:has(+ :is(.infoBoks, .ruteBoks)) > button, #sokFlate [data-id].valgt:has(+ :is(.infoBoks, .ruteBoks)) > button { border-radius: 8px 8px 0 0 !important; }
+  #liste [data-id].valgt + :is(.infoBoks, .ruteBoks), #sokFlate [data-id].valgt + :is(.infoBoks, .ruteBoks) { border-radius: 0 0 8px 8px !important; }
+  .antall, .tall, .mTall { border-radius: 5px !important; }
+  .maplibregl-ctrl-group, .maplibregl-ctrl-group button { border-radius: 8px !important; }
+  /* ===== (gjenopprettet: lå i det genererte mørk-modus-blokket og ble slettet da det ble laget på nytt) ===== */
+/* ===== Kompass: N, S, Ø, V midt på kartkantene i blå kort med hvit skrift (samme blå som rammen), snittretningen som stiplet linje og pil ===== */
+#himmel { position: absolute; inset: 0; left: var(--kartV, 0px); bottom: var(--kartB, 0px); z-index: 2; pointer-events: none; }
+#himmel[hidden] { display: none; }
+/* «Retning opp»: bokstavene byttes med kompassnåla (nederst til høyre i kartet); nåla dreies så den lilla sirkelen peker mot nord */
+#kompassNal { position: absolute; right: 10px; bottom: calc(var(--kartB, 0px) + 10px); z-index: 4; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer; overflow: hidden; }
+#kompassNal[hidden] { display: none; }
+/* rutestripa («Vis på kartet»): hvit, én linje, nederst på kartet; målestokken og kompassnåla flyttes opp over den */
+#ruteStripe { position: absolute; left: calc(var(--kartV, 0px) + 8px); right: 8px; bottom: calc(var(--kartB, 0px) + 8px + env(safe-area-inset-bottom)); z-index: 5; display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 12px; background: #fff; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.25); font-size: 13px; color: #202124; }
+#ruteStripe[hidden] { display: none; }
+#ruteStripe .rsTekst { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#ruteStripe .rsTekst b { font-weight: 600; }
+#ruteStripe .rsTekst span { color: #5f6368; }
+#ruteStripe .rsLukk { flex: none; width: 30px; height: 30px; border: 0; border-radius: 8px; background: none; color: #5f6368; display: grid; place-items: center; cursor: pointer; }
+:where(body.mork) #ruteStripe { background: #1e1e1e; color: #f1f1f1; }
+:where(body.mork) #ruteStripe .rsTekst span, :where(body.mork) #ruteStripe .rsLukk { color: #9a9a9a; }
+body.ruteStripe #radiusMerke, body.ruteStripe #kompassNal { bottom: calc(var(--kartB, 0px) + 52px + env(safe-area-inset-bottom)); }
+#kompassNal svg { width: 26px; height: 26px; display: block; }
+#himmel .hN { top: 6px; left: 50%; transform: translateX(-50%); } #himmel .hS { bottom: 6px; left: 50%; transform: translateX(-50%); }
+#himmel .hO { right: 8px; top: 50%; transform: translateY(-50%); } #himmel .hV { left: 8px; top: 50%; transform: translateY(-50%); }
+#himmel .hSvg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+#himmel .hLinje { stroke: #1a73e8; stroke-width: 1.2; stroke-dasharray: 4 4; }
+#himmel .hPil { fill: #1a73e8; stroke: #fff; stroke-width: 1.5; }
+#himmel .hTekst small { display: block; margin-top: 2px; font-size: 9px; font-weight: 500; }
+#himmel .hTekst { position: absolute; transform: translate(-50%, -50%); text-align: center; font: 600 10px/1 system-ui, sans-serif; color: #1a73e8; white-space: nowrap; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 6px #fff; }
+body.mork #himmel .hTekst { color: #8ab4f8; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 0 6px #000; }
+body.mork #himmel .hLinje { stroke: #8ab4f8; } body.mork #himmel .hPil { fill: #8ab4f8; stroke: #202124; }
+/* ===== kartknappene (zoom inn/ut, ramme, trekant) er alltid gjennomsiktige, i samme stil som menyen i «Helt kart» ===== */
+/* ===== HØYRE MENY / EKSTRALISTA: glir ned over kartsiden ved sveip mot høyre i menylinja. Inni ligger en egen kopi av appen (panel-modus). ===== */
+/* søkefeltet er tonet ut mens kopien lastes */
+body.forhandsLaster #sokBar { opacity: .35 !important; pointer-events: none !important; }
+/* skjult meny er usynlig, men har størrelse: kopien inni kan lastes ferdig i bakgrunnen */
+#hoyreMeny[hidden] { visibility: hidden; pointer-events: none; }
+#hoyreMeny { position: fixed; z-index: 58; top: 0; right: 0; width: 50%; height: 100vh; height: 100dvh; padding-right: env(safe-area-inset-right); box-sizing: border-box; background: #fff; transform: translateY(-100%); box-shadow: 0 2px 12px rgba(0,0,0,.25); border-radius: 0 0 12px 12px; overflow: hidden; will-change: transform; contain: strict; }
+#hoyreMeny.glir { transition: transform .22s ease-out; }
+#hoyreMeny iframe { display: block; width: 100%; height: 100%; border: 0; background: transparent; }
+body.mork #hoyreMeny { background: #121212; }
+body.hoyreApen :is(#skuff2, #zoomPanel) { display: none !important; }
+/* samme fane på begge sider («dobbel»): venstre viser «På kartet», høyre viser «Utenfor kartet» (ikke mens et søk vises) */
+body.dobbel:not(.panel) #sokFlate.skjult ~ #liste > section.ute { display: none !important; }
+body.dobbel.panel #sokFlate.skjult ~ #liste > section.inne { display: none !important; }
+/* panel-modus (kopien inne i høyre meny): bare lista, over hele bredden; kartet finnes, men vises ikke */
+body.panel #kort { width: 100% !important; min-height: 0 !important; }
+/* liggende: liste 2 ligger rett på kartet som liste 1 (ingen hvit flate bak kortene), og er bare så høy som innholdet */
+html.liggende, html.liggende body.panel, html.liggende body.panel #kort { background: transparent !important; }
+body:not(.staaende) #hoyreMeny { background: transparent; box-shadow: none; }
+body.mork:not(.staaende) #hoyreMeny { background: transparent; }
+body.panel #hoyre { visibility: hidden !important; pointer-events: none !important; }
+body.panel #sokBar > #sokLukk { display: grid !important; }
+/* stående: «Helt kart» fyller skjermen */
+@media (orientation: portrait) { body.heltKart:not(.panel) #kort { width: 100% !important; } }
+  /* Terrengrute i mørk modus (håndlaget av den andre økten; gjenopprettet) */
+  body.mork #terrengRute { --tr: #90a4ae; background: #121212; color: #c4c5c7; }
+  body.mork #terrengRute :is(.trHint, .trT, .trTall, .trForkl, .trUnngaTekst) { color: #b0b1b3; } body.mork #terrengRute .trTall b { color: #e8eaed; }
+  body.mork #terrengRute :is(.trSeg, .trChip) { border-color: #3a3a3a; }
+  body.mork #terrengRute .trChip:not(.paa) { color: #c4c5c7; }
+  body.mork #terrengRute .trChip.paa { background: #3c4449; color: #e8eaed; }
+  body.mork #terrengRute :is(.trObj, .trFlere) { border-top-color: #3c4043; } body.mork #terrengRute .trObj.paa { background: #1e1e1e; }
+  /* ===== menylinjen: skuffknappen helt til venstre og søkefeltet (statusikonet inni) som like høye (38 px), lyst grå flater med tynn grå
+     ramme og appens avrundede hjørner; mens du skriver: hvitt felt med blå kant.
+     Elementene er søsken i lista (#topp eller kortets overskrift). ===== */
+  #kort#kort :is(#topp, h2:has(> #sokBar)) { column-gap: 8px !important; }
+  #kort#kort :is(#topp, h2) > :is(#sokBar, #skuffKnapp) { height: 38px !important; margin: 0 !important; align-self: center; box-sizing: border-box !important; border: 1px solid #dadce0 !important; border-radius: 9px !important; background: #f8f9fa !important; color: #5f6368 !important; box-shadow: none; }
+  #kort#kort :is(#topp, h2) > #sokBar { order: -9 !important; flex: 1 1 0 !important; min-width: 90px !important; padding: 0 3px 0 9px !important; }
+  #kort#kort :is(#topp, h2) > #sokBar:focus-within { background: #fff !important; border-color: #1a73e8 !important; box-shadow: inset 0 0 0 1px #1a73e8 !important; }
+  #kort#kort :is(#topp, h2) > #skuffKnapp { flex: none !important; width: 38px !important; min-width: 38px !important; padding: 0 !important; position: static !important; display: grid !important; place-items: center; }
+  #kort#kort :is(#topp, h2) > #skuffKnapp { order: -10 !important; }
+  /* Nært 3D: bytt fane, kamera og rute som én gruppe til høyre for søkefeltet (bare mens Nært 3D er på) */
+  #kort#kort :is(#topp, h2) > .nrKnapper { order: -8 !important; flex: none; display: flex; height: 38px; box-sizing: border-box; margin: 0; align-self: center; border: 1px solid #dadce0; border-radius: 9px; background: #f8f9fa; overflow: hidden; }
+  .nrKnapper .nrKnapp { width: 36px; height: 100%; padding: 0; border: 0; background: none; color: #5f6368; display: grid; place-items: center; cursor: pointer; }
+  .nrKnapper .nrKnapp + .nrKnapp { border-left: 1px solid #dadce0; }
+  .nrKnapper .nrKnapp svg { width: 19px; height: 19px; }
+  .nrKnapper .nrKnapp.paa { background: color-mix(in srgb, var(--faneFyll, #1a73e8) 16%, #f8f9fa); color: var(--faneFyll, #1a73e8); }
+  body.mork #kort#kort :is(#topp, h2) > .nrKnapper { background: #26272a; border-color: #4a4c50; }
+  body.mork .nrKnapper .nrKnapp { color: #bdc1c6; } body.mork .nrKnapper .nrKnapp + .nrKnapp { border-left-color: #4a4c50; }
+  body.mork .nrKnapper .nrKnapp.paa { background: color-mix(in srgb, var(--faneFyll, #8ab4f8) 25%, #303134); color: var(--faneFyll, #8ab4f8); }
+  #kort#kort :is(#topp, h2) > .pilKnapp[hidden] { display: none !important; }
+  #kort#kort :is(#topp, h2) > #skuffKnapp svg { width: 22px !important; height: 22px !important; clip-path: none; }
+  #kort#kort :is(#topp, h2) > #skuffKnapp[aria-pressed="true"] { background: color-mix(in srgb, var(--faneFyll, #1a73e8) 16%, #f8f9fa) !important; border-color: color-mix(in srgb, var(--faneFyll, #1a73e8) 45%, #dadce0) !important; color: var(--faneFyll, #1a73e8) !important; }
+  #kort#kort #sokBar > #statusKnapp { width: 26px !important; min-width: 26px !important; padding: 0 !important; }
+  #kort#kort #sokBar #sok { font-size: 15px !important; font-weight: 400; padding-left: 6px; background: transparent !important; }
+  #kort#kort #sokBar > #sokLukk { width: 30px !important; height: 30px !important; border-radius: 50% !important; background: transparent !important; color: #5f6368 !important; }
+  body.mork #kort#kort :is(#topp, h2) > :is(#sokBar, #skuffKnapp) { background: #26272a !important; border-color: #4a4c50 !important; color: #bdc1c6 !important; }
+  body.mork #kort#kort :is(#topp, h2) > #sokBar:focus-within { background: #202124 !important; border-color: #8ab4f8 !important; box-shadow: inset 0 0 0 1px #8ab4f8 !important; }
+  body.mork #kort#kort :is(#topp, h2) > #skuffKnapp[aria-pressed="true"] { background: color-mix(in srgb, var(--faneFyll, #8ab4f8) 25%, #303134) !important; color: var(--faneFyll, #8ab4f8) !important; }
+  body.mork #kort#kort #sokBar > #sokLukk { color: #bdc1c6 !important; }
+  body.heltKart #kort#kort :is(#topp, h2) > :is(#sokBar, #skuffKnapp) { background: rgba(248, 249, 250, .95) !important; opacity: 1; }
+  body.heltKart.mork #kort#kort :is(#topp, h2) > :is(#sokBar, #skuffKnapp) { background: rgba(48, 49, 52, .94) !important; }
+  /* proxy-linjene nederst i kortet: kjeden loddrett til venstre (rød), en grå linje bortover fra hvert trinn; lengde = √avstand */
+  .pxKart { margin-top: 10px; padding-top: 10px; border-top: 1px solid #e8eaed; }
+  .pxTit { font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+  .pxSvg { display: block; width: 100%; height: auto; }
+  .pxSvg text { font-size: 11px; fill: #5f6368; }
+  .pxKjede { stroke: #e24b4a; stroke-width: 3; stroke-linecap: round; } .pxGren { stroke: #b3b3b3; stroke-width: 3; stroke-linecap: round; }
+  .pxStasjon { fill: #fff; stroke: #b3b3b3; stroke-width: 2; } .pxTrinn { fill: #e24b4a; } .pxA { fill: #fff; stroke: #444; stroke-width: 2; }
+  .pxPkt { cursor: pointer; } .pxPkt .paa { stroke: #202124; stroke-width: 2.5; }
+  .ruteTekst .pxStart { margin: 4px 0 2px; } .ruteTekst .pxStart b { color: #7C4DFF; font-weight: 800; margin-right: 6px; } .ruteTekst .pxLuft { margin: 4px 0 0; font-size: 12px; color: #5f6368; }
+  .pxInfo { margin-top: 6px; font-size: 12px; color: #5f6368; min-height: 18px; }
+  .pxInfo b { color: #202124; font-weight: 600; }
+  .pxInfo .pxVis { display: inline-block; width: auto; }   /* ellers blir den fullbredde av «.samlere button» */
+  .pxVis { margin-left: 6px; padding: 1px 8px; border: 1px solid #dadce0; border-radius: 9px; background: #f8f9fa; color: #202124; font-size: 12px; cursor: pointer; }
+  body.mork .pxKart { border-top-color: #3c4043; } body.mork .pxInfo b, body.mork .pxVis { color: #e8eaed; } body.mork .pxVis { background: #26272a; border-color: #4a4c50; } body.mork .pxSvg text { fill: #9aa0a6; } body.mork .pxGren, body.mork .pxStasjon { stroke: #5f6368; } body.mork .pxStasjon, body.mork .pxA { fill: #303134; } body.mork .pxA { stroke: #e8eaed; } body.mork .pxPkt .paa { stroke: #e8eaed; }
+</style>
+<style id="morkAuto">
+/* Mørk modus (nøytral mørkegrå), generert fra hovedstilarket av verktoy/lag_mork.py – ikke rediger for hånd */
+body:where(.mork) { background: #202020; }
+:where(body.mork) #kort { background: #121212; }
+:where(body.mork) #topp { background: #121212; }
+:where(body.mork) #ferskRad { color: #b0b1b3; }
+:where(body.mork) #ferskRad b { color: #f1f1f1; }
+:where(body.mork) #ferskRad b.gammel, :where(body.mork) .fersk.gammel { background: #493e1a; color: #ffbe70; box-shadow: 0 0 0 2px #493e1a; }
+:where(body.mork) .fersk { color: #b0b1b3; }
+:where(body.mork) #kilder .kFlis { background: #182742; }
+:where(body.mork) #kilder .kFlis span { color: #b0b1b3; }
+:where(body.mork) #kilder .kFlis:hover { background: #1f2f47; }
+:where(body.mork) #forslag { background: #121212; border: 1px solid #656766; }
+:where(body.mork) #forslag li + li { border-top: 1px solid #2e2e2e; }
+:where(body.mork) #forslag li.aktiv, :where(body.mork) #forslag li:hover { background: #182742; }
+:where(body.mork) #forslag li small { color: #9c9fa1; }
+:where(body.mork) #kort h2 > #forslag { color: #f1f1f1; }
+:where(body.mork) .gaKnapp { color: #97d99a; }
+:where(body.mork) .gaKnapp:hover { background: #2a3c2f; }
+:where(body.mork) .ruteKnapp:hover { background: #182742; }
+:where(body.mork) .ruteBoks { background: #121212; }
+:where(body.mork) .hp-m { background: #121212; }
+:where(body.mork) .infoBoks { background: #121212; }
+:where(body.mork) .infoBoks .huskKart { background: #1e1e1e; }
+:where(body.mork) .infoBoks dl:not(:last-child) { border-bottom: 1px solid #333333; }
+:where(body.mork) .infoBoks dt, :where(body.mork) .stiFakta dt { color: #9c9fa1 !important; }
+:where(body.mork) .infoBoks dd.aapen { color: #87e8a5; }
+:where(body.mork) .infoBoks .kilde { color: #9c9fa1; }
+:where(body.mork) .infoBoks .diskret { color: #9c9fa1; }
+:where(body.mork) .wikiW { color: #b0b1b3; }
+:where(body.mork) .yrBoks { border-bottom: 1px solid #333333; }
+:where(body.mork) .yrMin .yrTopp a { color: #b0b1b3; }
+:where(body.mork) .yrMin .yrNaa { color: #f1f1f1; }
+:where(body.mork) .yrLinjer .yrKl { color: #b0b1b3; }
+:where(body.mork) .yrLinjer .yrSvak { color: #b0b1b3; }
+:where(body.mork) .sortKnapp { background: #121212; color: #c4c5c7; }
+:where(body.mork) .wikiBoks { border-bottom: 1px solid #333333; }
+:where(body.mork) .artKilde { color: #b0b1b3; }
+:where(body.mork) a.artRadB:hover { background: #23262a; }
+:where(body.mork) .artRadB .artIngress { color: #c4c5c7; }
+:where(body.mork) .artRadB .artIngress.tom { color: #9c9fa1; }
+:where(body.mork) .artRadB .artTittel { color: #f1f1f1; }
+:where(body.mork) .wikiBoks p.artIngress { color: #c4c5c7; }
+:where(body.mork) .nevntListe li { border-bottom: 1px solid #333333; }
+:where(body.mork) .nevntListe li p { color: #c4c5c7; }
+:where(body.mork) .nevntListe li p b { color: #f1f1f1; background: #493e1a; }
+:where(body.mork) .wikiKred { color: #9c9fa1; }
+:where(body.mork) .avgangBoks { background: #121212; }
+:where(body.mork) .avgangBoks h3 small { color: #9c9fa1; }
+:where(body.mork) .avgangBoks li + li { border-top: 1px solid #2e2e2e; }
+:where(body.mork) .avgangBoks .tid.sanntid { color: #7cf4b5; }
+:where(body.mork) .avgangBoks .varsel { color: #f1f1f1; }
+:where(body.mork) .avgangBoks .avvik { background: #493e1a; }
+:where(body.mork) .avgangBoks .avvik span { color: #c4c5c7; }
+:where(body.mork) .avgangBoks .tom { color: #b0b1b3; }
+:where(body.mork) .avgangBoks .gangtid { color: #b0b1b3; }
+:where(body.mork) .avgangBoks .gaa { color: #b0b1b3; }
+:where(body.mork) .hoydeProfil { color: #9c9fa1; }
+:where(body.mork) .hoydeProfil .hp-topp { color: #c4c5c7; }
+:where(body.mork) .hoydeProfil .hp-topp b { color: #f1f1f1; }
+:where(body.mork) .hoydeProfil .hp-topp span:last-child { color: #9c9fa1; }
+:where(body.mork) .hoydeProfil .hp-forkl { color: #b0b1b3; }
+:where(body.mork) .ruteBoks.ga .hp-forkl path { stroke: #97d99a; }
+:where(body.mork) .hoydeProfil .hp-flate > svg { border-bottom: 1px solid #3a3a3a; }
+:where(body.mork) .ruteBoks.ga .hp-strek { stroke: #97d99a; }
+:where(body.mork) .ruteBoks.ga .hp-m:not(.forste):not(.mal) { color: #97d99a; }
+:where(body.mork) .miniKnapper { background: #424448; border: 1px solid #3a3a3a; }
+:where(body.mork) .ruteBoks .miniKnapper button { color: #f1f1f1; }
+:where(body.mork) .ruteBoks.ga .miniKnapper button { color: #97d99a !important; }
+:where(body.mork) .ruteIngen { color: #b0b1b3; }
+:where(body.mork) #hoyre { background: #121212; }
+:where(body.mork) #radiusMerke { color: #f1f1f1; text-shadow: 0 0 2px #121212, 0 0 2px #121212, 0 0 3px #121212; }
+:where(body.mork) #radiusMerke .skala { border: 1.5px solid #e0e0e1; box-shadow: 0 1px 0 #121212, 1px 0 0 #121212, -1px 0 0 #121212; }
+:where(body.mork) #sokFlate { background: #4a3f1c; }
+:where(body.mork) #liste .lagrePos:disabled { background: #85888c; }
+:where(body.mork) #turRad li { border-top: 1px solid #2e2e2e; }
+:where(body.mork) #turRad li:hover { background: #1e1e1e; }
+:where(body.mork) #turRad .turValg button { border: 1px solid #3a3a3a; background: #121212; color: #f1f1f1; }
+:where(body.mork) #turRad .tom { color: #b0b1b3; }
+:where(body.mork) :is(#huskRad, #posRad) > li { border-top: 1px solid #2e2e2e; }
+:where(body.mork) :is(#huskRad, #posRad) > li:hover { background: #1e1e1e; }
+:where(body.mork) :is(#huskRad, #posRad) .huskNavn span, :where(body.mork) #turRad .huskNavn span { color: #b0b1b3; }
+:where(body.mork) :is(#huskRad, #posRad) .hvor { color: #b0b1b3; }
+:where(body.mork) :is(#huskRad, #posRad) .huskFjern, :where(body.mork) #turRad .huskFjern { color: #9c9fa1; }
+:where(body.mork) #leser { background: #121212; }
+:where(body.mork) .solIkon.ned { border: 1px solid #e0e0e1; }
+:where(body.mork) .leserTopp { background: transparent; border-bottom: 0; }
+:where(body.mork) .kMerke.w { background: #121212; color: #f1f1f1; box-shadow: inset 0 0 0 1px #54575b; }
+:where(body.mork) .leserInnhold { color: #d5d6d7; }
+:where(body.mork) .leseArt { border-top: 1px solid #2e2e2e; }
+:where(body.mork) .leseArt img { background: #1e1e1e; }
+:where(body.mork) #liste .inne { background: #121212; border: 1px solid #3a3a3a; }
+:where(body.mork) #liste .ute { background: #192943; }
+:where(body.mork) .visSeg button { background: #121212; }
+:where(body.mork) #liste h2.sek .sekTit { color: #f1f1f1; }
+:where(body.mork) #liste h2.sek .sekSub { color: #a6b3c9; }
+:where(body.mork) .under { background: rgba(32, 32, 32, 0.55); }
+:where(body.mork) .samlere button, :where(body.mork) .under button { color: #f1f1f1; }
+:where(body.mork) .samlere button:hover, :where(body.mork) .under button:hover { background: rgba(32, 32, 32, 0.7); }
+:where(body.mork) .samlere > button.paa { background: #121212; }
+:where(body.mork) #liste [data-id].valgt button, :where(body.mork) #sokFlate [data-id].valgt button { background: #121212; }
+:where(body.mork) .antall { color: #b0b1b3; }
+:where(body.mork) .samlere > button.paa .antall { background: #182742; }
+:where(body.mork) .meter { color: #b0b1b3; }
+:where(body.mork) #status { color: #bbbbbb; }
+:where(body.mork) #kort > #status { border: 1px solid #3a3a3a; background: #121212; color: #c4c5c7; }
+:where(body.mork) #faner { background: #2d3034; }
+:where(body.mork) #faner button { color: #b0b1b3; }
+:where(body.mork) #faner button:hover:not(.paa) { color: #f1f1f1; }
+:where(body.mork) #faner button.paa { background: #121212; }
+:where(body.mork) #faner .tall { background: #424448; color: #c4c5c7; }
+:where(body.mork) #faner button.paa .tall { background: #182742; }
+:where(body.mork) .hoved { border-top: 1px solid rgba(224, 224, 224, 0.08); }
+:where(body.mork) .hoved > summary small { color: #b0b1b3; }
+:where(body.mork) #statusKnapp .antIk { color: #e8e8e8; }
+:where(body.mork) .loggBoks .lK { color: #9c9c9c; }
+:where(body.mork) #ferskRad .sChip.sFeil { background: #42201d; }
+:where(body.mork) #faner.stablet button:not(.paa) { background: #2d3034; box-shadow: -1px 0 0 #595c60, 1px 0 0 #595c60; }
+:where(body.mork) #ferskRad .sChip { background: #1e1e1e; color: #f1f1f1; }
+:where(body.mork) #ferskRad .sChip .sIk { color: #b0b1b3; }
+:where(body.mork) #ferskRad .sPos:hover { background: #182742; }
+:where(body.mork) #ferskRad #pekerKnapp { color: #b0b1b3; }
+:where(body.mork) #kameraVis { background: #121212; border: 6px solid #e0e0e1; }
+:where(body.mork) #kameraVis .kvFilterListe button.paa { background: rgba(32, 32, 32, 0.18); }
+:where(body.mork) #kameraVis .kvBy circle { fill: #121212; }
+:where(body.mork) #kameraVis .kvInfo { background: rgba(32, 32, 32, 0.95); color: #f1f1f1; }
+:where(body.mork) #kameraVis .kvInfo small { color: #b0b1b3; }
+:where(body.mork) #kameraVis .kvPil { color: #f1f1f1; }
+:where(body.mork) #kameraVis .kvBy.kultur .kvByF { stroke: #deb692; }
+:where(body.mork) #kameraVis .kvBy.kultur .kvByK { stroke: rgba(222, 182, 146, 0.7); }
+:where(body.mork) #kameraVis .kvSti { stroke: #97d99a; }
+:where(body.mork) #kameraVis .kvSti.valgt { stroke: #90df96; }
+:where(body.mork) #kameraVis .kvRingT { fill: #121212; stroke: rgba(232, 232, 232, 0.45); }
+:where(body.mork) #kameraVis.naer3d { background: #121212; }
+:where(body.mork) #kameraVis .nrVei.asfalt { fill: #75787d; }
+:where(body.mork) #kameraVis .nrVei.heller { fill: #57524b; }
+:where(body.mork) #kameraVis .nrFlis polyline { stroke: rgba(176, 177, 179, 0.22); }
+:where(body.mork) #kameraVis .nrFlis.tett polyline { stroke: rgba(198, 184, 169, 0.35); }
+:where(body.mork) #kameraVis .nrFlate { stroke: rgba(232, 232, 232, 0.18); }
+:where(body.mork) #kameraVis .nrBy polygon { fill: #493e1a; }
+:where(body.mork) #kameraVis .nrBy polygon.tak { fill: #493d18; }
+:where(body.mork) #kameraVis .nrBy.kultur polygon { fill: #3c332a; stroke: #deb692; }
+:where(body.mork) #kameraVis .nrBy.kultur.valgt polygon { stroke: #deb491; }
+:where(body.mork) #kameraVis .nrStang { stroke: #b0b1b3; }
+:where(body.mork) #kameraVis .k3Vegg { fill: #393b3f; }
+:where(body.mork) #kameraVis .k3Tak { fill: #1e1e1e; }
+:where(body.mork) #kameraVis .kvLapp { background: #121212; color: #f1f1f1; }
+:where(body.mork) #kameraVis .kvLapp small { color: #b0b1b3; }
+:where(body.mork) #kameraVis .kvMelding { color: #b0b1b3; }
+:where(body.mork) #ferskRad #pekerKnapp.paa { color: #f1f1f1; }
+:where(body.mork) #topp #faner button { background: #2d3034; }
+:where(body.mork) #topp #faner button.paa { background: #121212; }
+:where(body.mork) #liste [data-id].valgt + .infoBoks { border-top: 1px solid #333333; }
+:where(body.mork) :is(#huskRad, #posRad) > li.valgt + .infoBoks { border-top: 1px solid #333333; }
+:where(body.mork) #menyListe { background: #121212; border: 1px solid #656766; }
+:where(body.mork) #menyListe li + li { border-top: 1px solid #2e2e2e; }
+:where(body.mork) #menyListe li:hover { background: #182742; }
+:where(body.mork) #menyListe li small { color: #9c9fa1; }
+:where(body.mork) #menyListe li.mSek { color: #b0b1b3; }
+:where(body.mork) #menyListe .mDel + .mDel { border-left: 1px solid #2e2e2e; }
+:where(body.mork) #menyListe .mDel:hover { background: #182742; }
+:where(body.mork) #liste p.tom { color: #b0b1b3; }
+:where(body.mork) #liste .ute { background: #121212 !important; border-color: #3a3a3a !important; }
+:where(body.mork) .samlere > button.paa .antall { color: #b0b1b3 !important; }
+body:where(.mork).menyApen :is(#menyListe, #forslag) { border: 1px solid #505257 !important; background: #202020; }
+body:where(.mork).menyApen h2 > #menyListe { color: #d4d5d7; }
+:where(body.mork) .skuffIk { background: #262626; color: #b0b1b3; }
+:where(body.mork) .skuffSlor { background: rgba(32, 32, 32, 0.65); }
+body:where(.mork).heltKart #kort :is(#menyListe, #forslag) { background: rgba(43, 47, 48, 0.6) !important; }
+body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
+:where(body.mork) #terrengRute { background: #121212; }
+:where(body.mork) #kort h2 > .funkKort { color: #f1f1f1; }
+:where(body.mork) #terrengRute .trHint { color: #b0b1b3; }
+:where(body.mork) #terrengRute .trTall { color: #b0b1b3; }
+:where(body.mork) #terrengRute .trTall b { color: #f1f1f1; }
+:where(body.mork) #terrengRute .trFaner { border-bottom: 1px solid #515151; }
+:where(body.mork) #terrengRute .trFane { color: #9c9fa1; }
+:where(body.mork) #terrengRute .trFane.paa { color: #f1f1f1; border-bottom-color: #e0e0e1; }
+:where(body.mork) #terrengRute .trForkl { color: #b0b1b3; }
+:where(body.mork) #terrengRute .trUnngaTekst { color: #c4c5c7; }
+:where(body.mork) #terrengRute .trU { border: 1px solid #525c60; background: #121212; color: #abbcc5; }
+:where(body.mork) #terrengRute .trT { color: #b0b1b3; }
+:where(body.mork) #terrengRute .trSeg { border: 1px solid #3a3a3a; }
+:where(body.mork) #terrengRute .trChip { border-left: 1px solid #3a3a3a; color: #c4c5c7; }
+:where(body.mork) #terrengRute .trChip.paa { background: #353b3f; color: #aabcc5; }
+:where(body.mork) #terrengRute .trObj { border-top: 1px solid #333333; }
+:where(body.mork) #terrengRute .trObj.paa { background: #2c3134; }
+:where(body.mork) #terrengRute .trObjN small { color: #9c9fa1; }
+:where(body.mork) #terrengRute .trObjM { color: #b0b1b3; }
+:where(body.mork) #terrengRute .trFlere { border-top: 1px solid #333333; }
+:where(body.mork) .bildeMosaikk button { background: #1e1e1e; }
+:where(body.mork) .bildeKol img { background: #1e1e1e; }
+:where(body.mork) .bildeKol figcaption { color: #b0b1b3; }
+:where(body.mork) .bildeKol figcaption b { color: #f1f1f1; }
+:where(body.mork) #guide { border: 1px solid #3a3a3a; background: #121212; }
+:where(body.mork) #guide .gFull { background: #1e1e1e; color: #c4c5c7; }
+:where(body.mork) #guide > .gUnder { color: #b0b1b3; }
+:where(body.mork) .gKilde { color: #b0b1b3; }
+:where(body.mork) #guideValg { background: rgba(32, 32, 32, 0.65); }
+:where(body.mork) .gvKort { background: #121212; border: 1px solid #3a3a3a; }
+:where(body.mork) .gvTom { color: #b0b1b3; }
+:where(body.mork) .gvKort button { border-top: 1px solid #333333; }
+:where(body.mork) .gvKort button:hover { background: #1e1e1e; }
+:where(body.mork) .gvKort button small { color: #b0b1b3; }
+:where(body.mork) .skuffGuide { background: #262626; color: #f1f1f1; }
+:where(body.mork) #guideLenke { background: rgba(32, 32, 32, 0.65); }
+:where(body.mork) .glUrl { color: #b0b1b3; }
+:where(body.mork) .glKilde { color: #b0b1b3; }
+:where(body.mork) #wikiSok { background: rgba(32, 32, 32, 0.65); }
+:where(body.mork) .wsFelt { border: 1px solid #656766; background: #121212; }
+:where(body.mork) .wsTreff img, :where(body.mork) .wsTreff .wsTom { background: #1e1e1e; }
+:where(body.mork) .wsTekst small { color: #b0b1b3; }
+:where(body.mork) #himmel .hTekst { text-shadow: 0 0 3px #121212, 0 0 3px #121212, 0 0 6px #121212; }
+:where(body.mork) #hoyreMeny { background: #121212; }
+</style>
+  <script type="module" crossorigin src="./assets/index-BqEAt53T.js"></script>
+</head>
+<body>
+<script>try { if (/[?&]panel\b/.test(location.search) && window.parent !== window) document.body.classList.add("panel"); } catch (e) {}</script>
+<script>/* reserve hvis noe feiler under oppstart: appen vises etter 30 s (en treg telefon kan bruke over 15 s på en vanlig oppstart, og en halvferdig app skal aldri vises) */ setTimeout(() => document.body.classList.add("klar"), 30000);</script>
+<aside id="kort">
+  <div id="topp">
+    <div id="ferskRad"><span id="nettVarsel" hidden>Ingen nett – data kan være gamle</span><span class="sChip sPos" title="Posisjon – trykk for å hente på nytt"><svg class="sIk" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M12 21s-6-5.5-6-10a6 6 0 0 1 12 0c0 4.5-6 10-6 10z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="11" r="2" fill="currentColor"/></svg><b id="posFersk"></b></span><span class="sChip" title="Når stedene ble hentet"><svg class="sIk" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><b id="stedFersk"></b></span><span class="sChip sFeil" id="feilInfo" hidden title="Problem med tilkoblingen"><b></b></span><span class="sChip" id="retnInfo" hidden></span><span class="sChip" title="Søkeradius / kartramme"><svg class="sIk" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><rect x="4" y="4" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"/></svg><b id="radInfo">500 m / 100 m</b> <b id="radVarsel" class="gammel" hidden></b></span><span hidden>Ramme: <button type="button" id="rammeMindre" style="padding:0 7px">−</button> <b id="rammeInfo">100 m</b> <button type="button" id="rammeStorre" style="padding:0 7px">+</button></span><span class="sChip" id="solInfo"></span><button type="button" id="pekerKnapp" class="sChip" title="Bytt mellom peker og kjegle">Peker</button><button type="button" id="flyttKnapp" class="sChip" title="Test: dra jeg-ikonet til et annet sted" aria-pressed="false">Flytt meg</button><button type="button" id="kildeKnapp" class="sChip" title="Kilder og opphavsrett" aria-label="Kilder og opphavsrett" aria-expanded="false" aria-controls="kilder"><b>?</b></button><span id="wikiInfo"></span><span id="kmInfo"></span><div id="kilder" hidden><a class="kFlis" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener"><span>Kartdata</span><b>© OpenStreetMap</b></a><a class="kFlis" href="https://lokalhistoriewiki.no/" target="_blank" rel="noopener"><span>Historie</span><b>Lokalhistoriewiki</b></a><a class="kFlis" href="https://www.openmaptiles.org/" target="_blank" rel="noopener"><span>Kartstil</span><b>© OpenMapTiles</b></a><a class="kFlis" href="https://openfreemap.org" target="_blank" rel="noopener"><span>Bakgrunnskart</span><b>OpenFreeMap</b></a><a class="kFlis" href="https://www.mapzen.com/" target="_blank" rel="noopener"><span>Høydekurver</span><b>© Mapzen</b></a><a class="kFlis" href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener"><span>Høydedata</span><b>AWS Terrain Tiles</b></a></div></div>
+    <button id="fotsporKnapp" type="button" title="Fotspor" aria-label="Fotspor">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"/><path d="M19 7a2 2 0 1 0 0 -4a2 2 0 0 0 0 4"/><path d="M11 19h5.5a3.5 3.5 0 0 0 0 -7h-8a3.5 3.5 0 0 1 0 -7h4.5"/></svg>
+    </button>
+    <button id="morkKnapp" type="button" title="Mørk modus" aria-label="Mørk modus" aria-pressed="false">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454l0 .008"/></svg>
+    </button>
+    <button id="kartKnapp" type="button" title="Karttype" aria-label="Karttype"></button>
+    <button id="heltKartKnapp" type="button" title="Helt kart" aria-label="Helt kart" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 14l5 -4l4 3l3 -2l6 4" stroke-linecap="round"/></svg></button>
+    <button id="linjalKnapp" type="button" title="Linjal" aria-label="Linjal" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l4 4l-14 14l-4 -4l14 -14"/><path d="M16 7l-1.5 -1.5"/><path d="M13 10l-1.5 -1.5"/><path d="M10 13l-1.5 -1.5"/><path d="M7 16l-1.5 -1.5"/></svg></button>
+    <button id="huskKnapp" type="button" title="Lagret" aria-label="Lagret" aria-pressed="false"><svg width="28" height="18" viewBox="-4 -32 178 106" fill="none" stroke="currentColor" stroke-width="6.35" stroke-linejoin="miter" aria-hidden="true"><path d="M80.35 0H89.65V60.7H170V70H0V60.7H80.35Z"/><circle cx="85" cy="-21" r="7"/></svg></button>
+    <button id="sprakKnapp" type="button" title="Language: English. Bytt til norsk" aria-label="Bytt språk">NO</button>
+    <button id="statusKnapp" type="button" title="Status" aria-label="Status" aria-expanded="false"><svg class="antIk" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="13" r="2.2" fill="currentColor" stroke="none"/><path class="bu indre" d="M5.5 9.5a6.4 6.4 0 0 1 9 0"/></svg></button>
+    <form id="sokBar">
+      <input id="sok" type="search" placeholder="søk" autocomplete="off">
+      <ul id="forslag" role="listbox"></ul>
+    </form>
+  </div>
+  <section id="sokFlate" class="skjult">
+    <h2 id="sokStatus">Søkeresultat</h2>
+    <div id="sokRad"></div>
+  </section>
+  <p id="status"></p>
+  <div id="faner"><button type="button" data-fane="steder" class="paa">Steder</button><button type="button" data-fane="adresser">Adresser</button><button type="button" data-fane="stier">Stier</button><span class="fbrudd" aria-hidden="true"></span><button type="button" data-fane="transport">Transport</button><button type="button" data-fane="lokalhistorie">Kultur</button><button type="button" data-fane="historie">Historie</button><button type="button" data-fane="bilder">Bilder</button></div>
+  <div id="liste"></div>
+</aside>
+<div id="leser" hidden><div class="leserTopp"><button type="button" class="leserTilbake" aria-label="Tilbake"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><span class="leserTittel"></span><button type="button" class="leserFull" aria-label="Fullskjerm" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><span class="leserKilde" hidden></span><a class="leserWiki" hidden></a></div><article class="leserInnhold" lang="nb"></article></div>
+<div id="hoyre">
+  <div id="kart"></div>
+  <div id="linjalFlate"><svg><line id="linjalLinje" stroke="#202124" stroke-width="1" stroke-dasharray="5 4" visibility="hidden"/><rect id="linjalA" width="10" height="10" fill="#fff" stroke="#202124" stroke-width="1" visibility="hidden"/><rect id="linjalB" width="10" height="10" fill="#fff" stroke="#202124" stroke-width="1" visibility="hidden"/></svg><div id="linjalTekst"></div></div>
+  <div id="radiusMerke">100 m</div>
+</div>
+<script src="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/maplibre-contour@0.2.0/dist/index.min.js"></script>
+<!-- appens kode ligger i src/ og settes sammen av Vite (npm run build) -->
+</body>
+</html>
