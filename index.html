@@ -5866,7 +5866,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     return pxVidt.steder;
   }
   const pxLL = x => ({ lat: x.olat ?? x.lat, lon: x.olon ?? x.lon });
-  // nettet for stedet: { s, rader, farge } – hver rad er [sted, avstand, fra-sted]; rad[0] er trinnet. Huskes per sted og stedsutvalg.
+  // nettet for stedet: { s, rader } – hver rad er [sted, avstand, fra-sted]; rad[0] er trinnet. Huskes per sted og stedsutvalg.
   let pxNettHusk = null;
   function proxyNett(s) {
     if (!s || !s.type || s.type === "adresse" || s.type === "sti") return null;
@@ -5882,10 +5882,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       // kjeden bygges først, så grenene i trinnrekkefølge
       const rader = trinn.map(([x, d], i) => [[x, d, i ? trinn[i - 1][0] : s]]);
       for (const r of rader) for (let j = 1; j < 5; j++) { const forr = r[j - 1][0], n = naermest(forr); if (!n) break; r.push([n[0], n[1], forr]); }
-      // armenes farge følger rekkefølgen: like avstander får samme nyanse, ellers jevne steg fra kortest (rød) til lengst (lys)
-      const ds = [...new Set(rader.flat().map(c => c[1]))].sort((a, b) => a - b), plass = d => ds.length > 1 ? ds.indexOf(d) / (ds.length - 1) : 0;
-      const farge = d => { const p = plass(d), a = [226, 75, 74], b = [247, 193, 193]; return "rgb(" + a.map((v, i) => Math.round(v + (b[i] - v) * p)).join(",") + ")"; };
-      nett = { s, rader, farge };
+      nett = { s, rader };
     }
     pxNettHusk = { id: s.id, steder, nett };
     return nett;
@@ -5925,18 +5922,18 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     svg.innerHTML = grener + kjede + tekst + '<circle class="pxA" cx="' + lx + '" cy="10" r="5.5"/>' + prikker;
   }
 
-  // ---- Armene på hovedkartet: tynne, fargede streker med hvit kant (kjeden litt tykkere), fylte prikker, stedet (A) som ring.
+  // ---- Armene på hovedkartet, samme utseende som Krets i kortet: rød kjede med røde trinn, grå armer med hule stopp, hvit kant; stedet (A) som ring.
   // Trykk på en prikk lager en gårute fra A langs nettet (kjeden ned til trinnet, så ut grenen); da tones armene ut. ----
   function pxKartLag() {
     if (kart.getSource("px-nett") || !kart.isStyleLoaded()) return !!kart.getSource("px-nett");
     const forsteTekst = (kart.getStyle().layers.find(l => l.type === "symbol") || {}).id;
     kart.addSource("px-nett", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-    kart.addLayer({ id: "px-kant", type: "line", source: "px-nett", filter: ["==", ["get", "del"], "arm"], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#fff", "line-width": ["case", ["get", "kjede"], 4.5, 3.5] } }, forsteTekst);
-    kart.addLayer({ id: "px-arm", type: "line", source: "px-nett", filter: ["==", ["get", "del"], "arm"], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": ["get", "farge"], "line-width": ["case", ["get", "kjede"], 2, 1.5] } }, forsteTekst);
+    kart.addLayer({ id: "px-kant", type: "line", source: "px-nett", filter: ["==", ["get", "del"], "arm"], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#fff", "line-width": ["case", ["get", "kjede"], 5, 4.5] } }, forsteTekst);
+    kart.addLayer({ id: "px-arm", type: "line", source: "px-nett", filter: ["==", ["get", "del"], "arm"], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": ["case", ["get", "kjede"], "#e24b4a", "#9aa0a6"], "line-width": ["case", ["get", "kjede"], 2.5, 2] } }, forsteTekst);
     kart.addLayer({ id: "px-rute-kant", type: "line", source: "px-nett", filter: ["==", ["get", "del"], "rute"], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#fff", "line-width": 5 } });
     kart.addLayer({ id: "px-rute", type: "line", source: "px-nett", filter: ["all", ["==", ["get", "del"], "rute"], ["!", ["has", "stiplet"]]], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": ["get", "farge"], "line-width": 3 } });
     kart.addLayer({ id: "px-rute-stiplet", type: "line", source: "px-nett", filter: ["all", ["==", ["get", "del"], "rute"], ["has", "stiplet"]], layout: { "line-join": "round" }, paint: { "line-color": ["get", "farge"], "line-width": 3, "line-dasharray": [1.5, 1.2] } });
-    kart.addLayer({ id: "px-prikk", type: "circle", source: "px-nett", filter: ["==", ["get", "del"], "prikk"], paint: { "circle-radius": 4.5, "circle-color": ["get", "farge"], "circle-stroke-color": "#fff", "circle-stroke-width": 1.5 } });
+    kart.addLayer({ id: "px-prikk", type: "circle", source: "px-nett", filter: ["==", ["get", "del"], "prikk"], paint: { "circle-radius": ["case", ["get", "kjede"], 5, 4], "circle-color": ["case", ["get", "kjede"], "#e24b4a", "#fff"], "circle-stroke-color": ["case", ["get", "kjede"], "#fff", "#9aa0a6"], "circle-stroke-width": ["case", ["get", "kjede"], 1.5, 2] } });
     kart.addLayer({ id: "px-a", type: "circle", source: "px-nett", filter: ["==", ["get", "del"], "a"], paint: { "circle-radius": 6, "circle-color": "#fff", "circle-stroke-color": "#444", "circle-stroke-width": 2.5 } });
     kart.addLayer({ id: "px-stopp", type: "circle", source: "px-nett", filter: ["==", ["get", "del"], "stopp"], paint: { "circle-radius": 8, "circle-color": ["get", "farge"], "circle-stroke-color": "#fff", "circle-stroke-width": 2 } });
     kart.addLayer({ id: "px-stopp-nr", type: "symbol", source: "px-nett", filter: ["==", ["get", "del"], "stopp"], layout: { "text-field": ["get", "nr"], "text-font": ["Noto Sans Bold"], "text-size": 11.5, "text-allow-overlap": true, "text-ignore-placement": true }, paint: { "text-color": "#fff" } });
@@ -5953,10 +5950,10 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (!pxKartLag()) return;
     const f = [], c = x => { const q = pxLL(x); return [q.lon, q.lat]; };
     if (pxNett && !document.body.classList.contains("kameraModus")) {
-      const { s, rader, farge } = pxNett;
+      const { s, rader } = pxNett;
       rader.forEach((r, i) => r.forEach(([x, d, fra], j) => {
-        f.push({ type: "Feature", properties: { del: "arm", kjede: j === 0, farge: farge(d) }, geometry: { type: "LineString", coordinates: [c(fra), c(x)] } });
-        f.push({ type: "Feature", properties: { del: "prikk", farge: farge(d), i, j }, geometry: { type: "Point", coordinates: c(x) } });
+        f.push({ type: "Feature", properties: { del: "arm", kjede: j === 0 }, geometry: { type: "LineString", coordinates: [c(fra), c(x)] } });
+        f.push({ type: "Feature", properties: { del: "prikk", kjede: j === 0, i, j }, geometry: { type: "Point", coordinates: c(x) } });
       }));
       f.push({ type: "Feature", properties: { del: "a" }, geometry: { type: "Point", coordinates: c(s) } });
       if (pxRute && pxRuteGeo) for (const g of pxRuteGeo) f.push(g);
