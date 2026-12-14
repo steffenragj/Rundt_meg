@@ -4490,7 +4490,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       return Math.abs(rel) <= 30;
     };
     const hot = hotspotVis;
-    const ekte = s => (sok || utvidet || hot) && s.olat != null ? { lat: s.olat, lon: s.olon } : { lat: s.lat, lon: s.lon };
+    // armene på kartet (proxy-nettet): ikonene på sin ekte plass, ellers står stedet et annet sted enn A-ringen
+    const ekte = s => (sok || utvidet || hot || pxNett) && s.olat != null ? { lat: s.olat, lon: s.olon } : { lat: s.lat, lon: s.lon };
     const iKat = s => !!aktivKat && !!aktivIds && aktivIds.has(s.id);
     // åpne grupper sortert etter avstand, kompass, relativ (og Kultur, Stier, Historie): stedene i dem vises og får full styrke
     const apneRad = new Set([...document.querySelectorAll("#liste details.radGruppe[open]")].flatMap(d => d.ids || []));
@@ -5291,7 +5292,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   const vekslPx = e => {
     e.stopPropagation(); e.preventDefault();
     if (pxNett) pxAv();
-    else { const sv = kjente().find(x => x.id === valgt), n = sv && proxyNett(sv); if (!n) return; ruteApen = false; gaModus = false; tilStart = false; pxNett = n; pxTegnKart(); pxTilpass(); }
+    else { const sv = kjente().find(x => x.id === valgt), n = sv && proxyNett(sv); if (!n) return; ruteApen = false; gaModus = false; tilStart = false; pxNett = n; pxTegnKart(); pxTilpass(); oppdaterSteder(); }
     plasserRute(pxKnapp.parentElement);
   };
   pxKnapp.addEventListener("click", vekslPx);
@@ -5980,6 +5981,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (pxModus) { pxModus = false; ruteApen = false; ruteFor = null; }
     pxTegnKart();
     kartModus();
+    oppdaterSteder();
   }
   // trykk på prikk (rad i, plass j i raden): stoppene er A, trinn 1 … trinn i, og så grenen ut til prikken
   function pxVelgRute(i, j) {
