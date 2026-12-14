@@ -5175,19 +5175,26 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     return ut;
   }
   // nummerne over høydeprofilen skal aldri ligge oppå hverandre: nummer som ville truffet hverandre, slås sammen til ett merke
-  // («3·4») på det første stedet, og stavene til de andre skjules. Regnes på nytt når profilen får ny bredde.
+  // på det første stedet («3·4», eller «72–95» for flere), og stavene til de andre skjules. Et sammenslått merke som blir bredere,
+  // sjekkes igjen mot naboen til venstre, og merkene holdes innenfor profilen. Regnes på nytt når profilen får ny bredde.
   function hpSpre(flate) {
-    const m = [...flate.querySelectorAll(".hp-m")];
-    for (const e of m) { if (e.dataset.nr == null) e.dataset.nr = e.textContent; e.textContent = e.dataset.nr; e.hidden = false; e.previousElementSibling.hidden = false; }
-    let gruppe = null;
+    const F = flate.getBoundingClientRect(), m = [...flate.querySelectorAll(".hp-m")];
+    for (const e of m) { if (e.dataset.nr == null) e.dataset.nr = e.textContent; e.textContent = e.dataset.nr; e.hidden = false; e.style.marginLeft = ""; e.previousElementSibling.hidden = false; }
+    const sett = g => {
+      g.e.textContent = g.nr.length === 1 ? g.nr[0] : g.nr.length === 2 ? g.nr.join("·") : g.nr[0] + "–" + g.nr[g.nr.length - 1];
+      g.e.style.marginLeft = "";
+      const r = g.e.getBoundingClientRect();
+      if (r.right > F.right) g.e.style.marginLeft = (F.right - r.right) + "px"; else if (r.left < F.left) g.e.style.marginLeft = (F.left - r.left) + "px";
+      g.r = g.e.getBoundingClientRect();
+    };
+    const treff = (a, b) => a.left < b.right + 3 && a.right > b.left - 3 && a.top < b.bottom + 2 && a.bottom > b.top - 2;
+    const grupper = [];
     for (const e of m.sort((a, b) => parseFloat(a.style.left) - parseFloat(b.style.left))) {
-      if (gruppe) {
-        const g = gruppe.getBoundingClientRect(), b = e.getBoundingClientRect();
-        if (b.left < g.right + 3 && b.right > g.left - 3 && b.top < g.bottom + 2 && b.bottom > g.top - 2) {
-          gruppe.textContent += "·" + e.dataset.nr; e.hidden = true; e.previousElementSibling.hidden = true; continue;
-        }
+      let g = { e, nr: [e.dataset.nr] }; sett(g);
+      while (grupper.length && treff(g.r, grupper[grupper.length - 1].r)) {
+        const p = grupper.pop(); p.nr = p.nr.concat(g.nr); g.e.hidden = true; g.e.previousElementSibling.hidden = true; sett(p); g = p;
       }
-      gruppe = e;
+      grupper.push(g);
     }
   }
   const hpRO = new ResizeObserver(es => { for (const e of es) if (e.target.isConnected) hpSpre(e.target); });
@@ -6037,7 +6044,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   function pxBeregn() {
     if (!pxRute) { pxBeregnet = null; return; }
     const nokkel = pxRute.map(x => x.id).join("|");
-    if (pxBeregnet && pxBeregnet.nokkel === nokkel) return;
+    // samme rute som sist: bruk utregningen igjen, men legg den alltid på hovedkartet på nytt (den ble tatt bort da ruten ble lukket)
+    if (pxBeregnet && pxBeregnet.nokkel === nokkel) { pxRuteGeo = pxBeregnet.linjer.concat(pxBeregnet.stopp); pxTegnKart(); return; }
     const rf = fargeFane(), linjer = [], etapper = [], liten = pxRute.every(x => x.type === "adresse") ? { liten: true } : {};
     let alle = [], total = 0, tid = 0, deler = [], luft = false;
     for (let k = 1; k < pxRute.length; k++) {
