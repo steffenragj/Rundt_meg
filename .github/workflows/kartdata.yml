@@ -32,6 +32,12 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Bygg appen (Vite)
+        run: npm ci && npm run build
 
       - name: Skal nye ruter lages?
         id: valg
@@ -128,8 +134,7 @@ jobs:
       - name: Publiser til grenen «publisert»
         run: |
           rm -rf pub && mkdir -p pub/public
-          cp index.html sw.js manifest.webmanifest pub/public/
-          cp -r ikon pub/public/
+          cp -r dist/. pub/public/
           [ -f ruter.tar ] && tar -xf ruter.tar -C pub/public
           # hentingen av bilder og tekst fra nettsider (/api/nettside, /api/bilde); alt annet er appen
           cp verktoy/worker.js pub/worker.js

@@ -4,7 +4,10 @@ Kartapp som viser steder, adresser, stier og Wikipedia rundt deg.
 
 ## Slik henger det sammen
 
-- `index.html` – selve appen (én fil). Endres her på grenen **main**.
+- `index.html` – siden: oppsett, stiler og innhold. Endres her på grenen **main**.
+- `src/` – appens kode (JavaScript-moduler). Vite setter sammen `index.html` + `src/` til `dist/` (`npm run build`).
+- `public/` – kopieres uendret til `dist/`: service worker (`sw.js`), manifest og app-ikoner.
+- Utvikling: `npm install`, så `npm run dev` (lokal side med automatisk oppdatering) eller `npm run build` (ferdig bygg i `dist/`).
 - `verktoy/bygg_ruter.py` – lager kartruter av Norge-kartet fra OpenStreetMap (Geofabrik).
 - `.github/workflows/kartdata.yml` – jobben som
   1. hver mandag natt laster ned Norge-kartet, lager rutene og lagrer dem som utgivelsen «kartdata», og

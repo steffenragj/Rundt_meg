@@ -1,4 +1,4 @@
-# Testside: hver endring i main legges ut på GitHub Pages (grenen «gh-pages») i løpet av omtrent ett minutt,
+# Testside: hver endring i main bygges (npm run build → dist/) og legges ut på GitHub Pages (grenen «gh-pages») i løpet av omtrent ett minutt,
 # med kartrutene fra siste publisering. Cloudflare (den ekte nettsiden) røres ikke.
 name: Testside
 
@@ -19,11 +19,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Bygg appen (Vite)
+        run: npm ci && npm run build
       - name: Bygg testsiden (appen fra main + kartrutene fra «publisert»)
         run: |
           rm -rf side && mkdir side
-          cp index.html sw.js manifest.webmanifest side/
-          cp -r ikon side/
+          cp -r dist/. side/
           git fetch --depth 1 origin publisert
           git archive FETCH_HEAD public/ruter | tar -x -C side --strip-components=1 || true
           touch side/.nojekyll

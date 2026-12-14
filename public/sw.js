@@ -32,6 +32,7 @@ self.addEventListener("fetch", e => {
   const url = new URL(u);
   if (url.origin === location.origin && /\/ruter\/[^/]+\.(json|xml)\.gz$/.test(url.pathname)) { e.respondWith(rute(r)); return; }
   if (url.origin === location.origin && /\/ruter\/indeks\.json$/.test(url.pathname)) { e.respondWith(indeks(r)); return; }
+  if (url.origin === location.origin && /\/assets\/[^/]+$/.test(url.pathname)) { e.respondWith(appFil(r)); return; }
   if (/^https:\/\/upload\.wikimedia\.org\//.test(u)) { e.respondWith(bilde(r)); return; }
   if (VARIG.test(u)) { e.respondWith(varig(r)); return; }
   if (OPPSETT.test(u)) { e.respondWith(nettForst(r)); return; }
@@ -44,6 +45,16 @@ async function side(r) {
   const har = await c.match(nokkel);
   if (har) { nett.catch(() => {}); return har; }
   return nett;
+}
+// appens egne filer fra byggingen (assets/…): navnet endres når innholdet endres, så en lagret kopi er alltid riktig.
+// Lagres første gang (appen starter også uten nett); høyst 40 filer, de eldste slettes.
+const APP = "rm-app"; let appLagt = 0;
+async function appFil(r) {
+  const c = await caches.open(APP), har = await c.match(r);
+  if (har) return har;
+  const svar = await fetch(r);
+  if (svar.ok) { c.put(r, svar.clone()).catch(() => {}); if (++appLagt % 10 === 0) c.keys().then(k => { for (const x of k.slice(0, Math.max(0, k.length - 40))) c.delete(x); }).catch(() => {}); }
+  return svar;
 }
 async function varig(r) {
   const har = await caches.match(r);   // også skrifter lagret av en nedlasting
