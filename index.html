@@ -100,6 +100,8 @@
   .gaKnapp.apen { background: #2e7d32; color: #fff; }
   .ruteKnapp { position: absolute; top: 50%; right: 6px; transform: translateY(-50%); z-index: 2; width: 26px; height: 26px; border-radius: 0; color: #1a73e8; display: grid; place-items: center; cursor: pointer; }
   .ruteKnapp:hover { background: #e8f0fe; }
+  [data-id].harPx > button { padding-right: 76px; }
+  .pxKnapp { right: 40px; }   /* «Armer på kartet» står til venstre for pilen */
   .ruteKnapp.apen { background: #1a73e8; color: #fff; }
   .ruteBoks { position: relative; grid-column: 1 / -1; margin: 2px 0 6px; background: #fff; border-radius: 0; box-shadow: 0 1px 3px rgba(0,0,0,.12), 0 0 0 1.5px #1a73e8; overflow: hidden; }
   .miniKart { height: 380px; position: relative; }
@@ -1494,19 +1496,20 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
   body.mork #kort#kort #sokBar > #sokLukk { color: #bdc1c6 !important; }
   body.heltKart #kort#kort :is(#topp, h2) > :is(#sokBar, #skuffKnapp) { background: rgba(248, 249, 250, .95) !important; opacity: 1; }
   body.heltKart.mork #kort#kort :is(#topp, h2) > :is(#sokBar, #skuffKnapp) { background: rgba(48, 49, 52, .94) !important; }
-  /* proxy-kartet nederst i kortet: 5 × 5 ruter, rad = en kjede utover, farge = tettere (mørk) / mer spredt (lys) enn steget før */
+  /* proxy-linjene nederst i kortet: kjeden loddrett til venstre (rød), en grå linje bortover fra hvert trinn; lengde = √avstand */
   .pxKart { margin-top: 10px; padding-top: 10px; border-top: 1px solid #e8eaed; }
-  .pxTit { font-size: 13px; font-weight: 600; margin-bottom: 6px; } .pxTit small { font-weight: 400; color: #5f6368; margin-left: 4px; }
+  .pxTit { font-size: 13px; font-weight: 600; margin-bottom: 6px; }
   .pxSvg { display: block; width: 100%; height: auto; }
   .pxSvg text { font-size: 11px; fill: #5f6368; }
-  .pxKjede { stroke: #878787; stroke-width: 1.5; } .pxGren { stroke: #d1d1d1; stroke-width: 1; }
-  .pxPkt { cursor: pointer; } .pxPkt .paa { stroke: #202124; stroke-width: 2; }
-  .pxA { fill: none; stroke: #444; stroke-width: 2; } .pxHakk, .pxSkala { stroke: #b3b3b3; stroke-width: 1; fill: none; } .pxSkala { stroke: #5e5e5e; }
+  .pxKjede { stroke: #e24b4a; stroke-width: 3; stroke-linecap: round; } .pxGren { stroke: #b3b3b3; stroke-width: 3; stroke-linecap: round; }
+  .pxStasjon { fill: #fff; stroke: #b3b3b3; stroke-width: 2; } .pxTrinn { fill: #e24b4a; } .pxA { fill: #fff; stroke: #444; stroke-width: 2; }
+  .pxPkt { cursor: pointer; } .pxPkt .paa { stroke: #202124; stroke-width: 2.5; }
+  .ruteTekst .pxStart { margin: 4px 0 2px; } .ruteTekst .pxStart b { color: #7C4DFF; font-weight: 800; margin-right: 6px; } .ruteTekst .pxLuft { margin: 4px 0 0; font-size: 12px; color: #5f6368; }
   .pxInfo { margin-top: 6px; font-size: 12px; color: #5f6368; min-height: 18px; }
   .pxInfo b { color: #202124; font-weight: 600; }
   .pxInfo .pxVis { display: inline-block; width: auto; }   /* ellers blir den fullbredde av «.samlere button» */
   .pxVis { margin-left: 6px; padding: 1px 8px; border: 1px solid #dadce0; border-radius: 9px; background: #f8f9fa; color: #202124; font-size: 12px; cursor: pointer; }
-  body.mork .pxKart { border-top-color: #3c4043; } body.mork .pxInfo b, body.mork .pxVis { color: #e8eaed; } body.mork .pxVis { background: #26272a; border-color: #4a4c50; } body.mork .pxSvg text { fill: #9aa0a6; } body.mork .pxKjede { stroke: #9aa0a6; } body.mork .pxGren { stroke: #4a4c50; } body.mork .pxPkt .paa { stroke: #e8eaed; } body.mork .pxA { stroke: #e8eaed; } body.mork .pxSkala { stroke: #bdc1c6; } body.mork .pxHakk { stroke: #5f6368; }
+  body.mork .pxKart { border-top-color: #3c4043; } body.mork .pxInfo b, body.mork .pxVis { color: #e8eaed; } body.mork .pxVis { background: #26272a; border-color: #4a4c50; } body.mork .pxSvg text { fill: #9aa0a6; } body.mork .pxGren, body.mork .pxStasjon { stroke: #5f6368; } body.mork .pxStasjon, body.mork .pxA { fill: #303134; } body.mork .pxA { stroke: #e8eaed; } body.mork .pxPkt .paa { stroke: #e8eaed; }
 </style>
 <style id="morkAuto">
 /* Mørk modus (nøytral mørkegrå), generert fra hovedstilarket av verktoy/lag_mork.py – ikke rediger for hånd */
@@ -2718,7 +2721,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       paint: { "icon-opacity": KART_OPAS() }
     });
     // W-merke på kartikonene er fjernet (unødvendig)
-    kart.on("click", "steder-ikon", e => { if (ruteVelger) return; const f = e.features[0]; bobleLL = f.geometry.coordinates.slice(); bobleFor = f.properties.pid; velgFraKart(f.properties.pid); });
+    kart.on("click", "steder-ikon", e => { if (ruteVelger || pxTreff(e.point)) return; const f = e.features[0]; bobleLL = f.geometry.coordinates.slice(); bobleFor = f.properties.pid; velgFraKart(f.properties.pid); });
     // bilder: kamera-ikon der hvert bilde ble tatt; det åpne bildet med valgt-ramme
     if (!kart.hasImage("bilde")) { for (const v of [false, true]) { const l = ikonBilde("#d81b60", "camera", v); kart.addImage(v ? "bilde-v" : "bilde", l.getContext("2d").getImageData(0, 0, l.width, l.height), { pixelRatio: 4 }); } }
     kart.addSource("bilder", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
@@ -5129,25 +5132,25 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     return langsEl;
   }
   let hoydeNokkel = "", hoydeTur = 0;
-  function hpMerker(starter, malNr, k, seg, total, punkt, g, y, H, yD) {
+  function hpMerker(starter, malNr, k, seg, total, punkt, g, y, H, yD, bokstavA) {
     const hoydePaa = d => { let i = 1; while (i < punkt.length - 1 && punkt[i].d < d) i++; const a = punkt[i - 1], b = punkt[i]; const f = b.d > a.d ? (d - a.d) / (b.d - a.d) : 0; return g[i - 1] + (g[i] - g[i - 1]) * f; };
     const merke = (d, html, kl) => { const pos = "left:" + (d / total * 100).toFixed(2) + "%;top:" + ((yD ? yD(d) : y(hoydePaa(d))) / H * 100).toFixed(2) + "%"; return '<div class="hp-stav' + kl + '" style="' + pos + '"></div><div class="hp-m' + kl + '" style="' + pos + '">' + html + '</div>'; };
-    let ut = merke(0, "1", " forste");
+    let ut = merke(0, bokstavA ? "A" : "1", " forste");
     let j = 0;
     starter.forEach((c, n) => {
       if (n === 0) return;
       let best = j, bd = Infinity;
       for (let i = j; i < k.length; i++) { const dd = Math.abs(k[i][0] - c[0]) + Math.abs(k[i][1] - c[1]); if (dd < bd) { bd = dd; best = i; } if (dd === 0) break; }
       j = best;
-      ut += merke(seg[best], String(n + 1), "");
+      ut += merke(seg[best], String(bokstavA ? n : n + 1), "");
     });
     if (malNr) ut += merke(total, String(malNr), " mal");
     return ut;
   }
-  async function tegnHoyde(k, starter, malNr, deler) {
+  async function tegnHoyde(k, starter, malNr, deler, bokstavA) {
     const boksEl = ruteBoks.querySelector(".hoydeProfil");
     if (!k || k.length < 2) { boksEl.innerHTML = ""; hoydeNokkel = ""; return; }
-    const nokkel = k.map(p => p[0].toFixed(5) + "," + p[1].toFixed(5)).join(";") + "|" + (starter || []).length;
+    const nokkel = k.map(p => p[0].toFixed(5) + "," + p[1].toFixed(5)).join(";") + "|" + (starter || []).length + (bokstavA ? "A" : "");
     if (nokkel === hoydeNokkel) return;
     hoydeNokkel = nokkel;
     const tur = ++hoydeTur;
@@ -5243,7 +5246,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const streker = biter.map(b => { const S = STREK[b.kat]; return '<path class="hp-strek" d="' + b.d + '" fill="none" stroke-width="' + S.w + '"' + (S.dash ? ' stroke-dasharray="' + S.dash + '"' : "") + ' stroke-linecap="' + (b.kat === "natur" ? "round" : "butt") + '" vector-effect="non-scaling-stroke"/>'; }).join("");
     const forkl = brukt.length && !(brukt.length === 1 && brukt[0] === "ukjent" && !dTot) ? '<div class="hp-forkl">' + brukt.map(x => { const S = STREK[x]; return '<span><svg width="22" height="8"><path d="' + (x === "trapp" ? "M1 1.5H7V4H14V6.5H21" : "M1 4H21") + '" fill="none" stroke-width="' + S.w + '"' + (S.dash ? ' stroke-dasharray="' + S.dash + '"' : "") + ' stroke-linecap="' + (x === "natur" ? "round" : "butt") + '"/></svg>' + S.navn + "</span>"; }).join("") + "</div>" : "";
     boksEl.innerHTML = '<div class="hp-topp">' + (Math.round(opp) ? '<span>Stigning <b>' + Math.round(opp) + ' m</b></span>' : "") + (Math.round(ned) ? '<span>Fall <b>' + Math.round(ned) + ' m</b></span>' : "") + '<span>' + Math.round(min) + '–' + Math.round(maks) + ' moh.</span></div>'
-      + '<div class="hp-flate"><svg viewBox="0 0 ' + B + ' ' + H + '" preserveAspectRatio="none"><path d="' + linje + 'L' + B + ' ' + H + 'L0 ' + H + 'Z"/>' + streker + '</svg>' + hpMerker(starter || [], malNr, k, seg, total, punkt, g, y, H, d => yProfil(d / total * B)) + '</div>' + forkl;
+      + '<div class="hp-flate"><svg viewBox="0 0 ' + B + ' ' + H + '" preserveAspectRatio="none"><path d="' + linje + 'L' + B + ' ' + H + 'L0 ' + H + 'Z"/>' + streker + '</svg>' + hpMerker(starter || [], malNr, k, seg, total, punkt, g, y, H, d => yProfil(d / total * B), bokstavA) + '</div>' + forkl;
   }
   let ruteApen = false;
   const ruteKnapp = document.createElement("span");
@@ -5252,7 +5255,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   ruteKnapp.tabIndex = 0;
   ruteKnapp.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19V13a4 4 0 0 1 4-4h10"/><path d="M15 5l4 4-4 4"/></svg>';
   // veibeskrivelse og «Gå» kan være på hver for seg eller sammen (tilStart: veibeskrivelsen til turens start vises sammen med turen)
-  const vekslRute = e => { e.stopPropagation(); e.preventDefault(); if (gaModus && ruteApen) tilStart = !tilStart; else ruteApen = !ruteApen; plasserRute(ruteKnapp.parentElement); };
+  const vekslRute = e => { e.stopPropagation(); e.preventDefault(); if (pxNett) { pxAv(); ruteApen = true; } else if (gaModus && ruteApen) tilStart = !tilStart; else ruteApen = !ruteApen; plasserRute(ruteKnapp.parentElement); };
   let gaModus = false, tilStart = false;
   const gaKnapp = document.createElement("span");
   gaKnapp.className = "ruteKnapp gaKnapp";
@@ -5260,14 +5263,31 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   gaKnapp.tabIndex = 0;
   gaKnapp.textContent = "Gå";
   const vekslGa = e => { e.stopPropagation(); e.preventDefault(); if (gaModus && ruteApen) { ruteApen = tilStart; gaModus = false; } else { tilStart = ruteApen; ruteApen = true; gaModus = true; } plasserRute(gaKnapp.parentElement); };
+  // «Armer på kartet» (proxy-nettet på hovedkartet): vises aldri samtidig med veibeskrivelsen – den ene slår av den andre
+  var pxNett = null, pxRute = null, pxModus = false;   // pxNett: nettet som vises; pxRute: stoppene (A først) når en prikk er valgt; pxModus: rutekortet viser proxy-ruten
+  const pxKnapp = document.createElement("span");
+  pxKnapp.className = "ruteKnapp pxKnapp";
+  pxKnapp.setAttribute("role", "button");
+  pxKnapp.tabIndex = 0;
+  pxKnapp.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="2"/><path d="M7 12h5M12 12l5-5M12 12l5 5M12 12h7"/></svg>';
+  const vekslPx = e => {
+    e.stopPropagation(); e.preventDefault();
+    if (pxNett) pxAv();
+    else { const sv = kjente().find(x => x.id === valgt), n = sv && proxyNett(sv); if (!n) return; ruteApen = false; gaModus = false; tilStart = false; pxNett = n; pxTegnKart(); pxTilpass(); }
+    plasserRute(pxKnapp.parentElement);
+  };
+  pxKnapp.addEventListener("click", vekslPx);
+  pxKnapp.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") vekslPx(e); });
   gaKnapp.addEventListener("click", vekslGa);
   gaKnapp.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") vekslGa(e); });
   ruteKnapp.addEventListener("click", vekslRute);
   ruteKnapp.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") vekslRute(e); });
   function plasserRute(klikket) {
-    if (ruteKnapp.parentElement) ruteKnapp.parentElement.classList.remove("harRute", "harGa");
+    if (ruteKnapp.parentElement) ruteKnapp.parentElement.classList.remove("harRute", "harGa", "harPx");
     if (gaKnapp.parentElement) gaKnapp.parentElement.classList.remove("harGa");
-    gaKnapp.remove();
+    if (pxKnapp.parentElement) pxKnapp.parentElement.classList.remove("harPx");
+    gaKnapp.remove(); pxKnapp.remove();
+    if (pxNett && pxNett.s.id !== valgt) pxAv();
     if (!valgt) { ruteBoks.remove(); ruteKnapp.remove(); ruteFor = null; ruteApen = false; gaModus = false; tilStart = false; return; }
     let mål = klikket && klikket.isConnected && klikket.dataset.id === valgt ? klikket : null;
     if (!mål) mål = [...document.querySelectorAll("#hotspots [data-id], #sokFlate [data-id], #liste [data-id]")].find(li => li.dataset.id === valgt && li.offsetParent !== null) || null;
@@ -5276,10 +5296,13 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (ruteKnapp.parentElement !== mål) mål.appendChild(ruteKnapp); mål.classList.add("harRute");
     const sv = kjente().find(x => x.id === valgt);
     if (sv && sv.type === "sti" && sv.tags && sv.tags["@linje"]) { mål.appendChild(gaKnapp); mål.classList.add("harGa"); } else { if (gaModus) ruteApen = tilStart; gaModus = false; tilStart = false; }
-    ruteKnapp.classList.toggle("apen", ruteApen && (!gaModus || tilStart));
+    if (sv && proxyNett(sv)) { mål.insertBefore(pxKnapp, ruteKnapp); mål.classList.add("harPx"); }
+    pxKnapp.classList.toggle("apen", !!pxNett);
+    pxKnapp.title = pxNett ? "Fjern armene fra kartet" : "Vis armene på kartet"; pxKnapp.setAttribute("aria-label", pxKnapp.title);
+    ruteKnapp.classList.toggle("apen", ruteApen && !pxModus && (!gaModus || tilStart));
     gaKnapp.classList.toggle("apen", ruteApen && gaModus);
     gaKnapp.title = ruteApen && gaModus ? "Skjul turen langs stien" : "Gå hele stien";
-    ruteKnapp.title = ruteApen && (!gaModus || tilStart) ? "Skjul veibeskrivelse" : "Vis veibeskrivelse";
+    ruteKnapp.title = ruteApen && !pxModus && (!gaModus || tilStart) ? "Skjul veibeskrivelse" : "Vis veibeskrivelse";
     ruteKnapp.setAttribute("aria-label", ruteKnapp.title);
     plasserInfo();
     if (!ruteApen) { ruteBoks.remove(); miniTilpassetFor = null; return; }
@@ -5289,6 +5312,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     oppdaterRute(false);
   }
   function oppdaterRute(tving) {
+    if (pxModus) { if (valgt && ruteBoks.isConnected) pxRuteKort(tving); return; }
     const start = minPos;
     if (!valgt || !ruteBoks.isConnected || !start) return;
     const pool = kjente().concat(fane === "huske" ? huskSteder() : []);
@@ -5804,11 +5828,11 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const alle = [...img.parentNode.querySelectorAll("img")];
     nkVisApne(alle.map(x => x.currentSrc || x.src), alle.indexOf(img), img);
   });
-  // ===== PROXY-KART (nederst i kortet): hvordan stedene av samme type (f.eks. supermarked) ligger rundt dette stedet.
+  // ===== PROXY-NETTET: hvordan stedene av samme type (f.eks. supermarked) ligger rundt dette stedet.
   // Kjeden (trinn 1–5) går ut fra stedet: trinn 1 er nærmeste til stedet, trinn 2 nærmeste til trinn 1 osv.
   // Fra hvert trinn går en gren: nærmeste ubrukte til trinnet (i praksis nest-nærmeste), så nærmeste ubrukte til forrige, fire steg.
-  // Alt tegnes som et lite kart med nord opp; prikkens farge viser avstanden fra forrige sted (rød = kortest, lys = lengst, nyanse etter rekkefølgen).
-  // Ingen steder gjentas. Stedene hentes fra samme store område som hotspots på høyeste rekkevidde (3 × søkeradiusen). =====
+  // Ingen steder gjentas. Stedene hentes fra samme store område som hotspots på høyeste rekkevidde (3 × søkeradiusen).
+  // Vises som linjer nederst i kortet, og som armer på hovedkartet (knappen ved veibeskrivelse-pilen). =====
   const PX_GANG = 3;
   let pxVidt = null;   // { nokkel, steder }: stedene i det store området, regnet ut én gang per henting og posisjon
   function proxySteder() {
@@ -5822,56 +5846,180 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     pxVidt = { h: hurtig, nokkel, steder: ut.concat(kjente()) };
     return pxVidt.steder;
   }
-  function proxyKart(s) {
-    if (!s || !s.type || s.type === "adresse" || s.type === "sti") return "";
-    const ll = x => ({ lat: x.olat ?? x.lat, lon: x.olon ?? x.lon });
+  const pxLL = x => ({ lat: x.olat ?? x.lat, lon: x.olon ?? x.lon });
+  // nettet for stedet: { s, rader, farge } – hver rad er [sted, avstand, fra-sted]; rad[0] er trinnet. Huskes per sted og stedsutvalg.
+  let pxNettHusk = null;
+  function proxyNett(s) {
+    if (!s || !s.type || s.type === "adresse" || s.type === "sti") return null;
+    const steder = proxySteder();
+    if (pxNettHusk && pxNettHusk.id === s.id && pxNettHusk.steder === steder) return pxNettHusk.nett;
     const sett = new Set([s.id]), pool = [];
-    for (const x of proxySteder()) if (x.type === s.type && !sett.has(x.id) && Number.isFinite(x.lat)) { sett.add(x.id); pool.push(x); }
-    if (pool.length < 2) return "";
-    const brukt = new Set([s.id]);
-    const naermest = fra => { let m = null; for (const x of pool) if (!brukt.has(x.id)) { const d = avstand(ll(fra), ll(x)); if (!m || d < m[1]) m = [x, d]; } if (m) brukt.add(m[0].id); return m; };
-    const trinn = []; for (let i = 0, forr = s; i < 5; i++) { const n = naermest(forr); if (!n) break; trinn.push(n); forr = n[0]; }
-    // hver rad (gren): [sted, avstand, fra-sted]; kjeden bygges først, så grenene i trinnrekkefølge
-    const rader = trinn.map(([x, d], i) => [[x, d, i ? trinn[i - 1][0] : s]]);
-    for (const r of rader) for (let j = 1; j < 5; j++) { const forr = r[j - 1][0], n = naermest(forr); if (!n) break; r.push([n[0], n[1], forr]); }
-    // fargen følger rekkefølgen: like avstander får samme nyanse, ellers jevne steg fra kortest (rød) til lengst (lys)
-    const ds = [...new Set(rader.flat().map(c => c[1]))].sort((a, b) => a - b), plass = d => ds.length > 1 ? ds.indexOf(d) / (ds.length - 1) : 0;
-    const farge = d => { const p = plass(d), a = [226, 75, 74], b = [247, 193, 193]; return "rgb(" + a.map((v, i) => Math.round(v + (b[i] - v) * p)).join(",") + ")"; };
-    pxSiste = { s, segs: rader.flatMap(r => r.map(([x, d, fra], j) => [fra, x, d, j])), farge };
-    return '<div class="pxKart"><div class="pxTit">' + (EN ? "Same type nearby" : "Samme type rundt") + '</div><svg class="pxSvg"></svg><div class="pxInfo">' + (EN ? "Tap a dot" : "Trykk på en prikk") + "</div></div>";
+    for (const x of steder) if (x.type === s.type && !sett.has(x.id) && Number.isFinite(x.lat)) { sett.add(x.id); pool.push(x); }
+    let nett = null;
+    if (pool.length >= 2) {
+      const brukt = new Set([s.id]);
+      const naermest = fra => { let m = null; for (const x of pool) if (!brukt.has(x.id)) { const d = avstand(pxLL(fra), pxLL(x)); if (!m || d < m[1]) m = [x, d]; } if (m) brukt.add(m[0].id); return m; };
+      const trinn = []; for (let i = 0, forr = s; i < 5; i++) { const n = naermest(forr); if (!n) break; trinn.push(n); forr = n[0]; }
+      // kjeden bygges først, så grenene i trinnrekkefølge
+      const rader = trinn.map(([x, d], i) => [[x, d, i ? trinn[i - 1][0] : s]]);
+      for (const r of rader) for (let j = 1; j < 5; j++) { const forr = r[j - 1][0], n = naermest(forr); if (!n) break; r.push([n[0], n[1], forr]); }
+      // armenes farge følger rekkefølgen: like avstander får samme nyanse, ellers jevne steg fra kortest (rød) til lengst (lys)
+      const ds = [...new Set(rader.flat().map(c => c[1]))].sort((a, b) => a - b), plass = d => ds.length > 1 ? ds.indexOf(d) / (ds.length - 1) : 0;
+      const farge = d => { const p = plass(d), a = [226, 75, 74], b = [247, 193, 193]; return "rgb(" + a.map((v, i) => Math.round(v + (b[i] - v) * p)).join(",") + ")"; };
+      nett = { s, rader, farge };
+    }
+    pxNettHusk = { id: s.id, steder, nett };
+    return nett;
   }
-  // Minikartet tegnes i virkelige piksler etter kortets bredde (ikke skalert opp), med nord opp.
-  // Stedet står alltid i midten; N/S/V/Ø står like utenfor stedene lengst ute, målestokken under venstre kant.
+  function proxyKart(s) {
+    pxSiste = proxyNett(s);
+    if (!pxSiste) return "";
+    return '<div class="pxKart"><div class="pxTit">' + (EN ? "Same type nearby" : "Samme type rundt") + '</div><svg class="pxSvg"></svg><div class="pxInfo">' + (EN ? "Tap a stop" : "Trykk på et stopp") + "</div></div>";
+  }
+  // Linjene tegnes i virkelige piksler etter kortets bredde. A øverst; kjeden går ned (rød), avstanden mellom trinnene følger
+  // avstanden (med grense); fra hvert trinn går en grå linje bortover der hver strek er √avstand lang. Avstanden i kjeden står til venstre.
   let pxSiste = null;
   const pxRO = new ResizeObserver(es => { for (const e of es) pxTegn(e.target); });
   function pxTegn(k) {
-    const Wp = Math.round(k.clientWidth), data = k._px, svg = k.querySelector(".pxSvg");
-    if (!data || !svg || Wp < 120 || k._w === Wp) return; k._w = Wp;
-    const Hp = Math.round(Math.min(260, Math.max(180, Wp * .6))), m = 24, aw = Wp - 2 * m, ah = Hp - 2 * m - 14;
-    const ll = x => ({ lat: x.olat ?? x.lat, lon: x.olon ?? x.lon }), o = ll(data.s), kx = 111320 * Math.cos(o.lat * Math.PI / 180);
-    const xy = x => { const q = ll(x); return [(q.lon - o.lon) * kx, (o.lat - q.lat) * 110540]; };
-    const alle = [data.s, ...data.segs.map(g => g[1])].map(xy), xs = alle.map(v => v[0]), ys = alle.map(v => v[1]);
-    // stedet (A) står alltid midt i kartet; rammen går like langt ut til hver side som stedet lengst ute i den retningen
-    const rx = Math.max(...xs.map(Math.abs)) || 1, ry = Math.max(...ys.map(Math.abs)) || 1;
-    const sk = Math.min(aw / 2 / rx, ah / 2 / ry), bw = 2 * rx * sk, bh = 2 * ry * sk, mx = Wp / 2, my = m + ah / 2, ox = mx - bw / 2, oy = my - bh / 2;
-    const P = x => { const [a, b] = xy(x); return [(mx + a * sk).toFixed(1), (my + b * sk).toFixed(1)]; };
-    let streker = "", prikker = "";
-    for (const [fra, x, d, j] of data.segs) {
-      const [ax, ay] = P(fra), [bx, by] = P(x);
-      streker += '<line class="' + (j ? "pxGren" : "pxKjede") + '" x1="' + ax + '" y1="' + ay + '" x2="' + bx + '" y2="' + by + '"/>';
-      prikker += '<g class="pxPkt" data-id="' + esc(x.id) + '" data-d="' + d + '" data-fra="' + esc(visningsnavn(fra)) + '"><circle cx="' + bx + '" cy="' + by + '" r="11" fill="transparent"/><circle cx="' + bx + '" cy="' + by + '" r="4.5" fill="' + data.farge(d) + '"/></g>';
-    }
-    const [Ax, Ay] = P(data.s), cx = (ox + bw / 2).toFixed(1), cy = (oy + bh / 2).toFixed(1), r = EN ? ["N", "S", "W", "E"] : ["N", "S", "V", "Ø"];
-    const kant = '<text x="' + cx + '" y="' + (oy - 10).toFixed(1) + '" text-anchor="middle">' + r[0] + '</text>'
-      + '<text x="' + cx + '" y="' + (oy + bh + 19).toFixed(1) + '" text-anchor="middle">' + r[1] + '</text>'
-      + '<text x="' + (ox - 13).toFixed(1) + '" y="' + (+cy + 4).toFixed(1) + '" text-anchor="middle">' + r[2] + '</text>'
-      + '<text x="' + (ox + bw + 13).toFixed(1) + '" y="' + (+cy + 4).toFixed(1) + '" text-anchor="middle">' + r[3] + '</text>'
-      + '<path class="pxHakk" d="M' + cx + ' ' + (oy - 7).toFixed(1) + 'v4M' + cx + ' ' + (oy + bh + 3).toFixed(1) + 'v4M' + (ox - 7).toFixed(1) + ' ' + cy + 'h4M' + (ox + bw + 3).toFixed(1) + ' ' + cy + 'h4"/>';
-    // målestokk som i Google Maps, under venstre kant av kartet: rund lengde på minst 24 px
-    const ml = [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000].find(v => v * sk >= 24) || 10000, L = (ml * sk).toFixed(1);
-    const sx = Math.max(36, Math.round(ox)), skala = '<text x="' + (sx - 4) + '" y="' + (Hp - 3) + '" text-anchor="end">' + (ml >= 1000 ? ml / 1000 + " km" : ml + " m") + '</text><path class="pxSkala" d="M' + sx + ' ' + (Hp - 7) + 'v3h' + L + 'v-3"/>';
+    const Wp = Math.round(k.clientWidth), nett = k._px, svg = k.querySelector(".pxSvg");
+    if (!nett || !svg || Wp < 120 || k._w === Wp) return; k._w = Wp;
+    const lx = 46, rader = nett.rader, sq = Math.sqrt;
+    const maks = Math.max(1, ...rader.map(r => r.slice(1).reduce((a, c) => a + sq(c[1]), 0))), kx = (Wp - lx - 12) / maks;
+    const stopp = (x, d, fra, kl, cx, cy, r) => '<g class="pxPkt" data-id="' + esc(x.id) + '" data-d="' + d + '" data-fra="' + esc(visningsnavn(fra)) + '"><circle cx="' + cx + '" cy="' + cy + '" r="11" fill="transparent"/><circle class="' + kl + '" cx="' + cx + '" cy="' + cy + '" r="' + r + '"/></g>';
+    let y = 10, kjede = "", grener = "", tekst = "", prikker = "";
+    rader.forEach(r => {
+      const [x, d, fra] = r[0], ny = y + Math.round(Math.max(22, Math.min(52, 14 + sq(d) * 2.2)));
+      kjede += '<line class="pxKjede" x1="' + lx + '" y1="' + y + '" x2="' + lx + '" y2="' + ny + '"/>';
+      tekst += '<text x="' + (lx - 9) + '" y="' + ((y + ny) / 2 + 4).toFixed(1) + '" text-anchor="end">' + avstTekst(d) + "</text>";
+      y = ny;
+      let gx = lx;
+      r.slice(1).forEach(([gs, gd, gfra]) => {
+        const nx = gx + sq(gd) * kx;
+        grener += '<line class="pxGren" x1="' + gx.toFixed(1) + '" y1="' + y + '" x2="' + nx.toFixed(1) + '" y2="' + y + '"/>';
+        prikker += stopp(gs, gd, gfra, "pxStasjon", nx.toFixed(1), y, 4);
+        gx = nx;
+      });
+      prikker += stopp(x, d, fra, "pxTrinn", lx, y, 5);
+    });
+    const Hp = y + 12;
     svg.setAttribute("viewBox", "0 0 " + Wp + " " + Hp); svg.setAttribute("width", Wp); svg.setAttribute("height", Hp);
-    svg.innerHTML = kant + streker + '<circle class="pxA" cx="' + Ax + '" cy="' + Ay + '" r="5.5"/>' + prikker + skala;
+    svg.innerHTML = grener + kjede + tekst + '<circle class="pxA" cx="' + lx + '" cy="10" r="5.5"/>' + prikker;
+  }
+
+  // ---- Armene på hovedkartet: tynne, fargede streker med hvit kant (kjeden litt tykkere), fylte prikker, stedet (A) som ring.
+  // Trykk på en prikk lager en gårute fra A langs nettet (kjeden ned til trinnet, så ut grenen); da tones armene ut. ----
+  function pxKartLag() {
+    if (kart.getSource("px-nett") || !kart.isStyleLoaded()) return !!kart.getSource("px-nett");
+    const forsteTekst = (kart.getStyle().layers.find(l => l.type === "symbol") || {}).id;
+    kart.addSource("px-nett", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+    kart.addLayer({ id: "px-kant", type: "line", source: "px-nett", filter: ["==", ["get", "del"], "arm"], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#fff", "line-width": ["case", ["get", "kjede"], 4.5, 3.5] } }, forsteTekst);
+    kart.addLayer({ id: "px-arm", type: "line", source: "px-nett", filter: ["==", ["get", "del"], "arm"], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": ["get", "farge"], "line-width": ["case", ["get", "kjede"], 2, 1.5] } }, forsteTekst);
+    kart.addLayer({ id: "px-rute-kant", type: "line", source: "px-nett", filter: ["==", ["get", "del"], "rute"], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#fff", "line-width": 5 } });
+    kart.addLayer({ id: "px-rute", type: "line", source: "px-nett", filter: ["all", ["==", ["get", "del"], "rute"], ["!", ["has", "stiplet"]]], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": ["get", "farge"], "line-width": 3 } });
+    kart.addLayer({ id: "px-rute-stiplet", type: "line", source: "px-nett", filter: ["all", ["==", ["get", "del"], "rute"], ["has", "stiplet"]], layout: { "line-join": "round" }, paint: { "line-color": ["get", "farge"], "line-width": 3, "line-dasharray": [1.5, 1.2] } });
+    kart.addLayer({ id: "px-prikk", type: "circle", source: "px-nett", filter: ["==", ["get", "del"], "prikk"], paint: { "circle-radius": 4.5, "circle-color": ["get", "farge"], "circle-stroke-color": "#fff", "circle-stroke-width": 1.5 } });
+    kart.addLayer({ id: "px-a", type: "circle", source: "px-nett", filter: ["==", ["get", "del"], "a"], paint: { "circle-radius": 6, "circle-color": "#fff", "circle-stroke-color": "#444", "circle-stroke-width": 2.5 } });
+    kart.addLayer({ id: "px-stopp", type: "circle", source: "px-nett", filter: ["==", ["get", "del"], "stopp"], paint: { "circle-radius": 8, "circle-color": ["get", "farge"], "circle-stroke-color": "#fff", "circle-stroke-width": 2 } });
+    kart.addLayer({ id: "px-stopp-nr", type: "symbol", source: "px-nett", filter: ["==", ["get", "del"], "stopp"], layout: { "text-field": ["get", "nr"], "text-font": ["Noto Sans Bold"], "text-size": 11.5, "text-allow-overlap": true, "text-ignore-placement": true }, paint: { "text-color": "#fff" } });
+    kart.on("click", "px-prikk", e => { const f = e.features[0]; if (f) pxVelgRute(f.properties.i, f.properties.j); });
+    kart.on("mouseenter", "px-prikk", () => { kart.getCanvas().style.cursor = "pointer"; });
+    kart.on("mouseleave", "px-prikk", () => { kart.getCanvas().style.cursor = ""; });
+    return true;
+  }
+  kart.on("styledata", () => { if (pxNett && !kart.getSource("px-nett")) pxTegnKart(); });
+  const pxTreff = pt => { try { return !!pxNett && !!kart.getLayer("px-prikk") && kart.queryRenderedFeatures(pt, { layers: ["px-prikk"] }).length > 0; } catch (e) { return false; } };
+  let pxRuteGeo = null;   // ruten på hovedkartet: linjer og nummererte stopp
+  function pxTegnKart() {
+    if (!pxNett && !kart.getSource("px-nett")) return;
+    if (!pxKartLag()) return;
+    const f = [], c = x => { const q = pxLL(x); return [q.lon, q.lat]; };
+    if (pxNett && !document.body.classList.contains("kameraModus")) {
+      const { s, rader, farge } = pxNett;
+      rader.forEach((r, i) => r.forEach(([x, d, fra], j) => {
+        f.push({ type: "Feature", properties: { del: "arm", kjede: j === 0, farge: farge(d) }, geometry: { type: "LineString", coordinates: [c(fra), c(x)] } });
+        f.push({ type: "Feature", properties: { del: "prikk", farge: farge(d), i, j }, geometry: { type: "Point", coordinates: c(x) } });
+      }));
+      f.push({ type: "Feature", properties: { del: "a" }, geometry: { type: "Point", coordinates: c(s) } });
+      if (pxRute && pxRuteGeo) for (const g of pxRuteGeo) f.push(g);
+    }
+    kart.getSource("px-nett").setData({ type: "FeatureCollection", features: f });
+    // armene tones ut mens en rute vises
+    const op = pxRute ? .3 : 1;
+    if (kart.getPaintProperty("px-arm", "line-opacity") !== op) { for (const l of ["px-kant", "px-arm"]) kart.setPaintProperty(l, "line-opacity", op); kart.setPaintProperty("px-prikk", "circle-opacity", op); kart.setPaintProperty("px-prikk", "circle-stroke-opacity", op); }
+  }
+  // kartet zoomes ut så alle prikkene (og A) får plass
+  function pxTilpass() {
+    if (!pxNett) return;
+    const pkt = [pxNett.s, ...pxNett.rader.flat().map(c => c[0])].map(pxLL);
+    let w = 180, e = -180, so = 90, n = -90;
+    for (const q of pkt) { w = Math.min(w, q.lon); e = Math.max(e, q.lon); so = Math.min(so, q.lat); n = Math.max(n, q.lat); }
+    settFri(true);
+    kart.fitBounds([[w, so], [e, n]], { padding: 40, maxZoom: 17, duration: 0 });
+  }
+  function pxAv() {
+    if (!pxNett && !pxModus) return;
+    pxNett = null; pxRute = null; pxRuteGeo = null;
+    if (pxModus) { pxModus = false; ruteApen = false; ruteFor = null; }
+    pxTegnKart();
+    kartModus();
+  }
+  // trykk på prikk (rad i, plass j i raden): stoppene er A, trinn 1 … trinn i, og så grenen ut til prikken
+  function pxVelgRute(i, j) {
+    if (!pxNett) return;
+    const r = pxNett.rader;
+    pxRute = [pxNett.s].concat(r.slice(0, i + 1).map(x => x[0][0])).concat(r[i].slice(1, j + 1).map(x => x[0]));
+    pxModus = true; ruteApen = true; gaModus = false; tilStart = false; ruteFor = null;
+    pxBeregn();
+    plasserRute(pxKnapp.parentElement);
+  }
+  // gåruten etappe for etappe langs gangveiene; finnes ingen gangvei (utenfor området som er lastet inn), blir etappen luftlinje (stiplet)
+  let pxBeregnet = null;
+  function pxBeregn() {
+    if (!pxRute) { pxBeregnet = null; return; }
+    const nokkel = pxRute.map(x => x.id).join("|");
+    if (pxBeregnet && pxBeregnet.nokkel === nokkel) return;
+    const rf = fargeFane(), linjer = [], etapper = [];
+    let alle = [], total = 0, tid = 0, deler = [], luft = false;
+    for (let k = 1; k < pxRute.length; k++) {
+      const fra = pxLL(pxRute[k - 1]), til = pxLL(pxRute[k]), navn = visningsnavn(pxRute[k]);
+      const rute = finnRute(fra, til);
+      let koord, m, t, dl;
+      if (rute && !rute.direkte) { const v = lagSteg(rute, fra, til, navn); koord = [[fra.lon, fra.lat]].concat(rute.punkter.map(q => [q.lon, q.lat])).concat([[til.lon, til.lat]]); m = v.total; t = v.tid != null ? v.tid : m / 80; dl = v.deler; }
+      else { koord = [[fra.lon, fra.lat], [til.lon, til.lat]]; m = linjeLengde(koord); t = m / 80; dl = [{ l: m, k: null }]; luft = true; }
+      linjer.push({ type: "Feature", properties: rute && !rute.direkte ? { del: "rute", farge: rf } : { del: "rute", farge: rf, stiplet: true }, geometry: { type: "LineString", coordinates: koord } });
+      etapper.push({ navn, m, luft: !(rute && !rute.direkte) });
+      alle = alle.concat(k > 1 ? koord.slice(1) : koord); total += m; tid += t; deler = deler.concat(dl);
+    }
+    const stopp = pxRute.map((x, k) => { const q = pxLL(x); return { type: "Feature", properties: { del: "stopp", nr: k ? String(k) : "A", farge: k ? "#1a73e8" : "#7C4DFF" }, geometry: { type: "Point", coordinates: [q.lon, q.lat] } }; });
+    pxBeregnet = { nokkel, linjer, stopp, etapper, alle, total, tid, deler, luft };
+    pxRuteGeo = linjer.concat(stopp);
+    pxTegnKart();
+  }
+  // rutekortet for proxy-ruten: samme kort som veibeskrivelsen (minikart, tekst, høydeprofil), men fra A, med stopp i stedet for mål
+  function pxRuteKort(tving) {
+    pxBeregn();
+    const b = pxBeregnet; if (!b) return;
+    const nokkel = "px|" + b.nokkel;
+    if (!tving && ruteFor === nokkel) { tegnMiniRute(); return; }
+    ruteFor = nokkel;
+    const tekst = ruteBoks.querySelector(".ruteTekst"), min = Math.max(1, Math.round(b.tid));
+    const antall = b.etapper.length;
+    ruteKortTekst = { navn: visningsnavn(pxRute[0]), tall: avstTekst(b.total) + " · ca. " + min + " min" };
+    tekst.innerHTML = '<p class="ruteSum"><b>' + antall + (EN ? (antall === 1 ? " stop" : " stops") : (antall === 1 ? " stopp" : " stopp")) + " · " + avstTekst(b.total) + "</b> · ca. " + min + (EN ? " min walk" : " min å gå") + "</p>"
+      + '<p class="pxStart"><b>A</b> ' + (EN ? "Start at " : "Start ved ") + esc(visningsnavn(pxRute[0])) + "</p><ol>"
+      + b.etapper.map(x => "<li>" + (EN ? "Walk to " : "Gå til ") + esc(x.navn) + " · " + avstTekst(x.m) + (x.luft ? (EN ? " (straight line)" : " (luftlinje)") : "") + "</li>").join("") + "</ol>"
+      + (b.luft ? '<p class="pxLuft">' + (EN ? "Dashed: straight line, outside the area with footpaths." : "Stiplet: luftlinje, utenfor området med gangveier.") + "</p>" : "");
+    const st = b.stopp[0].geometry.coordinates, mini = b.linjer.map(l => ({ type: "Feature", properties: l.properties.stiplet ? { farge: l.properties.farge, stiplet: true } : { farge: l.properties.farge }, geometry: l.geometry }))
+      .concat([{ type: "Feature", properties: { rolle: "start", nr: "A" }, geometry: { type: "Point", coordinates: st } }])
+      .concat(b.stopp.slice(1).map(x => ({ type: "Feature", properties: { nr: +x.properties.nr, farge: "#1a73e8" }, geometry: x.geometry })));
+    let w = Infinity, e = -Infinity, so = Infinity, n = -Infinity;
+    for (const [x, y] of b.alle) { w = Math.min(w, x); e = Math.max(e, x); so = Math.min(so, y); n = Math.max(n, y); }
+    ruteData = { bbox: [[w, so], [e, n]], geo: { type: "FeatureCollection", features: mini } };
+    ruteBoks.classList.remove("ga");
+    if (langsEl && langsEl.parentElement === ruteBoks) langsEl.remove();
+    tegnHoyde(b.alle, b.stopp.map(x => x.geometry.coordinates), 0, b.deler, true);
+    sikreMiniKart();
+    requestAnimationFrame(tegnMiniRute);
   }
   infoBoks.addEventListener("click", e => {
     const c = e.target.closest(".pxPkt"); if (!c) { const v = e.target.closest(".pxVis"); if (v) { e.stopPropagation(); velgFraKart(v.dataset.id); } return; }
@@ -5979,7 +6127,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   addEventListener("resize", () => setTimeout(boblePlasser, 0));
   // trykk på kartet utenfor et ikon lukker boblen
   kart.on("click", e => {
-    if (!document.body.classList.contains("heltKart") || !valgt || ruteVelger || fane === "adresser") return;
+    if (!document.body.classList.contains("heltKart") || !valgt || ruteVelger || fane === "adresser" || pxTreff(e.point)) return;
     let f = []; try { f = kart.queryRenderedFeatures(e.point, { layers: ["steder-ikon"].filter(l => kart.getLayer(l)) }); } catch (err) {}
     if (!f.length) velgFraKart(valgt);
   });
@@ -8736,7 +8884,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     } catch (e) {} finally { kvHenterH = false; }
   }
   async function startKamera() {
-    kv.hidden = false; kvMeld.hidden = true; document.body.classList.add("kameraModus");
+    kv.hidden = false; kvMeld.hidden = true; document.body.classList.add("kameraModus"); pxTegnKart();   // armene vises ikke i Nært 3D
     // kameraet er lagt bort: visningen er en minimal 3D-gjengivelse av det som er rundt deg (innen 10 m), tegnet fra kartdataene
     if (KV_NAER) { kv.classList.add("naer3d"); nrSistValgt = valgt; nrLaas = null; nrKnapperVis(); if (nrKamera) nrKameraStart(); return; }
     if (kvStrom) return;
@@ -8788,7 +8936,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   }
   function stoppKamera() {
     try { nrKartRute(null); } catch (e) {}
-    kv.hidden = true; document.body.classList.remove("kameraModus");
+    kv.hidden = true; document.body.classList.remove("kameraModus"); pxTegnKart();
     if (kvStrom) { kvStrom.getTracks().forEach(t => t.stop()); kvStrom = null; kvVideo.srcObject = null; }
   }
   const peiling = (a, b) => { const d = Math.PI / 180, y = Math.sin((b.lon - a.lon) * d) * Math.cos(b.lat * d), x = Math.cos(a.lat * d) * Math.sin(b.lat * d) - Math.sin(a.lat * d) * Math.cos(b.lat * d) * Math.cos((b.lon - a.lon) * d); return (Math.atan2(y, x) / d + 360) % 360; };
@@ -9753,8 +9901,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
 
   var fri = false;
   const INTER = ["scrollZoom", "dragPan", "touchZoomRotate", "doubleClickZoom"];
-  // én regel for zoom og flytting: bare Lagret er fri. Alt annet er låst.
-  function friTillatt() { return fane === "huske"; }
+  // én regel for zoom og flytting: bare Lagret (og armene på kartet) er fri. Alt annet er låst.
+  function friTillatt() { return fane === "huske" || !!pxNett; }   // armene på kartet: kartet er fritt så hele nettet får plass
   // ut av en fri modus: lås kartet og sett tilbake modusens faste visning
   function kartModus() {
     if (fri && !friTillatt()) {
