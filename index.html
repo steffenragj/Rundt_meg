@@ -5892,7 +5892,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   function proxyKart(s) {
     pxSiste = proxyNett(s);
     if (!pxSiste) return "";
-    return '<div class="pxKart"><div class="pxTit">' + (EN ? "Same type nearby" : "Samme type rundt") + '</div><svg class="pxSvg"></svg><div class="pxInfo">' + (EN ? "Tap a stop" : "Trykk på et stopp") + "</div></div>";
+    return '<div class="pxKart"><div class="pxTit">' + (EN ? "Cluster (" : "Krets (") + esc(kategoriAv(s.type).toLowerCase()) + ')</div><svg class="pxSvg"></svg><div class="pxInfo">' + (EN ? "Tap a stop" : "Trykk på et stopp") + "</div></div>";
   }
   // Linjene tegnes i virkelige piksler etter kortets bredde. A øverst; kjeden går ned (rød), avstanden mellom trinnene følger
   // avstanden (med grense); fra hvert trinn går en grå linje bortover der hver strek er √avstand lang. Avstanden i kjeden står til venstre.
