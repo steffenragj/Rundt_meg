@@ -1494,6 +1494,20 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
   body.mork #kort#kort #sokBar > #sokLukk { color: #bdc1c6 !important; }
   body.heltKart #kort#kort :is(#topp, h2) > :is(#sokBar, #skuffKnapp) { background: rgba(248, 249, 250, .95) !important; opacity: 1; }
   body.heltKart.mork #kort#kort :is(#topp, h2) > :is(#sokBar, #skuffKnapp) { background: rgba(48, 49, 52, .94) !important; }
+  /* proxy-kartet nederst i kortet: 5 × 5 ruter, rad = en kjede utover, farge = tettere (mørk) / mer spredt (lys) enn steget før */
+  .pxKart { margin-top: 10px; padding-top: 10px; border-top: 1px solid #e8eaed; }
+  .pxTit { font-size: 13px; font-weight: 600; margin-bottom: 6px; } .pxTit small { font-weight: 400; color: #5f6368; margin-left: 4px; }
+  .pxGrid { display: grid; grid-template-columns: 14px repeat(5, minmax(0, 1fr)); gap: 4px; align-items: center; }
+  .pxRad { font-size: 11px; color: #5f6368; text-align: center; }
+  .pxCelle { height: 30px; min-width: 0; padding: 0 2px; border: 0; border-radius: 6px; font-size: 11px; color: #202124; cursor: pointer; white-space: nowrap; overflow: hidden; }
+  .pxCelle.paa { outline: 2px solid #202124; outline-offset: 1px; }
+  .pxTom { height: 30px; border-radius: 6px; border: 1px dashed #dadce0; }
+  .pxForkl { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 11px; color: #5f6368; }
+  .pxForkl i { flex: 1; height: 7px; border-radius: 4px; background: linear-gradient(90deg, var(--faneFyll, #1a73e8), color-mix(in srgb, var(--faneFyll, #1a73e8) 12%, #fff)); }
+  .pxInfo { margin-top: 6px; font-size: 12px; color: #5f6368; min-height: 18px; }
+  .pxInfo b { color: #202124; font-weight: 600; }
+  .pxVis { margin-left: 6px; padding: 1px 8px; border: 1px solid #dadce0; border-radius: 9px; background: #f8f9fa; color: #202124; font-size: 12px; cursor: pointer; }
+  body.mork .pxKart { border-top-color: #3c4043; } body.mork .pxInfo b, body.mork .pxVis { color: #e8eaed; } body.mork .pxVis { background: #26272a; border-color: #4a4c50; } body.mork .pxCelle.paa { outline-color: #e8eaed; } body.mork .pxTom { border-color: #4a4c50; }
 </style>
 <style id="morkAuto">
 /* Mørk modus (nøytral mørkegrå), generert fra hovedstilarket av verktoy/lag_mork.py – ikke rediger for hånd */
@@ -5791,6 +5805,43 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const alle = [...img.parentNode.querySelectorAll("img")];
     nkVisApne(alle.map(x => x.currentSrc || x.src), alle.indexOf(img), img);
   });
+  // ===== PROXY-KART (nederst i kortet): hvordan stedene av samme type (f.eks. supermarked) ligger rundt dette stedet.
+  // Rad 1–5: de fem nærmeste av samme type. Bortover i hver rad: nærmeste nye sted til det forrige (en kjede utover), fire steg.
+  // Hver rute viser avstanden fra forrige sted i kjeden; fargen blir lysere når avstanden øker fra steget før, og mørkere når den minker.
+  // Ingen steder gjentas. Bare stedene appen har lastet, er med. =====
+  function proxyKart(s) {
+    if (!s || !s.type || s.type === "adresse" || s.type === "sti") return "";
+    const ll = x => ({ lat: x.olat ?? x.lat, lon: x.olon ?? x.lon });
+    const sett = new Set([s.id]), pool = [];
+    for (const x of kjente()) if (x.type === s.type && !sett.has(x.id) && Number.isFinite(x.lat)) { sett.add(x.id); pool.push(x); }
+    if (pool.length < 2) return "";
+    const brukt = new Set([s.id]);
+    const naermest = (fra, n) => pool.filter(x => !brukt.has(x.id)).map(x => [x, avstand(ll(fra), ll(x))]).sort((a, b) => a[1] - b[1]).slice(0, n);
+    const start = naermest(s, 5); start.forEach(([x]) => brukt.add(x.id));
+    const rader = start.map(([x, d]) => [[x, d]]);
+    for (let steg = 1; steg < 5; steg++) for (const r of rader) { const [forr] = r[r.length - 1], n = naermest(forr, 1)[0]; if (n) { brukt.add(n[0].id); r.push(n); } }
+    // fargetrinn 0 (mørkest) – 6 (lysest); første rute i midten, deretter etter hvor mye avstanden endres fra steget før
+    const fyll = t => "color-mix(in srgb, var(--faneFyll, #1a73e8) " + [100, 82, 64, 48, 34, 22, 12][t] + "%, #fff)";
+    let h = '<div class="pxKart"><div class="pxTit">' + (EN ? "Same type nearby" : "Samme type rundt") + ' <small>' + (EN ? "step by step outwards" : "trinn for trinn utover") + '</small></div><div class="pxGrid">';
+    rader.forEach((r, i) => {
+      h += '<span class="pxRad">' + (i + 1) + "</span>";
+      let t = 3;
+      r.forEach(([x, d], j) => {
+        if (j > 0) { const f = Math.log2(Math.max(d, 1) / Math.max(r[j - 1][1], 1)); t = Math.max(0, Math.min(6, t + Math.max(-2, Math.min(2, Math.round(f * 1.5))))); }
+        h += '<button type="button" class="pxCelle" data-id="' + esc(x.id) + '" data-d="' + d + '" data-fra="' + esc(j ? visningsnavn(r[j - 1][0]) : visningsnavn(s)) + '" style="background:' + fyll(t) + (t <= 2 ? ";color:#fff" : "") + '" title="' + esc(visningsnavn(x)) + '">' + avstTekst(d) + "</button>";
+      });
+      for (let j = r.length; j < 5; j++) h += '<span class="pxTom"></span>';
+    });
+    return h + '</div><div class="pxForkl"><span>' + (EN ? "closer" : "tettere") + '</span><i></i><span>' + (EN ? "further apart" : "mer spredt") + '</span></div><div class="pxInfo">' + (EN ? "Tap a square" : "Trykk på en rute") + "</div></div>";
+  }
+  infoBoks.addEventListener("click", e => {
+    const c = e.target.closest(".pxCelle"); if (!c) { const v = e.target.closest(".pxVis"); if (v) { e.stopPropagation(); velgFraKart(v.dataset.id); } return; }
+    e.stopPropagation();
+    const x = kjente().find(y => y.id === c.dataset.id); if (!x) return;
+    infoBoks.querySelectorAll(".pxCelle.paa").forEach(b => b.classList.remove("paa")); c.classList.add("paa");
+    const info = infoBoks.querySelector(".pxInfo");
+    if (info) info.innerHTML = "<b>" + esc(visningsnavn(x)) + "</b> · " + avstTekst(+c.dataset.d) + (EN ? " from " : " fra ") + esc(c.dataset.fra) + ' <button type="button" class="pxVis" data-id="' + esc(x.id) + '">' + (EN ? "Show" : "Vis") + "</button>";
+  });
   function plasserInfo() {
     if (fane === "huske") { huskKortOppdater(); return; }
     if (infoBoks.classList.contains("huskKort")) { fjernUtsnitt(); infoBoks.classList.remove("huskKort"); }
@@ -5810,7 +5861,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const stjerne = huskStjerne({ id: "s:" + s.id, art, navn, info: art === "sted" ? kategoriAv(s.type) : art === "sti" && s.tags && s.tags["@hoved"] ? avstTekst(s.tags["@hoved"]) + " sti" : "", lat: s.olat != null ? s.olat : s.lat, lon: s.olon != null ? s.olon : s.lon, sted: { id: s.id, type: s.type, name: s.name, tags: s.tags, lat: s.lat, lon: s.lon, olat: s.olat, olon: s.olon } });
     if (art === "sted" && s.type !== "lhw") {
       // nytt kort: oppsettet tilpasser seg mengden informasjon
-      infoBoks.innerHTML = nyttKort(s, felt, navn, stjerne) + wiki + km;
+      infoBoks.innerHTML = nyttKort(s, felt, navn, stjerne) + wiki + km + proxyKart(s);
     } else {
       // stjernen står rett etter navnet i Navn-raden
       const i = fakta.indexOf("</dd>");
