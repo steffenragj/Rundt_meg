@@ -214,6 +214,7 @@
   .sortKnapp > span { color: var(--faneFarge, #1a73e8); font-weight: 700; }
   body.mork .sortKnapp { background: transparent; border-color: transparent; color: #e8eaed; }
   .hoved > summary > .sortKnapp { flex: none; margin-left: 4px; padding: 1px 7px; }
+  .gateRuteKnapp { color: var(--faneFarge, #1a73e8); } .gateRuteKnapp.paa { background: var(--faneFarge, #1a73e8); color: #fff; border-radius: 8px; }
   details.hoved:not([open]) > summary > .husSortKnapp { display: none; }
   .kmK { flex: none; margin-left: 4px; align-self: flex-start; margin-top: 1px; line-height: 0; }
   .kmTekst { margin: 0; line-height: 1.45; white-space: pre-line; }
@@ -3843,6 +3844,20 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
           byggListePaaNytt();
         });
         sm.appendChild(k);
+        // rute langs veien: innom alle adressene, fra laveste til høyeste husnummer (som Krets-ruten: rutekort under høyeste adresse, ruten også på kartet)
+        const rk = document.createElement("button");
+        rk.type = "button"; rk.className = "sortKnapp husSortKnapp gateRuteKnapp";
+        const paa = pxModus && pxRuteFor && del.some(x => x.id === pxRuteFor);
+        rk.classList.toggle("paa", !!paa);
+        rk.title = paa ? (EN ? "Hide the route along the street" : "Skjul ruten langs veien") : (EN ? "Route past every address, lowest to highest number" : "Rute innom alle adressene, fra laveste til høyeste nummer");
+        rk.setAttribute("aria-label", rk.title);
+        rk.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="18" r="2"/><circle cx="19" cy="6" r="2"/><path d="M7 18h6a3 3 0 0 0 0-6h-2a3 3 0 0 1 0-6h6"/></svg>';
+        rk.addEventListener("click", e => {
+          e.preventDefault(); e.stopPropagation();
+          if (paa) { pxAv(); plasserRute(); byggListePaaNytt(); return; }
+          gateRute(del.slice().sort((a, b) => ADR_SORTER.compare(husNr(a), husNr(b)) || a.meter - b.meter));
+        });
+        sm.appendChild(rk);
       }
       d.appendChild(sm);
       const grid = document.createElement("div");
@@ -4941,9 +4956,10 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (!miniKart.getSource("rute")) {
       const forsteTekst = (miniKart.getStyle().layers.find(l => l.type === "symbol") || {}).id;
       miniKart.addSource("rute", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-      miniKart.addLayer({ id: "rute-kant", type: "line", source: "rute", filter: ["==", ["geometry-type"], "LineString"], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#fff", "line-width": 5 } }, forsteTekst);
-      miniKart.addLayer({ id: "rute-linje", type: "line", source: "rute", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": ["get", "farge"], "line-width": 3 }, filter: ["all", ["==", ["geometry-type"], "LineString"], ["!", ["has", "stiplet"]]] }, forsteTekst);
-      miniKart.addLayer({ id: "rute-linje-stiplet", type: "line", source: "rute", filter: ["all", ["==", ["geometry-type"], "LineString"], ["has", "stiplet"]], layout: { "line-join": "round" }, paint: { "line-color": ["get", "farge"], "line-width": 3, "line-dasharray": [1.5, 1.2] } }, forsteTekst);
+      // «liten»: veiruten i Adresser (kan ha mange stopp) – tynnere strek og mindre lapper
+      miniKart.addLayer({ id: "rute-kant", type: "line", source: "rute", filter: ["==", ["geometry-type"], "LineString"], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#fff", "line-width": ["case", ["has", "liten"], 3, 5] } }, forsteTekst);
+      miniKart.addLayer({ id: "rute-linje", type: "line", source: "rute", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": ["get", "farge"], "line-width": ["case", ["has", "liten"], 1.5, 3] }, filter: ["all", ["==", ["geometry-type"], "LineString"], ["!", ["has", "stiplet"]]] }, forsteTekst);
+      miniKart.addLayer({ id: "rute-linje-stiplet", type: "line", source: "rute", filter: ["all", ["==", ["geometry-type"], "LineString"], ["has", "stiplet"]], layout: { "line-join": "round" }, paint: { "line-color": ["get", "farge"], "line-width": ["case", ["has", "liten"], 1.5, 3], "line-dasharray": [1.5, 1.2] } }, forsteTekst);
       const kv = (id, farge, str) => {
         if (miniKart.hasImage(id)) return;
         const c = document.createElement("canvas"); c.width = c.height = (str * 2 + 8) * 2;
@@ -4952,9 +4968,18 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         g.fillStyle = farge; g.fillRect(8, 8, str * 4, str * 4);
         miniKart.addImage(id, g.getImageData(0, 0, c.width, c.height), { pixelRatio: 4 });
       };
-      kv("kv-start", "#7C4DFF", 11); kv("kv-mal", "#d93025", 11); kv("kv-nr", "#1a73e8", 15); kv("kv-nr-gronn", "#2e7d32", 15); kv("kv-malnr", "#d93025", 15); kv("kv-startnr", "#7C4DFF", 15);
+      kv("kv-start", "#7C4DFF", 11); kv("kv-mal", "#d93025", 11); kv("kv-nr", "#1a73e8", 15);
+      // veiruten: små sirkler (hvit kant) i stedet for firkanter
+      const ring = (id, farge) => {
+        if (miniKart.hasImage(id)) return;
+        const c = document.createElement("canvas"); c.width = c.height = 48; const g = c.getContext("2d");
+        g.beginPath(); g.arc(24, 24, 23, 0, 2 * Math.PI); g.fillStyle = "#fff"; g.fill();
+        g.beginPath(); g.arc(24, 24, 19, 0, 2 * Math.PI); g.fillStyle = farge; g.fill();
+        miniKart.addImage(id, g.getImageData(0, 0, 48, 48), { pixelRatio: 4 });
+      };
+      ring("kv-nr-liten", "#1a73e8"); ring("kv-startnr-liten", "#7C4DFF"); kv("kv-nr-gronn", "#2e7d32", 15); kv("kv-malnr", "#d93025", 15); kv("kv-startnr", "#7C4DFF", 15);
       miniKart.addLayer({ id: "rute-punkt", type: "symbol", source: "rute", filter: ["all", ["==", ["geometry-type"], "Point"], ["!", ["has", "nr"]]], layout: { "icon-image": ["match", ["get", "rolle"], "start", "kv-start", "kv-mal"], "icon-allow-overlap": true, "icon-ignore-placement": true } });
-      miniKart.addLayer({ id: "rute-nr", type: "symbol", source: "rute", filter: ["has", "nr"], layout: { "icon-image": ["match", ["get", "rolle"], "mal", "kv-malnr", "start", "kv-startnr", ["case", ["==", ["get", "farge"], "#2e7d32"], "kv-nr-gronn", "kv-nr"]], "icon-allow-overlap": true, "icon-ignore-placement": true } });
+      miniKart.addLayer({ id: "rute-nr", type: "symbol", source: "rute", filter: ["has", "nr"], layout: { "icon-image": ["case", ["has", "liten"], ["match", ["get", "rolle"], "start", "kv-startnr-liten", "kv-nr-liten"], ["match", ["get", "rolle"], "mal", "kv-malnr", "start", "kv-startnr", ["case", ["==", ["get", "farge"], "#2e7d32"], "kv-nr-gronn", "kv-nr"]]], "icon-allow-overlap": true, "icon-ignore-placement": true } });
       if (!miniKart.hasImage("jeg")) {
         const lerret = jegLerret(0, 4);
         miniKart.addImage("jeg", lerret.getContext("2d").getImageData(0, 0, lerret.width, lerret.height), { pixelRatio: 16 / 3 });   // samme størrelse som jeg-ikonet hadde i hovedkartet før det ble krympet (48 px, stor sirkel ca. 20 px); hovedkartet har nå 50 %
@@ -4971,7 +4996,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       // samme jeg-ikon som i hovedkartet, også rotert etter retningen
       miniKart.addLayer({ id: "mini-meg", type: "symbol", source: "mini-meg", layout: { "icon-image": "jeg", "icon-rotate": ["coalesce", ["get", "retning"], 0], "icon-rotation-alignment": "map", "icon-allow-overlap": true, "icon-ignore-placement": true, "text-field": ["coalesce", ["get", "nr"], ""], "text-font": ["Noto Sans Bold"], "text-size": 11.5, "text-offset": [0, 0], "text-allow-overlap": true, "text-ignore-placement": true }, paint: { "text-color": "#fff" } });
       miniKart.addSource("rute-nr", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-      miniKart.addLayer({ id: "rute-nr-tekst", type: "symbol", source: "rute-nr", layout: { "text-field": ["to-string", ["get", "nr"]], "text-font": ["Noto Sans Bold"], "text-size": 11.5, "text-offset": ["case", ["has", "hus"], ["literal", [0, 0.4]], ["literal", [0, 0]]], "text-allow-overlap": true, "text-ignore-placement": true }, paint: { "text-color": "#fff" } });
+      miniKart.addLayer({ id: "rute-nr-tekst", type: "symbol", source: "rute-nr", layout: { "text-field": ["to-string", ["get", "nr"]], "text-font": ["Noto Sans Bold"], "text-size": ["case", ["has", "liten"], 7.5, 11.5], "text-offset": ["case", ["has", "hus"], ["literal", [0, 0.4]], ["literal", [0, 0]]], "text-allow-overlap": true, "text-ignore-placement": true }, paint: { "text-color": "#fff" } });
     }
     tegnMiniRute();
   }
@@ -5275,7 +5300,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   ruteKnapp.tabIndex = 0;
   ruteKnapp.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19V13a4 4 0 0 1 4-4h10"/><path d="M15 5l4 4-4 4"/></svg>';
   // veibeskrivelse og «Gå» kan være på hver for seg eller sammen (tilStart: veibeskrivelsen til turens start vises sammen med turen)
-  const vekslRute = e => { e.stopPropagation(); e.preventDefault(); if (pxNett) { pxAv(); ruteApen = true; } else if (gaModus && ruteApen) tilStart = !tilStart; else ruteApen = !ruteApen; plasserRute(ruteKnapp.parentElement); };
+  const vekslRute = e => { e.stopPropagation(); e.preventDefault(); if (pxNett || pxModus) { pxAv(); ruteApen = true; } else if (gaModus && ruteApen) tilStart = !tilStart; else ruteApen = !ruteApen; plasserRute(ruteKnapp.parentElement); };
   let gaModus = false, tilStart = false;
   const gaKnapp = document.createElement("span");
   gaKnapp.className = "ruteKnapp gaKnapp";
@@ -5284,7 +5309,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   gaKnapp.textContent = "Gå";
   const vekslGa = e => { e.stopPropagation(); e.preventDefault(); if (gaModus && ruteApen) { ruteApen = tilStart; gaModus = false; } else { tilStart = ruteApen; ruteApen = true; gaModus = true; } plasserRute(gaKnapp.parentElement); };
   // «Armer på kartet» (proxy-nettet på hovedkartet): vises aldri samtidig med veibeskrivelsen – den ene slår av den andre
-  var pxNett = null, pxRute = null, pxModus = false;   // pxNett: nettet som vises; pxRute: stoppene (A først) når en prikk er valgt; pxModus: rutekortet viser proxy-ruten
+  var pxNett = null, pxRute = null, pxModus = false, pxRuteFor = null;   // pxRuteFor: raden rutekortet hører til (veiruten i Adresser)   // pxNett: nettet som vises; pxRute: stoppene (A først) når en prikk er valgt; pxModus: rutekortet viser proxy-ruten
   const pxKnapp = document.createElement("span");
   pxKnapp.className = "ruteKnapp pxKnapp";
   pxKnapp.setAttribute("role", "button");
@@ -5307,7 +5332,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (gaKnapp.parentElement) gaKnapp.parentElement.classList.remove("harGa");
     if (pxKnapp.parentElement) pxKnapp.parentElement.classList.remove("harPx");
     gaKnapp.remove(); pxKnapp.remove();
-    if (pxNett && pxNett.s.id !== valgt) pxAv();
+    if ((pxNett && pxNett.s.id !== valgt) || (pxModus && pxRuteFor && pxRuteFor !== valgt)) pxAv();
     if (!valgt) { ruteBoks.remove(); ruteKnapp.remove(); ruteFor = null; ruteApen = false; gaModus = false; tilStart = false; return; }
     let mål = klikket && klikket.isConnected && klikket.dataset.id === valgt ? klikket : null;
     if (!mål) mål = [...document.querySelectorAll("#hotspots [data-id], #sokFlate [data-id], #liste [data-id]")].find(li => li.dataset.id === valgt && li.offsetParent !== null) || null;
@@ -5934,24 +5959,25 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     kart.addSource("px-nett", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
     kart.addLayer({ id: "px-kant", type: "line", source: "px-nett", filter: ["==", ["get", "del"], "arm"], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#fff", "line-width": ["case", ["get", "kjede"], 4.5, 3.5] } }, forsteTekst);
     kart.addLayer({ id: "px-arm", type: "line", source: "px-nett", filter: ["==", ["get", "del"], "arm"], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": ["get", "farge"], "line-width": ["case", ["get", "kjede"], 2, 1.5] } }, forsteTekst);
-    kart.addLayer({ id: "px-rute-kant", type: "line", source: "px-nett", filter: ["==", ["get", "del"], "rute"], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#fff", "line-width": 5 } });
-    kart.addLayer({ id: "px-rute", type: "line", source: "px-nett", filter: ["all", ["==", ["get", "del"], "rute"], ["!", ["has", "stiplet"]]], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": ["get", "farge"], "line-width": 3 } });
-    kart.addLayer({ id: "px-rute-stiplet", type: "line", source: "px-nett", filter: ["all", ["==", ["get", "del"], "rute"], ["has", "stiplet"]], layout: { "line-join": "round" }, paint: { "line-color": ["get", "farge"], "line-width": 3, "line-dasharray": [1.5, 1.2] } });
+    kart.addLayer({ id: "px-rute-kant", type: "line", source: "px-nett", filter: ["==", ["get", "del"], "rute"], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#fff", "line-width": ["case", ["has", "liten"], 3, 5] } });
+    kart.addLayer({ id: "px-rute", type: "line", source: "px-nett", filter: ["all", ["==", ["get", "del"], "rute"], ["!", ["has", "stiplet"]]], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": ["get", "farge"], "line-width": ["case", ["has", "liten"], 1.5, 3] } });
+    kart.addLayer({ id: "px-rute-stiplet", type: "line", source: "px-nett", filter: ["all", ["==", ["get", "del"], "rute"], ["has", "stiplet"]], layout: { "line-join": "round" }, paint: { "line-color": ["get", "farge"], "line-width": ["case", ["has", "liten"], 1.5, 3], "line-dasharray": [1.5, 1.2] } });
     kart.addLayer({ id: "px-prikk", type: "circle", source: "px-nett", filter: ["==", ["get", "del"], "prikk"], paint: { "circle-radius": 4.5, "circle-color": ["get", "farge"], "circle-stroke-color": "#fff", "circle-stroke-width": 1.5 } });
     kart.addLayer({ id: "px-a", type: "circle", source: "px-nett", filter: ["==", ["get", "del"], "a"], paint: { "circle-radius": 6, "circle-color": "#fff", "circle-stroke-color": "#444", "circle-stroke-width": 2.5 } });
-    kart.addLayer({ id: "px-stopp", type: "circle", source: "px-nett", filter: ["==", ["get", "del"], "stopp"], paint: { "circle-radius": 8, "circle-color": ["get", "farge"], "circle-stroke-color": "#fff", "circle-stroke-width": 2 } });
-    kart.addLayer({ id: "px-stopp-nr", type: "symbol", source: "px-nett", filter: ["==", ["get", "del"], "stopp"], layout: { "text-field": ["get", "nr"], "text-font": ["Noto Sans Bold"], "text-size": 11.5, "text-allow-overlap": true, "text-ignore-placement": true }, paint: { "text-color": "#fff" } });
+    kart.addLayer({ id: "px-stopp", type: "circle", source: "px-nett", filter: ["==", ["get", "del"], "stopp"], paint: { "circle-radius": ["case", ["has", "liten"], 5, 8], "circle-color": ["get", "farge"], "circle-stroke-color": "#fff", "circle-stroke-width": ["case", ["has", "liten"], 1, 2] } });
+    kart.addLayer({ id: "px-stopp-nr", type: "symbol", source: "px-nett", filter: ["==", ["get", "del"], "stopp"], layout: { "text-field": ["get", "nr"], "text-font": ["Noto Sans Bold"], "text-size": ["case", ["has", "liten"], 7.5, 11.5], "text-allow-overlap": true, "text-ignore-placement": true }, paint: { "text-color": "#fff" } });
     kart.on("click", "px-prikk", e => { const f = e.features[0]; if (f) pxVelgRute(f.properties.i, f.properties.j); });
     kart.on("mouseenter", "px-prikk", () => { kart.getCanvas().style.cursor = "pointer"; });
     kart.on("mouseleave", "px-prikk", () => { kart.getCanvas().style.cursor = ""; });
     return true;
   }
-  kart.on("styledata", () => { if (pxNett && !kart.getSource("px-nett")) pxTegnKart(); });
+  kart.on("styledata", () => { if ((pxNett || pxRute) && !kart.getSource("px-nett")) pxTegnKart(); });
   const pxTreff = pt => { try { return !!pxNett && !!kart.getLayer("px-prikk") && kart.queryRenderedFeatures(pt, { layers: ["px-prikk"] }).length > 0; } catch (e) { return false; } };
-  let pxRuteGeo = null;   // ruten på hovedkartet: linjer og nummererte stopp
+  let pxRuteGeo = null, pxVenter = false;   // ruten på hovedkartet: linjer og nummererte stopp
   function pxTegnKart() {
-    if (!pxNett && !kart.getSource("px-nett")) return;
-    if (!pxKartLag()) return;
+    if (!pxNett && !pxRute && !kart.getSource("px-nett")) return;
+    // kartet er ikke ferdig lastet (f.eks. rett etter zoom): tegnes når det er klart
+    if (!pxKartLag()) { if (!pxVenter) { pxVenter = true; kart.once("idle", () => { pxVenter = false; pxTegnKart(); }); } return; }
     const f = [], c = x => { const q = pxLL(x); return [q.lon, q.lat]; };
     if (pxNett && !document.body.classList.contains("kameraModus")) {
       const { s, rader, farge } = pxNett;
@@ -5960,8 +5986,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         f.push({ type: "Feature", properties: { del: "prikk", farge: farge(d), i, j }, geometry: { type: "Point", coordinates: c(x) } });
       }));
       f.push({ type: "Feature", properties: { del: "a" }, geometry: { type: "Point", coordinates: c(s) } });
-      if (pxRute && pxRuteGeo) for (const g of pxRuteGeo) f.push(g);
     }
+    if (pxRute && pxRuteGeo && !document.body.classList.contains("kameraModus")) for (const g of pxRuteGeo) f.push(g);
     kart.getSource("px-nett").setData({ type: "FeatureCollection", features: f });
     // armene tones ut mens en rute vises
     const op = pxRute ? .3 : 1;
@@ -5978,7 +6004,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   }
   function pxAv() {
     if (!pxNett && !pxModus) return;
-    pxNett = null; pxRute = null; pxRuteGeo = null;
+    pxNett = null; pxRute = null; pxRuteGeo = null; pxRuteFor = null;
     if (pxModus) { pxModus = false; ruteApen = false; ruteFor = null; }
     pxTegnKart();
     kartModus();
@@ -5989,9 +6015,21 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (!pxNett) return;
     const r = pxNett.rader;
     pxRute = [pxNett.s].concat(r.slice(0, i + 1).map(x => x[0][0])).concat(r[i].slice(1, j + 1).map(x => x[0]));
-    pxModus = true; ruteApen = true; gaModus = false; tilStart = false; ruteFor = null;
+    pxRuteFor = pxNett.s.id; pxModus = true; ruteApen = true; gaModus = false; tilStart = false; ruteFor = null;
     pxBeregn();
     plasserRute(pxKnapp.parentElement);
+  }
+  // Adresser: rute langs veien innom alle adressene, fra laveste til høyeste husnummer. Rutekortet legges under høyeste adresse (den velges).
+  function gateRute(stopp) {
+    if (!stopp || stopp.length < 2) return;
+    const til = stopp[stopp.length - 1];
+    pxAv();
+    if (valgt !== til.id) velgFraKart(til.id);
+    pxRute = stopp.slice(); pxRuteFor = til.id; pxModus = true; ruteApen = true; gaModus = false; tilStart = false; ruteFor = null;
+    pxBeregn();
+    const rad = [...document.querySelectorAll("#sokFlate [data-id], #liste [data-id]")].find(x => x.dataset.id === til.id && x.offsetParent !== null);
+    plasserRute(rad || null);
+    byggListePaaNytt();
   }
   // gåruten etappe for etappe langs gangveiene; finnes ingen gangvei (utenfor området som er lastet inn), blir etappen luftlinje (stiplet)
   let pxBeregnet = null;
@@ -5999,7 +6037,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (!pxRute) { pxBeregnet = null; return; }
     const nokkel = pxRute.map(x => x.id).join("|");
     if (pxBeregnet && pxBeregnet.nokkel === nokkel) return;
-    const rf = fargeFane(), linjer = [], etapper = [];
+    const rf = fargeFane(), linjer = [], etapper = [], liten = pxRute.every(x => x.type === "adresse") ? { liten: true } : {};
     let alle = [], total = 0, tid = 0, deler = [], luft = false;
     for (let k = 1; k < pxRute.length; k++) {
       const fra = pxLL(pxRute[k - 1]), til = pxLL(pxRute[k]), navn = visningsnavn(pxRute[k]);
@@ -6007,12 +6045,12 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       let koord, m, t, dl;
       if (rute && !rute.direkte) { const v = lagSteg(rute, fra, til, navn); koord = [[fra.lon, fra.lat]].concat(rute.punkter.map(q => [q.lon, q.lat])).concat([[til.lon, til.lat]]); m = v.total; t = v.tid != null ? v.tid : m / 80; dl = v.deler; }
       else { koord = [[fra.lon, fra.lat], [til.lon, til.lat]]; m = linjeLengde(koord); t = m / 80; dl = [{ l: m, k: null }]; luft = true; }
-      linjer.push({ type: "Feature", properties: rute && !rute.direkte ? { del: "rute", farge: rf } : { del: "rute", farge: rf, stiplet: true }, geometry: { type: "LineString", coordinates: koord } });
-      etapper.push({ navn, m, luft: !(rute && !rute.direkte) });
+      linjer.push({ type: "Feature", properties: Object.assign(rute && !rute.direkte ? { del: "rute", farge: rf } : { del: "rute", farge: rf, stiplet: true }, liten), geometry: { type: "LineString", coordinates: koord } });
+      etapper.push({ navn, s: pxRute[k], m, luft: !(rute && !rute.direkte) });
       alle = alle.concat(k > 1 ? koord.slice(1) : koord); total += m; tid += t; deler = deler.concat(dl);
     }
-    const stopp = pxRute.map((x, k) => { const q = pxLL(x); return { type: "Feature", properties: { del: "stopp", nr: k ? String(k) : "A", farge: k ? "#1a73e8" : "#7C4DFF" }, geometry: { type: "Point", coordinates: [q.lon, q.lat] } }; });
-    pxBeregnet = { nokkel, linjer, stopp, etapper, alle, total, tid, deler, luft };
+    const stopp = pxRute.map((x, k) => { const q = pxLL(x); return { type: "Feature", properties: Object.assign({ del: "stopp", nr: k ? String(k) : "A", farge: k ? "#1a73e8" : "#7C4DFF" }, liten), geometry: { type: "Point", coordinates: [q.lon, q.lat] } }; });
+    pxBeregnet = { nokkel, linjer, stopp, etapper, alle, total, tid, deler, luft, liten };
     pxRuteGeo = linjer.concat(stopp);
     pxTegnKart();
   }
@@ -6026,13 +6064,15 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const tekst = ruteBoks.querySelector(".ruteTekst"), min = Math.max(1, Math.round(b.tid));
     const antall = b.etapper.length;
     ruteKortTekst = { navn: visningsnavn(pxRute[0]), tall: avstTekst(b.total) + " · ca. " + min + " min" };
-    tekst.innerHTML = '<p class="ruteSum"><b>' + antall + (EN ? (antall === 1 ? " stop" : " stops") : (antall === 1 ? " stopp" : " stopp")) + " · " + avstTekst(b.total) + "</b> · ca. " + min + (EN ? " min walk" : " min å gå") + "</p>"
+    const vei = pxRute.every(x => x.type === "adresse");   // veiruten i Adresser: ingen stopptelling
+    tekst.innerHTML = '<p class="ruteSum"><b>' + (vei ? "" : antall + (EN ? (antall === 1 ? " stop" : " stops") : " stopp") + " · ") + avstTekst(b.total) + "</b> · ca. " + min + (EN ? " min walk" : " min å gå") + "</p>"
       + '<p class="pxStart"><b>A</b> ' + (EN ? "Start at " : "Start ved ") + esc(visningsnavn(pxRute[0])) + "</p><ol>"
-      + b.etapper.map(x => "<li>" + (EN ? "Walk to " : "Gå til ") + esc(x.navn) + " · " + avstTekst(x.m) + (x.luft ? (EN ? " (straight line)" : " (luftlinje)") : "") + "</li>").join("") + "</ol>"
+      // veiruten: bare husnummeret («Gå til nr. 14A»), veinavnet står alt i starten
+      + b.etapper.map(x => "<li>" + (EN ? "Walk to " : "Gå til ") + esc(vei ? (EN ? "no. " : "nr. ") + husNr(x.s) : x.navn) + " · " + avstTekst(x.m) + (x.luft ? (EN ? " (straight line)" : " (luftlinje)") : "") + "</li>").join("") + "</ol>"
       + (b.luft ? '<p class="pxLuft">' + (EN ? "Dashed: straight line, outside the area with footpaths." : "Stiplet: luftlinje, utenfor området med gangveier.") + "</p>" : "");
-    const st = b.stopp[0].geometry.coordinates, mini = b.linjer.map(l => ({ type: "Feature", properties: l.properties.stiplet ? { farge: l.properties.farge, stiplet: true } : { farge: l.properties.farge }, geometry: l.geometry }))
-      .concat([{ type: "Feature", properties: { rolle: "start", nr: "A" }, geometry: { type: "Point", coordinates: st } }])
-      .concat(b.stopp.slice(1).map(x => ({ type: "Feature", properties: { nr: +x.properties.nr, farge: "#1a73e8" }, geometry: x.geometry })));
+    const st = b.stopp[0].geometry.coordinates, mini = b.linjer.map(l => ({ type: "Feature", properties: Object.assign(l.properties.stiplet ? { farge: l.properties.farge, stiplet: true } : { farge: l.properties.farge }, b.liten), geometry: l.geometry }))
+      .concat([{ type: "Feature", properties: Object.assign({ rolle: "start", nr: "A" }, b.liten), geometry: { type: "Point", coordinates: st } }])
+      .concat(b.stopp.slice(1).map(x => ({ type: "Feature", properties: Object.assign({ nr: +x.properties.nr, farge: "#1a73e8" }, b.liten), geometry: x.geometry })));
     let w = Infinity, e = -Infinity, so = Infinity, n = -Infinity;
     for (const [x, y] of b.alle) { w = Math.min(w, x); e = Math.max(e, x); so = Math.min(so, y); n = Math.max(n, y); }
     ruteData = { bbox: [[w, so], [e, n]], geo: { type: "FeatureCollection", features: mini } };
