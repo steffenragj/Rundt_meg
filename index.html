@@ -5808,12 +5808,25 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   // ===== PROXY-KART (nederst i kortet): hvordan stedene av samme type (f.eks. supermarked) ligger rundt dette stedet.
   // Rad 1–5: de fem nærmeste av samme type. Bortover i hver rad: nærmeste nye sted til det forrige (en kjede utover), fire steg.
   // Hver rute viser avstanden fra forrige sted i kjeden; fargen blir lysere når avstanden øker fra steget før, og mørkere når den minker.
-  // Ingen steder gjentas. Bare stedene appen har lastet, er med. =====
+  // Ingen steder gjentas. Stedene hentes fra samme store område som hotspots på høyeste rekkevidde (3 × søkeradiusen). =====
+  const PX_GANG = 3;
+  let pxVidt = null;   // { nokkel, steder }: stedene i det store området, regnet ut én gang per henting og posisjon
+  function proxySteder() {
+    const midt = senter || minPos;
+    if (!hurtig || !hurtig.steder || !midt) return kjente();
+    const nokkel = hurtig.steder.length + "|" + SOK_RADIUS + "|" + midt.lat.toFixed(3) + "|" + midt.lon.toFixed(3);
+    if (pxVidt && pxVidt.h === hurtig && pxVidt.nokkel === nokkel) return pxVidt.steder;
+    const forR = SOK_RADIUS, forHalv = halv; let ut;
+    try { SOK_RADIUS = forR * PX_GANG; halv = { x: halv.x * PX_GANG, y: halv.y * PX_GANG }; ut = samleSteder(midt, hurtig.steder, false); }
+    catch (e) { ut = []; } finally { SOK_RADIUS = forR; halv = forHalv; }
+    pxVidt = { h: hurtig, nokkel, steder: ut.concat(kjente()) };
+    return pxVidt.steder;
+  }
   function proxyKart(s) {
     if (!s || !s.type || s.type === "adresse" || s.type === "sti") return "";
     const ll = x => ({ lat: x.olat ?? x.lat, lon: x.olon ?? x.lon });
     const sett = new Set([s.id]), pool = [];
-    for (const x of kjente()) if (x.type === s.type && !sett.has(x.id) && Number.isFinite(x.lat)) { sett.add(x.id); pool.push(x); }
+    for (const x of proxySteder()) if (x.type === s.type && !sett.has(x.id) && Number.isFinite(x.lat)) { sett.add(x.id); pool.push(x); }
     if (pool.length < 2) return "";
     const brukt = new Set([s.id]);
     const naermest = (fra, n) => pool.filter(x => !brukt.has(x.id)).map(x => [x, avstand(ll(fra), ll(x))]).sort((a, b) => a[1] - b[1]).slice(0, n);
@@ -5837,10 +5850,12 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   infoBoks.addEventListener("click", e => {
     const c = e.target.closest(".pxCelle"); if (!c) { const v = e.target.closest(".pxVis"); if (v) { e.stopPropagation(); velgFraKart(v.dataset.id); } return; }
     e.stopPropagation();
-    const x = kjente().find(y => y.id === c.dataset.id); if (!x) return;
+    const x = proxySteder().find(y => y.id === c.dataset.id); if (!x) return;
     infoBoks.querySelectorAll(".pxCelle.paa").forEach(b => b.classList.remove("paa")); c.classList.add("paa");
     const info = infoBoks.querySelector(".pxInfo");
-    if (info) info.innerHTML = "<b>" + esc(visningsnavn(x)) + "</b> · " + avstTekst(+c.dataset.d) + (EN ? " from " : " fra ") + esc(c.dataset.fra) + ' <button type="button" class="pxVis" data-id="' + esc(x.id) + '">' + (EN ? "Show" : "Vis") + "</button>";
+    if (info) info.innerHTML = "<b>" + esc(visningsnavn(x)) + "</b> · " + avstTekst(+c.dataset.d) + (EN ? " from " : " fra ") + esc(c.dataset.fra)
+      // «Vis» velger stedet når det finnes i lista; steder lenger ute (bare i proxy-kartet) får avstanden fra deg i stedet
+      + (kjente().some(y => y.id === x.id) ? ' <button type="button" class="pxVis" data-id="' + esc(x.id) + '">' + (EN ? "Show" : "Vis") + "</button>" : minPos ? " · " + avstTekst(avstand(minPos, { lat: x.olat ?? x.lat, lon: x.olon ?? x.lon })) + (EN ? " from you" : " fra deg") : "");
   });
   function plasserInfo() {
     if (fane === "huske") { huskKortOppdater(); return; }
