@@ -1497,18 +1497,16 @@ body.panel #sokBar > #sokLukk { display: grid !important; }
   /* proxy-kartet nederst i kortet: 5 × 5 ruter, rad = en kjede utover, farge = tettere (mørk) / mer spredt (lys) enn steget før */
   .pxKart { margin-top: 10px; padding-top: 10px; border-top: 1px solid #e8eaed; }
   .pxTit { font-size: 13px; font-weight: 600; margin-bottom: 6px; } .pxTit small { font-weight: 400; color: #5f6368; margin-left: 4px; }
-  .pxGrid { display: grid; grid-template-columns: 14px repeat(5, minmax(0, 1fr)); gap: 4px; align-items: center; }
-  .pxRad { font-size: 11px; color: #5f6368; text-align: center; }
-  .pxGrid.snudd { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  .pxCelle { height: 30px; min-width: 0; padding: 0 2px; border: 0; border-radius: 6px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.1); font-size: 11px; color: #202124; cursor: pointer; white-space: nowrap; overflow: hidden; }
-  .pxCelle.paa { outline: 2px solid #202124; outline-offset: 1px; }
-  .pxTom { height: 30px; border-radius: 6px; border: 1px dashed #dadce0; }
-  .pxForkl { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 11px; color: #5f6368; }
-  .pxForkl i { flex: 1; height: 7px; border-radius: 4px; background: linear-gradient(90deg, #d93025, #fff); border: 1px solid #dadce0; }
+  .pxSvg { display: block; width: 100%; height: auto; }
+  .pxSvg text { font-size: 11px; fill: #5f6368; }
+  .pxKjede { stroke: #878787; stroke-width: 1.5; } .pxGren { stroke: #d1d1d1; stroke-width: 1; }
+  .pxPkt { cursor: pointer; } .pxPkt .paa { stroke: #202124; stroke-width: 2; }
+  .pxA { fill: none; stroke: #444; stroke-width: 2; } .pxHakk, .pxSkala { stroke: #b3b3b3; stroke-width: 1; fill: none; } .pxSkala { stroke: #5e5e5e; }
   .pxInfo { margin-top: 6px; font-size: 12px; color: #5f6368; min-height: 18px; }
   .pxInfo b { color: #202124; font-weight: 600; }
+  .pxInfo .pxVis { display: inline-block; width: auto; }   /* ellers blir den fullbredde av «.samlere button» */
   .pxVis { margin-left: 6px; padding: 1px 8px; border: 1px solid #dadce0; border-radius: 9px; background: #f8f9fa; color: #202124; font-size: 12px; cursor: pointer; }
-  body.mork .pxKart { border-top-color: #3c4043; } body.mork .pxInfo b, body.mork .pxVis { color: #e8eaed; } body.mork .pxVis { background: #26272a; border-color: #4a4c50; } body.mork .pxCelle.paa { outline-color: #e8eaed; } body.mork .pxTom { border-color: #4a4c50; }
+  body.mork .pxKart { border-top-color: #3c4043; } body.mork .pxInfo b, body.mork .pxVis { color: #e8eaed; } body.mork .pxVis { background: #26272a; border-color: #4a4c50; } body.mork .pxSvg text { fill: #9aa0a6; } body.mork .pxKjede { stroke: #9aa0a6; } body.mork .pxGren { stroke: #4a4c50; } body.mork .pxPkt .paa { stroke: #e8eaed; } body.mork .pxA { stroke: #e8eaed; } body.mork .pxSkala { stroke: #bdc1c6; } body.mork .pxHakk { stroke: #5f6368; }
 </style>
 <style id="morkAuto">
 /* Mørk modus (nøytral mørkegrå), generert fra hovedstilarket av verktoy/lag_mork.py – ikke rediger for hånd */
@@ -5807,9 +5805,9 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     nkVisApne(alle.map(x => x.currentSrc || x.src), alle.indexOf(img), img);
   });
   // ===== PROXY-KART (nederst i kortet): hvordan stedene av samme type (f.eks. supermarked) ligger rundt dette stedet.
-  // Første kolonne (trinn 1–5) er en kjede fra stedet: trinn 1 er nærmeste til stedet, trinn 2 nærmeste til trinn 1 osv.
-  // Fra hvert trinn går en rad bortover: nærmeste ubrukte til trinnet (i praksis nest-nærmeste), så nærmeste ubrukte til forrige, fire steg.
-  // Hver rute viser avstanden fra forrige sted; kortest avstand i rutenettet er rød, lengst er hvit, og resten får en nyanse etter rekkefølgen.
+  // Kjeden (trinn 1–5) går ut fra stedet: trinn 1 er nærmeste til stedet, trinn 2 nærmeste til trinn 1 osv.
+  // Fra hvert trinn går en gren: nærmeste ubrukte til trinnet (i praksis nest-nærmeste), så nærmeste ubrukte til forrige, fire steg.
+  // Alt tegnes som et lite kart med nord opp; prikkens farge viser avstanden fra forrige sted (rød = kortest, lys = lengst, nyanse etter rekkefølgen).
   // Ingen steder gjentas. Stedene hentes fra samme store område som hotspots på høyeste rekkevidde (3 × søkeradiusen). =====
   const PX_GANG = 3;
   let pxVidt = null;   // { nokkel, steder }: stedene i det store området, regnet ut én gang per henting og posisjon
@@ -5824,10 +5822,6 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     pxVidt = { h: hurtig, nokkel, steder: ut.concat(kjente()) };
     return pxVidt.steder;
   }
-  // Nytt trykk på øverste rute i trinn 1 snur rutenettet: kjeden går da bortover øverst og radene nedover. Valget huskes.
-  let pxSnudd = false;
-  // rad r (trinn), kolonne k (0 = trinnet, -1 = nummeret) → plass i rutenettet, vanlig eller snudd
-  const pxPlass = (r, k) => pxSnudd ? (k + 2) + " / " + (r + 1) : (r + 1) + " / " + (k + 2);
   function proxyKart(s) {
     if (!s || !s.type || s.type === "adresse" || s.type === "sti") return "";
     const ll = x => ({ lat: x.olat ?? x.lat, lon: x.olon ?? x.lon });
@@ -5837,32 +5831,43 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const brukt = new Set([s.id]);
     const naermest = fra => { let m = null; for (const x of pool) if (!brukt.has(x.id)) { const d = avstand(ll(fra), ll(x)); if (!m || d < m[1]) m = [x, d]; } if (m) brukt.add(m[0].id); return m; };
     const trinn = []; for (let i = 0, forr = s; i < 5; i++) { const n = naermest(forr); if (!n) break; trinn.push(n); forr = n[0]; }
-    // hver rad: [sted, avstand, fra-sted]; kjeden bygges først, så radene ovenfra og ned
+    // hver rad (gren): [sted, avstand, fra-sted]; kjeden bygges først, så grenene i trinnrekkefølge
     const rader = trinn.map(([x, d], i) => [[x, d, i ? trinn[i - 1][0] : s]]);
     for (const r of rader) for (let j = 1; j < 5; j++) { const forr = r[j - 1][0], n = naermest(forr); if (!n) break; r.push([n[0], n[1], forr]); }
-    // fargen følger rekkefølgen: like avstander får samme nyanse, ellers jevne steg fra kortest til lengst
+    // fargen følger rekkefølgen: like avstander får samme nyanse, ellers jevne steg fra kortest (rød) til lengst (lys)
     const ds = [...new Set(rader.flat().map(c => c[1]))].sort((a, b) => a - b), plass = d => ds.length > 1 ? ds.indexOf(d) / (ds.length - 1) : 0;
-    let h = '<div class="pxKart"><div class="pxTit">' + (EN ? "Same type nearby" : "Samme type rundt") + ' <small>' + (EN ? "step by step outwards" : "trinn for trinn utover") + '</small></div><div class="pxGrid' + (pxSnudd ? " snudd" : "") + '">';
-    rader.forEach((r, i) => {
-      h += '<span class="pxRad" data-r="' + i + '" data-k="-1" style="grid-area:' + pxPlass(i, -1) + '">' + (i + 1) + "</span>";
-      r.forEach(([x, d, fra], j) => {
-        const p = plass(d);   // 0 = kortest (rød), 1 = lengst (hvit)
-        h += '<button type="button" class="pxCelle" data-id="' + esc(x.id) + '" data-r="' + i + '" data-k="' + j + '" data-d="' + d + '" data-fra="' + esc(visningsnavn(fra)) + '" style="grid-area:' + pxPlass(i, j) + ';background:color-mix(in srgb, #d93025 ' + Math.round((1 - p) * 100) + '%, #fff)' + (p < .45 ? ";color:#fff" : "") + '" title="' + esc(visningsnavn(x)) + '">' + avstTekst(d) + "</button>";
-      });
-      for (let j = r.length; j < 5; j++) h += '<span class="pxTom" data-r="' + i + '" data-k="' + j + '" style="grid-area:' + pxPlass(i, j) + '"></span>';
-    });
-    return h + '</div><div class="pxForkl"><span>' + (EN ? "shortest" : "kortest") + '</span><i></i><span>' + (EN ? "longest" : "lengst") + '</span></div><div class="pxInfo">' + (EN ? "Tap a square" : "Trykk på en rute") + "</div></div>";
+    const farge = d => { const p = plass(d), a = [226, 75, 74], b = [247, 193, 193]; return "rgb(" + a.map((v, i) => Math.round(v + (b[i] - v) * p)).join(",") + ")"; };
+    // minikart med nord opp: meter øst/nord fra stedet, skalert inn i en ramme på 290 × 190 inni et 340 × 252-bilde
+    const o = ll(s), kx = 111320 * Math.cos(o.lat * Math.PI / 180), xy = x => { const q = ll(x); return [(q.lon - o.lon) * kx, (o.lat - q.lat) * 110540]; };
+    const alle = [s, ...rader.flat().map(c => c[0])].map(xy), xs = alle.map(v => v[0]), ys = alle.map(v => v[1]);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const W = 290, H = 190, sk = Math.min(W / ((x1 - x0) || 1), H / ((y1 - y0) || 1));
+    const P = x => { const [a, b] = xy(x); return [(25 + (a - x0) * sk + (W - (x1 - x0) * sk) / 2).toFixed(1), (25 + (b - y0) * sk + (H - (y1 - y0) * sk) / 2).toFixed(1)]; };
+    let streker = "", prikker = "";
+    rader.forEach((r, i) => r.forEach(([x, d, fra], j) => {
+      const [ax, ay] = P(fra), [bx, by] = P(x);
+      streker += '<line class="' + (j ? "pxGren" : "pxKjede") + '" x1="' + ax + '" y1="' + ay + '" x2="' + bx + '" y2="' + by + '"/>';
+      prikker += '<g class="pxPkt" data-id="' + esc(x.id) + '" data-d="' + d + '" data-fra="' + esc(visningsnavn(fra)) + '"><circle cx="' + bx + '" cy="' + by + '" r="11" fill="transparent"/><circle cx="' + bx + '" cy="' + by + '" r="4.5" fill="' + farge(d) + '"/></g>';
+    }));
+    const [Ax, Ay] = P(s);
+    // himmelretninger midt på hver kant, med et kort hakk innover
+    const ret = (EN ? ["N", "S", "W", "E"] : ["N", "S", "V", "Ø"]);
+    const kant = '<text x="170" y="10" text-anchor="middle">' + ret[0] + '</text><path class="pxHakk" d="M170 14v6"/>'
+      + '<text x="170" y="232" text-anchor="middle">' + ret[1] + '</text><path class="pxHakk" d="M170 220v-6"/>'
+      + '<text x="8" y="124" text-anchor="middle">' + ret[2] + '</text><path class="pxHakk" d="M16 120h6"/>'
+      + '<text x="332" y="124" text-anchor="middle">' + ret[3] + '</text><path class="pxHakk" d="M324 120h-6"/>';
+    // målestokk nede til venstre (som Google Maps): rund lengde på minst 24 enheter
+    const m = [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000].find(v => v * sk >= 24) || 10000, L = (m * sk).toFixed(1);
+    const skala = '<text x="36" y="247" text-anchor="end">' + (m >= 1000 ? m / 1000 + " km" : m + " m") + '</text><path class="pxSkala" d="M40 243v3h' + L + 'v-3"/>';
+    return '<div class="pxKart"><div class="pxTit">' + (EN ? "Same type nearby" : "Samme type rundt") + '</div><svg class="pxSvg" viewBox="0 0 340 252">'
+      + kant + streker + '<circle class="pxA" cx="' + Ax + '" cy="' + Ay + '" r="5.5"/>' + prikker + skala
+      + '</svg><div class="pxInfo">' + (EN ? "Tap a dot" : "Trykk på en prikk") + "</div></div>";
   }
   infoBoks.addEventListener("click", e => {
-    const c = e.target.closest(".pxCelle"); if (!c) { const v = e.target.closest(".pxVis"); if (v) { e.stopPropagation(); velgFraKart(v.dataset.id); } return; }
+    const c = e.target.closest(".pxPkt"); if (!c) { const v = e.target.closest(".pxVis"); if (v) { e.stopPropagation(); velgFraKart(v.dataset.id); } return; }
     e.stopPropagation();
-    if (c.classList.contains("paa") && c.dataset.r === "0" && c.dataset.k === "0") {
-      pxSnudd = !pxSnudd; const g = c.closest(".pxGrid"); g.classList.toggle("snudd", pxSnudd);
-      for (const el of g.children) el.style.gridArea = pxPlass(+el.dataset.r, +el.dataset.k);
-      return;
-    }
     const x = proxySteder().find(y => y.id === c.dataset.id); if (!x) return;
-    infoBoks.querySelectorAll(".pxCelle.paa").forEach(b => b.classList.remove("paa")); c.classList.add("paa");
+    infoBoks.querySelectorAll(".pxPkt .paa").forEach(b => b.classList.remove("paa")); c.lastElementChild.classList.add("paa");
     const info = infoBoks.querySelector(".pxInfo");
     if (info) info.innerHTML = "<b>" + esc(visningsnavn(x)) + "</b> · " + avstTekst(+c.dataset.d) + (EN ? " from " : " fra ") + esc(c.dataset.fra)
       // «Vis» velger stedet når det finnes i lista; steder lenger ute (bare i proxy-kartet) får avstanden fra deg i stedet
