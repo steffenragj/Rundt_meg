@@ -762,7 +762,8 @@
   .megLiten { position: absolute; inset: 0; background: center / 48px 48px no-repeat; transform-origin: 50% 7.125px; transform: translateY(calc(9px * var(--megT, 0))) scale(calc(1 + .515 * var(--megT, 0))); filter: drop-shadow(0 calc(1.5px * var(--megT, 0)) calc(3px * var(--megT, 0)) rgba(0,0,0,.3)); }
   /* kameravisning: på venstre side i stedet for lista, i en tykk svart ramme med merket «Kamera»; kartet til høyre er urørt */
   body.kameraModus #kort > :is(#sokFlate, #status, #faner, #liste) { display: none !important; }
-  #kameraVis { position: relative; flex: 1 1 auto; min-height: 320px; margin: 8px 10px calc(10px + env(safe-area-inset-bottom)); overflow: hidden; background: #fff; border: 1px solid #e3e5e8; border-radius: 14px; }
+  /* isolation: lappene (z-index etter avstand) holder seg inne i 3D-bildet og legger seg aldri over menylinjen når lista er rullet */
+  #kameraVis { isolation: isolate; position: relative; flex: 1 1 auto; min-height: 320px; margin: 8px 10px calc(10px + env(safe-area-inset-bottom)); overflow: hidden; background: #fff; border: 1px solid #e3e5e8; border-radius: 14px; }
   #kameraVis[hidden] { display: none; }
   #kameraVis video { position: absolute; left: 0; top: 0; width: 2px; height: 2px; opacity: 0; pointer-events: none; }
   #kameraVis.utenGl video { inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 1; filter: grayscale(1) contrast(.85) brightness(1.1); }
