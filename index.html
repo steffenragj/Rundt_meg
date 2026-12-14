@@ -4490,10 +4490,24 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     return { lat: ll.lat, lon: ll.lng };
   }
   // Ikke legg appens ikoner over navn i kartet: flytt ikonet til et ledig punkt (sti: et annet punkt langs stien)
+  // svaret huskes så lenge kartet står likt (samme midtpunkt, zoom og størrelse): ellers ble det spurt kartet om veinavn opptil
+  // 37 ganger per sted hver gang ikonene ble tegnet på nytt (f.eks. ved valg i lista). Glemmes når kartet er ferdig tegnet.
+  let unngaVis = "", unngaHusk = new Map();
+  kart.on("idle", () => { unngaHusk.clear(); });
   function unngaEtikett(p, s, stor) {
     if (!kart.getLayer("veinavn") || kart.getLayoutProperty("veinavn", "visibility") === "none") return p;
     const c = kart.getCanvas(), w = c.clientWidth, hh = c.clientHeight;
     if (!w || !hh) return p;
+    const m = kart.getCenter(), vis = m.lng.toFixed(6) + "," + m.lat.toFixed(6) + "," + kart.getZoom().toFixed(3) + "," + w + "x" + hh + "," + kartV() + "," + kartB();
+    if (vis !== unngaVis) { unngaVis = vis; unngaHusk.clear(); }
+    const nokkel = (s && s.id) + "|" + p.lat.toFixed(7) + "," + p.lon.toFixed(7) + "|" + (stor ? 1 : 0);
+    const husket = unngaHusk.get(nokkel);
+    if (husket) return husket;
+    const svar = unngaEtikettRegn(p, s, stor, w, hh);
+    unngaHusk.set(nokkel, svar);
+    return svar;
+  }
+  function unngaEtikettRegn(p, s, stor, w, hh) {
     const half = (stor ? 32 * 1.08 : 32 * 0.82) / 2 + 1;
     const V = kartV(), Bn = kartB(), ledig = q => q.x >= V + half && q.y >= half && q.x <= w - half && q.y <= hh - Bn - half && !kart.queryRenderedFeatures([[q.x - half, q.y - half], [q.x + half, q.y + half]], { layers: ["veinavn"] }).length;
     const p0 = kart.project([p.lon, p.lat]);

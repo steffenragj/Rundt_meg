@@ -66,20 +66,38 @@ async function flis(r, nokkel) {
   if (har) return har;
   return fetch(r);
 }
-// kartrute: nedlastet kopi hvis den er under en uke gammel (eller uten nett), ellers nettet med kopien som reserve
+// Sist brukte kartruter og oversikten over dem («rm-ruter»): ved ny oppstart (også når Android har lukket appen i bakgrunnen)
+// brukes kopien straks, og en ny versjon hentes i bakgrunnen til neste gang – appen slipper å vente på nettet før lista kan vises.
+// Høyst 300 ruter; de eldste slettes.
+const SIST = "rm-ruter"; let sistLagt = 0;
+async function sistForst(r, nokkel, reserve) {
+  const c = await caches.open(SIST);
+  const nett = fetch(r).then(svar => {
+    if (svar.ok) { c.put(nokkel, svar.clone()).catch(() => {}); if (++sistLagt % 30 === 0) c.keys().then(k => { for (const x of k.slice(0, Math.max(0, k.length - 300))) c.delete(x); }).catch(() => {}); }
+    return svar;
+  });
+  const har = await c.match(nokkel);
+  if (har) { nett.catch(() => {}); return har; }
+  try { const svar = await nett; if (svar.ok || !reserve) return svar; return reserve; }
+  catch (e) { if (reserve) return reserve; throw e; }
+}
+// kartrute: nedlastet kopi hvis den er under en uke gammel (eller uten nett), ellers sist brukte kopi straks (ny hentes i bakgrunnen),
+// ellers nettet med den nedlastede kopien som reserve
 async function rute(r) {
   if (r.cache === "reload") return fetch(r);   // oppdatering av et nedlastet område
   const nokkel = r.url.split("?")[0];
   const har = await caches.match(nokkel, { cacheName: NED });
   if (har && (Date.now() - (+har.headers.get("x-lagret") || 0) < UKE || self.navigator.onLine === false)) return har;
-  try { const svar = await fetch(r); if (svar.ok || !har) return svar; return har; }
-  catch (e) { if (har) return har; throw e; }
+  return sistForst(r, nokkel, har);
 }
-// oversikten over rutene: nettet først; uten nett den som hørte til nedlastingene
+// oversikten over rutene: sist brukte kopi straks (ny hentes i bakgrunnen); første gang nettet, og uten nett den som hørte til nedlastingene
 async function indeks(r) {
-  const nett = fetch(r);
+  const nokkel = r.url.split("?")[0];
+  const c = await caches.open(SIST);
+  if (await c.match(nokkel)) return sistForst(r, nokkel, null);
+  const nett = sistForst(r, nokkel, null);
   try { const svar = await medFrist(nett, 6000); if (svar.ok) return svar; throw new Error(); }
-  catch (e) { return (await caches.match(r.url.split("?")[0], { cacheName: NED })) || nett; }
+  catch (e) { return (await caches.match(nokkel, { cacheName: NED })) || nett; }
 }
 function medFrist(p, ms) { return new Promise((ok, feil) => { const t = setTimeout(() => feil(new Error("frist")), ms); p.then(v => { clearTimeout(t); ok(v); }, v => { clearTimeout(t); feil(v); }); }); }
 // bilder fra Wikipedia/Commons: lagret kopi først (adressen endres aldri), ellers nettet. Hentes med CORS, så kopien ikke
