@@ -25,6 +25,8 @@ jobs:
           cache: npm
       - name: Bygg appen (Vite)
         run: npm ci && npm run build
+      - name: Test appen (stopper publiseringen hvis noe er galt)
+        run: npx playwright install --with-deps chromium && npx playwright test
       - name: Bygg testsiden (appen fra main + kartrutene fra «publisert»)
         run: |
           rm -rf side && mkdir side

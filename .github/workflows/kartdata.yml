@@ -38,6 +38,8 @@ jobs:
           cache: npm
       - name: Bygg appen (Vite)
         run: npm ci && npm run build
+      - name: Test appen (stopper publiseringen hvis noe er galt)
+        run: npx playwright install --with-deps chromium && npx playwright test
 
       - name: Skal nye ruter lages?
         id: valg
