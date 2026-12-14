@@ -5147,6 +5147,23 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (malNr) ut += merke(total, String(malNr), " mal");
     return ut;
   }
+  // nummerne over høydeprofilen skal aldri ligge oppå hverandre: nummer som ville truffet hverandre, slås sammen til ett merke
+  // («3·4») på det første stedet, og stavene til de andre skjules. Regnes på nytt når profilen får ny bredde.
+  function hpSpre(flate) {
+    const m = [...flate.querySelectorAll(".hp-m")];
+    for (const e of m) { if (e.dataset.nr == null) e.dataset.nr = e.textContent; e.textContent = e.dataset.nr; e.hidden = false; e.previousElementSibling.hidden = false; }
+    let gruppe = null;
+    for (const e of m.sort((a, b) => parseFloat(a.style.left) - parseFloat(b.style.left))) {
+      if (gruppe) {
+        const g = gruppe.getBoundingClientRect(), b = e.getBoundingClientRect();
+        if (b.left < g.right + 3 && b.right > g.left - 3 && b.top < g.bottom + 2 && b.bottom > g.top - 2) {
+          gruppe.textContent += "·" + e.dataset.nr; e.hidden = true; e.previousElementSibling.hidden = true; continue;
+        }
+      }
+      gruppe = e;
+    }
+  }
+  const hpRO = new ResizeObserver(es => { for (const e of es) if (e.target.isConnected) hpSpre(e.target); });
   async function tegnHoyde(k, starter, malNr, deler, bokstavA) {
     const boksEl = ruteBoks.querySelector(".hoydeProfil");
     if (!k || k.length < 2) { boksEl.innerHTML = ""; hoydeNokkel = ""; return; }
@@ -5247,6 +5264,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const forkl = brukt.length && !(brukt.length === 1 && brukt[0] === "ukjent" && !dTot) ? '<div class="hp-forkl">' + brukt.map(x => { const S = STREK[x]; return '<span><svg width="22" height="8"><path d="' + (x === "trapp" ? "M1 1.5H7V4H14V6.5H21" : "M1 4H21") + '" fill="none" stroke-width="' + S.w + '"' + (S.dash ? ' stroke-dasharray="' + S.dash + '"' : "") + ' stroke-linecap="' + (x === "natur" ? "round" : "butt") + '"/></svg>' + S.navn + "</span>"; }).join("") + "</div>" : "";
     boksEl.innerHTML = '<div class="hp-topp">' + (Math.round(opp) ? '<span>Stigning <b>' + Math.round(opp) + ' m</b></span>' : "") + (Math.round(ned) ? '<span>Fall <b>' + Math.round(ned) + ' m</b></span>' : "") + '<span>' + Math.round(min) + '–' + Math.round(maks) + ' moh.</span></div>'
       + '<div class="hp-flate"><svg viewBox="0 0 ' + B + ' ' + H + '" preserveAspectRatio="none"><path d="' + linje + 'L' + B + ' ' + H + 'L0 ' + H + 'Z"/>' + streker + '</svg>' + hpMerker(starter || [], malNr, k, seg, total, punkt, g, y, H, d => yProfil(d / total * B), bokstavA) + '</div>' + forkl;
+    const flate = boksEl.querySelector(".hp-flate"); if (flate) { hpSpre(flate); hpRO.observe(flate); }
   }
   let ruteApen = false;
   const ruteKnapp = document.createElement("span");
