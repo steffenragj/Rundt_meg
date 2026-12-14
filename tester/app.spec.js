@@ -13,6 +13,15 @@ test("starter og viser steder i lista", async ({ page, context }) => {
 test("kartdata fra kartrutene (appens eget format)", async ({ page, context }) => {
   const feil = await apneAppen(page, context, { kartruter: true });
   await finnRad(page, "Testkafé", "Kafé");   // API-et svarer med feil i denne testen, så stedene kommer fra kartrutene
+  // kartdataene leses i bakgrunnstråden (ikke på hovedtråden)
+  expect(page.workers().some(w => w.url().includes("kartdata-arbeider"))).toBe(true);
+  ingenFeil(feil);
+});
+
+test("kartdata uten bakgrunnstråd (reserven på hovedtråden)", async ({ page, context }) => {
+  await page.route(/kartdata-arbeider/, r => r.fulfill({ status: 404, body: "" }));   // tråden kan ikke startes
+  const feil = await apneAppen(page, context, { kartruter: true });
+  await finnRad(page, "Testkafé", "Kafé");
   ingenFeil(feil);
 });
 
