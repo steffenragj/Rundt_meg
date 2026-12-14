@@ -9615,7 +9615,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   linjalFlate.addEventListener("pointercancel", linjalSlipp);
   kart.on("move", linjalTegn); kart.on("resize", linjalTegn);
   // ↻ i søkeboksen: nullstill søket og gå tilbake til min posisjon
-  document.getElementById("sokBar").addEventListener("submit", e => { e.preventDefault(); skjulForslag(); sokEtter(sokInput.value); });
+  document.getElementById("sokBar").addEventListener("submit", e => { e.preventDefault(); skjulForslag(); if (window.menyFiltrerer && window.menyFiltrerer()) { window.menyVelgForste(); return; } sokEtter(sokInput.value); });
   const forslagListe = document.getElementById("forslag");
   let forslagAktiv = -1, forslagTimer = null, forslagTur = 0, nomiForslag = [];
   sokInput.setAttribute("autocomplete", "off");
@@ -9702,7 +9702,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   // ingen forslag: én rad som sier at Enter søker (så det ikke bare blir tomt)
   const forslagTomSjekk = () => {
     const q = sokInput.value.trim();
-    if (q && !forslagListe.children.length && document.activeElement === sokInput) {
+    if (q && !forslagListe.children.length && document.activeElement === sokInput && !(window.menyFiltrerer && window.menyFiltrerer())) {
       const li = document.createElement("li"); li.className = "forslagTom"; li.dataset.navn = q;
       li.innerHTML = '<span class="fTekst"><span class="fNavn">Søk etter «' + esc(q) + '»</span><small>Ingen forslag ennå – trykk Enter eller her</small></span>';
       forslagListe.appendChild(li);
@@ -9728,6 +9728,8 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   }
   sokInput.addEventListener("input", () => {
     nomiForslag = [];
+    // lista i menyen er åpen (veier, kategorier …): skrivingen filtrerer bare den lista – ingen forslag og ikke noe vanlig søk
+    if (window.menyFiltrerer && window.menyFiltrerer()) { skjulForslag(); return; }
     const q = sokInput.value.trim();
     tegnForslag();
     // tømt søkefelt: søket avsluttes og appen går tilbake til min posisjon
@@ -12186,6 +12188,12 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       if (liste.scrollTop !== y) liste.scrollTop = y;
       if (r.scrollTop !== yS) r.scrollTop = yS;
     }
+    // lista under andre trykk (veier, kategorier, stityper, kultur): det du skriver, filtrerer bare denne lista
+    const menyQ = () => katModus ? inp.value.trim().toLocaleLowerCase("nb") : "";
+    const passer = n => { const q = menyQ(); return !q || String(n).toLocaleLowerCase("nb").includes(q); };
+    window.menyFiltrerer = () => apen() && katModus;
+    window.menyVelgForste = () => { const li = liste.querySelector("li[data-gate], li[data-fkat], li[data-kat]"); if (li) li.click(); };
+    const ingenTreff = () => '<li class="mSek" role="presentation">' + (EN ? "Nothing in the list matches" : "Ingenting i lista passer") + "</li>";
     function tegnMenyInn() {
       ferskHjem();
       let h = "";
@@ -12205,22 +12213,25 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
           }
           let sist = "";
           for (const [g, m] of gaterOmr) {
+            if (!passer(g)) continue;
             const b = (g[0] || "#").toLocaleUpperCase("nb");
             if (b !== sist) { h += '<li class="mSek" role="presentation">' + esc(b) + "</li>"; sist = b; }
             const at = m < 1000 ? m + " m" : (m / 1000).toFixed(1).replace(".", ",") + " km";
             h += '<li role="menuitem" data-gate="' + esc(g) + '"><span class="fTekst"><span class="fNavn">' + esc(g) + "</span><small>nærmest " + at + "</small></span></li>";
           }
-          if (!h) h = '<li class="mSek" role="presentation">Fant ingen veier</li>';
+          if (!h) h = menyQ() ? ingenTreff() : '<li class="mSek" role="presentation">Fant ingen veier</li>';
           liste.innerHTML = h; return;
         }
         const fk = window.filterKatFor && window.filterKatFor(f);
         if (fk) {
           h += '<li class="mSek" role="presentation">' + esc(f === "stier" ? "Stier" : "Kultur") + "</li>";
-          h += fk.map(([n, a, ik]) => '<li role="menuitem" data-fkat="' + esc(n) + '">' + ik + '<span class="fTekst"><span class="fNavn">' + esc(n) + "</span>" + (a == null ? "" : "<small>" + a + " treff i lista</small>") + "</span></li>").join("");
-          if (!fk.length) h += '<li class="mSek" role="presentation">Ingenting i lista</li>';
+          const fkV = fk.filter(([n]) => passer(n));
+          h += fkV.map(([n, a, ik]) => '<li role="menuitem" data-fkat="' + esc(n) + '">' + ik + '<span class="fTekst"><span class="fNavn">' + esc(n) + "</span>" + (a == null ? "" : "<small>" + a + " treff i lista</small>") + "</span></li>").join("");
+          if (!fkV.length) h += fk.length ? ingenTreff() : '<li class="mSek" role="presentation">Ingenting i lista</li>';
           liste.innerHTML = h; return;
         }
-        for (const [hov, kat] of (window.katGrupperFor && window.katGrupperFor(f)) || []) h += '<li class="mSek" role="presentation">' + esc(hov) + "</li>" + kat.map(k => '<li role="menuitem" data-kat="' + esc(k) + '">' + window.katIkon(k, 20) + '<span class="fTekst"><span class="fNavn">' + esc(k) + "</span></span></li>").join("");
+        for (const [hov, katA] of (window.katGrupperFor && window.katGrupperFor(f)) || []) { const kat = katA.filter(passer); if (kat.length) h += '<li class="mSek" role="presentation">' + esc(hov) + "</li>" + kat.map(k => '<li role="menuitem" data-kat="' + esc(k) + '">' + window.katIkon(k, 20) + '<span class="fTekst"><span class="fNavn">' + esc(k) + "</span></span></li>").join(""); }
+        if (!h && menyQ()) h = ingenTreff();
         liste.innerHTML = h; return;
       }
       // fanene står ikke i menyen: fanen vises i søkefeltet («Steder: Årstad») og byttes med sveip i lista
@@ -12349,7 +12360,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     function apneMeny() { katModus = false; tomt(); try { skjulForslag(); } catch (e) {} tegnMeny(); document.body.classList.add("menyApen"); plasserLinje(); liste.scrollTop = 0; window.menyMaksOppdater(); }
     // søkefeltet ER menyen: tomt felt i fokus → menylista under; skriver man, vises søkeforslagene i stedet; tømmes feltet, kommer menyen tilbake
     const apen = () => document.body.classList.contains("menyApen");
-    const visMenyHvisTomt = () => { if (document.activeElement !== inp) return; if (!inp.value.trim()) { if (!apen()) apneMeny(); } else if (apen()) lukkMeny(); };
+    const visMenyHvisTomt = () => { if (document.activeElement !== inp) return; if (katModus && apen()) { tegnMeny(); liste.scrollTop = 0; return; } if (!inp.value.trim()) { if (!apen()) apneMeny(); } else if (apen()) lukkMeny(); };
     inp.addEventListener("focus", visMenyHvisTomt);
     inp.addEventListener("click", visMenyHvisTomt);
     // trykk i søkefeltet mens statusmenyen er åpen: bytt til den vanlige menyen
