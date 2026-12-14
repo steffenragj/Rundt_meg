@@ -8372,6 +8372,19 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     loggPos = { lat: naa.lat, lon: naa.lon, t };
   }
   const loggPosFeil = e => { settGpsNivaa(null); logg("Posisjon: " + (e && e.code === 1 ? "ikke tillatt" : e && e.code === 3 ? "tidsavbrudd" : "ingen GPS-signal"), true); };
+  // «Følg meg» (menyen): jeg-ikonet står midt i kartet hele tiden – kartrammen flyttes med deg ved hver ny posisjon, samme størrelse
+  // og zoom. Lista oppdateres som før (når du har flyttet deg et stykke). Står på pause når kartet er fritt (Lagret, armer, terrengrute),
+  // under søk (f.eks. valgt vei), Vipp kart og andre rammer enn den vanlige; fortsetter når det er lukket. Valget huskes.
+  var folgPaa = false;
+  try { folgPaa = localStorage.getItem("rundt-meg-folg") === "1"; } catch (e) {}
+  function folgMeg() {
+    if (!folgPaa || !minPos || !boks || fri || sokAktiv || vippPaa || boksRadius !== HALF) return;
+    const hx = (boks.e - boks.w) / 2, hy = (boks.n - boks.s) / 2, cx = (boks.e + boks.w) / 2, cy = (boks.n + boks.s) / 2;
+    if (Math.abs(cx - minPos.lon) < 1e-7 && Math.abs(cy - minPos.lat) < 1e-7) return;
+    lasTilBoks({ w: minPos.lon - hx, s: minPos.lat - hy, e: minPos.lon + hx, n: minPos.lat + hy }, true);
+  }
+  window.folgErPaa = () => folgPaa;
+  window.folgBytt = () => { folgPaa = !folgPaa; try { localStorage.setItem("rundt-meg-folg", folgPaa ? "1" : "0"); } catch (e) {} folgMeg(); };
   function fraPosisjon(p) {
     if (testPos) return;
     settGpsNivaa(p.coords.accuracy);
@@ -8394,6 +8407,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     }
     minPos = naa;
     oppdaterMeg();
+    folgMeg();
     oppdaterRute(false);
     const presis = !(p.coords.accuracy > 80);
     // ny henting når du har flyttet deg like langt som kartrammen (laveste radius, f.eks. 100 m) i luftlinje fra forrige henteposisjon
@@ -12256,6 +12270,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const vippDel = () => bryterDel(window.vippKartPaa && window.vippKartPaa(), 'data-vipp="1"', "Vipp kart", '<path d="M6 7h12l4 11H2z"/><path d="M12 7v11M4 12.5h16"/>');
     const laasDel = () => { const r = window.retningLaas ? window.retningLaas() : { kan: false, paa: false };
       return bryterDel(r.paa, 'data-laas="1"', "Lås skjermretning", '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>', r.kan ? "" : "Støttes ikke her", !r.kan); };
+    const folgDel = () => bryterDel(window.folgErPaa && window.folgErPaa(), 'data-folg="1"', "Følg meg", '<circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="7"/>');
     const kameraDel = () => bryterDel(window.kameraErPaa && window.kameraErPaa(), 'data-kamera="1"', "Nært 3D", '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>');
     // dobbeltknapp: jeg-ikonet og retningen hører sammen; fotspor har egen rad
       return '<li class="mTrippel" role="presentation">' + del("huskKnapp", "Lagret") + del("pekerKnapp", "Retning") + "</li>" +
@@ -12263,7 +12278,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
         '<li class="mTrippel" role="presentation">' + del("morkKnapp", "Mørk") + del("kartKnapp", "Karttype") + "</li>" +
         '<li class="mTrippel" role="presentation">' + del("heltKartKnapp", "Helt kart") + himmelDel() + "</li>" +
         '<li class="mTrippel" role="presentation">' + vippDel() + kameraDel() + "</li>" +
-        '<li class="mTrippel" role="presentation">' + laasDel() + "</li>";
+        '<li class="mTrippel" role="presentation">' + laasDel() + folgDel() + "</li>";
     }
     // status: øverst i menyen; trykk viser statusdetaljene inne i menyen (ikke i en linje utenfor)
     const fersk = document.getElementById("ferskRad");
@@ -12526,6 +12541,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       const st = e.target.closest("li[data-status]");
       if (st) { statusVis = !statusVis; const y0 = liste.scrollTop; tegnMeny(); liste.scrollTop = y0; return; }
       if (e.target.closest("[data-kamera]")) { window.kameraBytt(); const yh = liste.scrollTop; tegnMeny(); liste.scrollTop = yh; return; }
+      if (e.target.closest("[data-folg]")) { window.folgBytt(); const yh = liste.scrollTop; tegnMeny(); liste.scrollTop = yh; return; }
       if (e.target.closest("[data-vipp]")) { window.vippKartBytt(); const yh = liste.scrollTop; tegnMeny(); liste.scrollTop = yh; return; }
       if (e.target.closest("[data-laas]")) { if (window.retningLaasBytt) window.retningLaasBytt(); return; }   // menyen tegnes på nytt når låsen er satt
       if (e.target.closest("[data-himmel]")) { window.himmelBytt(); const yh = liste.scrollTop; tegnMeny(); liste.scrollTop = yh; return; }
