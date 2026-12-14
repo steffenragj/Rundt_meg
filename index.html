@@ -8165,7 +8165,19 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     for (const s of alle) { if (s.type !== "adresse") continue; const g = gateNavn(s); if (g === "Uten gatenavn") continue; const d = avstand(pos, s); if (!m.has(g) || d < m.get(g)) m.set(g, d); }
     return [...m].map(([g, d]) => [g, Math.round(d)]).sort((a, b) => a[0].localeCompare(b[0], "nb"));
   };
-  window.visGate = g => window.katSok(g, s => s.type === "adresse" && gateNavn(s) === g);
+  // Adresser: valgt vei – kartet zoomer inn på veien (alle adressene på den, med litt luft rundt), ikke på hele området rundt deg
+  window.visGate = async g => {
+    await window.katSok(g, s => s.type === "adresse" && gateNavn(s) === g);
+    if (!sokAktiv || sokInput.value !== g) return;
+    const pkt = stederNaa.filter(s => s.type === "adresse" && gateNavn(s) === g).map(s => ({ lat: s.olat ?? s.lat, lon: s.olon ?? s.lon }));
+    if (!pkt.length) return;
+    let w = 180, e = -180, so = 90, n = -90;
+    for (const q of pkt) { w = Math.min(w, q.lon); e = Math.max(e, q.lon); so = Math.min(so, q.lat); n = Math.max(n, q.lat); }
+    // minst 80 m til hver side fra midten, og 15 % luft rundt
+    const mLat = (so + n) / 2, mLon = (w + e) / 2, { dLat, dLon } = meterTilGrader(mLat, 80);
+    const hLat = Math.max(dLat, (n - so) * 0.65), hLon = Math.max(dLon, (e - w) * 0.65);
+    lasTilBoks({ w: mLon - hLon, s: mLat - hLat, e: mLon + hLon, n: mLat + hLat }, true);
+  };
   window.katSok = async (kat, pred, kultur) => {
     if (fane === "huske") byttFane(forFane || "steder");
     // valgt fra menyen: ingen søkeforslag (de skjuler lista) og ikke tastatur
