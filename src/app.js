@@ -4956,7 +4956,8 @@
   }
   function lesTags(el) {
     const t = {};
-    for (const barn of el.children) if (barn.tagName === "tag") t[barn.getAttribute("k")] = barn.getAttribute("v");
+    if (el._tags !== undefined) { if (el._tags) Object.assign(t, el._tags); }
+    else for (const barn of el.children) if (barn.tagName === "tag") t[barn.getAttribute("k")] = barn.getAttribute("v");
     const ts = el.getAttribute("timestamp");
     if (ts && Object.keys(t).length) t["@endret"] = ts.slice(0, 10);
     return t;
@@ -5170,7 +5171,7 @@
       const svar = await Promise.allSettled(kartRuterFor(idx, lat, lon, meter).map(hentKartRute));
       const docs = svar.filter(x => x.status === "fulfilled").map(x => x.value);
       if (docs.length < svar.length && (navigator.onLine !== false || !docs.length)) throw new Error("rute mangler");
-      if (idx.format === "json") return new DOMParser().parseFromString(jsonRuterTilXml(docs), "text/xml");
+      if (idx.format === "json") return jsonRuterTilDok(docs);
       const ut = document.implementation.createDocument(null, "osm", null), rot = ut.documentElement, sett = new Set();
       for (const d of docs) for (const el of d.documentElement.children) {
         const k = el.tagName[0] + el.getAttribute("id");
@@ -5182,27 +5183,48 @@
   }
   // kompakte ruter (v2) → OSM-XML som resten av appen leser. Veipunkter har ingen id i rutene: de får id etter koordinatene,
   // så veier som deler et punkt, henger sammen (også på tvers av ruter). Hver node/vei/relasjon tas med én gang.
-  function jsonRuterTilXml(ruter) {
-    const x = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-    const tg = t => { let o = ""; for (const k in t) o += '<tag k="' + x(k) + '" v="' + x(t[k]) + '"/>'; return o; };
-    const ts = d => d ? ' timestamp="' + d + '"' : "";
-    const sett = new Set(), punkt = new Set(), noder = [], veier = [], rel = [];
+  // ===== Lett OSM-dokument: kartdata som vanlige JavaScript-objekter i stedet for et XML-dokument. Har akkurat det koden som leser
+  // kartdata bruker (getElementsByTagName, getAttribute, hasAttribute, children, tagName), så den leses som før – men uten å lage
+  // XML-tekst og tolke den igjen (det tok ofte flere tiendedels sekunder på en telefon). Taggene ligger ferdig som et objekt (_tags). =====
+  class OsmEl {
+    constructor(tagName, attrs, tags, barn) { this.tagName = tagName; this._a = attrs; this._tags = tags || null; this.children = barn || []; }
+    getAttribute(n) { const v = this._a[n]; return v == null ? null : String(v); }
+    hasAttribute(n) { return this._a[n] != null; }
+  }
+  class OsmDok {
+    constructor() { this._t = { node: [], way: [], relation: [] }; }
+    getElementsByTagName(t) { return this._t[t] || []; }
+  }
+  const osmNd = ref => new OsmEl("nd", { ref });
+  // kartrutene (eget kompakt JSON-format) → lett dokument; hver node/vei/relasjon én gang
+  function jsonRuterTilDok(ruter) {
+    const d = new OsmDok(), sett = new Set(), punkt = new Set();
     for (const r of ruter) {
       for (const n of r.n || []) { const k = "n" + n[0]; if (sett.has(k)) continue; sett.add(k);
-        noder.push('<node id="' + n[0] + '" lat="' + n[1] / 1e6 + '" lon="' + n[2] / 1e6 + '"' + ts(n[4]) + ">" + tg(n[3]) + "</node>"); }
+        d._t.node.push(new OsmEl("node", { id: n[0], lat: n[1] / 1e6, lon: n[2] / 1e6, timestamp: n[4] }, n[3])); }
       for (const w of r.w || []) { const k = "w" + w[0]; if (sett.has(k)) continue; sett.add(k);
-        const c = w[3]; let y = 0, xx = 0, nd = "";
+        const c = w[3], nd = []; let y = 0, xx = 0;
         for (let i = 0; i < c.length; i += 2) {
           y += c[i]; xx += c[i + 1];
           const id = "k" + y + "_" + xx;
-          if (!punkt.has(id)) { punkt.add(id); noder.push('<node id="' + id + '" lat="' + y / 1e6 + '" lon="' + xx / 1e6 + '"/>'); }
-          nd += '<nd ref="' + id + '"/>';
+          if (!punkt.has(id)) { punkt.add(id); d._t.node.push(new OsmEl("node", { id, lat: y / 1e6, lon: xx / 1e6 }, null)); }
+          nd.push(osmNd(id));
         }
-        veier.push('<way id="' + w[0] + '"' + ts(w[2]) + ">" + nd + tg(w[1]) + "</way>"); }
+        d._t.way.push(new OsmEl("way", { id: w[0], timestamp: w[2] }, w[1], nd)); }
       for (const q of r.r || []) { const k = "r" + q[0]; if (sett.has(k)) continue; sett.add(k);
-        rel.push('<relation id="' + q[0] + '" lat="' + q[1] / 1e6 + '" lon="' + q[2] / 1e6 + '"' + ts(q[4]) + ">" + tg(q[3]) + "</relation>"); }
+        d._t.relation.push(new OsmEl("relation", { id: q[0], lat: q[1] / 1e6, lon: q[2] / 1e6, timestamp: q[4] }, q[3])); }
     }
-    return '<osm version="0.6">' + noder.join("") + veier.join("") + rel.join("") + "</osm>";
+    return d;
+  }
+  // svar fra OpenStreetMap-API-et i JSON-format → lett dokument
+  function osmJsonTilDok(j) {
+    const d = new OsmDok();
+    for (const e of j.elements || []) {
+      if (e.type === "node") d._t.node.push(new OsmEl("node", { id: e.id, lat: e.lat, lon: e.lon, timestamp: e.timestamp }, e.tags));
+      else if (e.type === "way") d._t.way.push(new OsmEl("way", { id: e.id, timestamp: e.timestamp }, e.tags, (e.nodes || []).map(osmNd)));
+      else if (e.type === "relation") d._t.relation.push(new OsmEl("relation", { id: e.id, timestamp: e.timestamp }, e.tags, (e.members || []).map(m => new OsmEl("member", { type: m.type, ref: m.ref, role: m.role }))));
+    }
+    return d;
   }
   async function hentOsmApi(lat, lon, meter, lokal) {
     let doc = await hentRuteDoc(lat, lon, meter);
@@ -5210,12 +5232,13 @@
       // OpenStreetMap-API-et tåler ikke mer enn ca. 2 km (grensen på 50 000 punkter)
       if (meter > OSM_MAKS) throw new Error("for stort for OpenStreetMap-API-et");
       const { dLat, dLon } = meterTilGrader(lat, meter);
-      const url = "https://www.openstreetmap.org/api/0.6/map?bbox=" + (lon - dLon) + "," + (lat - dLat) + "," + (lon + dLon) + "," + (lat + dLat);
+      const url = "https://www.openstreetmap.org/api/0.6/map.json?bbox=" + (lon - dLon) + "," + (lat - dLat) + "," + (lon + dLon) + "," + (lat + dLat);
       const svar = await hentMedTid(url, {}, 20000);
       // for stort område («too many nodes») gir feilsvar, ikke tomt kart
       if (!svar.ok) throw new Error("HTTP " + svar.status);
       const tekst = await svar.text();
-      doc = new DOMParser().parseFromString(tekst, "text/xml");
+      // JSON (raskt å lese); kommer det XML (eldre svar, testene), tolkes det som før
+      doc = /^\s*</.test(tekst) ? new DOMParser().parseFromString(tekst, "text/xml") : osmJsonTilDok(JSON.parse(tekst));
     }
     if (!lokal) { stederTid = Date.now(); oppdaterFersk(); }
     const noder = new Map();

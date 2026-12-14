@@ -10,6 +10,12 @@ test("starter og viser steder i lista", async ({ page, context }) => {
   ingenFeil(feil);
 });
 
+test("kartdata fra kartrutene (appens eget format)", async ({ page, context }) => {
+  const feil = await apneAppen(page, context, { kartruter: true });
+  await finnRad(page, "Testkafé", "Kafé");   // API-et svarer med feil i denne testen, så stedene kommer fra kartrutene
+  ingenFeil(feil);
+});
+
 test("bytte fane", async ({ page, context }) => {
   const feil = await apneAppen(page, context);
   const fane = () => page.evaluate(() => document.querySelector("#faner button.paa")?.dataset.fane);
