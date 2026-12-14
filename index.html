@@ -1920,6 +1920,43 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (window.loggVis) try { window.loggVis("logg"); } catch (e) {}
   }
   window.logg = logg; window.loggListe = () => LOGG;
+  // ===== YTELSE (i Loggen): én linje ved oppstart, ved hvert fanebytte og hver gang appen hentes fram igjen – hvor lang tid det tok
+  // før lista sto i ro, hvor lenge det ble ventet på nettet, hvor lang tid kartet brukte på å tegne seg og hvor lenge appen var låst.
+  // Målingen lytter bare mens den pågår (høyst 15 s), så den gjør ingenting når appen står i ro. =====
+  const YT = { iLuften: 0, nettStart: 0, nettTid: 0, hentinger: 0, maaler: null };
+  { const oFetch = window.fetch.bind(window);
+    window.fetch = (...a) => {
+      const m = YT.maaler; if (m) { m.hentinger++; if (!YT.iLuften++) YT.nettStart = performance.now(); }
+      const ferdig = () => { if (m && !--YT.iLuften) m.nett += performance.now() - YT.nettStart; };
+      return oFetch(...a).then(r => { ferdig(); return r; }, e => { ferdig(); throw e; });
+    }; }
+  const ytSek = ms => (ms / 1000).toFixed(1).replace(".", ",") + " s";
+  function ytelseMaal(hva) {
+    if (YT.maaler) YT.maaler.avbryt();
+    const t0 = performance.now(), m = { hentinger: 0, nett: 0, lange: [], kart: null };
+    YT.maaler = m; YT.iLuften = 0;
+    let sistEndret = t0, ferdig = false;
+    const kort = document.getElementById("kort");
+    const mo = new MutationObserver(() => { sistEndret = performance.now(); });
+    if (kort) mo.observe(kort, { childList: true, subtree: true });
+    let po = null; try { po = new PerformanceObserver(l => { for (const e of l.getEntries()) m.lange.push(e.duration); }); po.observe({ type: "longtask" }); } catch (e) {}
+    try { kart.once("idle", () => { m.kart = performance.now() - t0; }); } catch (e) {}
+    const slutt = grunn => {
+      if (ferdig) return; ferdig = true; mo.disconnect(); if (po) po.disconnect(); clearInterval(sjekk); if (YT.maaler === m) YT.maaler = null;
+      if (grunn === "avbrutt") return;
+      const lista = sistEndret - t0, lengst = m.lange.length ? Math.max(...m.lange) : 0;
+      logg("Ytelse · " + hva + ": lista ferdig etter " + ytSek(lista) + (m.hentinger ? " · nett " + ytSek(m.nett) + " (" + m.hentinger + " henting" + (m.hentinger > 1 ? "er" : "") + ")" : " · ingen henting")
+        + (m.kart != null ? " · kart tegnet " + ytSek(m.kart) : "") + (m.lange.length ? " · låst " + m.lange.length + " gang" + (m.lange.length > 1 ? "er" : "") + ", lengst " + Math.round(lengst) + " ms" : "") + (grunn === "frist" ? " · ikke i ro etter 15 s" : ""));
+    };
+    m.avbryt = () => slutt("avbrutt");
+    const sjekk = setInterval(() => { const naa = performance.now(); if (naa - t0 > 15000) slutt("frist"); else if (!YT.iLuften && naa - sistEndret > 800 && (m.kart != null || naa - t0 > 3000)) slutt("ok"); }, 200);
+  }
+  window.ytelseMaal = ytelseMaal;
+  { let skjultFra = 0;
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) { skjultFra = performance.now(); return; }
+      if (skjultFra) ytelseMaal("hentet fram etter " + Math.round((performance.now() - skjultFra) / 1000) + " s i bakgrunnen");
+    }); }
   // ===== SYSTEMLOGG (vises i status): bare det som ser unormalt ut. Samme melding skrives høyst hvert 30. sekund.
   // Hakking (siden låst over 200 ms), endringer i siden som aldri stopper (slik løkkene i Lagret og statuslyset var), endringsstorm,
   // samme adresse hentet mange ganger på kort tid, og minne som vokser (Chrome/Edge). Den ser virkningen, ikke selve koden. =====
@@ -4444,6 +4481,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   });
   function byttFane(ny) {
     if (!ny || ny === fane) return;
+    ytelseMaal("fanebytte til " + ny);
     const fraHuske = fane === "huske";
     if (ny === "huske") forFane = fane;
     fane = ny;
@@ -7270,7 +7308,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (appVist) return; appVist = true;
     const kartFerdig = new Promise(ok => { try { if (kart.loaded() && kart.areTilesLoaded()) ok(); else kart.once("idle", ok); } catch (e) { ok(); } });
     Promise.race([Promise.all([oppstartBerik || null, kartFerdig]), new Promise(ok => setTimeout(ok, 4000))])
-      .then(() => document.body.classList.add("klar"));
+      .then(() => { document.body.classList.add("klar"); logg("Ytelse · oppstart: klar etter " + ytSek(performance.now()) + (document.wasDiscarded ? " (startet på nytt – Android hadde lukket appen i bakgrunnen)" : "")); });
   }
   // fanene som fortsatt hentes: fanebytte (sveip) virker først når alle fanene har fått innhold første gang;
   // som sikring blir det aktivt uansett etter 45 s, i tilfelle en kilde henger.
