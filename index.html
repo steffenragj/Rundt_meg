@@ -5837,31 +5837,40 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     // fargen følger rekkefølgen: like avstander får samme nyanse, ellers jevne steg fra kortest (rød) til lengst (lys)
     const ds = [...new Set(rader.flat().map(c => c[1]))].sort((a, b) => a - b), plass = d => ds.length > 1 ? ds.indexOf(d) / (ds.length - 1) : 0;
     const farge = d => { const p = plass(d), a = [226, 75, 74], b = [247, 193, 193]; return "rgb(" + a.map((v, i) => Math.round(v + (b[i] - v) * p)).join(",") + ")"; };
-    // minikart med nord opp: meter øst/nord fra stedet, skalert inn i en ramme på 290 × 190 inni et 340 × 252-bilde
-    const o = ll(s), kx = 111320 * Math.cos(o.lat * Math.PI / 180), xy = x => { const q = ll(x); return [(q.lon - o.lon) * kx, (o.lat - q.lat) * 110540]; };
-    const alle = [s, ...rader.flat().map(c => c[0])].map(xy), xs = alle.map(v => v[0]), ys = alle.map(v => v[1]);
-    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-    const W = 290, H = 190, sk = Math.min(W / ((x1 - x0) || 1), H / ((y1 - y0) || 1));
-    const P = x => { const [a, b] = xy(x); return [(25 + (a - x0) * sk + (W - (x1 - x0) * sk) / 2).toFixed(1), (25 + (b - y0) * sk + (H - (y1 - y0) * sk) / 2).toFixed(1)]; };
+    pxSiste = { s, segs: rader.flatMap(r => r.map(([x, d, fra], j) => [fra, x, d, j])), farge };
+    return '<div class="pxKart"><div class="pxTit">' + (EN ? "Same type nearby" : "Samme type rundt") + '</div><svg class="pxSvg"></svg><div class="pxInfo">' + (EN ? "Tap a dot" : "Trykk på en prikk") + "</div></div>";
+  }
+  // Minikartet tegnes i virkelige piksler etter kortets bredde (ikke skalert opp), med nord opp.
+  // Prikkene fyller en ramme som følger formen på området; N/S/V/Ø står like utenfor rammen, målestokken nede til venstre.
+  let pxSiste = null;
+  const pxRO = new ResizeObserver(es => { for (const e of es) pxTegn(e.target); });
+  function pxTegn(k) {
+    const Wp = Math.round(k.clientWidth), data = k._px, svg = k.querySelector(".pxSvg");
+    if (!data || !svg || Wp < 120 || k._w === Wp) return; k._w = Wp;
+    const Hp = Math.round(Math.min(260, Math.max(180, Wp * .6))), m = 24, aw = Wp - 2 * m, ah = Hp - 2 * m - 14;
+    const ll = x => ({ lat: x.olat ?? x.lat, lon: x.olon ?? x.lon }), o = ll(data.s), kx = 111320 * Math.cos(o.lat * Math.PI / 180);
+    const xy = x => { const q = ll(x); return [(q.lon - o.lon) * kx, (o.lat - q.lat) * 110540]; };
+    const alle = [data.s, ...data.segs.map(g => g[1])].map(xy), xs = alle.map(v => v[0]), ys = alle.map(v => v[1]);
+    const x0 = Math.min(...xs), y0 = Math.min(...ys), dx = (Math.max(...xs) - x0) || 1, dy = (Math.max(...ys) - y0) || 1;
+    const sk = Math.min(aw / dx, ah / dy), bw = dx * sk, bh = dy * sk, ox = (Wp - bw) / 2, oy = m + (ah - bh) / 2;
+    const P = x => { const [a, b] = xy(x); return [(ox + (a - x0) * sk).toFixed(1), (oy + (b - y0) * sk).toFixed(1)]; };
     let streker = "", prikker = "";
-    rader.forEach((r, i) => r.forEach(([x, d, fra], j) => {
+    for (const [fra, x, d, j] of data.segs) {
       const [ax, ay] = P(fra), [bx, by] = P(x);
       streker += '<line class="' + (j ? "pxGren" : "pxKjede") + '" x1="' + ax + '" y1="' + ay + '" x2="' + bx + '" y2="' + by + '"/>';
-      prikker += '<g class="pxPkt" data-id="' + esc(x.id) + '" data-d="' + d + '" data-fra="' + esc(visningsnavn(fra)) + '"><circle cx="' + bx + '" cy="' + by + '" r="11" fill="transparent"/><circle cx="' + bx + '" cy="' + by + '" r="4.5" fill="' + farge(d) + '"/></g>';
-    }));
-    const [Ax, Ay] = P(s);
-    // himmelretninger midt på hver kant, med et kort hakk innover
-    const ret = (EN ? ["N", "S", "W", "E"] : ["N", "S", "V", "Ø"]);
-    const kant = '<text x="170" y="10" text-anchor="middle">' + ret[0] + '</text><path class="pxHakk" d="M170 14v6"/>'
-      + '<text x="170" y="232" text-anchor="middle">' + ret[1] + '</text><path class="pxHakk" d="M170 220v-6"/>'
-      + '<text x="8" y="124" text-anchor="middle">' + ret[2] + '</text><path class="pxHakk" d="M16 120h6"/>'
-      + '<text x="332" y="124" text-anchor="middle">' + ret[3] + '</text><path class="pxHakk" d="M324 120h-6"/>';
-    // målestokk nede til venstre (som Google Maps): rund lengde på minst 24 enheter
-    const m = [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000].find(v => v * sk >= 24) || 10000, L = (m * sk).toFixed(1);
-    const skala = '<text x="36" y="247" text-anchor="end">' + (m >= 1000 ? m / 1000 + " km" : m + " m") + '</text><path class="pxSkala" d="M40 243v3h' + L + 'v-3"/>';
-    return '<div class="pxKart"><div class="pxTit">' + (EN ? "Same type nearby" : "Samme type rundt") + '</div><svg class="pxSvg" viewBox="0 0 340 252">'
-      + kant + streker + '<circle class="pxA" cx="' + Ax + '" cy="' + Ay + '" r="5.5"/>' + prikker + skala
-      + '</svg><div class="pxInfo">' + (EN ? "Tap a dot" : "Trykk på en prikk") + "</div></div>";
+      prikker += '<g class="pxPkt" data-id="' + esc(x.id) + '" data-d="' + d + '" data-fra="' + esc(visningsnavn(fra)) + '"><circle cx="' + bx + '" cy="' + by + '" r="11" fill="transparent"/><circle cx="' + bx + '" cy="' + by + '" r="4.5" fill="' + data.farge(d) + '"/></g>';
+    }
+    const [Ax, Ay] = P(data.s), cx = (ox + bw / 2).toFixed(1), cy = (oy + bh / 2).toFixed(1), r = EN ? ["N", "S", "W", "E"] : ["N", "S", "V", "Ø"];
+    const kant = '<text x="' + cx + '" y="' + (oy - 10).toFixed(1) + '" text-anchor="middle">' + r[0] + '</text>'
+      + '<text x="' + cx + '" y="' + (oy + bh + 19).toFixed(1) + '" text-anchor="middle">' + r[1] + '</text>'
+      + '<text x="' + (ox - 13).toFixed(1) + '" y="' + (+cy + 4).toFixed(1) + '" text-anchor="middle">' + r[2] + '</text>'
+      + '<text x="' + (ox + bw + 13).toFixed(1) + '" y="' + (+cy + 4).toFixed(1) + '" text-anchor="middle">' + r[3] + '</text>'
+      + '<path class="pxHakk" d="M' + cx + ' ' + (oy - 7).toFixed(1) + 'v4M' + cx + ' ' + (oy + bh + 3).toFixed(1) + 'v4M' + (ox - 7).toFixed(1) + ' ' + cy + 'h4M' + (ox + bw + 3).toFixed(1) + ' ' + cy + 'h4"/>';
+    // målestokk som i Google Maps, under venstre kant av kartet: rund lengde på minst 24 px
+    const ml = [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000].find(v => v * sk >= 24) || 10000, L = (ml * sk).toFixed(1);
+    const sx = Math.max(36, Math.round(ox)), skala = '<text x="' + (sx - 4) + '" y="' + (Hp - 3) + '" text-anchor="end">' + (ml >= 1000 ? ml / 1000 + " km" : ml + " m") + '</text><path class="pxSkala" d="M' + sx + ' ' + (Hp - 7) + 'v3h' + L + 'v-3"/>';
+    svg.setAttribute("viewBox", "0 0 " + Wp + " " + Hp); svg.setAttribute("width", Wp); svg.setAttribute("height", Hp);
+    svg.innerHTML = kant + streker + '<circle class="pxA" cx="' + Ax + '" cy="' + Ay + '" r="5.5"/>' + prikker + skala;
   }
   infoBoks.addEventListener("click", e => {
     const c = e.target.closest(".pxPkt"); if (!c) { const v = e.target.closest(".pxVis"); if (v) { e.stopPropagation(); velgFraKart(v.dataset.id); } return; }
@@ -5893,6 +5902,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (art === "sted" && s.type !== "lhw") {
       // nytt kort: oppsettet tilpasser seg mengden informasjon
       infoBoks.innerHTML = nyttKort(s, felt, navn, stjerne) + wiki + km + proxyKart(s);
+      { const k = infoBoks.querySelector(".pxKart"); if (k) { k._px = pxSiste; pxRO.observe(k); } }
     } else {
       // stjernen står rett etter navnet i Navn-raden
       const i = fakta.indexOf("</dd>");
