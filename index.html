@@ -1912,8 +1912,9 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   addEventListener("unhandledrejection", e => { const r = e.reason; if (!forventet(r) && !(r instanceof TypeError)) appFeilSett("Feil i appen: " + ((r && r.message) || r)); });
   // ===== LOGG (vises i status): hva appen gjør – posisjon, radius, antall, hver henting fra nettet (svar og tid) og feil. Høyst 400 linjer. =====
   const LOGG = [];
+  const LOGG_KL = new Intl.DateTimeFormat("no", { hour: "2-digit", minute: "2-digit", second: "2-digit" });   // lages én gang (toLocaleTimeString per linje var tregt)
   function logg(tekst, feil) {
-    const kl = new Date().toLocaleTimeString("no", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    const kl = LOGG_KL.format(new Date());
     LOGG.push({ kl, tekst: String(tekst).slice(0, 240), feil: !!feil });
     if (LOGG.length > 400) LOGG.splice(0, LOGG.length - 400);
     if (window.loggVis) try { window.loggVis("logg"); } catch (e) {}
@@ -2665,29 +2666,30 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     for (const d of deler) x += '<path d="' + d.slice(1) + '" fill="' + (d[0] === "F" ? "#fff" : "none") + '"/>';
     return "data:image/svg+xml," + encodeURIComponent(x + "</g></svg>");
   }
+  // ikonene lages først når de trengs: SVG-adressen til lista ved første bruk, bildene til kartet først når ikonet skal på kartet
+  // (å tegne alle kategoriene ved oppstart tok rundt 0,3 s på en eldre telefon)
+  const ikonSpec = {};
   function sikreIkon(kat) {
     const kjent = Object.prototype.hasOwnProperty.call(KAT_IKON, kat) ? kat : "Annet";
     const slug = ikonSlug(kjent);
-    if (!ikonLerret[slug]) {
-      const spec = KAT_IKON[kjent];
-      ikonLerret[slug] = ikonBilde(spec[0], spec[1], false);
-      ikonLerret[slug + "-v"] = ikonBilde(spec[0], spec[1], true);
-      ikonUrl[slug] = ikonSvg(spec[0], spec[1]);
-    }
+    if (!ikonUrl[slug]) { const spec = KAT_IKON[kjent]; ikonSpec[slug] = spec; ikonUrl[slug] = ikonSvg(spec[0], spec[1]); }
     return slug;
   }
   function registrerIkon(slug) {
-    const legg = (id, lerret) => {
+    const legg = (id, valgtIkon) => {
       if (kart.hasImage(id)) return;
-      kart.addImage(id, lerret.getContext("2d").getImageData(0, 0, lerret.width, lerret.height), { pixelRatio: 4 });
+      if (!ikonLerret[id]) { const spec = ikonSpec[slug]; ikonLerret[id] = ikonBilde(spec[0], spec[1], valgtIkon); }
+      const l = ikonLerret[id];
+      kart.addImage(id, l.getContext("2d").getImageData(0, 0, l.width, l.height), { pixelRatio: 4 });
     };
-    legg(slug, ikonLerret[slug]);
-    legg(slug + "-v", ikonLerret[slug + "-v"]);
+    legg(slug, false);
+    legg(slug + "-v", true);
   }
+  // kartet ber om et stedsikon som ikke er lagt inn ennå (f.eks. rett etter bytte av karttype): legg det inn da
+  kart.on("styleimagemissing", e => { const slug = e.id.replace(/-v$/, ""); if (ikonSpec[slug]) registrerIkon(slug); });
   function ikonHtml(kat, size) {
     return '<img class="kurv" width="' + size + '" height="' + size + '" alt="" src="' + ikonUrl[sikreIkon(kat)] + '">';
   }
-  for (const kat of Object.keys(KAT_IKON)) sikreIkon(kat);
   function leggKilder() {
     if (kart.getSource("steder")) return;
     if (!kart.getSource("hoyde")) {
@@ -2728,7 +2730,6 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     });
     tegnSpor();
     if (!kart._kantLytter) { kart._kantLytter = true; kart.on("zoomend", oppdaterMeg); }
-    for (const kat of Object.keys(KAT_IKON)) registrerIkon(sikreIkon(kat));
     kart.addLayer({
       id: "steder-ikon", type: "symbol", source: "steder",
       layout: {
@@ -4465,14 +4466,25 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (sokAktiv) visSokFane(); else oppdaterSteder();
   }
   let aktivKilde = "liste";
+  // målene for kanten regnes én gang per runde (ikke for hvert sted): kartets størrelse, rammen og et indre område i grader.
+  // Et sted inne i det indre området (der selv et stort ikon er helt inne) beholder plassen sin uten omregning til skjermpunkt.
+  let kantMal = null;
+  function lagKantMal() {
+    const c = kart.getCanvas(), w = c.clientWidth, hh = c.clientHeight, V = kartV(), B = kartB(), m = 32 * 1.08 / 2 + 2;
+    let inne = null;
+    if (w && hh && !kart.getPitch() && !kart.getBearing()) { const a = kart.unproject([V + m, m]), b = kart.unproject([w - m, hh - B - m]); inne = { w: a.lng, n: a.lat, e: b.lng, s: b.lat }; }
+    kantMal = { w, hh, V, B, inne };
+    queueMicrotask(() => { kantMal = null; });
+    return kantMal;
+  }
   function innenforKant(p, stor) {
-    const c = kart.getCanvas();
-    const w = c.clientWidth, hh = c.clientHeight;
+    const k = kantMal || lagKantMal(), w = k.w, hh = k.hh;
     if (!w || !hh) return p;
+    if (k.inne && p.lon > k.inne.w && p.lon < k.inne.e && p.lat < k.inne.n && p.lat > k.inne.s) return p;
     const halvIkon = (stor ? 32 * 1.08 : 32 * 0.82) / 2 + 2;
     const pt = kart.project([p.lon, p.lat]);
-    const x = Math.min(Math.max(pt.x, kartV() + halvIkon), w - halvIkon);
-    const y = Math.min(Math.max(pt.y, halvIkon), hh - kartB() - halvIkon);
+    const x = Math.min(Math.max(pt.x, k.V + halvIkon), w - halvIkon);
+    const y = Math.min(Math.max(pt.y, halvIkon), hh - k.B - halvIkon);
     if (x === pt.x && y === pt.y) return p;
     const ll = kart.unproject([x, y]);
     return { lat: ll.lat, lon: ll.lng };
