@@ -214,6 +214,14 @@
   .sortKnapp > span { color: var(--faneFarge, #1a73e8); font-weight: 700; }
   body.mork .sortKnapp { background: transparent; border-color: transparent; color: #e8eaed; }
   .hoved > summary > .sortKnapp { flex: none; margin-left: 4px; padding: 1px 7px; }
+  .gateSeks { display: flex; flex-wrap: wrap; gap: 4px 6px; margin: 2px 0 8px 24px; }
+  .gateSeks button { border: 1px solid #dadce0; border-radius: 12px; background: #fff; color: #3c4043; font: inherit; font-size: 12px; padding: 1px 9px; cursor: pointer; }
+  .gateSeks button.paa { background: var(--faneFarge, #1a73e8); border-color: var(--faneFarge, #1a73e8); color: #fff; }
+  body.mork .gateSeks button:not(.paa) { background: #26272a; border-color: #4a4c50; color: #e8eaed; }
+  /* veiruten: høydeprofilen alltid i full bredde under stegene (mange nummer over profilen) */
+  .ruteBoks.vei .ruteBunn { flex-direction: column; gap: 6px; }
+  .ruteBoks.vei .ruteBunn .hoydeProfil { order: 1; flex: none; min-width: 0; min-height: 120px; margin-top: 4px; }
+  .ruteBoks.vei .ruteBunn .ruteTekst { max-width: none; flex: none; }
   .gateRuteKnapp { color: var(--faneFarge, #1a73e8); } .gateRuteKnapp.paa { background: var(--faneFarge, #1a73e8); color: #fff; border-radius: 8px; }
   details.hoved:not([open]) > summary > .husSortKnapp { display: none; }
   .kmK { flex: none; margin-left: 4px; align-self: flex-start; margin-top: 1px; line-height: 0; }
@@ -3777,6 +3785,10 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
   function husNr(s) { const m = (s.name || "").split(",")[0].match(/\s(\d+\s*[A-Za-z]?)$/); return m ? m[1].replace(/\s+/g, "") : visningsnavn(s); }
   const ADR_SORTER = new Intl.Collator("nb", { numeric: true, sensitivity: "base" });
   let adrSort = "avstand";
+  // veiruten: høyst så mange adresser per seksjon. Målt: i det smaleste rutekortet (høydeprofilen ca. 250 px bred) får A + 14 nummer
+  // plass over profilen uten å slås sammen når de står jevnt; flere enn det, og nummerne må slås sammen.
+  const VEI_MAKS = 15;
+  let gateSeksFor = null;   // veien der seksjonsknappene vises
   // lukker du en gruppe, lukkes også alt som er åpent inni den (bånd → gate), så den er lukket helt neste gang du åpner den
   document.getElementById("liste").addEventListener("toggle", e => { const d = e.target; if (d && d.tagName === "DETAILS" && !d.open) d.querySelectorAll("details[open]").forEach(x => { x.open = false; }); }, true);
   // modus: «avstand» (bånd), «alfa» (forbokstav), «kompass» eller «relativ» (retningen til gatas nærmeste adresse)
@@ -3833,6 +3845,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
       sm.innerHTML = "<span>" + esc(g) + " (" + del.length + ")</span>" + (gw ? '<span class="wikiW" style="align-self:center;font-size:12px;margin-left:-2px" title="Gata har Wikipedia-artikkel">' + W_IKON + '</span>' : "") + "<small>nærmest " + avstTekst(nearmest(del)) + "</small>";
       // Piler + m / Piler + abc i raden til første gate
       // Piler + m / Piler + 123 i gateraden; synes bare når gata er åpen
+      let seksjoner = null;
       if (del.length > 1) {
         const k = document.createElement("button");
         k.type = "button"; k.className = "sortKnapp husSortKnapp";
@@ -3844,22 +3857,41 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
           byggListePaaNytt();
         });
         sm.appendChild(k);
-        // rute langs veien: innom alle adressene, fra laveste til høyeste husnummer (som Krets-ruten: rutekort under høyeste adresse, ruten også på kartet)
+        // rute langs veien: innom alle adressene, fra laveste til høyeste husnummer (som Krets-ruten: rutekort under høyeste adresse,
+        // ruten også på kartet). Lange veier deles i like store seksjoner på høyst VEI_MAKS adresser; seksjonene velges en og en.
+        const sortert = del.slice().sort((a, b) => ADR_SORTER.compare(husNr(a), husNr(b)) || a.meter - b.meter);
+        const deler = [], antDel = Math.ceil(sortert.length / VEI_MAKS);
+        for (let i = 0, fra = 0; i < antDel; i++) { const n = Math.floor(sortert.length / antDel) + (i < sortert.length % antDel ? 1 : 0); deler.push(sortert.slice(fra, fra + n)); fra += n; }
+        const ruteHer = pxModus && pxRuteFor && del.some(x => x.id === pxRuteFor);
+        const seksApen = deler.length > 1 && gateSeksFor === g;
         const rk = document.createElement("button");
         rk.type = "button"; rk.className = "sortKnapp husSortKnapp gateRuteKnapp";
-        const paa = pxModus && pxRuteFor && del.some(x => x.id === pxRuteFor);
-        rk.classList.toggle("paa", !!paa);
-        rk.title = paa ? (EN ? "Hide the route along the street" : "Skjul ruten langs veien") : (EN ? "Route past every address, lowest to highest number" : "Rute innom alle adressene, fra laveste til høyeste nummer");
+        rk.classList.toggle("paa", !!(ruteHer || seksApen));
+        rk.title = ruteHer || seksApen ? (EN ? "Hide the route along the street" : "Skjul ruten langs veien") : deler.length > 1 ? (EN ? "Route past the addresses, one section at a time" : "Rute innom adressene, én seksjon om gangen") : (EN ? "Route past every address, lowest to highest number" : "Rute innom alle adressene, fra laveste til høyeste nummer");
         rk.setAttribute("aria-label", rk.title);
         rk.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="18" r="2"/><circle cx="19" cy="6" r="2"/><path d="M7 18h6a3 3 0 0 0 0-6h-2a3 3 0 0 1 0-6h6"/></svg>';
         rk.addEventListener("click", e => {
           e.preventDefault(); e.stopPropagation();
-          if (paa) { pxAv(); plasserRute(); byggListePaaNytt(); return; }
-          gateRute(del.slice().sort((a, b) => ADR_SORTER.compare(husNr(a), husNr(b)) || a.meter - b.meter));
+          if (ruteHer || seksApen) { gateSeksFor = null; if (ruteHer) { pxAv(); plasserRute(); } byggListePaaNytt(); return; }
+          if (deler.length > 1) { gateSeksFor = g; byggListePaaNytt(); return; }
+          gateRute(sortert);
         });
+        seksjoner = seksApen ? deler : null;
         sm.appendChild(rk);
       }
       d.appendChild(sm);
+      // seksjonene av en lang vei: én knapp per seksjon («1–14»), den som vises er fylt; trykk igjen skjuler ruten
+      if (seksjoner) {
+        const rad = document.createElement("div"); rad.className = "gateSeks";
+        for (const del2 of seksjoner) {
+          const b = document.createElement("button"); b.type = "button";
+          const her = pxModus && pxRuteFor === del2[del2.length - 1].id;
+          b.className = her ? "paa" : ""; b.textContent = husNr(del2[0]) + "–" + husNr(del2[del2.length - 1]);
+          b.addEventListener("click", e => { e.preventDefault(); e.stopPropagation(); if (her) { pxAv(); plasserRute(); byggListePaaNytt(); } else gateRute(del2); });
+          rad.appendChild(b);
+        }
+        d.appendChild(rad);
+      }
       const grid = document.createElement("div");
       grid.className = "under adrGrid";
       grid.style.marginTop = "0";
@@ -5175,26 +5207,19 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     return ut;
   }
   // nummerne over høydeprofilen skal aldri ligge oppå hverandre: nummer som ville truffet hverandre, slås sammen til ett merke
-  // på det første stedet («3·4», eller «72–95» for flere), og stavene til de andre skjules. Et sammenslått merke som blir bredere,
-  // sjekkes igjen mot naboen til venstre, og merkene holdes innenfor profilen. Regnes på nytt når profilen får ny bredde.
+  // («3·4») på det første stedet, og stavene til de andre skjules. Regnes på nytt når profilen får ny bredde.
   function hpSpre(flate) {
-    const F = flate.getBoundingClientRect(), m = [...flate.querySelectorAll(".hp-m")];
-    for (const e of m) { if (e.dataset.nr == null) e.dataset.nr = e.textContent; e.textContent = e.dataset.nr; e.hidden = false; e.style.marginLeft = ""; e.previousElementSibling.hidden = false; }
-    const sett = g => {
-      g.e.textContent = g.nr.length === 1 ? g.nr[0] : g.nr.length === 2 ? g.nr.join("·") : g.nr[0] + "–" + g.nr[g.nr.length - 1];
-      g.e.style.marginLeft = "";
-      const r = g.e.getBoundingClientRect();
-      if (r.right > F.right) g.e.style.marginLeft = (F.right - r.right) + "px"; else if (r.left < F.left) g.e.style.marginLeft = (F.left - r.left) + "px";
-      g.r = g.e.getBoundingClientRect();
-    };
-    const treff = (a, b) => a.left < b.right + 3 && a.right > b.left - 3 && a.top < b.bottom + 2 && a.bottom > b.top - 2;
-    const grupper = [];
+    const m = [...flate.querySelectorAll(".hp-m")];
+    for (const e of m) { if (e.dataset.nr == null) e.dataset.nr = e.textContent; e.textContent = e.dataset.nr; e.hidden = false; e.previousElementSibling.hidden = false; }
+    let gruppe = null;
     for (const e of m.sort((a, b) => parseFloat(a.style.left) - parseFloat(b.style.left))) {
-      let g = { e, nr: [e.dataset.nr] }; sett(g);
-      while (grupper.length && treff(g.r, grupper[grupper.length - 1].r)) {
-        const p = grupper.pop(); p.nr = p.nr.concat(g.nr); g.e.hidden = true; g.e.previousElementSibling.hidden = true; sett(p); g = p;
+      if (gruppe) {
+        const g = gruppe.getBoundingClientRect(), b = e.getBoundingClientRect();
+        if (b.left < g.right + 3 && b.right > g.left - 3 && b.top < g.bottom + 2 && b.bottom > g.top - 2) {
+          gruppe.textContent += "·" + e.dataset.nr; e.hidden = true; e.previousElementSibling.hidden = true; continue;
+        }
       }
-      grupper.push(g);
+      gruppe = e;
     }
   }
   const hpRO = new ResizeObserver(es => { for (const e of es) if (e.target.isConnected) hpSpre(e.target); });
@@ -5364,6 +5389,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     oppdaterRute(false);
   }
   function oppdaterRute(tving) {
+    ruteBoks.classList.toggle("vei", !!(pxModus && pxRute && pxRute.every(x => x.type === "adresse")));
     if (pxModus) { if (valgt && ruteBoks.isConnected) pxRuteKort(tving); return; }
     const start = minPos;
     if (!valgt || !ruteBoks.isConnected || !start) return;
