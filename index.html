@@ -313,7 +313,7 @@
   .hoydeProfil .hp-strek, .hp-forkl path { stroke: var(--faneFarge, #1a73e8); }
   .hp-flate > svg > path:first-child { fill: color-mix(in srgb, var(--faneFarge, #1a73e8) 15%, transparent); }
   /* tallene og merkestrekene har samme farge som på kartet (punktene blå, grønne langs sti; start lilla, mål rød); linja følger ruta (fanens farge) */
-  .hp-m { position: absolute; transform: translate(-50%, -100%); margin-top: -10px; color: #1a73e8; font-size: 13px; font-weight: 800; line-height: 1; white-space: nowrap; }
+  .hp-m { position: absolute; z-index: 1; background: #fff; padding: 0 1px; border-radius: 3px; transform: translate(-50%, -100%); margin-top: -10px; color: #1a73e8; font-size: 13px; font-weight: 800; line-height: 1; white-space: nowrap; }
   .hp-stav { position: absolute; height: 9px; margin-top: -9px; width: 0; border-left: 1px solid #1a73e8; }
   .hp-stav.forste { border-color: #7C4DFF; }
   .ruteBoks.ga { box-shadow: 0 1px 3px rgba(0,0,0,.12), 0 0 0 1.5px #2e7d32; }
@@ -1541,6 +1541,7 @@ body:where(.mork) { background: #202020; }
 :where(body.mork) .gaKnapp:hover { background: #2a3c2f; }
 :where(body.mork) .ruteKnapp:hover { background: #182742; }
 :where(body.mork) .ruteBoks { background: #121212; }
+:where(body.mork) .hp-m { background: #121212; }
 :where(body.mork) .infoBoks { background: #121212; }
 :where(body.mork) .infoBoks .huskKart { background: #1e1e1e; }
 :where(body.mork) .infoBoks dl:not(:last-child) { border-bottom: 1px solid #333333; }
@@ -5206,21 +5207,28 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     if (malNr) ut += merke(total, String(malNr), " mal");
     return ut;
   }
-  // nummerne over høydeprofilen skal aldri ligge oppå hverandre: nummer som ville truffet hverandre, slås sammen til ett merke
-  // («3·4») på det første stedet, og stavene til de andre skjules. Regnes på nytt når profilen får ny bredde.
+  // nummerne over høydeprofilen skal aldri ligge oppå hverandre: et nummer som ville truffet et annet nummer, løftes opp i neste
+  // høyde, og staven forlenges så den fortsatt peker på stedet. En stav som går forbi et lavere nummer, skjules bak det
+  // (nummeret har kortets bakgrunn), så den aldri går gjennom tallet.
+  // Profilen får mer luft over seg når nummer er løftet. Regnes på nytt når profilen får ny bredde.
   function hpSpre(flate) {
     const m = [...flate.querySelectorAll(".hp-m")];
-    for (const e of m) { if (e.dataset.nr == null) e.dataset.nr = e.textContent; e.textContent = e.dataset.nr; e.hidden = false; e.previousElementSibling.hidden = false; }
-    let gruppe = null;
-    for (const e of m.sort((a, b) => parseFloat(a.style.left) - parseFloat(b.style.left))) {
-      if (gruppe) {
-        const g = gruppe.getBoundingClientRect(), b = e.getBoundingClientRect();
-        if (b.left < g.right + 3 && b.right > g.left - 3 && b.top < g.bottom + 2 && b.bottom > g.top - 2) {
-          gruppe.textContent += "·" + e.dataset.nr; e.hidden = true; e.previousElementSibling.hidden = true; continue;
-        }
+    flate.style.marginTop = "";
+    for (const e of m) { e.style.marginTop = ""; const st = e.previousElementSibling; st.style.height = ""; st.style.marginTop = ""; }
+    const r = m.map(e => ({ e, b: e.getBoundingClientRect() })).sort((a, b) => a.b.left - b.b.left);
+    const treff = (a, b) => a.l < b.r + 2 && a.r > b.l - 2 && a.t < b.b + 1 && a.b > b.t - 1;
+    const lapper = [];
+    let maks = 0;
+    for (const x of r) {
+      const H = x.b.height + 2;
+      let loft = 0;
+      for (let n = 0; n < 8; n++, loft += H) {
+        const lapp = { l: x.b.left, r: x.b.right, t: x.b.top - loft, b: x.b.bottom - loft };
+        if (!lapper.some(o => treff(lapp, o))) { lapper.push(lapp); break; }
       }
-      gruppe = e;
+      if (loft) { x.e.style.marginTop = (-10 - loft) + "px"; const st = x.e.previousElementSibling; st.style.height = (9 + loft) + "px"; st.style.marginTop = (-9 - loft) + "px"; maks = Math.max(maks, loft); }
     }
+    if (maks) flate.style.marginTop = (26 + maks) + "px";
   }
   const hpRO = new ResizeObserver(es => { for (const e of es) if (e.target.isConnected) hpSpre(e.target); });
   async function tegnHoyde(k, starter, malNr, deler, bokstavA) {
