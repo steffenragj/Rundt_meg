@@ -5841,7 +5841,7 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     return '<div class="pxKart"><div class="pxTit">' + (EN ? "Same type nearby" : "Samme type rundt") + '</div><svg class="pxSvg"></svg><div class="pxInfo">' + (EN ? "Tap a dot" : "Trykk på en prikk") + "</div></div>";
   }
   // Minikartet tegnes i virkelige piksler etter kortets bredde (ikke skalert opp), med nord opp.
-  // Prikkene fyller en ramme som følger formen på området; N/S/V/Ø står like utenfor rammen, målestokken nede til venstre.
+  // Stedet står alltid i midten; N/S/V/Ø står like utenfor stedene lengst ute, målestokken under venstre kant.
   let pxSiste = null;
   const pxRO = new ResizeObserver(es => { for (const e of es) pxTegn(e.target); });
   function pxTegn(k) {
@@ -5851,9 +5851,10 @@ body:where(.mork).heltKart #kort .infoBoks.boble { background: #202020; }
     const ll = x => ({ lat: x.olat ?? x.lat, lon: x.olon ?? x.lon }), o = ll(data.s), kx = 111320 * Math.cos(o.lat * Math.PI / 180);
     const xy = x => { const q = ll(x); return [(q.lon - o.lon) * kx, (o.lat - q.lat) * 110540]; };
     const alle = [data.s, ...data.segs.map(g => g[1])].map(xy), xs = alle.map(v => v[0]), ys = alle.map(v => v[1]);
-    const x0 = Math.min(...xs), y0 = Math.min(...ys), dx = (Math.max(...xs) - x0) || 1, dy = (Math.max(...ys) - y0) || 1;
-    const sk = Math.min(aw / dx, ah / dy), bw = dx * sk, bh = dy * sk, ox = (Wp - bw) / 2, oy = m + (ah - bh) / 2;
-    const P = x => { const [a, b] = xy(x); return [(ox + (a - x0) * sk).toFixed(1), (oy + (b - y0) * sk).toFixed(1)]; };
+    // stedet (A) står alltid midt i kartet; rammen går like langt ut til hver side som stedet lengst ute i den retningen
+    const rx = Math.max(...xs.map(Math.abs)) || 1, ry = Math.max(...ys.map(Math.abs)) || 1;
+    const sk = Math.min(aw / 2 / rx, ah / 2 / ry), bw = 2 * rx * sk, bh = 2 * ry * sk, mx = Wp / 2, my = m + ah / 2, ox = mx - bw / 2, oy = my - bh / 2;
+    const P = x => { const [a, b] = xy(x); return [(mx + a * sk).toFixed(1), (my + b * sk).toFixed(1)]; };
     let streker = "", prikker = "";
     for (const [fra, x, d, j] of data.segs) {
       const [ax, ay] = P(fra), [bx, by] = P(x);
